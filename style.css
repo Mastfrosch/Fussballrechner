@@ -103,11 +103,8 @@ button:disabled{cursor:default}
 .cup-card{background:#fff;border:1px solid var(--line);padding:10px 12px}
 .cup-card h3{margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;font-size:14px}
 @media (max-width:1800px){
-  .league-board{grid-template-columns:minmax(0,1fr) minmax(280px,40%);gap:12px}
+  .league-board{grid-template-columns:minmax(0,1fr)}
   .league-board>.panel{min-width:0;max-width:100%}
-  .league-board>.panel:first-child{overflow-x:auto}
-  .md-home,.md-away{min-width:0;max-width:100%;overflow:hidden}
-  .md-name,.md-bl{overflow:hidden;text-overflow:ellipsis}
 }
 @media (max-width:1400px){
   .brand{font-size:15px;letter-spacing:.03em;padding:0 10px}
