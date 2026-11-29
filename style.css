@@ -84,11 +84,11 @@ button:disabled{cursor:default}
 .term-btn{display:block;width:100%;height:28px;border:0;border-bottom:1px solid var(--line);background:#111;color:#fff;font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:11px}
 .md-head h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .sq{width:22px;height:22px;border:1px solid #111;background:#fff;padding:0;line-height:20px;font-size:16px;color:#111}
-.md-row{display:grid;grid-template-columns:minmax(0,1fr) 94px minmax(0,1fr);align-items:center;column-gap:6px;flex:1 1 0;height:auto;min-height:36px;padding:0 8px;border-bottom:1px solid var(--line);background:#fff}
-.md-side{display:flex;align-items:center;gap:6px;min-width:0}
+.md-row{display:grid;grid-template-columns:minmax(0,1fr) 94px minmax(0,1fr);align-items:stretch;column-gap:6px;flex:1 1 0;height:auto;min-height:36px;padding:0 8px;border-bottom:1px solid var(--line);background:#fff}
+.md-side{display:flex;align-items:center;gap:8px;min-width:0;min-height:0}
 .md-left{justify-content:flex-end}
 .md-right{justify-content:flex-start}
-.md-mid{display:grid;grid-template-columns:18px 1px 56px 1px 18px;align-items:center;justify-items:center;width:94px;height:40px}
+.md-mid{display:grid;grid-template-columns:18px 1px 56px 1px 18px;align-items:center;justify-items:center;align-self:center;width:94px;height:40px}
 .md-rule{width:1px;height:32px;background:#9aaac2}
 .goal-col{display:flex;flex-direction:column;gap:2px}
 .md-home,.md-away{display:flex;flex-direction:column;flex:0 1 auto;gap:0;align-items:flex-start;min-width:0;max-width:none;text-align:left}
@@ -96,7 +96,7 @@ button:disabled{cursor:default}
 .md-name,.md-bl{display:block;white-space:nowrap;overflow:visible;text-overflow:clip}
 .md-name{font-weight:700;line-height:16px;text-transform:uppercase;letter-spacing:.01em}
 .md-bl{font-size:11px;line-height:13px;color:#7a8794;font-weight:400;text-transform:none}
-.md-crest{width:24px;height:24px;object-fit:contain;cursor:pointer;flex:0 0 auto}
+.md-crest{width:34px;height:34px;object-fit:contain;cursor:pointer;flex:0 0 auto}
 .md-score{width:56px;background:transparent;color:#111;text-align:center;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;line-height:20px}
 .goal{width:18px;height:16px;border:1px solid #ff8000;background:#fff;padding:0;line-height:14px;font-size:12px;font-weight:700;color:#111}
 .panel .legend{padding:2px 8px 4px}
