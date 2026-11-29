@@ -558,7 +558,8 @@ function spieltagHTML(lid, matches){
     const bump=function(sideKey, dir, label){
       return '<button type="button" class="goal" data-goal="'+i+'" data-side="'+sideKey+'" data-dir="'+dir+'" aria-label="'+label+'">'+(dir>0?'+':'−')+'</button>';
     };
-    return '<div class="md-row">'+side(m.h, ht, true)+crest(ht)+bump('h',-1,'Heimtor weniger')+bump('h',1,'Heimtor mehr')+'<span class="md-score">'+score+'</span>'+bump('a',-1,'Gasttor weniger')+bump('a',1,'Gasttor mehr')+crest(at)+side(m.a, at, false)+'</div>';
+    const mid=bump('h',1,'Heimtor mehr')+bump('h',-1,'Heimtor weniger')+'<span class="md-score">'+score+'</span>'+bump('a',1,'Gasttor mehr')+bump('a',-1,'Gasttor weniger');
+    return '<div class="md-row"><div class="md-side md-left">'+side(m.h, ht, true)+crest(ht)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+crest(at)+side(m.a, at, false)+'</div></div>';
   }).join('');
   return '<div class="md-head"><button type="button" class="sq" data-md="-1"'+(view.md<=1?' disabled':'')+' aria-label="Vorheriger Spieltag">‹</button><h2>'+view.md+'. Spieltag</h2><button type="button" class="sq" data-md="1"'+(view.md>=days?' disabled':'')+' aria-label="Nächster Spieltag">›</button></div>'+body;
 }
