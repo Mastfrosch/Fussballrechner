@@ -78,11 +78,12 @@ button:disabled{cursor:default}
 .md-head{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 12px;border-bottom:1px solid var(--line)}
 .md-head h2{margin:0;font-size:16px;font-weight:700}
 .sq{width:28px;height:28px;border:1px solid #c5ced6;background:#fff;padding:0;line-height:26px;font-size:18px}
-.md-row{display:grid;grid-template-columns:minmax(0,1fr) 26px 22px 22px 48px 22px 22px 26px minmax(0,1fr);gap:4px;align-items:center;height:48px;padding:0 10px;border-bottom:1px solid var(--line);background:#fff}
-.md-home,.md-away{min-width:0}
-.md-home{text-align:right}
-.md-name{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.md-bl{display:block;font-size:11px;line-height:13px;color:#7a8794;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md-row{display:flex;justify-content:center;align-items:center;gap:4px;height:48px;padding:0 8px;border-bottom:1px solid var(--line);background:#fff}
+.md-home,.md-away{display:flex;flex-direction:column;flex:0 0 auto;gap:0;align-items:flex-start;min-width:0;max-width:none;text-align:left}
+.md-home{align-items:flex-end;text-align:right}
+.md-name,.md-bl{display:block;white-space:nowrap;overflow:visible;text-overflow:clip}
+.md-name{font-weight:700;line-height:16px}
+.md-bl{font-size:11px;line-height:13px;color:#7a8794;font-weight:400}
 .md-crest{width:24px;height:24px;object-fit:contain;cursor:pointer}
 .md-score{text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .goal{width:22px;height:22px;border:1px solid #c5ced6;background:#fff;padding:0;line-height:20px;font-weight:700}
