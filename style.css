@@ -96,7 +96,7 @@ button:disabled{cursor:default}
 .md-name,.md-bl{display:block;white-space:nowrap;overflow:visible;text-overflow:clip}
 .md-name{font-weight:700;line-height:16px;text-transform:uppercase;letter-spacing:.01em}
 .md-bl{font-size:11px;line-height:13px;color:#7a8794;font-weight:400;text-transform:none}
-.md-crest{height:min(56px,calc(100% - 10px));width:auto;max-width:56px;object-fit:contain;cursor:pointer;flex:0 0 auto}
+.md-crest{width:28px;height:28px;object-fit:contain;cursor:pointer;flex:0 0 auto}
 .md-score{width:56px;background:transparent;color:#111;text-align:center;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;line-height:20px}
 .goal{width:18px;height:16px;border:1px solid #ff8000;background:#fff;padding:0;line-height:14px;font-size:12px;font-weight:700;color:#111}
 .panel .legend{padding:2px 8px 4px}
