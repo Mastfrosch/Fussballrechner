@@ -135,11 +135,17 @@ button:disabled{cursor:default}
 .vi-dl dd{margin:0}
 .vi-map{width:220px;height:260px;display:block}
 .vi-mapbox{display:flex;align-items:center;justify-content:center;padding:8px}
-.vi-table td{height:22px;padding:0 6px;font-size:13px}
-.vi-table th{height:20px}
 .vi-table img{width:22px;height:22px;object-fit:contain;vertical-align:-6px;margin-right:6px}
+.stand.vi-table tbody td{height:22px;padding:0 6px;font-size:13px}
+.stand.vi-table tbody td.l{text-align:left}
+.stand.vi-table th{height:20px}
 .vi-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
-.vi-recgrid{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+.vi-recgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vi-rekpage{display:flex;flex-direction:column;height:calc(100vh - 128px);min-height:0}
+.vi-rekpage .vi-recgrid{flex:0 0 auto}
+.vi-archbox{flex:1 1 auto;min-height:0;overflow:auto;margin-top:8px}
+.vi-archbox .vi-arch{margin:0}
+.vi-archbox thead th{position:sticky;top:0;z-index:1}
 .vi-rec{padding:6px 10px}
 .vi-rec h3{margin:0;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
 .vi-rec p{margin:2px 0 0;font-size:13px;line-height:1.3}

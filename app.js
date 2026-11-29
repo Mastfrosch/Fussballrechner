@@ -1294,7 +1294,7 @@ function viRec(id){
     });
   });
   const archive=arch.length?'<table class="tbl stand vi-table"><thead><tr><th class="l">Rekord</th><th class="l">Eintrag</th></tr></thead><tbody>'+arch.join('')+'</tbody></table>':'<p class="muted">Noch kein älterer Rekord.</p>';
-  return '<div class="vi-cols vi-recgrid">'+cards+'</div><h3 class="mini-title vi-arch">Rekordarchiv</h3>'+archive;
+  return '<div class="vi-rekpage"><div class="vi-cols vi-recgrid">'+cards+'</div><section class="panel vi-archbox"><h3 class="mini-title vi-arch">Rekordarchiv</h3>'+archive+'</section></div>';
 }
 function viHTML(){
   const id=view.vi;
