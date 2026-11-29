@@ -33,7 +33,8 @@ const NAV=[
   {id:'L5', label:'5. Liga', ids:['L5NO','L5SW']},
   {id:'RG', label:'Regionalliga', ids:['RGNW','RGN','RGNO','RGSO','RGBY','RGBW','RGSW','RGW']},
   {id:'AM', label:'Amateurliga'},
-  {id:'RE', label:'Realität'}
+  {id:'RE', label:'Realität'},
+  {id:'VI', label:'Vereinsinfo'}
 ];
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -241,7 +242,7 @@ function knockout(ids){
   return {winner:round[0]||'', rounds:rounds};
 }
 
-let S={seasons:[], view:0};
+let S={seasons:[], view:0, book:null};
 function freshSeason(name, leagues, unter){
   const pack={name:name, status:'running', leagues:{}, unter:unter, tables:{}, cups:null};
   PY.forEach(function(l){ pack.leagues[l.id]={teams:leagues[l.id].slice(), matches:buildFixtures(leagues[l.id])}; });
@@ -478,7 +479,11 @@ function simulateCurrent(){
     season.leagues[l.id].matches=matches;
     season.tables[l.id]=tableOf(season.leagues[l.id].teams, matches);
   });
-  (season.unter||[]).forEach(function(u){ u.table=simLeague(u.teams).table; });
+  (season.unter||[]).forEach(function(u){
+    const sim=simLeague(u.teams);
+    u.table=sim.table;
+    u.matches=sim.matches;
+  });
   const lands={};
   const byState={};
   Object.keys(TEAMS).forEach(function(id){
@@ -499,6 +504,8 @@ function simulateCurrent(){
   fill.forEach(function(id){ if (dfb.length<64 && dfb.indexOf(id)<0) dfb.push(id); });
   season.cups={dfb:knockout(dfb), land:lands};
   season.status='done';
+  foldSeason(season);
+  (season.unter||[]).forEach(function(u){ delete u.matches; });
   publishAnsehen();
 }
 function kernCup(cup){
@@ -575,9 +582,12 @@ function applyTransition(){
   publishAnsehen();
 }
 
-const view={mode:'BL', sub:0, club:null, md:1, sheet:'all'};
+const view={mode:'BL', sub:0, club:null, md:1, sheet:'all', vi:null, tab:'info'};
 function parseHash(){
   const h=(location.hash||'').replace(/^#/,'');
+  const info=h.match(/^i(?:\/([A-Za-z0-9]+)(?:\/(info|hist|stat|vgl|rek|arch))?)?$/);
+  if (info){ view.mode='VI'; view.vi=info[1]||null; view.tab=info[2]||'info'; view.club=null; return; }
+  view.vi=null;
   const club=h.match(/^v\/([A-Za-z0-9]+)$/);
   if (club){ view.club=club[1]; return; }
   view.club=null;
@@ -848,6 +858,13 @@ function staffelHTML(){
     const here=list[view.sub]||list[0];
     return '<select id="staffelSelect" aria-label="Echte Liga">'+opts+'</select><span class="staffel-count">'+(here?here.ids.length:0)+' Vereine</span>';
   }
+  if (view.mode==='VI'){
+    const ids=clubList();
+    const opts=ids.map(function(id){
+      return '<option value="'+id+'"'+(id===view.vi?' selected':'')+'>'+esc(showName(TEAMS[id].name))+'</option>';
+    }).join('');
+    return '<input id="viSearch" class="vi-search" type="search" placeholder="Verein suchen" aria-label="Verein suchen"><select id="viPick" class="vi-pick" aria-label="Verein"><option value="">Verein wählen</option>'+opts+'</select>';
+  }
   if (item&&item.ids){
     const opts=item.ids.map(function(id,i){ return '<option value="'+i+'"'+(i===view.sub?' selected':'')+'>'+esc(L[id].name)+'</option>'; }).join('');
     return '<select id="staffelSelect">'+opts+'</select><span class="staffel-count">'+L[item.ids[view.sub]||item.ids[0]].size+' Vereine</span>';
@@ -984,6 +1001,351 @@ function realHTML(){
   if (!here) return '<p class="empty">Keine reale Zuordnung gespeichert.</p>';
   return peopleHTML(here.name, here.level+' · Saison '+(window.FR_REAL&&window.FR_REAL.season||''), here.ids);
 }
+// Umriss: Natural Earth 50m, public domain.
+const DE_RINGS=[[[9.52402,47.5242],[9.35,47.5989],[9.18281,47.6707],[9.12754,47.6707],[8.88115,47.6564],[8.87402,47.6627],[8.83115,47.7036],[8.79307,47.7166],[8.77012,47.7099],[8.75479,47.698],[8.72832,47.7],[8.61787,47.7661],[8.57266,47.7756],[8.50986,47.7669],[8.43574,47.7313],[8.40342,47.6878],[8.41328,47.6627],[8.45176,47.6518],[8.55234,47.6591],[8.56709,47.6519],[8.57051,47.6378],[8.55947,47.624],[8.47764,47.6127],[8.454,47.5962],[8.43008,47.5921],[8.41475,47.5896],[8.32783,47.6069],[8.19824,47.6069],[8.09375,47.5762],[7.92705,47.5639],[7.69805,47.5699],[7.61562,47.5927],[7.56543,47.6065],[7.5294,47.6739],[7.53857,47.7736],[7.59326,47.9057],[7.6085,48.0026],[7.58418,48.0643],[7.6166,48.1568],[7.70566,48.28],[7.76514,48.41],[7.79482,48.5468],[7.83799,48.636],[7.92275,48.6985],[8.12402,48.8733],[8.14033,48.8864],[8.13486,48.9736],[8.08066,48.9859],[8.00127,49.0109],[7.79922,49.0419],[7.61094,49.0618],[7.52549,49.0864],[7.45059,49.1522],[7.4042,49.1531],[7.31338,49.1295],[7.1999,49.1136],[7.11738,49.1275],[7.06572,49.1249],[7.03672,49.1127],[7.02217,49.1234],[7.00146,49.1799],[6.9583,49.1946],[6.89121,49.2075],[6.84951,49.202],[6.8207,49.1739],[6.77627,49.1542],[6.73545,49.1606],[6.60762,49.2909],[6.57471,49.3197],[6.56631,49.3462],[6.53428,49.3947],[6.4581,49.4429],[6.38223,49.4582],[6.34434,49.4527],[6.34844,49.5127],[6.37832,49.5996],[6.40674,49.645],[6.44463,49.682],[6.48477,49.7078],[6.49375,49.7544],[6.48731,49.7985],[6.44092,49.8053],[6.32461,49.8379],[6.25605,49.8722],[6.20488,49.9151],[6.13818,49.9743],[6.10977,50.0344],[6.1083,50.0942],[6.1165,50.121],[6.12129,50.1394],[6.1751,50.2327],[6.36445,50.3162],[6.34365,50.4002],[6.34092,50.4518],[6.29492,50.4855],[6.20303,50.4991],[6.17871,50.5225],[6.16846,50.5454],[6.23594,50.5967],[6.15449,50.6373],[6.11943,50.6792],[6.00596,50.7322],[5.99395,50.7504],[6.04844,50.9049],[6.00684,50.95],[5.95508,50.9729],[5.89473,50.9842],[5.86719,51.0057],[5.85752,51.0301],[5.86836,51.0453],[5.93926,51.0408],[5.96103,51.0567],[6.12998,51.1474],[6.13691,51.1648],[6.11338,51.1747],[6.08242,51.18],[6.0748,51.199],[6.07588,51.2241],[6.16621,51.3548],[6.19287,51.4106],[6.19883,51.45],[6.19326,51.4889],[6.1416,51.5501],[6.09111,51.5989],[6.08936,51.6378],[6.05273,51.6583],[5.94853,51.7624],[5.94873,51.8027],[6.00762,51.834],[6.08984,51.854],[6.11719,51.8704],[6.1665,51.8808],[6.29707,51.8507],[6.35566,51.8247],[6.37217,51.83],[6.425,51.8584],[6.51758,51.854],[6.7418,51.9109],[6.7752,51.9383],[6.80039,51.9674],[6.80244,51.9802],[6.71563,52.0362],[6.71299,52.0569],[6.72451,52.0802],[6.74902,52.0987],[6.80039,52.1112],[6.85508,52.1358],[6.97725,52.2055],[7.01963,52.266],[7.03262,52.3315],[7.03516,52.3802],[7.00185,52.419],[6.96816,52.4441],[6.92207,52.4403],[6.83252,52.4423],[6.74883,52.464],[6.70293,52.4992],[6.6916,52.5302],[6.7124,52.5497],[6.71875,52.5736],[6.70537,52.5977],[6.71074,52.6179],[6.74844,52.6341],[7.01318,52.6335],[7.03301,52.6514],[7.05088,52.7448],[7.11709,52.887],[7.17949,52.9662],[7.18994,52.9995],[7.18896,53.1872],[7.19727,53.2823],[7.15205,53.327],[7.05332,53.3758],[7.07432,53.4776],[7.10713,53.557],[7.20645,53.6545],[7.28525,53.6813],[7.6292,53.6973],[8.00928,53.6907],[8.16709,53.5434],[8.1085,53.4677],[8.20078,53.4324],[8.24521,53.4453],[8.279,53.5112],[8.30156,53.5841],[8.33389,53.6062],[8.45137,53.5517],[8.49268,53.5144],[8.49521,53.3942],[8.53848,53.5569],[8.50625,53.6708],[8.52842,53.7811],[8.57559,53.8385],[8.61895,53.875],[8.89775,53.8357],[9.20557,53.856],[9.32197,53.8135],[9.58535,53.6005],[9.67314,53.5656],[9.78398,53.5546],[9.63125,53.6002],[9.31201,53.8591],[9.21641,53.8912],[9.06963,53.9009],[8.97813,53.9262],[8.92041,53.9653],[8.90352,54.0003],[8.90664,54.2608],[8.85156,54.2996],[8.78037,54.313],[8.73603,54.2952],[8.64492,54.295],[8.62578,54.354],[8.64805,54.3977],[8.83115,54.4275],[8.95186,54.4676],[8.95723,54.5383],[8.88096,54.5939],[8.78965,54.6959],[8.68232,54.7918],[8.67031,54.9034],[8.6707,54.9033],[8.85723,54.9011],[8.90293,54.8969],[9.18584,54.8447],[9.25498,54.808],[9.34199,54.8063],[9.49873,54.8404],[9.61582,54.8554],[9.66123,54.8344],[9.725,54.8255],[9.73975,54.8255],[9.7459,54.8072],[9.89228,54.7806],[9.95381,54.7383],[10.0222,54.6739],[10.0288,54.5813],[9.94131,54.5146],[9.86865,54.4725],[10.1435,54.4884],[10.1708,54.4502],[10.2124,54.4089],[10.3604,54.4383],[10.7315,54.3163],[10.956,54.3757],[11.0134,54.3792],[11.0644,54.2805],[11.0086,54.1812],[10.8107,54.0751],[10.8546,54.0098],[10.9178,53.9953],[11.1043,54.0092],[11.3996,53.9446],[11.4611,53.9647],[11.7006,54.1135],[11.7963,54.1455],[12.1113,54.1683],[12.1687,54.2259],[12.2963,54.2838],[12.3785,54.347],[12.5754,54.4674],[12.7791,54.4457],[12.898,54.4227],[13.0286,54.411],[13.1475,54.2827],[13.448,54.1409],[13.7242,54.1532],[13.8223,54.019],[13.8655,53.8534],[13.9504,53.8014],[14.025,53.7674],[14.25,53.7319],[14.2589,53.7296],[14.2661,53.7071],[14.2799,53.6248],[14.2987,53.5564],[14.4146,53.2835],[14.4123,53.2167],[14.4109,53.199],[14.3686,53.1056],[14.2932,53.0268],[14.1937,52.9823],[14.1389,52.9329],[14.1286,52.8782],[14.2537,52.7825],[14.5141,52.6456],[14.6194,52.5285],[14.5697,52.4311],[14.5546,52.3597],[14.5739,52.3142],[14.6156,52.2776],[14.6799,52.25],[14.7054,52.2075],[14.6924,52.15],[14.7046,52.1102],[14.7525,52.0818],[14.7481,52.0708],[14.7248,52.0309],[14.693,51.958],[14.6749,51.9048],[14.6017,51.8324],[14.6239,51.7708],[14.6813,51.6982],[14.7249,51.6617],[14.7387,51.6271],[14.7109,51.5449],[14.7247,51.5239],[14.906,51.4633],[14.9355,51.4354],[14.9531,51.3771],[15.0166,51.2527],[14.9639,51.0951],[14.9175,51.0087],[14.8143,50.8716],[14.8094,50.859],[14.7975,50.8423],[14.7665,50.8183],[14.7233,50.8147],[14.6582,50.8326],[14.6136,50.8556],[14.6238,50.9147],[14.5952,50.9186],[14.5597,50.9549],[14.5457,50.9939],[14.5073,51.0099],[14.3673,51.0263],[14.3197,51.0378],[14.2832,51.0295],[14.2559,51.0019],[14.2733,50.9769],[14.2994,50.9526],[14.3771,50.9141],[14.369,50.8987],[14.2018,50.8612],[14.0965,50.8228],[13.9984,50.8011],[13.8985,50.7613],[13.7014,50.7165],[13.5567,50.7046],[13.5266,50.6928],[13.4726,50.6169],[13.4361,50.6011],[13.4012,50.6093],[13.3746,50.6217],[13.341,50.6114],[13.3061,50.5863],[13.2695,50.5764],[13.2377,50.5768],[13.1812,50.5105],[13.0164,50.4904],[12.9971,50.4561],[12.9668,50.4162],[12.9427,50.4064],[12.8683,50.4222],[12.7654,50.431],[12.7064,50.4091],[12.6355,50.3971],[12.549,50.3934],[12.4526,50.3498],[12.3586,50.2732],[12.3057,50.2057],[12.2773,50.1814],[12.2312,50.2449],[12.1748,50.2884],[12.1349,50.3109],[12.0992,50.311],[12.0898,50.3018],[12.0897,50.2686],[12.1278,50.2134],[12.175,50.1758],[12.1825,50.148],[12.2078,50.0975],[12.2765,50.0423],[12.3842,49.9986],[12.4576,49.9555],[12.512,49.8958],[12.5125,49.8774],[12.4976,49.8531],[12.4719,49.8301],[12.4502,49.8001],[12.3905,49.7396],[12.4082,49.7132],[12.457,49.6798],[12.5003,49.6397],[12.5558,49.5749],[12.632,49.4612],[12.6812,49.4145],[12.7479,49.3662],[12.8134,49.3293],[12.9167,49.3305],[13.0237,49.2601],[13.1405,49.1583],[13.2278,49.1117],[13.2888,49.0975],[13.3391,49.0608],[13.3837,49.0081],[13.4012,48.9776],[13.4407,48.9556],[13.5477,48.9597],[13.685,48.8767],[13.7699,48.816],[13.8147,48.7669],[13.8029,48.7475],[13.7975,48.6864],[13.7988,48.6217],[13.7854,48.5875],[13.7239,48.5424],[13.6922,48.5328],[13.6752,48.523],[13.4866,48.5818],[13.4717,48.5718],[13.4599,48.5646],[13.4094,48.3941],[13.3746,48.3614],[13.3229,48.3312],[13.2152,48.3019],[13.1404,48.2899],[13.0821,48.2751],[12.8975,48.2037],[12.8143,48.1608],[12.7604,48.107],[12.7601,48.076],[12.8499,47.9848],[12.9535,47.8906],[12.9542,47.8078],[12.9083,47.7458],[12.8977,47.7219],[12.9281,47.7128],[12.9855,47.7094],[13.0336,47.6987],[13.0541,47.6551],[13.0479,47.5791],[13.0315,47.508],[13.0144,47.4781],[12.9681,47.4757],[12.8789,47.5064],[12.8094,47.5422],[12.7828,47.5642],[12.7812,47.5904],[12.7962,47.607],[12.7714,47.6394],[12.6858,47.6693],[12.5942,47.6563],[12.5266,47.6361],[12.4829,47.6373],[12.4357,47.6661],[12.3632,47.6882],[12.2684,47.7027],[12.2093,47.7183],[12.1969,47.7091],[12.2038,47.6467],[12.1856,47.6195],[11.7168,47.5835],[11.5739,47.5498],[11.4699,47.5061],[11.393,47.4872],[11.3741,47.4603],[11.2979,47.4249],[11.2119,47.4136],[11.1912,47.4252],[11.136,47.4089],[11.042,47.3931],[10.9809,47.3981],[10.9521,47.4267],[10.8939,47.4705],[10.8706,47.5008],[10.873,47.5202],[10.7416,47.5241],[10.6587,47.5472],[10.4828,47.5418],[10.4395,47.5516],[10.4304,47.5411],[10.4039,47.417],[10.3691,47.3661],[10.3128,47.3134],[10.2406,47.2841],[10.183,47.2788],[10.1857,47.3172],[10.2003,47.3634],[10.1588,47.3743],[10.0965,47.3796],[10.0663,47.3934],[10.0742,47.4285],[10.0599,47.4491],[10.0341,47.4736],[9.97158,47.5053],[9.83916,47.5523],[9.74893,47.5755],[9.71514,47.5508],[9.65059,47.5259],[9.54893,47.534]],[[13.7092,54.3827],[13.7342,54.3154],[13.7073,54.2812],[13.5949,54.3382],[13.482,54.3374],[13.4146,54.2496],[13.3644,54.2458],[13.19,54.3256],[13.1621,54.3646],[13.1563,54.3969],[13.1813,54.509],[13.1767,54.5442],[13.2314,54.5828],[13.2399,54.6384],[13.3368,54.6971],[13.4228,54.6993],[13.4501,54.6496],[13.4912,54.6154],[13.636,54.577],[13.6576,54.5596],[13.6707,54.5354],[13.6033,54.4882],[13.5805,54.464],[13.6019,54.4251]],[[14.2114,53.9503],[14.1982,53.919],[14.2137,53.8708],[14.1722,53.8744],[14.0483,53.8631],[13.9258,53.8791],[13.9021,53.939],[13.9217,53.9966],[13.8725,54.0363],[13.8271,54.0596],[13.8204,54.0928],[13.8277,54.1272],[14.0389,54.0346]],[[11.2828,54.418],[11.1293,54.416],[11.0707,54.456],[11.0117,54.4662],[11.0435,54.5155],[11.085,54.5334],[11.2336,54.5013],[11.2803,54.4384]],[[8.30771,54.787],[8.28467,54.7671],[8.2957,54.9083],[8.40518,55.0587],[8.45147,55.0554],[8.4041,55.0147],[8.39043,54.9863],[8.37119,54.9294],[8.37988,54.8999],[8.62959,54.8917],[8.60059,54.8654],[8.34736,54.8476]],[[8.58789,54.7127],[8.54893,54.6882],[8.45381,54.6911],[8.40039,54.7141],[8.41768,54.7387],[8.46816,54.7574],[8.50996,54.7603],[8.57344,54.7487]]];
+function mercX(lon){ return lon*Math.PI/180; }
+function mercY(lat){
+  const r=lat*Math.PI/180;
+  return Math.log(Math.tan(Math.PI/4+r/2));
+}
+function mapFrame(){
+  if (mapFrame.box) return mapFrame.box;
+  let minX=Infinity, maxX=-Infinity, minY=Infinity, maxY=-Infinity;
+  DE_RINGS.forEach(function(ring){
+    ring.forEach(function(p){
+      const x=mercX(p[0]), y=mercY(p[1]);
+      if (x<minX) minX=x;
+      if (x>maxX) maxX=x;
+      if (y<minY) minY=y;
+      if (y>maxY) maxY=y;
+    });
+  });
+  const dx=(maxX-minX)*0.04, dy=(maxY-minY)*0.04;
+  mapFrame.box={minX:minX-dx, maxX:maxX+dx, minY:minY-dy, maxY:maxY+dy, w:240, h:240*((maxY-minY+2*dy)/(maxX-minX+2*dx))};
+  return mapFrame.box;
+}
+function mapXY(lat, lon){
+  const f=mapFrame();
+  const x=mercX(lon), y=mercY(lat);
+  return [(x-f.minX)/(f.maxX-f.minX)*f.w, (f.maxY-y)/(f.maxY-f.minY)*f.h];
+}
+function ringHolds(ring, lon, lat){
+  let inside=false;
+  for (let i=0, j=ring.length-1; i<ring.length; j=i++){
+    const xi=ring[i][0], yi=ring[i][1], xj=ring[j][0], yj=ring[j][1];
+    if (((yi>lat)!==(yj>lat)) && (lon<(xj-xi)*(lat-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+function mapSVG(lat, lon){
+  const f=mapFrame();
+  const paths=DE_RINGS.map(function(ring){
+    const d=ring.map(function(p,i){
+      const xy=mapXY(p[1], p[0]);
+      return (i?'L':'M')+xy[0].toFixed(1)+' '+xy[1].toFixed(1);
+    }).join('')+'Z';
+    return '<path d="'+d+'" fill="#fff" stroke="#9aaac2" stroke-width="1.2"></path>';
+  }).join('');
+  let mark='';
+  if (lat!=null&&lon!=null){
+    const xy=mapXY(lat, lon);
+    mark='<circle cx="'+xy[0].toFixed(1)+'" cy="'+xy[1].toFixed(1)+'" r="4.5" fill="#ff8000" stroke="#111" stroke-width="1.4"></circle>';
+  }
+  return '<svg class="vi-map" viewBox="0 0 '+f.w.toFixed(1)+' '+f.h.toFixed(1)+'" role="img" aria-label="Deutschlandkarte"><rect width="'+f.w.toFixed(1)+'" height="'+f.h.toFixed(1)+'" fill="#e7edf4"></rect>'+paths+mark+'</svg>';
+}
+function ensureBook(){
+  if (!S.book) S.book={folded:{}, clubs:{}};
+  return S.book;
+}
+function emptySink(){
+  return {comps:{}, opps:{}, rec:{win:null, loss:null, goals:null, sw:null, sd:null, sn:null}, arch:{win:[], loss:[], goals:[], sw:[], sd:[], sn:[]}};
+}
+function clubList(){
+  return Object.keys(TEAMS).filter(function(id){ return !hidden(TEAMS[id]); }).sort(function(a,b){
+    return showName(TEAMS[a].name).localeCompare(showName(TEAMS[b].name), 'de');
+  });
+}
+function clubLeagueNow(id){
+  const season=cur();
+  let name='';
+  PY.forEach(function(l){
+    if ((season.leagues[l.id].teams||[]).indexOf(id)>=0) name=l.name;
+  });
+  if (name) return name;
+  (season.unter||[]).forEach(function(u){
+    if ((u.teams||[]).indexOf(id)>=0) name=u.name;
+  });
+  return name;
+}
+function whenText(ev){
+  if (ev.when&&ev.when.date){
+    const d=ev.when.date;
+    return (ev.when.dow?ev.when.dow+' ':'')+d.slice(8,10)+'.'+d.slice(5,7)+'.'+(ev.when.time?' '+ev.when.time:'');
+  }
+  return ev.md?ev.md+'. Spieltag':'';
+}
+function seasonEvents(season){
+  const ev=[];
+  if (!season) return ev;
+  PY.forEach(function(l){
+    const pack=season.leagues&&season.leagues[l.id];
+    if (!pack) return;
+    (pack.matches||[]).forEach(function(m){
+      if (m.hg==null||m.ag==null) return;
+      ev.push({comp:l.id, name:l.name, sort:l.level*100, league:true, md:m.md||0, h:m.h, a:m.a, hg:m.hg, ag:m.ag, when:m.when||null, season:season.name});
+    });
+  });
+  (season.unter||[]).forEach(function(u){
+    (u.matches||[]).forEach(function(m){
+      if (m.hg==null||m.ag==null) return;
+      ev.push({comp:'u:'+u.name, name:u.name, sort:(u.level||7)*100+1, league:true, md:m.md||0, h:m.h, a:m.a, hg:m.hg, ag:m.ag, when:m.when||null, season:season.name});
+    });
+  });
+  function cupEvents(cup, comp, name, sort){
+    (cup&&cup.rounds||[]).forEach(function(r, ri){
+      (r.played||[]).forEach(function(m){
+        if (m.hg==null||m.ag==null) return;
+        ev.push({comp:comp, name:name, sort:sort, league:false, md:ri+1, h:m.h, a:m.a, hg:m.hg, ag:m.ag, when:null, season:season.name});
+      });
+    });
+  }
+  if (season.cups){
+    cupEvents(season.cups.dfb, 'dfb', 'DFB-Pokal', 800);
+    Object.keys(season.cups.land||{}).forEach(function(st){
+      cupEvents(season.cups.land[st], 'land:'+st, 'Landespokal '+st, 900);
+    });
+  }
+  return ev;
+}
+function beatsRecord(kind, a, b){
+  if (kind==='sw'||kind==='sd'||kind==='sn'){
+    if (a.len!==b.len) return a.len>b.len;
+    return a.order>b.order;
+  }
+  if (kind==='goals'){
+    const at=a.gf+a.ga, bt=b.gf+b.ga;
+    if (at!==bt) return at>bt;
+    return a.order>b.order;
+  }
+  const ad=kind==='win'?a.gf-a.ga:a.ga-a.gf;
+  const bd=kind==='win'?b.gf-b.ga:b.ga-b.gf;
+  if (ad!==bd) return ad>bd;
+  if ((a.gf+a.ga)!==(b.gf+b.ga)) return (a.gf+a.ga)>(b.gf+b.ga);
+  return a.order>b.order;
+}
+function offerRecord(sink, kind, cand){
+  const cur=sink.rec[kind];
+  if (!cur||beatsRecord(kind, cand, cur)){
+    if (cur) sink.arch[kind].push(cur);
+    sink.rec[kind]=cand;
+  }
+}
+function streakBest(list){
+  const best={s:null, u:null, n:null};
+  let run=null;
+  function close(){
+    if (!run) return;
+    const cand={len:run.len, order:run.order, from:run.from, to:run.to, season:run.season, comp:run.comp, when:run.when};
+    const cur=best[run.res];
+    if (!cur||cand.len>cur.len||(cand.len===cur.len&&cand.order>cur.order)) best[run.res]=cand;
+    run=null;
+  }
+  list.forEach(function(m){
+    if (!run||run.res!==m.res){
+      close();
+      run={res:m.res, len:1, from:m.md, to:m.md, order:m.order, season:m.season, comp:m.comp, when:m.when};
+    } else {
+      run.len++; run.to=m.md; run.order=m.order; run.when=m.when;
+    }
+  });
+  close();
+  return best;
+}
+function applyClub(sink, events, id, seasonName){
+  const groups={};
+  events.forEach(function(ev){
+    if (ev.h!==id&&ev.a!==id) return;
+    const home=ev.h===id;
+    const gf=home?ev.hg:ev.ag, ga=home?ev.ag:ev.hg;
+    const opp=home?ev.a:ev.h;
+    const res=gf>ga?'s':gf<ga?'n':'u';
+    const comp=sink.comps[ev.comp]||(sink.comps[ev.comp]={name:ev.name, sort:ev.sort, sp:0, s:0, u:0, n:0, tg:0, gt:0, pkt:0});
+    comp.sp++; comp.tg+=gf; comp.gt+=ga;
+    const row=sink.opps[opp]||(sink.opps[opp]={sp:0, s:0, u:0, n:0, tg:0, gt:0, pkt:0});
+    row.sp++; row.tg+=gf; row.gt+=ga;
+    if (res==='s'){ comp.s++; comp.pkt+=3; row.s++; row.pkt+=3; }
+    else if (res==='u'){ comp.u++; comp.pkt++; row.u++; row.pkt++; }
+    else { comp.n++; row.n++; }
+    if (!ev.league) return;
+    const item={gf:gf, ga:ga, opp:opp, res:res, md:ev.md||0, order:yearOf(seasonName)*1000+(ev.md||0), season:seasonName, comp:ev.name, when:whenText(ev)};
+    (groups[ev.comp]||(groups[ev.comp]=[])).push(item);
+  });
+  Object.keys(groups).forEach(function(key){
+    const list=groups[key].slice().sort(function(a,b){ return a.order-b.order; });
+    list.forEach(function(m){
+      if (m.res==='s') offerRecord(sink, 'win', m);
+      if (m.res==='n') offerRecord(sink, 'loss', m);
+      offerRecord(sink, 'goals', m);
+    });
+    const st=streakBest(list);
+    if (st.s) offerRecord(sink, 'sw', st.s);
+    if (st.u) offerRecord(sink, 'sd', st.u);
+    if (st.n) offerRecord(sink, 'sn', st.n);
+  });
+}
+function foldSeason(season){
+  if (!season||season.status!=='done') return;
+  const book=ensureBook();
+  if (book.folded[season.name]) return;
+  const events=seasonEvents(season);
+  const by={};
+  events.forEach(function(ev){
+    [ev.h, ev.a].forEach(function(id){
+      if (!id||!TEAMS[id]||hidden(TEAMS[id])) return;
+      (by[id]||(by[id]=[])).push(ev);
+    });
+  });
+  Object.keys(by).forEach(function(id){ applyClub(clubSink(id), by[id], id, season.name); });
+  book.folded[season.name]=1;
+}
+function clubSink(id){
+  const book=ensureBook();
+  if (!book.clubs[id]) book.clubs[id]=emptySink();
+  return book.clubs[id];
+}
+function clubModel(id){
+  const book=ensureBook();
+  const sink=book.clubs[id]?JSON.parse(JSON.stringify(book.clubs[id])):emptySink();
+  (S.seasons||[]).forEach(function(season){
+    if (book.folded[season.name]) return;
+    applyClub(sink, seasonEvents(season), id, season.name);
+  });
+  return sink;
+}
+function clubPast(id){
+  const rows=[];
+  (S.seasons||[]).forEach(function(season){
+    if (season.status!=='done') return;
+    let hit=null;
+    PY.forEach(function(l){
+      const row=((season.tables&&season.tables[l.id])||[]).filter(function(r){ return r.id===id; })[0];
+      if (row) hit={season:season.name, liga:l.name, pl:row.pl, sort:l.level};
+    });
+    if (!hit) (season.unter||[]).forEach(function(u){
+      const row=(u.table||[]).filter(function(r){ return r.id===id; })[0];
+      if (row) hit={season:season.name, liga:u.name, pl:row.pl, sort:u.level||7};
+    });
+    if (hit) rows.push(hit);
+  });
+  rows.sort(function(a,b){ return a.season<b.season?1:-1; });
+  return rows;
+}
+function numDiff(tg, gt){
+  const d=tg-gt;
+  return '<td class="num '+(d>0?'diff-pos':d<0?'diff-neg':'')+'">'+(d>0?'+'+d:d)+'</td>';
+}
+function viHead(id){
+  const tabs=[['info','Info'],['hist','Historie'],['stat','Statistik'],['vgl','Direkter Vergleich'],['rek','Rekorde'],['arch','Rekordarchiv']];
+  const bar='<div class="sheets">'+tabs.map(function(t){
+    return '<button type="button" class="sheet'+((view.tab||'info')===t[0]?' on':'')+'" data-vi="'+t[0]+'">'+t[1]+'</button>';
+  }).join('')+'</div>';
+  const title=id&&TEAMS[id]?showName(TEAMS[id].name):'Vereinsinfo';
+  return '<div class="league-head"><h1>'+esc(title)+'</h1><p>Vereinsinfo</p></div>'+bar;
+}
+function viInfo(id){
+  const t=TEAMS[id];
+  const c=coordOf(id);
+  const liga=clubLeagueNow(id);
+  return '<div class="vi-info"><div class="panel vi-card"><div class="vi-id"><img class="vi-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><div><h2>'+esc(showName(t.name))+'</h2><dl class="vi-dl"><div><dt>Bundesland</dt><dd>'+esc(t.bl||'')+'</dd></div><div><dt>Stadion</dt><dd>'+esc(c&&c.stadion||'')+'</dd></div><div><dt>Aktuelle Liga</dt><dd>'+esc(liga||'keine Liga')+'</dd></div></dl></div></div><div class="panel vi-card vi-mapbox">'+(c?mapSVG(c.lat, c.lon):'<p class="muted">kein Standort</p>')+'</div></div>';
+}
+function viHist(id){
+  const rows=clubPast(id);
+  if (!rows.length) return '<p class="note">Noch keine abgeschlossene Saison.</p>';
+  return '<table class="tbl stand vi-table vi-fit"><thead><tr><th>Saison</th><th class="l">Liga</th><th>Platz</th></tr></thead><tbody>'+rows.map(function(r){
+    return '<tr><td class="num">'+esc(r.season)+'</td><td class="l">'+esc(r.liga)+'</td><td class="num">'+r.pl+'</td></tr>';
+  }).join('')+'</tbody></table>';
+}
+function viStat(id){
+  const sink=clubModel(id);
+  const rows=Object.keys(sink.comps).map(function(k){ return sink.comps[k]; }).sort(function(a,b){
+    if (a.sort!==b.sort) return a.sort-b.sort;
+    return a.name.localeCompare(b.name, 'de');
+  });
+  if (!rows.length) return '<p class="note">Noch keine gespielten Wettbewerbe.</p>';
+  return '<table class="tbl stand vi-table vi-fit"><thead><tr><th class="l">Wettbewerb</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="pkt-h">Pkt.</th></tr></thead><tbody>'+rows.map(function(r){
+    return '<tr><td class="l">'+esc(r.name)+'</td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td>'+numDiff(r.tg, r.gt)+'<td class="pkt num">'+r.pkt+'</td></tr>';
+  }).join('')+'</tbody></table>';
+}
+function oppLine(r){
+  const t=TEAMS[r.id];
+  return '<tr><td class="l"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'–'+r.u+'–'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td></tr>';
+}
+function viVs(id){
+  const sink=clubModel(id);
+  const rows=Object.keys(sink.opps).filter(function(oid){ return TEAMS[oid]&&!hidden(TEAMS[oid]); }).map(function(oid){
+    return Object.assign({id:oid}, sink.opps[oid]);
+  });
+  if (!rows.length) return '<p class="note">Noch keine Gegner.</p>';
+  const byName=function(a,b){ return showName(TEAMS[a.id].name).localeCompare(showName(TEAMS[b.id].name), 'de'); };
+  const freq=rows.slice().sort(function(a,b){ return b.sp-a.sp||byName(a,b); }).slice(0, 10);
+  const best=rows.slice().sort(function(a,b){
+    if (b.pkt!==a.pkt) return b.pkt-a.pkt;
+    const gd=(b.tg-b.gt)-(a.tg-a.gt); if (gd) return gd;
+    if (b.s!==a.s) return b.s-a.s;
+    return byName(a,b);
+  }).slice(0, 10);
+  const worst=rows.slice().sort(function(a,b){
+    if (a.pkt!==b.pkt) return a.pkt-b.pkt;
+    const gd=(a.tg-a.gt)-(b.tg-b.gt); if (gd) return gd;
+    if (a.n!==b.n) return b.n-a.n;
+    return byName(a,b);
+  }).slice(0, 10);
+  const head='<tr><th class="l">Verein</th><th>Sp.</th><th>S–U–N</th><th>Tore</th></tr>';
+  const box=function(title, list){
+    return '<section class="panel"><h3 class="mini-title">'+title+'</h3><table class="tbl stand vi-table"><thead>'+head+'</thead><tbody>'+list.map(oppLine).join('')+'</tbody></table></section>';
+  };
+  return '<div class="vi-cols">'+box('10 häufigste Gegner', freq)+box('10 beste Bilanzen', best)+box('10 schlechteste Bilanzen', worst)+'</div>';
+}
+function recWhen(r){
+  if (!r) return '';
+  if (r.len) return r.from===r.to?r.from+'. Spieltag':r.from+'.–'+r.to+'. Spieltag';
+  return r.when||(r.md?r.md+'. Spieltag':'');
+}
+function recText(kind, r){
+  if (!r) return '–';
+  if (kind==='sw'||kind==='sd'||kind==='sn'){
+    const word=kind==='sw'?'Siege':kind==='sd'?'Unentschieden':'Niederlagen';
+    return r.len+' '+word+' · '+esc(r.comp)+' · '+esc(r.season)+' · '+esc(recWhen(r));
+  }
+  const opp=r.opp&&TEAMS[r.opp]?showName(TEAMS[r.opp].name):'';
+  return r.gf+':'+r.ga+(opp?' gegen '+esc(opp):'')+' · '+esc(r.comp)+' · '+esc(r.season)+' · '+esc(recWhen(r));
+}
+function viRec(id){
+  const sink=clubModel(id);
+  const kinds=[['win','Höchster Sieg'],['loss','Höchste Niederlage'],['goals','Torreichstes Spiel'],['sw','Längste Siegesserie'],['sd','Längste Unentschiedenserie'],['sn','Längste Niederlagenserie']];
+  const cards=kinds.map(function(k){
+    return '<article class="panel vi-rec"><h3>'+k[1]+'</h3><p>'+recText(k[0], sink.rec[k[0]])+'</p></article>';
+  }).join('');
+  return '<div class="vi-cols vi-recgrid">'+cards+'</div>';
+}
+function viArch(id){
+  const sink=clubModel(id);
+  const kinds=[['win','Höchster Sieg'],['loss','Höchste Niederlage'],['goals','Torreichstes Spiel'],['sw','Längste Siegesserie'],['sd','Längste Unentschiedenserie'],['sn','Längste Niederlagenserie']];
+  const arch=[];
+  kinds.forEach(function(k){
+    (sink.arch[k[0]]||[]).slice().reverse().forEach(function(r){
+      arch.push('<tr><td class="l">'+k[1]+'</td><td class="l">'+recText(k[0], r)+'</td></tr>');
+    });
+  });
+  const archive=arch.length?'<table class="tbl stand vi-table"><thead><tr><th class="l">Rekord</th><th class="l">Eintrag</th></tr></thead><tbody>'+arch.join('')+'</tbody></table>':'<p class="muted">Noch kein älterer Rekord.</p>';
+  return '<div class="vi-rekpage"><section class="panel vi-archbox">'+archive+'</section></div>';
+}
+function viHTML(){
+  const id=view.vi;
+  if (!id||!TEAMS[id]||hidden(TEAMS[id])) return viHead(null)+'<p class="note">Verein suchen oder aus der Liste wählen.</p>';
+  const body=view.tab==='hist'?viHist(id):view.tab==='stat'?viStat(id):view.tab==='vgl'?viVs(id):view.tab==='rek'?viRec(id):view.tab==='arch'?viArch(id):viInfo(id);
+  return viHead(id)+body;
+}
 function render(){
   ensureSeason();
   parseHash();
@@ -1003,6 +1365,7 @@ function render(){
   btn.textContent=cur().status==='done'?'Nächste Saison':'Saison simulieren';
   let html='';
   if (view.club) html=infoHTML(view.club);
+  else if (view.mode==='VI') html=viHTML();
   else if (view.mode==='AM') html=amateurHTML();
   else if (view.mode==='RE') html=realHTML();
   else if (item&&item.ids) html=tableHTML(item.ids[view.sub]||item.ids[0]);
@@ -1033,8 +1396,10 @@ document.addEventListener('click', function(ev){
     go('#m/'+view.mode+'/'+view.sub+(name==='all'?'':'/'+name));
     return;
   }
+  const vi=ev.target.closest('[data-vi]');
+  if (vi && view.vi){ go('#i/'+view.vi+'/'+vi.getAttribute('data-vi')); return; }
   const mode=ev.target.closest('[data-mode]');
-  if (mode){ view.sub=0; view.md=1; view.sheet='all'; go('#m/'+mode.getAttribute('data-mode')+'/0'); return; }
+  if (mode){ view.sub=0; view.md=1; view.sheet='all'; view.vi=null; const id=mode.getAttribute('data-mode'); go(id==='VI'?'#i':'#m/'+id+'/0'); return; }
   const club=ev.target.closest('[data-club]');
   if (club){ go('#v/'+club.getAttribute('data-club')); return; }
   const back=ev.target.closest('[data-go]');
@@ -1045,20 +1410,85 @@ document.addEventListener('click', function(ev){
     render();
   }
 });
+document.addEventListener('input', function(ev){
+  if (ev.target.id!=='viSearch') return;
+  const q=ev.target.value.trim().toLowerCase();
+  const sel=document.getElementById('viPick');
+  if (!sel) return;
+  Array.prototype.forEach.call(sel.options, function(o){
+    o.hidden=!!q && o.value && o.textContent.toLowerCase().indexOf(q)<0;
+  });
+});
 document.addEventListener('change', function(ev){
+  if (ev.target.id==='viPick'){
+    const id=ev.target.value;
+    if (id) go('#i/'+id+'/'+(view.tab||'info'));
+    return;
+  }
   if (ev.target.id!=='staffelSelect') return;
   view.md=1;
   go('#m/'+view.mode+'/'+ev.target.value);
 });
 window.addEventListener('hashchange', render);
 
+function clubBookProof(){
+  const fails=[];
+  const keep=S.book;
+  try{
+    const six={gf:6, ga:2, order:2};
+    const five={gf:5, ga:1, order:3};
+    const older={gf:6, ga:2, order:1};
+    if (!beatsRecord('win', six, five)) fails.push('6:2 vor 5:1');
+    if (beatsRecord('win', five, six)) fails.push('5:1 schlägt 6:2');
+    if (!beatsRecord('win', six, older)) fails.push('gleiches Ergebnis neu');
+    if (beatsRecord('win', older, six)) fails.push('älteres Ergebnis bleibt');
+    const gNew={gf:3, ga:3, order:4}, gOld={gf:4, ga:2, order:1}, gMore={gf:5, ga:3, order:1};
+    if (!beatsRecord('goals', gNew, gOld)) fails.push('Torreich gleich neu');
+    if (!beatsRecord('goals', gMore, gNew)) fails.push('Torreich mehr Tore');
+    const lossBig={gf:2, ga:6, order:1}, lossSmall={gf:0, ga:4, order:2};
+    if (!beatsRecord('loss', lossBig, lossSmall)) fails.push('Niederlage mehr Tore');
+    const sink=emptySink();
+    const mk=function(gf, ga, md, comp){
+      return {comp:comp, name:comp, sort:1, league:true, md:md, h:'t001', a:'t002', hg:gf, ag:ga, when:null, season:'2090/91'};
+    };
+    applyClub(sink, [mk(1,0,1,'BL'), mk(1,0,2,'BL'), mk(1,0,3,'BL'), mk(0,1,4,'BL')], 't001', '2090/91');
+    applyClub(sink, [mk(1,0,1,'BL'), mk(1,0,2,'BL')], 't001', '2091/92');
+    if (!sink.rec.sw || sink.rec.sw.len!==3) fails.push('Serie über Saisons '+(sink.rec.sw&&sink.rec.sw.len));
+    const split=emptySink();
+    applyClub(split, [mk(1,0,1,'BL'), mk(1,0,2,'BL'), mk(1,0,3,'BL'), mk(2,0,1,'BL2'), mk(2,0,2,'BL2'), mk(2,0,3,'BL2')], 't001', '2090/91');
+    if (!split.rec.sw || split.rec.sw.len!==3) fails.push('Serie über Ligen '+(split.rec.sw&&split.rec.sw.len));
+    S.book={folded:{}, clubs:{}};
+    const toy={name:'2099/00', status:'done', leagues:{BL:{teams:['t001','t002'], matches:[
+      {h:'t001', a:'t002', hg:6, ag:2, md:1},
+      {h:'t001', a:'t002', hg:6, ag:2, md:8}
+    ]}}, unter:[], cups:null, tables:{}};
+    foldSeason(toy);
+    toy.leagues.BL.matches=[];
+    foldSeason(toy);
+    const model=clubSink('t001');
+    const comp=model.comps.BL;
+    if (!comp || comp.sp!==2 || comp.s!==2 || comp.pkt!==6 || comp.tg!==12) fails.push('Bestand '+(comp&&comp.sp));
+    if (!model.rec.win || model.rec.win.md!==8) fails.push('neuester Rekord');
+    if (!model.arch.win || model.arch.win.length!==1 || model.arch.win[0].md!==1) fails.push('Archiv');
+    S.book.folded[cur().name]=1;
+    const shown=clubModel('t001');
+    if (!shown.comps.BL || shown.comps.BL.sp!==2) fails.push('doppelt '+(shown.comps.BL&&shown.comps.BL.sp));
+    if (clubLeagueNow('t697')) fails.push('t697 Liga');
+    if (!ringHolds(DE_RINGS[0], 8.83768, 53.06647)) fails.push('Weserstadion');
+    if (!ringHolds(DE_RINGS[0], 11.6247, 48.21879)) fails.push('Allianz Arena');
+    if (!ringHolds(DE_RINGS[0], 12.01987, 50.0119)) fails.push('Alexandersbad');
+    if (DE_RINGS.some(function(r){ return ringHolds(r, 16, 52.2); })) fails.push('Karte ausserhalb');
+  }catch(e){ fails.push(String(e&&e.message||e)); }
+  S.book=keep;
+  return fails;
+}
 function selfTest(){
   const fails=[];
-  const backup={seasons:S.seasons, view:S.view};
+  const backup={seasons:S.seasons, view:S.view, book:S.book};
   const kern0=window.FR_AN;
   const ansehenKeep={seasons:kern0.S.seasons, chronicle:kern0.S.chronicle, pokalRuns:kern0.S.pokalRuns, view:kern0.S.view};
   try{
-    S={seasons:[], view:0};
+    S={seasons:[], view:0, book:{folded:{}, clubs:{}}};
     ensureSeason();
     const season=cur();
     const seen={};
@@ -1139,8 +1569,9 @@ function selfTest(){
       if (!d.some(function(m){ return m.id===last; })) fails.push(id+' fester Letzter');
     });
     ansehenProof().forEach(function(msg){ fails.push(msg); });
+    clubBookProof().forEach(function(msg){ fails.push(msg); });
   }catch(e){ fails.push(String(e&&e.message||e)); }
-  S.seasons=backup.seasons; S.view=backup.view;
+  S.seasons=backup.seasons; S.view=backup.view; S.book=backup.book;
   const kern=window.FR_AN;
   kern.S.seasons=ansehenKeep.seasons; kern.S.chronicle=ansehenKeep.chronicle; kern.S.pokalRuns=ansehenKeep.pokalRuns; kern.S.view=ansehenKeep.view;
   kern.touch();
