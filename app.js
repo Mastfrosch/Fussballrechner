@@ -31,6 +31,7 @@ const NAV=[
   {id:'BL3', label:'3. Bundesliga'},
   {id:'BL4', label:'4. Bundesliga'},
   {id:'L5', label:'5. Liga', ids:['L5NO','L5SW']},
+  {id:'RG', label:'Regionalliga', ids:['RGNW','RGN','RGNO','RGSO','RGBY','RGBW','RGSW','RGW']},
   {id:'AM', label:'Amateurliga'},
   {id:'RE', label:'Realität'}
 ];
@@ -349,6 +350,115 @@ function transition(season){
   });
   return {moves:moves, next:next, unterTeams:unterTeams, champs:champs};
 }
+const TERM_SLOTS={
+  BL:[{dow:'Fr',time:'20:30',kind:'top'},{dow:'Sa',time:'15:30',kind:'konferenz',n:6},{dow:'Sa',time:'18:30',kind:'top'},{dow:'So',time:'15:30',kind:''},{dow:'So',time:'17:30',kind:'regional'}],
+  BL2:[{dow:'Fr',time:'18:30',kind:'regional',n:2},{dow:'Sa',time:'13:30',kind:'konferenz',n:4},{dow:'Sa',time:'20:30',kind:'top'},{dow:'So',time:'13:30',kind:'konferenz',n:3}],
+  BL3:[{dow:'Fr',time:'19:00',kind:'top'},{dow:'Sa',time:'14:00',kind:'konferenz',n:5},{dow:'Sa',time:'16:30',kind:'top'},{dow:'So',time:'13:30',kind:''},{dow:'So',time:'16:30',kind:'regional'},{dow:'So',time:'19:30',kind:'regional'}],
+  L5:[{dow:'Fr',time:'18:30',kind:'regional',n:2},{dow:'Sa',time:'13:30',kind:'konferenz',n:3},{dow:'Sa',time:'17:00',kind:'top'},{dow:'So',time:'13:30',kind:'konferenz',n:3}],
+  RG:[{dow:'Fr',time:'19:00',kind:'top'},{dow:'Sa',time:'14:00',kind:'konferenz',n:8}]
+};
+function expandSlots(list){
+  const out=[];
+  list.forEach(function(s){ for (let i=0;i<(s.n||1);i++) out.push({dow:s.dow, time:s.time, kind:s.kind||''}); });
+  return out;
+}
+function slotsFor(lid){
+  const lg=L[lid];
+  if (!lg) return [];
+  if (lid==='BL') return expandSlots(TERM_SLOTS.BL);
+  if (lid==='BL2') return expandSlots(TERM_SLOTS.BL2);
+  if (lid==='BL3'||lid==='BL4') return expandSlots(TERM_SLOTS.BL3);
+  if (lg.level===5) return expandSlots(TERM_SLOTS.L5);
+  if (lg.level===6) return expandSlots(TERM_SLOTS.RG);
+  return [];
+}
+function blockLen(i, end, prefer){
+  const rest=end-i+1;
+  if (rest<=prefer) return rest;
+  if (rest-prefer<=2) return rest;
+  return prefer;
+}
+function termBlocks(total){
+  const blocks=[];
+  const half=total/2;
+  let i=1;
+  blocks.push([i, i+blockLen(i, half, 6)-1]);
+  i=blocks[0][1]+1;
+  while (i<=half){
+    const len=blockLen(i, half, 4);
+    blocks.push([i, i+len-1]);
+    i+=len;
+  }
+  const before=total-2;
+  while (i<=before){
+    const len=blockLen(i, before, 4);
+    blocks.push([i, i+len-1]);
+    i+=len;
+  }
+  if (i<=total) blocks.push([i, total]);
+  return blocks;
+}
+function addDays(iso, n){
+  const d=new Date(iso+'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate()+n);
+  return d.toISOString().slice(0,10);
+}
+function fridayOf(md, half){
+  return addDays('2026-08-14', (md-1)*7+(md>half?28:0));
+}
+function maxMd(matches){
+  return (matches||[]).reduce(function(n,m){ return Math.max(n, m.md||0); }, 0);
+}
+function shuffle(list){
+  const a=list.slice();
+  for (let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    const t=a[i]; a[i]=a[j]; a[j]=t;
+  }
+  return a;
+}
+function scheduleBlock(season, lid, block){
+  const matches=season.leagues[lid].matches||[];
+  const total=maxMd(matches);
+  const half=total/2;
+  const blocks=termBlocks(total);
+  const last=blocks[blocks.length-1];
+  const final=block[0]===last[0]&&block[1]===last[1];
+  const slots=slotsFor(lid);
+  const off={Fr:0, Sa:1, So:2};
+  for (let md=block[0]; md<=block[1]; md++){
+    const day=matches.filter(function(m){ return m.md===md; });
+    const use=final?day.map(function(){ return {dow:'Sa', time:'15:30', kind:'', simultaneous:true}; }):slots;
+    shuffle(day).forEach(function(m, i){
+      const s=use[i];
+      if (!s) return;
+      const fri=fridayOf(md, half);
+      m.when={dow:s.dow, time:s.time, kind:s.kind||'', simultaneous:!!s.simultaneous, date:addDays(fri, off[s.dow]||0)};
+    });
+  }
+}
+function scheduledMax(matches){
+  return (matches||[]).reduce(function(n,m){ return m.when?Math.max(n, m.md||0):n; }, 0);
+}
+function scheduleFirst(lid){
+  const season=cur();
+  const pack=season.leagues[lid];
+  if (!pack||scheduledMax(pack.matches)) return;
+  scheduleBlock(season, lid, termBlocks(maxMd(pack.matches))[0]);
+}
+function maybeAdvance(season, lid){
+  const matches=season.leagues[lid]&&season.leagues[lid].matches;
+  if (!matches) return;
+  const blocks=termBlocks(maxMd(matches));
+  const doneUpto=scheduledMax(matches);
+  if (!doneUpto) return;
+  const current=blocks.filter(function(b){ return b[1]<=doneUpto; }).pop();
+  if (!current||current[1]!==doneUpto) return;
+  const ready=matches.filter(function(m){ return m.md>=current[0]&&m.md<=current[1]; }).every(function(m){ return m.hg!=null&&m.ag!=null; });
+  if (!ready) return;
+  const next=blocks[blocks.indexOf(current)+1];
+  if (next) scheduleBlock(season, lid, next);
+}
 function simulateCurrent(){
   const season=cur();
   if (season.status==='done') return;
@@ -356,9 +466,14 @@ function simulateCurrent(){
   PY.forEach(function(l){
     let matches=season.leagues[l.id].matches;
     if (!matches||!matches.length||!matches[0].md) matches=buildFixtures(season.leagues[l.id].teams);
-    matches.forEach(function(m){
-      const s=playMatch(m.h, m.a);
-      m.hg=s.hg; m.ag=s.ag;
+    const blocks=termBlocks(maxMd(matches));
+    blocks.forEach(function(block){
+      scheduleBlock(season, l.id, block);
+      matches.forEach(function(m){
+        if (m.md<block[0]||m.md>block[1]) return;
+        const s=playMatch(m.h, m.a);
+        m.hg=s.hg; m.ag=s.ag;
+      });
     });
     season.leagues[l.id].matches=matches;
     season.tables[l.id]=tableOf(season.leagues[l.id].teams, matches);
@@ -544,7 +659,7 @@ function spieltagHTML(lid, matches){
   const days=matches.reduce(function(n,m){ return Math.max(n, m.md||0); }, 0)||1;
   if (view.md<1||view.md>days) view.md=1;
   const rows=matches.filter(function(m){ return m.md===view.md; });
-  const body=rows.map(function(m){
+  const line=function(m){
     const i=matches.indexOf(m);
     const ht=TEAMS[m.h], at=TEAMS[m.a];
     const score=m.hg==null||m.ag==null?'–:–':(m.hg+':'+m.ag);
@@ -558,8 +673,31 @@ function spieltagHTML(lid, matches){
     const stack=function(sideKey, more, less){ return '<span class="goal-col">'+bump(sideKey,1,more)+bump(sideKey,-1,less)+'</span>'; };
     const mid=stack('h','Heimtor mehr','Heimtor weniger')+'<span class="md-rule"></span><span class="md-score">'+score+'</span><span class="md-rule"></span>'+stack('a','Gasttor mehr','Gasttor weniger');
     return '<div class="md-row"><div class="md-side md-left">'+side(m.h, ht, true)+crest(ht)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+crest(at)+side(m.a, at, false)+'</div></div>';
+  };
+  const groups=[];
+  rows.forEach(function(m){
+    const key=m.when?m.when.date+'|'+m.when.time+'|'+m.when.kind:'offen';
+    let g=null;
+    for (let i=0;i<groups.length;i++) if (groups[i].key===key) g=groups[i];
+    if (!g){ g={key:key, when:m.when, items:[]}; groups.push(g); }
+    g.items.push(m);
+  });
+  groups.sort(function(a,b){
+    if (!a.when) return 1;
+    if (!b.when) return -1;
+    return (a.when.date+a.when.time)<(b.when.date+b.when.time)?-1:1;
+  });
+  const dow={Fr:'Fr', Sa:'Sa', So:'So'};
+  const body=groups.map(function(g){
+    const w=g.when;
+    const kind=w&&w.kind==='top'?' · Topspiel':w&&w.kind==='konferenz'?' · Konferenz':w&&w.kind==='regional'?' · Regional':'';
+    const sim=w&&w.simultaneous?' · alle gleichzeitig':'';
+    const label=w?(dow[w.dow]||w.dow)+' '+w.date.slice(8,10)+'.'+w.date.slice(5,7)+'. · '+w.time+kind+sim:'Noch nicht terminiert';
+    return '<div class="slot-head">'+esc(label)+'</div>'+g.items.map(line).join('');
   }).join('');
-  return '<div class="md-head"><button type="button" class="sq" data-md="-1"'+(view.md<=1?' disabled':'')+' aria-label="Vorheriger Spieltag">‹</button><h2>'+view.md+'. Spieltag</h2><button type="button" class="sq" data-md="1"'+(view.md>=days?' disabled':'')+' aria-label="Nächster Spieltag">›</button></div>'+body;
+  const fresh=!scheduledMax(matches);
+  const btn=fresh?'<button type="button" class="term-btn" data-term="1">Ersten Spieltag terminieren</button>':'';
+  return '<div class="md-head"><button type="button" class="sq" data-md="-1"'+(view.md<=1?' disabled':'')+' aria-label="Vorheriger Spieltag">‹</button><h2>'+view.md+'. Spieltag</h2><button type="button" class="sq" data-md="1"'+(view.md>=days?' disabled':'')+' aria-label="Nächster Spieltag">›</button></div>'+btn+body;
 }
 function changeGoal(index, side, dir){
   const lid=currentLid();
@@ -574,6 +712,7 @@ function changeGoal(index, side, dir){
   m[key]=v;
   if (m[other]==null) m[other]=0;
   season.tables[lid]=tableOf(pack.teams, playedMatches(pack.matches));
+  maybeAdvance(season, lid);
 }
 function tableHTML(lid){
   const season=cur();
@@ -797,8 +936,8 @@ function infoHTML(id){
 }
 function profileTaken(){
   const taken={};
-  ['BL','BL2','BL3','BL4','L5NO','L5SW'].forEach(function(lid){
-    ((cur().leagues[lid]&&cur().leagues[lid].teams)||[]).forEach(function(id){ taken[id]=1; });
+  PY.forEach(function(l){
+    ((cur().leagues[l.id]&&cur().leagues[l.id].teams)||[]).forEach(function(id){ taken[id]=1; });
   });
   return taken;
 }
@@ -871,6 +1010,8 @@ function render(){
   document.getElementById('view').innerHTML=html;
 }
 document.addEventListener('click', function(ev){
+  const term=ev.target.closest('[data-term]');
+  if (term){ scheduleFirst(currentLid()); render(); return; }
   const goal=ev.target.closest('[data-goal]');
   if (goal){
     changeGoal(+goal.getAttribute('data-goal'), goal.getAttribute('data-side'), +goal.getAttribute('data-dir'));
@@ -943,8 +1084,24 @@ function selfTest(){
     const home=after.find(function(r){ return r.id===fx[0].h; });
     if (!home || home.pkt!==3 || home.pl!==1) fails.push('Toränderung');
     fx[0].hg=null; fx[0].ag=null;
+    const b38=JSON.stringify(termBlocks(38));
+    const b34=JSON.stringify(termBlocks(34));
+    if (b38!==JSON.stringify([[1,6],[7,10],[11,14],[15,19],[20,23],[24,27],[28,31],[32,36],[37,38]])) fails.push('Blöcke 38 '+b38);
+    if (b34!==JSON.stringify([[1,6],[7,10],[11,14],[15,17],[18,21],[22,25],[26,29],[30,32],[33,34]])) fails.push('Blöcke 34 '+b34);
+    [['BL',10],['BL2',10],['BL3',10],['BL4',10],['L5NO',9],['RGNW',9]].forEach(function(pair){
+      if (slotsFor(pair[0]).length!==pair[1]) fails.push('Slots '+pair[0]);
+    });
+    scheduleBlock(season, 'BL', termBlocks(38)[0]);
+    if (!fx.filter(function(m){ return m.md<=6; }).every(function(m){ return m.when; })) fails.push('Block 1');
+    if (fx.some(function(m){ return m.md===7&&m.when; })) fails.push('Block 2 zu früh');
+    fx.forEach(function(m){ if (m.md<=6){ m.hg=1; m.ag=0; } });
+    maybeAdvance(season, 'BL');
+    if (!fx.filter(function(m){ return m.md>=7&&m.md<=10; }).every(function(m){ return m.when; })) fails.push('Block 2');
+    fx.forEach(function(m){ m.hg=null; m.ag=null; m.when=null; });
     Object.keys(TEAMS).forEach(function(id){ if (blocked(TEAMS[id].name) && seen[id]) fails.push('RB'); });
     simulateCurrent();
+    const lastDays=season.leagues.BL.matches.filter(function(m){ return m.md>=37; });
+    if (!lastDays.length || !lastDays.every(function(m){ return m.when&&m.when.dow==='Sa'&&m.when.time==='15:30'&&m.when.simultaneous; })) fails.push('letzte Spieltage');
     PY.forEach(function(l){
       const t=season.tables[l.id];
       if (!t || t.length!==l.size) fails.push(l.id+' Tabelle');
