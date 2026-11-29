@@ -102,7 +102,29 @@ button:disabled{cursor:default}
 .cup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cup-card{background:#fff;border:1px solid var(--line);padding:10px 12px}
 .cup-card h3{margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;font-size:14px}
+@media (max-width:1800px){
+  .league-board{grid-template-columns:minmax(0,1fr) minmax(280px,40%);gap:12px}
+  .league-board>.panel{min-width:0;max-width:100%}
+  .league-board>.panel:first-child{overflow-x:auto}
+  .md-home,.md-away{min-width:0;max-width:100%;overflow:hidden}
+  .md-name,.md-bl{overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:1400px){
+  .brand{font-size:15px;letter-spacing:.03em;padding:0 10px}
+  .nav-link{padding:0 6px;font-size:11px;letter-spacing:.02em}
+  .sim-btn{font-size:11px;letter-spacing:.03em;padding:0 8px;margin:10px 8px 10px 0}
+  .topnav{min-width:0}
+}
+@media (max-width:1200px){
+  #topbar{height:auto;flex-wrap:wrap;align-items:center}
+  .brand{height:44px}
+  .sim-btn{align-self:center;height:32px;margin:6px 8px}
+  .topnav{flex:1 1 100%;order:3;flex-wrap:wrap;min-width:0}
+  .nav-link{height:36px}
+}
 @media (max-width:1100px){
   .club-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .staffel-bar select{min-width:16rem}
+  .staffel-bar select{min-width:0;max-width:100%}
+  .league-board{grid-template-columns:minmax(0,1fr)}
+  .league-board>.panel:first-child{overflow-x:visible}
 }
