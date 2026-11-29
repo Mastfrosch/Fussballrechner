@@ -558,7 +558,8 @@ function spieltagHTML(lid, matches){
     const bump=function(sideKey, dir, label){
       return '<button type="button" class="goal" data-goal="'+i+'" data-side="'+sideKey+'" data-dir="'+dir+'" aria-label="'+label+'">'+(dir>0?'+':'−')+'</button>';
     };
-    const mid=bump('h',1,'Heimtor mehr')+bump('h',-1,'Heimtor weniger')+'<span class="md-score">'+score+'</span>'+bump('a',1,'Gasttor mehr')+bump('a',-1,'Gasttor weniger');
+    const stack=function(sideKey, more, less){ return '<span class="goal-col">'+bump(sideKey,1,more)+bump(sideKey,-1,less)+'</span>'; };
+    const mid=stack('h','Heimtor mehr','Heimtor weniger')+'<span class="md-rule"></span><span class="md-score">'+score+'</span><span class="md-rule"></span>'+stack('a','Gasttor mehr','Gasttor weniger');
     return '<div class="md-row"><div class="md-side md-left">'+side(m.h, ht, true)+crest(ht)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+crest(at)+side(m.a, at, false)+'</div></div>';
   }).join('');
   return '<div class="md-head"><button type="button" class="sq" data-md="-1"'+(view.md<=1?' disabled':'')+' aria-label="Vorheriger Spieltag">‹</button><h2>'+view.md+'. Spieltag</h2><button type="button" class="sq" data-md="1"'+(view.md>=days?' disabled':'')+' aria-label="Nächster Spieltag">›</button></div>'+body;
@@ -590,10 +591,10 @@ function tableHTML(lid){
     const z=zone(lid, r.pl, rows.length);
     const d=r.tg-r.gt;
     const diffCls=d>0?'diff-pos':d<0?'diff-neg':'';
-    return '<tr class="'+(z?'z-'+z:'')+'"><td class="bar"></td><td>'+r.pl+'</td><td>'+trendHTML(r.id, r.pl, prev)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td>'+r.sp+'</td><td>'+r.s+'</td><td>'+r.u+'</td><td>'+r.n+'</td><td>'+(r.tg+':'+r.gt)+'</td><td class="'+diffCls+'">'+(d>0?'+'+d:d)+'</td><td>'+formHTML(r.id, matches)+'</td><td><span class="pkt">'+r.pkt+'</span></td></tr>';
+    return '<tr><td class="pl'+(z?' z-'+z:'')+'">'+r.pl+'</td><td>'+trendHTML(r.id, r.pl, prev)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td>'+r.sp+'</td><td>'+r.s+'</td><td>'+r.u+'</td><td>'+r.n+'</td><td>'+(r.tg+':'+r.gt)+'</td><td class="'+diffCls+'">'+(d>0?'+'+d:d)+'</td><td>'+formHTML(r.id, matches)+'</td><td class="pkt">'+r.pkt+'</td></tr>';
   }).join('');
   return '<div class="league-head"><h1>'+esc(lg.name)+'</h1><p>'+esc(season.name)+'</p></div>'+
-    '<div class="league-board"><section class="panel"><table class="tbl stand"><thead><tr><th class="bar"></th><th>Pl.</th><th></th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th>Letzte 5</th><th>Pkt.</th></tr></thead><tbody>'+body+'</tbody></table>'+legend(lid)+'</section><section class="panel">'+spieltagHTML(lid, matches)+'</section></div>';
+    '<div class="league-board"><section class="panel"><table class="tbl stand"><thead><tr><th>Pl.</th><th></th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th>Letzte 5</th><th class="pkt-h">Pkt.</th></tr></thead><tbody>'+body+'</tbody></table>'+legend(lid)+'</section><section class="panel">'+spieltagHTML(lid, matches)+'</section></div>';
 }
 function navHTML(){
   return NAV.map(function(item){
