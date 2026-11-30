@@ -585,8 +585,13 @@ function applyTransition(){
 const view={mode:'BL', sub:0, club:null, md:1, sheet:'all', vi:null, tab:'info'};
 function parseHash(){
   const h=(location.hash||'').replace(/^#/,'');
-  const info=h.match(/^i(?:\/([A-Za-z0-9]+)(?:\/(info|hist|stat|vgl|rek|arch))?)?$/);
-  if (info){ view.mode='VI'; view.vi=info[1]||null; view.tab=info[2]||'info'; view.club=null; return; }
+  const info=h.match(/^i(?:\/([A-Za-z0-9]+)(?:\/(info|hist|stat|ueb|vgl|rek|arch))?)?$/);
+  if (info){
+    view.mode='VI'; view.vi=info[1]||null; view.club=null;
+    const tab=info[2]||'ueb';
+    view.tab=(tab==='info'||tab==='hist'||tab==='stat')?'ueb':tab;
+    return;
+  }
   view.vi=null;
   const club=h.match(/^v\/([A-Za-z0-9]+)$/);
   if (club){ view.club=club[1]; return; }
@@ -1245,36 +1250,32 @@ function numDiff(tg, gt){
   return '<td class="num '+(d>0?'diff-pos':d<0?'diff-neg':'')+'">'+(d>0?'+'+d:d)+'</td>';
 }
 function viHead(id){
-  const tabs=[['info','Info'],['hist','Historie'],['stat','Statistik'],['vgl','Direkter Vergleich'],['rek','Rekorde'],['arch','Rekordarchiv']];
+  const tabs=[['ueb','Übersicht'],['vgl','Direkter Vergleich'],['rek','Rekorde'],['arch','Rekordarchiv']];
+  const here=view.tab||'ueb';
   const bar='<div class="sheets">'+tabs.map(function(t){
-    return '<button type="button" class="sheet'+((view.tab||'info')===t[0]?' on':'')+'" data-vi="'+t[0]+'">'+t[1]+'</button>';
+    return '<button type="button" class="sheet'+(here===t[0]?' on':'')+'" data-vi="'+t[0]+'">'+t[1]+'</button>';
   }).join('')+'</div>';
   const title=id&&TEAMS[id]?showName(TEAMS[id].name):'Vereinsinfo';
   return '<div class="league-head"><h1>'+esc(title)+'</h1><p>Vereinsinfo</p></div>'+bar;
 }
-function viInfo(id){
+function viOver(id){
   const t=TEAMS[id];
   const c=coordOf(id);
   const liga=clubLeagueNow(id);
-  return '<div class="vi-info"><div class="panel vi-card"><div class="vi-id"><img class="vi-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><div><h2>'+esc(showName(t.name))+'</h2><dl class="vi-dl"><div><dt>Bundesland</dt><dd>'+esc(t.bl||'')+'</dd></div><div><dt>Stadion</dt><dd>'+esc(c&&c.stadion||'')+'</dd></div><div><dt>Aktuelle Liga</dt><dd>'+esc(liga||'keine Liga')+'</dd></div></dl></div></div><div class="panel vi-card vi-mapbox">'+(c?mapSVG(c.lat, c.lon):'<p class="muted">kein Standort</p>')+'</div></div>';
-}
-function viHist(id){
-  const rows=clubPast(id);
-  if (!rows.length) return '<p class="note">Noch keine abgeschlossene Saison.</p>';
-  return '<table class="tbl stand vi-table vi-fit"><thead><tr><th>Saison</th><th class="l">Liga</th><th>Platz</th></tr></thead><tbody>'+rows.map(function(r){
+  const past=clubPast(id);
+  const hist=past.length?'<table class="tbl stand vi-table"><thead><tr><th>Saison</th><th class="l">Liga</th><th>Platz</th></tr></thead><tbody>'+past.map(function(r){
     return '<tr><td class="num">'+esc(r.season)+'</td><td class="l">'+esc(r.liga)+'</td><td class="num">'+r.pl+'</td></tr>';
-  }).join('')+'</tbody></table>';
-}
-function viStat(id){
+  }).join('')+'</tbody></table>':'<p class="muted">Noch keine abgeschlossene Saison.</p>';
   const sink=clubModel(id);
-  const rows=Object.keys(sink.comps).map(function(k){ return sink.comps[k]; }).sort(function(a,b){
+  const comps=Object.keys(sink.comps).map(function(k){ return sink.comps[k]; }).sort(function(a,b){
     if (a.sort!==b.sort) return a.sort-b.sort;
     return a.name.localeCompare(b.name, 'de');
   });
-  if (!rows.length) return '<p class="note">Noch keine gespielten Wettbewerbe.</p>';
-  return '<table class="tbl stand vi-table vi-fit"><thead><tr><th class="l">Wettbewerb</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="pkt-h">Pkt.</th></tr></thead><tbody>'+rows.map(function(r){
+  const stat=comps.length?'<table class="tbl stand vi-table"><thead><tr><th class="l">Wettbewerb</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="pkt-h">Pkt.</th></tr></thead><tbody>'+comps.map(function(r){
     return '<tr><td class="l">'+esc(r.name)+'</td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td>'+numDiff(r.tg, r.gt)+'<td class="pkt num">'+r.pkt+'</td></tr>';
-  }).join('')+'</tbody></table>';
+  }).join('')+'</tbody></table>':'<p class="muted">Noch keine gespielten Wettbewerbe.</p>';
+  const map=c?mapSVG(c.lat, c.lon):'<p class="muted">kein Standort</p>';
+  return '<div class="vi-over"><section class="panel vi-side"><div class="vi-id"><img class="vi-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><div><h2>'+esc(showName(t.name))+'</h2><dl class="vi-dl"><div><dt>Bundesland</dt><dd>'+esc(t.bl||'')+'</dd></div><div><dt>Stadion</dt><dd>'+esc(c&&c.stadion||'')+'</dd></div><div><dt>Aktuelle Liga</dt><dd>'+esc(liga||'keine Liga')+'</dd></div></dl></div></div><div class="vi-mapbox">'+map+'</div></section><section class="panel vi-col"><h3 class="mini-title">Historie</h3><div class="vi-scroll">'+hist+'</div></section><section class="panel vi-col"><h3 class="mini-title">Statistik</h3><div class="vi-scroll">'+stat+'</div></section></div>';
 }
 function oppLine(r){
   const t=TEAMS[r.id];
@@ -1343,7 +1344,7 @@ function viArch(id){
 function viHTML(){
   const id=view.vi;
   if (!id||!TEAMS[id]||hidden(TEAMS[id])) return viHead(null)+'<p class="note">Verein suchen oder aus der Liste wählen.</p>';
-  const body=view.tab==='hist'?viHist(id):view.tab==='stat'?viStat(id):view.tab==='vgl'?viVs(id):view.tab==='rek'?viRec(id):view.tab==='arch'?viArch(id):viInfo(id);
+  const body=view.tab==='vgl'?viVs(id):view.tab==='rek'?viRec(id):view.tab==='arch'?viArch(id):viOver(id);
   return viHead(id)+body;
 }
 function render(){
