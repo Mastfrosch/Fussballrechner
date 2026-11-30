@@ -137,12 +137,15 @@ button:disabled{cursor:default}
 .vi-mapbox{display:flex;align-items:center;justify-content:center;padding:8px}
 .vi-over{display:grid;grid-template-columns:340px 250px minmax(0,1fr);gap:12px;height:calc(100vh - 132px);min-height:0}
 .vi-side,.vi-col{display:flex;flex-direction:column;min-width:0;min-height:0}
-.vi-side{padding:10px 12px 8px}
-.vi-over .vi-crest{width:56px;height:56px}
-.vi-over .vi-id h2{font-size:18px;margin:0 0 4px}
-.vi-over .vi-dl div{grid-template-columns:108px minmax(0,1fr);min-height:18px}
-.vi-over .vi-mapbox{flex:1 1 auto;min-height:0;padding:6px 0 0}
-.vi-over .vi-map{width:auto;max-width:100%;max-height:100%;height:auto}
+.vi-side{padding:8px;align-items:flex-start}
+.vi-over .vi-mapbox{display:block;flex:0 0 300px;width:220px;height:300px;margin:0;padding:0;overflow:hidden}
+.vi-over .vi-map{width:220px;height:300px;max-width:none;max-height:none;display:block}
+.vi-over .vi-id{flex:0 0 92px;height:92px;width:100%;overflow:hidden;align-items:flex-start;gap:10px}
+.vi-over .vi-crest{width:48px;height:48px;flex:0 0 48px}
+.vi-over .vi-facts{min-width:0;flex:1 1 auto}
+.vi-over .vi-id h2{font-size:16px;line-height:20px;height:20px;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vi-over .vi-dl div{grid-template-columns:92px minmax(0,1fr);height:20px;min-height:0}
+.vi-over .vi-dl dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vi-col .mini-title{flex:0 0 auto}
 .vi-scroll{flex:1 1 auto;min-height:0;overflow:auto}
 .vi-scroll thead th{position:sticky;top:0;z-index:1}
@@ -165,7 +168,6 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 @media (max-width:1400px){
   .vi-over{grid-template-columns:minmax(0,1fr);height:auto}
   .vi-scroll{max-height:280px}
-  .vi-over .vi-map{max-height:240px}
 }
 .cup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cup-card{background:#fff;border:1px solid var(--line);padding:10px 12px}
