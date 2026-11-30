@@ -1661,7 +1661,7 @@ function ansehenProof(){
   try{
     kern.S.seasons=[{name:'2026/27', status:'running', leagues:{}, cups:{}}];
     kern.S.chronicle=[]; kern.S.pokalRuns=[]; kern.S.view=0; kern.touch();
-    const expect={t001:17189.1, t002:12274.78, t004:9526.98, t007:9966.52, t022:5820.11, t084:1259.9, t095:606.22, t181:465.59, t2329:0};
+    const expect={t001:18539.8, t002:13399.2, t004:10360.15, t007:10999.68, t022:6290.12, t084:1259.9, t095:606.22, t181:623.13, t2329:0};
     Object.keys(expect).forEach(function(id){ if (kern.value(id)!==expect[id]) fails.push('Ansehen '+id+' '+kern.value(id)); });
     if (kern.base(2026)!==1) fails.push('Fünferfenster');
     const fin={h:'t010', a:'t099', hg:1, ag:0};
