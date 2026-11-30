@@ -139,12 +139,13 @@ button:disabled{cursor:default}
 .vi-side,.vi-col{display:flex;flex-direction:column;min-width:0;min-height:0}
 .vi-side{padding:10px 12px 8px}
 .vi-over .vi-crest{width:56px;height:56px}
-.vi-over .vi-id h2{font-size:18px;margin:0 0 4px}
+.vi-over .vi-id h2{font-size:18px;line-height:22px;margin:0 0 4px;overflow:visible}
+.vi-over .vi-dl dt,.vi-over .vi-dl dd{line-height:20px;overflow:visible}
 .vi-over .vi-dl div{grid-template-columns:108px minmax(0,1fr);min-height:18px}
-.vi-over .vi-mapbox{flex:1 1 auto;min-height:0;padding:6px 0 0}
-.vi-over .vi-map{width:auto;max-width:100%;max-height:100%;height:auto}
-.vi-over .vi-id > div{min-width:0;flex:1 1 auto;overflow:hidden}
-.vi-over .vi-id h2,.vi-over .vi-dl dt,.vi-over .vi-dl dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vi-over .vi-id{flex:0 0 303.91px;height:303.91px;align-items:flex-start;overflow:visible}
+.vi-over .vi-id > div{min-width:0;flex:1 1 auto}
+.vi-over .vi-mapbox{flex:0 0 auto;align-items:flex-start;justify-content:flex-start;min-height:0;padding:0}
+.vi-over .vi-map{width:100%;max-width:100%;height:auto;max-height:none}
 .vi-col .mini-title{flex:0 0 auto}
 .vi-scroll{flex:1 1 auto;min-height:0;overflow:auto}
 .vi-scroll thead th{position:sticky;top:0;z-index:1}
