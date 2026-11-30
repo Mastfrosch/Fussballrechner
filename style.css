@@ -135,18 +135,16 @@ button:disabled{cursor:default}
 .vi-dl dd{margin:0}
 .vi-map{width:240px;height:auto;display:block}
 .vi-mapbox{display:flex;align-items:center;justify-content:center;padding:8px}
-.vi-over{position:relative;display:grid;grid-template-columns:739px minmax(0,1fr);grid-template-rows:110px minmax(0,1fr);column-gap:268px;row-gap:8px;height:calc(100vh - 132px);min-height:0}
-.vi-over .vi-mapbox{position:absolute;left:751px;top:117.74px;width:240px;height:327px;margin:0;padding:0;border:0;background:transparent;z-index:2;overflow:hidden}
-.vi-over .vi-map{width:240px;height:auto;max-width:none;max-height:none;display:block}
-.vi-over .vi-id{grid-column:1;grid-row:1;height:110px;overflow:hidden;align-items:center;gap:12px}
-.vi-over .vi-crest{width:72px;height:72px;flex:0 0 72px}
-.vi-over .vi-facts{min-width:0;flex:1 1 auto}
-.vi-over .vi-id h2{font-size:18px;line-height:22px;height:22px;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vi-over .vi-dl div{grid-template-columns:108px minmax(0,1fr);height:20px;min-height:0;gap:6px}
-.vi-over .vi-dl dd,.vi-over .vi-dl dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vi-hist{grid-column:1;grid-row:2}
-.vi-stat{grid-column:2;grid-row:1 / span 2}
-.vi-col{display:flex;flex-direction:column;min-width:0;min-height:0}
+.vi-over{display:grid;grid-template-columns:340px 250px minmax(0,1fr);gap:12px;height:calc(100vh - 132px);min-height:0}
+.vi-side,.vi-col{display:flex;flex-direction:column;min-width:0;min-height:0}
+.vi-side{padding:10px 12px 8px}
+.vi-over .vi-crest{width:56px;height:56px}
+.vi-over .vi-id h2{font-size:18px;margin:0 0 4px}
+.vi-over .vi-dl div{grid-template-columns:108px minmax(0,1fr);min-height:18px}
+.vi-over .vi-mapbox{flex:1 1 auto;min-height:0;padding:6px 0 0}
+.vi-over .vi-map{width:auto;max-width:100%;max-height:100%;height:auto}
+.vi-over .vi-id > div{min-width:0;flex:1 1 auto;overflow:hidden}
+.vi-over .vi-id h2,.vi-over .vi-dl dt,.vi-over .vi-dl dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vi-col .mini-title{flex:0 0 auto}
 .vi-scroll{flex:1 1 auto;min-height:0;overflow:auto}
 .vi-scroll thead th{position:sticky;top:0;z-index:1}
@@ -167,9 +165,9 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .vi-rec p{margin:2px 0 0;font-size:13px;line-height:1.3}
 .vi-arch{margin-top:8px}
 @media (max-width:1400px){
-  .vi-over{display:flex;flex-direction:column;height:auto;position:static;column-gap:0;row-gap:12px}
-  .vi-over .vi-mapbox{position:static;width:240px;height:auto}
+  .vi-over{grid-template-columns:minmax(0,1fr);height:auto}
   .vi-scroll{max-height:280px}
+  .vi-over .vi-map{max-height:240px}
 }
 .cup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cup-card{background:#fff;border:1px solid var(--line);padding:10px 12px}
