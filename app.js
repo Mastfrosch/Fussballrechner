@@ -1245,6 +1245,9 @@ function clubPast(id){
   rows.sort(function(a,b){ return a.season<b.season?1:-1; });
   return rows;
 }
+function slashBreak(s){
+  return esc(s==null?'':s).replace(/\//g, '/<wbr>');
+}
 function numDiff(tg, gt){
   const d=tg-gt;
   return '<td class="num '+(d>0?'diff-pos':d<0?'diff-neg':'')+'">'+(d>0?'+'+d:d)+'</td>';
@@ -1275,7 +1278,7 @@ function viOver(id){
     return '<tr><td class="l">'+esc(r.name)+'</td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td>'+numDiff(r.tg, r.gt)+'<td class="pkt num">'+r.pkt+'</td></tr>';
   }).join('')+'</tbody></table>':'<p class="muted">Noch keine gespielten Wettbewerbe.</p>';
   const map=c?mapSVG(c.lat, c.lon):'<p class="muted">kein Standort</p>';
-  return '<div class="vi-over"><section class="panel vi-side"><div class="vi-id"><img class="vi-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><div><h2>'+esc(showName(t.name))+'</h2><dl class="vi-dl"><div><dt>Bundesland</dt><dd>'+esc(t.bl||'')+'</dd></div><div><dt>Stadion</dt><dd>'+esc(c&&c.stadion||'')+'</dd></div><div><dt>Aktuelle Liga</dt><dd>'+esc(liga||'keine Liga')+'</dd></div></dl></div></div><div class="vi-mapbox">'+map+'</div></section><section class="panel vi-col"><h3 class="mini-title">Historie</h3><div class="vi-scroll">'+hist+'</div></section><section class="panel vi-col"><h3 class="mini-title">Statistik</h3><div class="vi-scroll">'+stat+'</div></section></div>';
+  return '<div class="vi-over"><section class="panel vi-side"><div class="vi-id" lang="de"><div class="vi-who"><img class="vi-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><h2 lang="de">'+slashBreak(showName(t.name))+'</h2></div><dl class="vi-dl"><div><dt>Bundesland</dt><dd lang="de">'+slashBreak(t.bl||'')+'</dd></div><div><dt>Stadion</dt><dd lang="de">'+slashBreak(c&&c.stadion||'')+'</dd></div><div><dt>Aktuelle Liga</dt><dd lang="de">'+slashBreak(liga||'keine Liga')+'</dd></div></dl></div><div class="vi-mapbox">'+map+'</div></section><section class="panel vi-col"><h3 class="mini-title">Historie</h3><div class="vi-scroll">'+hist+'</div></section><section class="panel vi-col"><h3 class="mini-title">Statistik</h3><div class="vi-scroll">'+stat+'</div></section></div>';
 }
 function oppLine(r){
   const t=TEAMS[r.id];
