@@ -585,8 +585,13 @@ function applyTransition(){
 const view={mode:'BL', sub:0, club:null, md:1, sheet:'all', vi:null, tab:'info'};
 function parseHash(){
   const h=(location.hash||'').replace(/^#/,'');
-  const info=h.match(/^i(?:\/([A-Za-z0-9]+)(?:\/(info|hist|stat|vgl|rek|arch))?)?$/);
-  if (info){ view.mode='VI'; view.vi=info[1]||null; view.tab=info[2]||'info'; view.club=null; return; }
+  const info=h.match(/^i(?:\/([A-Za-z0-9]+)(?:\/(info|hist|stat|ueb|vgl|rek|arch))?)?$/);
+  if (info){
+    view.mode='VI'; view.vi=info[1]||null; view.club=null;
+    const tab=info[2]||'ueb';
+    view.tab=(tab==='info'||tab==='hist'||tab==='stat')?'ueb':tab;
+    return;
+  }
   view.vi=null;
   const club=h.match(/^v\/([A-Za-z0-9]+)$/);
   if (club){ view.club=club[1]; return; }
@@ -858,13 +863,7 @@ function staffelHTML(){
     const here=list[view.sub]||list[0];
     return '<select id="staffelSelect" aria-label="Echte Liga">'+opts+'</select><span class="staffel-count">'+(here?here.ids.length:0)+' Vereine</span>';
   }
-  if (view.mode==='VI'){
-    const ids=clubList();
-    const opts=ids.map(function(id){
-      return '<option value="'+id+'"'+(id===view.vi?' selected':'')+'>'+esc(showName(TEAMS[id].name))+'</option>';
-    }).join('');
-    return '<input id="viSearch" class="vi-search" type="search" placeholder="Verein suchen" aria-label="Verein suchen"><select id="viPick" class="vi-pick" aria-label="Verein"><option value="">Verein wählen</option>'+opts+'</select>';
-  }
+  if (view.mode==='VI') return viComboHTML();
   if (item&&item.ids){
     const opts=item.ids.map(function(id,i){ return '<option value="'+i+'"'+(i===view.sub?' selected':'')+'>'+esc(L[id].name)+'</option>'; }).join('');
     return '<select id="staffelSelect">'+opts+'</select><span class="staffel-count">'+L[item.ids[view.sub]||item.ids[0]].size+' Vereine</span>';
@@ -1065,6 +1064,57 @@ function clubList(){
     return showName(TEAMS[a].name).localeCompare(showName(TEAMS[b].name), 'de');
   });
 }
+function viComboHTML(){
+  const cur=view.vi&&TEAMS[view.vi]&&!hidden(TEAMS[view.vi])?TEAMS[view.vi]:null;
+  const crest=cur?'<img class="vi-combo-crest" src="'+esc(cur.crest)+'" alt="" title="'+esc(showName(cur.name))+'">':'';
+  const items=clubList().map(function(id){
+    const t=TEAMS[id];
+    const name=showName(t.name);
+    return '<li><button type="button" class="vi-opt" role="option" data-vi-pick="'+id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'"><span>'+esc(name)+'</span></button></li>';
+  }).join('');
+  return '<div class="vi-combo" id="viCombo">'+crest+'<input id="viSearch" class="vi-search" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="viList" placeholder="Verein suchen" value="'+(cur?esc(showName(cur.name)):'')+'"><ul id="viList" class="vi-list" role="listbox" hidden>'+items+'</ul></div>';
+}
+let viHi=-1;
+function viChoices(){
+  const list=document.getElementById('viList');
+  if (!list) return [];
+  return Array.prototype.filter.call(list.querySelectorAll('.vi-opt'), function(btn){ return !btn.parentNode.hidden; });
+}
+function viMark(){
+  const items=viChoices();
+  items.forEach(function(btn, i){ btn.classList.toggle('on', i===viHi); });
+  const cur=items[viHi];
+  if (cur && cur.scrollIntoView) cur.scrollIntoView({block:'nearest'});
+}
+function viFilter(q){
+  const list=document.getElementById('viList');
+  const input=document.getElementById('viSearch');
+  if (!list||!input) return;
+  const needle=String(q||'').trim().toLowerCase();
+  Array.prototype.forEach.call(list.children, function(li){
+    const name=li.textContent.toLowerCase();
+    li.hidden=!!needle && name.indexOf(needle)<0;
+  });
+  list.hidden=false;
+  input.setAttribute('aria-expanded', 'true');
+  viHi=-1;
+  viMark();
+}
+function viClose(restore){
+  const list=document.getElementById('viList');
+  const input=document.getElementById('viSearch');
+  if (list) list.hidden=true;
+  if (input) input.setAttribute('aria-expanded', 'false');
+  viHi=-1;
+  if (restore && input){
+    const cur=view.vi&&TEAMS[view.vi];
+    input.value=cur?showName(cur.name):'';
+  }
+}
+function viPick(id){
+  if (!id||!TEAMS[id]||hidden(TEAMS[id])) return;
+  go('#i/'+id+'/'+(view.tab||'ueb'));
+}
 function clubLeagueNow(id){
   const season=cur();
   let name='';
@@ -1240,41 +1290,40 @@ function clubPast(id){
   rows.sort(function(a,b){ return a.season<b.season?1:-1; });
   return rows;
 }
+function softBreak(s){
+  return esc(s==null?'':s).replace(/[\/-]/g, function(ch){ return ch+'<wbr>'; });
+}
 function numDiff(tg, gt){
   const d=tg-gt;
   return '<td class="num '+(d>0?'diff-pos':d<0?'diff-neg':'')+'">'+(d>0?'+'+d:d)+'</td>';
 }
 function viHead(id){
-  const tabs=[['info','Info'],['hist','Historie'],['stat','Statistik'],['vgl','Direkter Vergleich'],['rek','Rekorde'],['arch','Rekordarchiv']];
+  const tabs=[['ueb','Übersicht'],['vgl','Direkter Vergleich'],['rek','Rekorde'],['arch','Rekordarchiv']];
+  const here=view.tab||'ueb';
   const bar='<div class="sheets">'+tabs.map(function(t){
-    return '<button type="button" class="sheet'+((view.tab||'info')===t[0]?' on':'')+'" data-vi="'+t[0]+'">'+t[1]+'</button>';
+    return '<button type="button" class="sheet'+(here===t[0]?' on':'')+'" data-vi="'+t[0]+'">'+t[1]+'</button>';
   }).join('')+'</div>';
   const title=id&&TEAMS[id]?showName(TEAMS[id].name):'Vereinsinfo';
   return '<div class="league-head"><h1>'+esc(title)+'</h1><p>Vereinsinfo</p></div>'+bar;
 }
-function viInfo(id){
+function viOver(id){
   const t=TEAMS[id];
   const c=coordOf(id);
   const liga=clubLeagueNow(id);
-  return '<div class="vi-info"><div class="panel vi-card"><div class="vi-id"><img class="vi-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><div><h2>'+esc(showName(t.name))+'</h2><dl class="vi-dl"><div><dt>Bundesland</dt><dd>'+esc(t.bl||'')+'</dd></div><div><dt>Stadion</dt><dd>'+esc(c&&c.stadion||'')+'</dd></div><div><dt>Aktuelle Liga</dt><dd>'+esc(liga||'keine Liga')+'</dd></div></dl></div></div><div class="panel vi-card vi-mapbox">'+(c?mapSVG(c.lat, c.lon):'<p class="muted">kein Standort</p>')+'</div></div>';
-}
-function viHist(id){
-  const rows=clubPast(id);
-  if (!rows.length) return '<p class="note">Noch keine abgeschlossene Saison.</p>';
-  return '<table class="tbl stand vi-table vi-fit"><thead><tr><th>Saison</th><th class="l">Liga</th><th>Platz</th></tr></thead><tbody>'+rows.map(function(r){
+  const past=clubPast(id);
+  const hist=past.length?'<table class="tbl stand vi-table"><thead><tr><th>Saison</th><th class="l">Liga</th><th>Platz</th></tr></thead><tbody>'+past.map(function(r){
     return '<tr><td class="num">'+esc(r.season)+'</td><td class="l">'+esc(r.liga)+'</td><td class="num">'+r.pl+'</td></tr>';
-  }).join('')+'</tbody></table>';
-}
-function viStat(id){
+  }).join('')+'</tbody></table>':'<p class="muted">Noch keine abgeschlossene Saison.</p>';
   const sink=clubModel(id);
-  const rows=Object.keys(sink.comps).map(function(k){ return sink.comps[k]; }).sort(function(a,b){
+  const comps=Object.keys(sink.comps).map(function(k){ return sink.comps[k]; }).sort(function(a,b){
     if (a.sort!==b.sort) return a.sort-b.sort;
     return a.name.localeCompare(b.name, 'de');
   });
-  if (!rows.length) return '<p class="note">Noch keine gespielten Wettbewerbe.</p>';
-  return '<table class="tbl stand vi-table vi-fit"><thead><tr><th class="l">Wettbewerb</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="pkt-h">Pkt.</th></tr></thead><tbody>'+rows.map(function(r){
+  const stat=comps.length?'<table class="tbl stand vi-table"><thead><tr><th class="l">Wettbewerb</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="pkt-h">Pkt.</th></tr></thead><tbody>'+comps.map(function(r){
     return '<tr><td class="l">'+esc(r.name)+'</td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td>'+numDiff(r.tg, r.gt)+'<td class="pkt num">'+r.pkt+'</td></tr>';
-  }).join('')+'</tbody></table>';
+  }).join('')+'</tbody></table>':'<p class="muted">Noch keine gespielten Wettbewerbe.</p>';
+  const map=c?mapSVG(c.lat, c.lon):'<p class="muted">kein Standort</p>';
+  return '<div class="vi-over"><section class="panel vi-side"><div class="vi-id" lang="de"><div class="vi-who"><img class="vi-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><h2 lang="de">'+softBreak(showName(t.name))+'</h2></div><dl class="vi-dl"><div><dt>Bundesland</dt><dd lang="de">'+softBreak(t.bl||'')+'</dd></div><div><dt>Stadion</dt><dd lang="de">'+softBreak(c&&c.stadion||'')+'</dd></div><div><dt>Aktuelle Liga</dt><dd lang="de">'+softBreak(liga||'keine Liga')+'</dd></div></dl></div><div class="vi-mapbox">'+map+'</div></section><section class="panel vi-col"><h3 class="mini-title">Historie</h3><div class="vi-scroll">'+hist+'</div></section><section class="panel vi-col"><h3 class="mini-title">Statistik</h3><div class="vi-scroll">'+stat+'</div></section></div>';
 }
 function oppLine(r){
   const t=TEAMS[r.id];
@@ -1343,7 +1392,7 @@ function viArch(id){
 function viHTML(){
   const id=view.vi;
   if (!id||!TEAMS[id]||hidden(TEAMS[id])) return viHead(null)+'<p class="note">Verein suchen oder aus der Liste wählen.</p>';
-  const body=view.tab==='hist'?viHist(id):view.tab==='stat'?viStat(id):view.tab==='vgl'?viVs(id):view.tab==='rek'?viRec(id):view.tab==='arch'?viArch(id):viInfo(id);
+  const body=view.tab==='vgl'?viVs(id):view.tab==='rek'?viRec(id):view.tab==='arch'?viArch(id):viOver(id);
   return viHead(id)+body;
 }
 function render(){
@@ -1398,6 +1447,8 @@ document.addEventListener('click', function(ev){
   }
   const vi=ev.target.closest('[data-vi]');
   if (vi && view.vi){ go('#i/'+view.vi+'/'+vi.getAttribute('data-vi')); return; }
+  const pick=ev.target.closest('[data-vi-pick]');
+  if (pick){ viPick(pick.getAttribute('data-vi-pick')); return; }
   const mode=ev.target.closest('[data-mode]');
   if (mode){ view.sub=0; view.md=1; view.sheet='all'; view.vi=null; const id=mode.getAttribute('data-mode'); go(id==='VI'?'#i':'#m/'+id+'/0'); return; }
   const club=ev.target.closest('[data-club]');
@@ -1409,22 +1460,47 @@ document.addEventListener('click', function(ev){
     else simulateCurrent();
     render();
   }
+  if (!ev.target.closest('#viCombo')) viClose(false);
+});
+document.addEventListener('mousedown', function(ev){
+  if (ev.target.closest('[data-vi-pick]')) ev.preventDefault();
 });
 document.addEventListener('input', function(ev){
   if (ev.target.id!=='viSearch') return;
-  const q=ev.target.value.trim().toLowerCase();
-  const sel=document.getElementById('viPick');
-  if (!sel) return;
-  Array.prototype.forEach.call(sel.options, function(o){
-    o.hidden=!!q && o.value && o.textContent.toLowerCase().indexOf(q)<0;
-  });
+  viFilter(ev.target.value);
+});
+document.addEventListener('keydown', function(ev){
+  const input=document.getElementById('viSearch');
+  if (!input || document.activeElement!==input) return;
+  const items=viChoices();
+  if (ev.key==='ArrowDown' || ev.key==='ArrowUp'){
+    ev.preventDefault();
+    const list=document.getElementById('viList');
+    if (list && list.hidden) viFilter(input.value);
+    const n=viChoices().length;
+    if (!n) return;
+    viHi=ev.key==='ArrowDown'?(viHi+1+n)%n:(viHi-1+n)%n;
+    viMark();
+  } else if (ev.key==='Enter'){
+    ev.preventDefault();
+    let choice=viHi>=0?viChoices()[viHi]:null;
+    if (!choice){
+      const q=input.value.trim().toLowerCase();
+      const all=viChoices();
+      choice=all.filter(function(b){ return b.textContent.toLowerCase()===q; })[0];
+      if (!choice && all.length===1) choice=all[0];
+    }
+    if (choice) viPick(choice.getAttribute('data-vi-pick'));
+  } else if (ev.key==='Escape'){
+    viClose(true);
+  }
+});
+document.addEventListener('focusin', function(ev){
+  if (ev.target.id!=='viSearch') return;
+  ev.target.select();
+  viFilter('');
 });
 document.addEventListener('change', function(ev){
-  if (ev.target.id==='viPick'){
-    const id=ev.target.value;
-    if (id) go('#i/'+id+'/'+(view.tab||'info'));
-    return;
-  }
   if (ev.target.id!=='staffelSelect') return;
   view.md=1;
   go('#m/'+view.mode+'/'+ev.target.value);
