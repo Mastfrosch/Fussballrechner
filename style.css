@@ -183,6 +183,19 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
   .vi-scroll{max-height:280px}
   .vi-over .vi-map{max-height:240px}
 }
+.info-page{display:flex;flex-direction:column;height:calc(100vh - 78px);min-height:0}
+.info-scroll{flex:1 1 auto;min-height:0;overflow:auto;background:#fff;border:1px solid var(--line)}
+.info-league{margin:0;padding:6px 10px;background:#9aaac2;color:#111;font-size:13px;line-height:18px;letter-spacing:.03em;text-transform:uppercase;position:sticky;top:0;z-index:1;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.info-list{list-style:none;margin:0;padding:0}
+.info-club{display:flex;align-items:flex-start;gap:8px;width:100%;min-height:36px;padding:4px 10px;border:0;border-bottom:1px solid var(--line);background:#fff;cursor:pointer;user-select:none;text-align:left}
+.info-club img{width:28px;height:28px;object-fit:contain;flex:0 0 28px;cursor:pointer}
+.info-name{flex:1 1 auto;min-width:0;font-weight:700;line-height:28px;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.info-xy{flex:0 0 auto;font-weight:700;line-height:28px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.info-club[aria-expanded="true"]{background:#e7edf4}
+.info-detail{padding:0 12px 8px 46px;background:#fff;border-bottom:1px solid var(--line)}
+.info-detail[hidden]{display:none}
+.info-hist{width:auto;max-width:100%}
+.info-gap td{color:#8b95a1}
 .cup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cup-card{background:#fff;border:1px solid var(--line);padding:10px 12px}
 .cup-card h3{margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;font-size:14px}

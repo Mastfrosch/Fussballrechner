@@ -34,7 +34,8 @@ const NAV=[
   {id:'RG', label:'Regionalliga', ids:['RGNW','RGN','RGNO','RGSO','RGBY','RGBW','RGSW','RGW']},
   {id:'AM', label:'Amateurliga'},
   {id:'RE', label:'Realität'},
-  {id:'VI', label:'Vereinsinfo'}
+  {id:'VI', label:'Vereinsinfo'},
+  {id:'IN', label:'Info'}
 ];
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -891,6 +892,7 @@ function staffelHTML(){
     return '<select id="staffelSelect" aria-label="Echte Liga">'+opts+'</select><span class="staffel-count">'+(here?here.ids.length:0)+' Vereine</span>';
   }
   if (view.mode==='VI') return viComboHTML();
+  if (view.mode==='IN') return '<span class="staffel-count">'+infoGroups().n+' Vereine</span>';
   if (item&&item.ids){
     const opts=item.ids.map(function(id,i){ return '<option value="'+i+'"'+(i===view.sub?' selected':'')+'>'+esc(L[id].name)+'</option>'; }).join('');
     return '<select id="staffelSelect">'+opts+'</select><span class="staffel-count">'+L[item.ids[view.sub]||item.ids[0]].size+' Vereine</span>';
@@ -1447,6 +1449,79 @@ function viHTML(){
   const body=view.tab==='vgl'?viVs(id):view.tab==='rek'?viRec(id):view.tab==='arch'?viArch(id):viOver(id);
   return viHead(id)+body;
 }
+function historySpan(){
+  const H=window.FR_HISTORY;
+  return ((H&&H.seasons)||[]).filter(function(s){ return yearOf(s)>=2000; });
+}
+function historyBySeason(id){
+  const H=window.FR_HISTORY;
+  const by={};
+  if (!H||!H.rows||!H.rows[id]) return by;
+  H.rows[id].forEach(function(r){
+    const season=H.seasons[r[0]]||'';
+    if (!season||yearOf(season)<2000||r[4]==null||by[season]) return;
+    by[season]={season:season, liga:H.ligas[r[1]]||'', ebene:r[2], pl:r[4], pts:r[5]==null?null:r[5]/100};
+  });
+  return by;
+}
+function ptsText(n){
+  if (n==null||!isFinite(+n)) return '–';
+  const r=Math.round(+n*100)/100;
+  if (Math.abs(r-Math.round(r))<1e-9) return String(Math.round(r));
+  return r.toFixed(2).replace('.', ',');
+}
+let infoCache=null;
+function infoGroups(){
+  if (infoCache) return infoCache;
+  const span=historySpan();
+  const y=span.length;
+  const taken={};
+  const groups=[];
+  function pack(name, level, ids){
+    const rows=(ids||[]).filter(function(id){ return TEAMS[id]&&!hidden(TEAMS[id])&&!taken[id]; });
+    rows.forEach(function(id){ taken[id]=1; });
+    const items=rows.map(function(id){
+      const by=historyBySeason(id);
+      let x=0;
+      span.forEach(function(s){ if (by[s]) x++; });
+      return {id:id, x:x, name:showName(TEAMS[id].name)};
+    });
+    items.sort(function(a,b){
+      if (b.x!==a.x) return b.x-a.x;
+      return a.name.localeCompare(b.name, 'de');
+    });
+    if (items.length) groups.push({name:name, level:level, items:items});
+  }
+  ((window.FR_REAL&&window.FR_REAL.levels)||[]).forEach(function(level){
+    (level.leagues||[]).forEach(function(lg){ pack(lg.name, level.level, lg.ids); });
+  });
+  pack('Ohne Liga', null, Object.keys(TEAMS));
+  const n=groups.reduce(function(s,g){ return s+g.items.length; }, 0);
+  infoCache={groups:groups, y:y, n:n};
+  return infoCache;
+}
+function infoSeasonHTML(id){
+  const by=historyBySeason(id);
+  const rows=historySpan().slice().reverse().map(function(s){
+    const r=by[s];
+    const label=esc(expandSeason(s));
+    if (!r) return '<tr class="info-gap"><td>'+label+'</td><td colspan="3">Lücke</td></tr>';
+    return '<tr><td>'+label+'</td><td class="liga-name">'+esc(ligaLabel(r.liga, r.ebene))+'</td><td class="num">'+r.pl+'</td><td class="num">'+esc(ptsText(r.pts))+'</td></tr>';
+  }).join('');
+  return '<table class="tbl info-hist"><thead><tr><th>Saison</th><th>Liga</th><th>Platz</th><th>Punkte</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function infoPageHTML(){
+  const data=infoGroups();
+  const body=data.groups.map(function(g){
+    const title=g.level==null?g.name:ligaLabel(g.name, g.level);
+    const rows=g.items.map(function(item){
+      const t=TEAMS[item.id];
+      return '<li class="info-item"><button type="button" class="info-club" data-info="'+item.id+'" aria-expanded="false"><img src="'+esc(t.crest)+'" alt="" title="'+esc(item.name)+'"><span class="info-name">'+esc(item.name)+'</span><span class="info-xy">'+item.x+'/'+data.y+'</span></button><div class="info-detail" hidden></div></li>';
+    }).join('');
+    return '<section><h2 class="info-league">'+esc(title)+'</h2><ul class="info-list">'+rows+'</ul></section>';
+  }).join('');
+  return '<div class="info-page"><div class="league-head"><h1>Info</h1><p>Historie</p></div><div class="sheets"><span class="sheet on">Historie</span></div><div class="info-scroll">'+body+'</div></div>';
+}
 function render(){
   ensureSeason();
   parseHash();
@@ -1467,6 +1542,7 @@ function render(){
   let html='';
   if (view.club) html=infoHTML(view.club);
   else if (view.mode==='VI') html=viHTML();
+  else if (view.mode==='IN') html=infoPageHTML();
   else if (view.mode==='AM') html=amateurHTML();
   else if (view.mode==='RE') html=realHTML();
   else if (item&&item.ids) html=tableHTML(item.ids[view.sub]||item.ids[0]);
@@ -1499,6 +1575,23 @@ document.addEventListener('click', function(ev){
   }
   const vi=ev.target.closest('[data-vi]');
   if (vi && view.vi){ go('#i/'+view.vi+'/'+vi.getAttribute('data-vi')); return; }
+  const infoBtn=ev.target.closest('[data-info]');
+  if (infoBtn){
+    const box=infoBtn.nextElementSibling;
+    const open=infoBtn.getAttribute('aria-expanded')==='true';
+    if (open){
+      infoBtn.setAttribute('aria-expanded', 'false');
+      if (box) box.hidden=true;
+    } else if (box){
+      if (!box.dataset.ready){
+        box.innerHTML=infoSeasonHTML(infoBtn.getAttribute('data-info'));
+        box.dataset.ready='1';
+      }
+      infoBtn.setAttribute('aria-expanded', 'true');
+      box.hidden=false;
+    }
+    return;
+  }
   const pick=ev.target.closest('[data-vi-pick]');
   if (pick){ viPick(pick.getAttribute('data-vi-pick')); return; }
   const mode=ev.target.closest('[data-mode]');
@@ -1698,6 +1791,7 @@ function selfTest(){
     });
     ansehenProof().forEach(function(msg){ fails.push(msg); });
     clubBookProof().forEach(function(msg){ fails.push(msg); });
+    infoProof().forEach(function(msg){ fails.push(msg); });
   }catch(e){ fails.push(String(e&&e.message||e)); }
   S.seasons=backup.seasons; S.view=backup.view; S.book=backup.book;
   const kern=window.FR_AN;
@@ -1705,6 +1799,40 @@ function selfTest(){
   kern.touch();
   if (!S.seasons.length) ensureSeason();
   return {ok:!fails.length, fails:fails};
+}
+function infoProof(){
+  const fails=[];
+  const data=infoGroups();
+  const span=historySpan();
+  const H=window.FR_HISTORY;
+  if (!span.length || span[0]!=='2000/01' || span[span.length-1]!==H.seasons[H.seasons.length-1]) fails.push('Historie Spanne');
+  if (data.y!==span.length) fails.push('Historie y');
+  if (expandSeason('2000/01')!=='2000/2001') fails.push('Saison lang');
+  const expect=Object.keys(TEAMS).filter(function(id){ return !hidden(TEAMS[id]); }).length;
+  if (data.n!==expect) fails.push('Historie Vereine '+data.n);
+  const last=data.groups[data.groups.length-1];
+  if (!last || last.name!=='Ohne Liga' || last.level!=null) fails.push('Ohne Liga');
+  if (!last || !last.items.some(function(it){ return it.id==='t697' && it.x===0; })) fails.push('Alexandersbad');
+  let fuerth=false, jeddeloh=false;
+  data.groups.forEach(function(g, gi){
+    if (gi && data.groups[gi-1].level!=null && g.level!=null && g.level<data.groups[gi-1].level) fails.push('Ligareihenfolge');
+    for (let i=0;i<g.items.length;i++){
+      const it=g.items[i];
+      if (hidden(TEAMS[it.id]) || blocked(TEAMS[it.id].name)) fails.push('gesperrt '+it.id);
+      if (it.x<0 || it.x>data.y) fails.push('x '+it.id);
+      if (it.name==='SpVgg Fürth') fuerth=true;
+      if (it.name==='SSV Jeddeloh II') jeddeloh=true;
+      if (i){
+        const prev=g.items[i-1];
+        if (prev.x<it.x || (prev.x===it.x && prev.name.localeCompare(it.name, 'de')>0)) fails.push('Sort '+it.name);
+      }
+    }
+  });
+  if (!fuerth) fails.push('Fürth Historie');
+  if (!jeddeloh) fails.push('Jeddeloh Historie');
+  const koeln=historyBySeason('t014')['2025/26'];
+  if (!koeln || expandSeason(koeln.season)!=='2025/2026' || !ligaLabel(koeln.liga, koeln.ebene)) fails.push('Köln Zeile');
+  return fails;
 }
 function ansehenProof(){
   const kern=window.FR_AN;
