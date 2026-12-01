@@ -172,6 +172,21 @@ function buildWorld(){
     Object.keys(count).forEach(function(rg){ if (count[rg]>n){ best=rg; n=count[rg]; } });
     u.parent=best;
   });
+  const placed={};
+  Object.keys(taken).forEach(function(id){ placed[id]=1; });
+  unter.forEach(function(u){ u.teams.forEach(function(id){ placed[id]=1; }); });
+  const amateur={};
+  Object.keys(TEAMS).forEach(function(id){
+    if (placed[id]||hidden(TEAMS[id])||id==='t697') return;
+    const bl=TEAMS[id].bl;
+    const rg=regionOf(id);
+    if (!bl||!rg) return;
+    if (!amateur[bl]) amateur[bl]={id:'AM:'+bl, name:'Amateurliga '+bl, level:7, parent:rg, teams:[]};
+    amateur[bl].teams.push(id);
+  });
+  Object.keys(amateur).sort(function(a,b){ return a.localeCompare(b,'de'); }).forEach(function(bl){
+    if (amateur[bl].teams.length) unter.push(amateur[bl]);
+  });
   return {leagues:leagues, unter:unter};
 }
 function poisson(l){ const L0=Math.exp(-l); let k=0, p=1; do{ k++; p*=Math.random(); }while(p>L0); return k-1; }
@@ -344,7 +359,10 @@ function transition(season){
     if (L[to]) next[to].push(id);
     else {
       const home=realHome()[id];
-      const key=home&&unterTeams[home.key]?home.key:Object.keys(unterTeams).filter(function(k){
+      const bl=TEAMS[id]&&TEAMS[id].bl;
+      let key=home&&unterTeams[home.key]?home.key:null;
+      if (!key && bl && unterTeams['AM:'+bl]) key='AM:'+bl;
+      if (!key) key=Object.keys(unterTeams).filter(function(k){
         return (season.unter.find(function(u){ return u.id===k; })||{}).parent===regionOf(id);
       })[0];
       if (key) unterTeams[key].push(id);
@@ -1714,6 +1732,30 @@ function selfTest(){
       });
     });
     if (seen.t697) fails.push('t697 hat eine Liga');
+    const playing={};
+    function markPlay(id){
+      playing[id]=(playing[id]||0)+1;
+    }
+    PY.forEach(function(l){ (season.leagues[l.id].teams||[]).forEach(markPlay); });
+    (season.unter||[]).forEach(function(u){ (u.teams||[]).forEach(markPlay); });
+    Object.keys(TEAMS).forEach(function(id){
+      if (id==='t697'||hidden(TEAMS[id])){
+        if (playing[id]) fails.push('spielt zu Unrecht '+id);
+        return;
+      }
+      if (playing[id]!==1) fails.push('Spielbetrieb '+id+' '+(playing[id]||0));
+    });
+    function inLeague(id, name){
+      return (season.unter||[]).some(function(u){ return u.name===name && u.teams.indexOf(id)>=0; });
+    }
+    [['t094','Amateurliga Niedersachsen'],['t186','Amateurliga Niedersachsen'],['t122','Amateurliga Hamburg'],['t251','Amateurliga Bayern'],['t266','Amateurliga Baden-Württemberg'],['t293','Amateurliga Nordrhein-Westfalen'],['t818','Amateurliga Hessen']].forEach(function(pair){
+      if (!inLeague(pair[0], pair[1])) fails.push(pair[1]+' '+pair[0]);
+    });
+    [['t148','Sachsenliga'],['t138','Verbandsliga Thüringen'],['t152','Verbandsliga Südbaden']].forEach(function(pair){
+      if (!inLeague(pair[0], pair[1])) fails.push(pair[1]+' '+pair[0]);
+    });
+    const ni=(season.unter||[]).filter(function(u){ return u.name==='Amateurliga Niedersachsen'; })[0];
+    if (!ni || ni.parent!=='RGN' || ni.teams.length<2) fails.push('Amateurliga Niedersachsen');
     const lands={};
     PY.forEach(function(l){
       (l.states||[]).forEach(function(st){
@@ -1757,6 +1799,10 @@ function selfTest(){
     fx.forEach(function(m){ m.hg=null; m.ag=null; m.when=null; });
     Object.keys(TEAMS).forEach(function(id){ if (blocked(TEAMS[id].name) && seen[id]) fails.push('RB'); });
     simulateCurrent();
+    const niSim=(season.unter||[]).filter(function(u){ return u.name==='Amateurliga Niedersachsen'; })[0];
+    const bySim=(season.unter||[]).filter(function(u){ return u.name==='Amateurliga Bayern'; })[0];
+    if (!niSim||!niSim.table||niSim.table.length!==niSim.teams.length||niSim.table[0].sp<1) fails.push('Niedersachsen spielt');
+    if (!bySim||!bySim.table||bySim.table.length!==bySim.teams.length||bySim.teams.indexOf('t251')<0) fails.push('Bayern spielt');
     const lastDays=season.leagues.BL.matches.filter(function(m){ return m.md>=37; });
     if (!lastDays.length || !lastDays.every(function(m){ return m.when&&m.when.dow==='Sa'&&m.when.time==='15:30'&&m.when.simultaneous; })) fails.push('letzte Spieltage');
     PY.forEach(function(l){
@@ -1796,6 +1842,10 @@ function selfTest(){
       const up=plan.moves.filter(function(m){ return m.unter&&m.to===id; });
       if (d.length!==1+K) fails.push(id+' Ab '+d.length+'/'+(1+K));
       if (up.length!==2) fails.push(id+' Unterbau '+up.length);
+      up.forEach(function(m){
+        const src=(season.unter||[]).filter(function(u){ return u.name===m.from && u.parent===id; })[0];
+        if (!src) fails.push(id+' Aufsteiger ohne Liga '+m.id);
+      });
       const last=season.tables[id][season.tables[id].length-1].id;
       if (!d.some(function(m){ return m.id===last; })) fails.push(id+' fester Letzter');
     });
