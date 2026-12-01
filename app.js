@@ -920,7 +920,10 @@ function simulateCurrent(){
   buildCups(season);
   season.status='done';
   foldSeason(season);
-  (season.unter||[]).forEach(function(u){ delete u.matches; });
+  (season.unter||[]).forEach(function(u){
+    if (u.matches&&u.matches.length) u.pack=u.matches.map(function(m){ return [m.h, m.a, m.hg, m.ag, m.md||0]; });
+    delete u.matches;
+  });
   publishAnsehen();
 }
 function kernCup(cup){
@@ -1470,29 +1473,47 @@ function takeExtreme(list, score, high){
   });
   return rows;
 }
-function leagueStreaks(lid){
-  const curSt={}, best={S:[], U:[], N:[]};
-  function consider(id, k, n, season){
-    if (!n) return;
-    const bag=best[k];
-    if (!bag.length || n>bag[0].len) best[k]=[{id:id, len:n, season:season}];
-    else if (n===bag[0].len && !bag.some(function(r){ return r.id===id && r.season===season; })) bag.push({id:id, len:n, season:season});
+function streakTable(seasons){
+  const open={}, best={S:[], U:[], N:[]};
+  function close(id){
+    const o=open[id];
+    if (!o||!o.n) return;
+    delete open[id];
+    const bag=best[o.k];
+    if (!bag.length || o.n>bag[0].len) best[o.k]=[{id:id, len:o.n, season:o.season}];
+    else if (o.n===bag[0].len && !bag.some(function(r){ return r.id===id && r.season===o.season; })) bag.push({id:id, len:o.n, season:o.season});
   }
-  leagueMatches(lid).forEach(function(m){
-    [[m.h, m.hg>m.ag?'S':m.hg<m.ag?'N':'U'], [m.a, m.ag>m.hg?'S':m.ag<m.hg?'N':'U']].forEach(function(pair){
-      const id=pair[0], k=pair[1];
-      const prev=curSt[id];
-      if (!prev || prev.k!==k){
-        if (prev) consider(id, prev.k, prev.n, prev.season);
-        curSt[id]={k:k, n:1, season:m.season};
-      } else {
-        prev.n++;
-        prev.season=m.season;
-      }
+  (seasons||[]).forEach(function(season){
+    const roster={};
+    (season.teams||[]).forEach(function(id){ roster[id]=1; });
+    Object.keys(open).forEach(function(id){ if (!roster[id]) close(id); });
+    const steps={};
+    (season.matches||[]).forEach(function(m){
+      if (m.hg==null||m.ag==null) return;
+      (steps[m.h]||(steps[m.h]=[])).push({k:m.hg>m.ag?'S':m.hg<m.ag?'N':'U', md:m.md||0});
+      (steps[m.a]||(steps[m.a]=[])).push({k:m.ag>m.hg?'S':m.ag<m.hg?'N':'U', md:m.md||0});
+    });
+    Object.keys(steps).forEach(function(id){
+      steps[id].sort(function(a,b){ return a.md-b.md; });
+      steps[id].forEach(function(step){
+        const prev=open[id];
+        if (prev && prev.k===step.k){ prev.n++; prev.season=season.name; }
+        else {
+          if (prev) close(id);
+          open[id]={k:step.k, n:1, season:season.name};
+        }
+      });
     });
   });
-  Object.keys(curSt).forEach(function(id){ consider(id, curSt[id].k, curSt[id].n, curSt[id].season); });
+  Object.keys(open).forEach(close);
   return best;
+}
+function leagueStreaks(lid){
+  return streakTable(seasonsThrough().map(function(season){
+    const pack=season.leagues&&season.leagues[lid];
+    if (!pack) return null;
+    return {name:season.name, teams:pack.teams||[], matches:(pack.matches||[]).filter(function(m){ return m.hg!=null&&m.ag!=null; })};
+  }).filter(Boolean));
 }
 function holderBits(rows){
   const seen={};
@@ -1510,16 +1531,17 @@ function matchValue(m){
   return expandSeason(m.season)+' · '+m.hg+':'+m.ag+(d?(' · '+d+' Tore Unterschied'):'');
 }
 function leagueRecordsHTML(lid){
-  const matches=leagueMatches(lid);
-  const stats=seasonStatRows(lid);
-  const streaks=leagueStreaks(lid);
+  const note='Punkte sind die Ligapunkte, drei pro Sieg. Serien zählen die Spieltage dieser Liga und können über die Saison gehen. Fehlt der Verein eine Saison in dieser Liga, endet die Serie. Pokale zählen nicht.';
+  return panelHead('Rekorde')+recordTable(recordRows(leagueMatches(lid), seasonStatRows(lid), leagueStreaks(lid)), note);
+}
+function recordRows(matches, stats, streaks){
   const win=takeExtreme(matches.filter(function(m){ return m.hg!==m.ag; }), function(m){ return Math.abs(m.hg-m.ag)*1000+Math.max(m.hg, m.ag); }, true);
   const rich=takeExtreme(matches, function(m){ return m.hg+m.ag; }, true);
   function teamRows(label, list, text){
     if (!list.length) return [];
     return [{label:label, who:holderBits(list), value:text(list[0])}];
   }
-  const rows=[]
+  return []
     .concat(win.length?[{label:'Höchster Sieg', who:holderBits(win.map(function(m){ return {id:m.hg>m.ag?m.h:m.a}; })), value:matchValue(win[0])}]:[])
     .concat(rich.length?[{label:'Torreichstes Spiel', who:holderBits([{id:rich[0].h},{id:rich[0].a}]), value:matchValue(rich[0])}]:[])
     .concat(teamRows('Meiste Tore', takeExtreme(stats, function(r){ return r.tg; }, true), function(r){ return r.tg+' Tore · '+expandSeason(r.season); }))
@@ -1531,7 +1553,6 @@ function leagueRecordsHTML(lid){
     .concat(teamRows('Längste Siegesserie', streaks.S, function(r){ return r.len+' Siege · bis '+expandSeason(r.season); }))
     .concat(teamRows('Längste Unentschieden-Serie', streaks.U, function(r){ return r.len+' Unentschieden · bis '+expandSeason(r.season); }))
     .concat(teamRows('Längste Niederlagenserie', streaks.N, function(r){ return r.len+' Niederlagen · bis '+expandSeason(r.season); }));
-  return panelHead('Rekorde')+recordTable(rows, 'Punkte sind die Ligapunkte, drei pro Sieg. Serien zählen die Spieltage dieser Liga und können über die Saison gehen. Pokale zählen nicht.');
 }
 function cupMatchList(key){
   const out=[];
@@ -1812,7 +1833,59 @@ function amateurHTML(){
   const list=amateurStates();
   const here=list[view.sub]||list[0];
   if (!here) return '<p class="empty">Keine Vereine außerhalb der Ligen oberhalb.</p>';
-  return peopleHTML(here.name, 'Amateurliga', here.ids);
+  const sheets=[['all','Vereine'],['karte','Karte']];
+  const bar='<div class="sheets">'+sheets.map(function(s){
+    return '<button type="button" class="sheet'+((view.sheet||'all')===s[0]?' on':'')+'" data-sheet="'+s[0]+'">'+s[1]+'</button>';
+  }).join('')+'</div>';
+  const head='<div class="league-head"><h1>'+esc(here.name)+'</h1><p>Amateurliga · '+esc(expandSeason(shown().name))+'</p></div>'+bar;
+  if ((view.sheet||'all')==='karte') return head+amateurExtraHTML(here.name, here.ids);
+  return head+'<div class="club-grid">'+here.ids.map(function(id){
+    const t=TEAMS[id];
+    return '<button type="button" class="club-row" data-club="'+id+'"><img class="crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><span><span class="club-name">'+esc(showName(t.name))+'</span><span class="club-meta">'+esc(t.bl||'–')+'</span></span></button>';
+  }).join('')+'</div>';
+}
+function amateurSeasons(state){
+  const rows=[];
+  seasonsThrough().forEach(function(season){
+    const u=(season.unter||[]).filter(function(x){ return x.id==='AM:'+state || x.name==='Amateurliga '+state; })[0];
+    if (!u) return;
+    let matches=[];
+    if (u.matches&&u.matches.length) matches=u.matches.filter(function(m){ return m.hg!=null&&m.ag!=null; }).map(function(m){ return {season:season.name, h:m.h, a:m.a, hg:+m.hg, ag:+m.ag, md:m.md||0}; });
+    else if (u.pack&&u.pack.length) matches=u.pack.map(function(m){ return {season:season.name, h:m[0], a:m[1], hg:+m[2], ag:+m[3], md:m[4]||0}; });
+    rows.push({name:season.name, teams:u.teams||[], table:u.table||[], matches:matches});
+  });
+  return rows;
+}
+function amateurExtraHTML(state, mapIds){
+  const rows=amateurSeasons(state);
+  const ids=mapIds&&mapIds.length?mapIds:[];
+  const matches=[];
+  const stats=[];
+  rows.forEach(function(r){
+    r.matches.forEach(function(m){ matches.push(m); });
+    (r.table||[]).forEach(function(row){
+      if (!row.sp) return;
+      stats.push({id:row.id, season:r.name, tg:row.tg, gt:row.gt, pkt:row.pkt});
+    });
+  });
+  const streaks=streakTable(rows.map(function(r){ return {name:r.name, teams:r.teams, matches:r.matches}; }));
+  const note='Punkte sind die Ligapunkte der Amateurliga '+state+', drei pro Sieg. Serien zählen die Spieltage dieser Liga und können über die Saison gehen. Fehlt der Verein eine Saison in dieser Liga, endet die Serie.';
+  const blocks=[];
+  rows.forEach(function(r){
+    if (!r.table||!r.table.some(function(row){ return row.sp; })) return;
+    blocks.push({season:expandSeason(r.name), sort:yearOf(r.name), places:r.table.slice(0,4)});
+  });
+  blocks.sort(function(a,b){ return b.sort-a.sort; });
+  const winners=panelHead('Siegerliste')+(blocks.length?blocks.map(function(b){
+    return '<h3 class="rec-season">'+esc(b.season)+'</h3><ol class="top4">'+b.places.map(function(p){
+      return '<li><span class="top4-pl">'+p.pl+'.</span>'+clubBit(p.id)+'</li>';
+    }).join('')+'</ol>';
+  }).join(''):'<p class="muted rec-empty">Noch keine Top 4.</p>')+'<p class="rec-note">Ältere Meister stehen hier, sobald sie vorliegen.</p>';
+  return '<div class="extra">'+
+    '<section class="panel extra-map">'+panelHead('Karte')+mapMany(ids, 'Amateurliga '+state)+'</section>'+
+    '<section class="panel extra-scroll">'+panelHead('Rekorde')+recordTable(recordRows(matches, stats, streaks), note)+'</section>'+
+    '<section class="panel extra-scroll">'+winners+'</section>'+
+  '</div>';
 }
 function realHTML(){
   const list=realFlat();
@@ -2477,6 +2550,47 @@ function clubBookProof(){
   S.book=keep;
   return fails;
 }
+function streakGapProof(){
+  const keep={seasons:S.seasons, view:S.view, seen:view.seen};
+  const fails=[];
+  function run(seasons){
+    S.seasons=seasons;
+    S.view=seasons.length-1;
+    view.seen=null;
+    return leagueStreaks('BL');
+  }
+  try{
+    const gap=run([
+      {name:'2090/91', status:'done', leagues:{BL:{teams:['t001','t002'], matches:[
+        {h:'t001', a:'t002', hg:1, ag:0, md:1},
+        {h:'t002', a:'t001', hg:0, ag:1, md:2},
+        {h:'t001', a:'t002', hg:1, ag:0, md:3}
+      ]}}},
+      {name:'2091/92', status:'done', leagues:{BL:{teams:['t002','t003'], matches:[
+        {h:'t002', a:'t003', hg:1, ag:0, md:1}
+      ]}}},
+      {name:'2092/93', status:'done', leagues:{BL:{teams:['t001','t002'], matches:[
+        {h:'t001', a:'t002', hg:1, ag:0, md:1},
+        {h:'t002', a:'t001', hg:0, ag:1, md:2},
+        {h:'t001', a:'t002', hg:1, ag:0, md:3}
+      ]}}}
+    ]);
+    if (!gap.S.length || gap.S[0].len!==3) fails.push('Serie über Lücke '+(gap.S[0]&&gap.S[0].len));
+    const stay=run([
+      {name:'2090/91', status:'done', leagues:{BL:{teams:['t001','t002'], matches:[
+        {h:'t001', a:'t002', hg:1, ag:0, md:1},
+        {h:'t002', a:'t001', hg:0, ag:1, md:2}
+      ]}}},
+      {name:'2091/92', status:'done', leagues:{BL:{teams:['t001','t002'], matches:[
+        {h:'t001', a:'t002', hg:1, ag:0, md:1},
+        {h:'t002', a:'t001', hg:0, ag:1, md:2}
+      ]}}}
+    ]);
+    if (!stay.S.length || stay.S[0].len!==4 || stay.S[0].id!=='t001') fails.push('Serie bleibt '+(stay.S[0]&&stay.S[0].len));
+  }catch(e){ fails.push(String(e&&e.message||e)); }
+  S.seasons=keep.seasons; S.view=keep.view; view.seen=keep.seen;
+  return fails;
+}
 function cupProof(season){
   const fails=[];
   const big=landSeatPlan(20, 200);
@@ -2568,6 +2682,7 @@ function selfTest(){
   const kern0=window.FR_AN;
   const ansehenKeep={seasons:kern0.S.seasons, chronicle:kern0.S.chronicle, pokalRuns:kern0.S.pokalRuns, view:kern0.S.view};
   try{
+    streakGapProof().forEach(function(msg){ fails.push(msg); });
     S={seasons:[], view:0, book:{folded:{}, clubs:{}}};
     ensureSeason();
     const season=cur();
@@ -2796,7 +2911,21 @@ function selfTest(){
         if (now.leagues[id].teams.length!==18) fails.push(now.name+' '+id+' '+now.leagues[id].teams.length);
       });
       if (now.status!=='done') simulateCurrent();
-      if (step===0) cupProof(cur()).forEach(function(msg){ fails.push(msg); });
+      if (step===0){
+        cupProof(cur()).forEach(function(msg){ fails.push(msg); });
+        const by=(cur().unter||[]).filter(function(u){ return u.name==='Amateurliga Bayern'; })[0];
+        if (!by||!by.pack||!by.pack.length||!by.table||!by.table.some(function(r){ return r.sp; })) fails.push('Amateur Bayern');
+        const sheetKeep=view.sheet, subKeep=view.sub, modeKeep=view.mode;
+        view.mode='AM';
+        view.sub=amateurStates().findIndex(function(g){ return g.name==='Bayern'; });
+        view.sheet='all';
+        const listHtml=amateurHTML();
+        view.sheet='karte';
+        const mapHtml=amateurHTML();
+        view.sheet=sheetKeep; view.sub=subKeep; view.mode=modeKeep;
+        if (listHtml.indexOf('club-grid')<0||listHtml.indexOf('data-sheet="karte"')<0) fails.push('Amateur Liste');
+        if (mapHtml.indexOf('liga-map')<0||mapHtml.indexOf('Rekorde')<0||mapHtml.indexOf('Siegerliste')<0||mapHtml.indexOf('club-grid')>=0) fails.push('Amateur Karte');
+      }
       const flow=transition(cur());
       ['L5NO','L5SW','RGN','RGNO','RGW','RGS'].forEach(function(id){
         const ab=flow.moves.filter(function(m){ return m.type==='ab'&&m.from===id; }).length;
