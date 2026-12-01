@@ -11,16 +11,12 @@ const PY=[
   {id:'BL2', name:'2. Bundesliga', level:2, size:20, up:3, down:3, upTo:'BL'},
   {id:'BL3', name:'3. Bundesliga', level:3, size:20, up:3, down:3, upTo:'BL2'},
   {id:'BL4', name:'4. Bundesliga', level:4, size:20, up:3, down:4, upTo:'BL3'},
-  {id:'L5NO', name:'5. Liga Nordost', level:5, size:18, up:2, upTo:'BL4', half:'NO'},
-  {id:'L5SW', name:'5. Liga Südwest', level:5, size:18, up:2, upTo:'BL4', half:'SW'},
-  {id:'RGNW', name:'Regionalliga Nordwest', level:6, size:18, up:1, upTo:'L5NO', half:'NO', states:['Niedersachsen','Bremen']},
-  {id:'RGN', name:'Regionalliga Nord', level:6, size:18, up:1, upTo:'L5NO', half:'NO', states:['Schleswig-Holstein','Hamburg','Mecklenburg-Vorpommern']},
-  {id:'RGNO', name:'Regionalliga Nordost', level:6, size:18, up:1, upTo:'L5NO', half:'NO', states:['Berlin','Brandenburg','Sachsen-Anhalt']},
-  {id:'RGSO', name:'Regionalliga Südost', level:6, size:18, up:1, upTo:'L5NO', half:'NO', states:['Sachsen','Thüringen']},
-  {id:'RGBY', name:'Regionalliga Bayern', level:6, size:18, up:1, upTo:'L5SW', half:'SW', states:['Bayern']},
-  {id:'RGBW', name:'Regionalliga Baden-Württemberg', level:6, size:18, up:1, upTo:'L5SW', half:'SW', states:['Baden-Württemberg']},
-  {id:'RGSW', name:'Regionalliga Südwest', level:6, size:18, up:1, upTo:'L5SW', half:'SW', states:['Hessen','Rheinland-Pfalz','Saarland']},
-  {id:'RGW', name:'Regionalliga Nordrhein-Westfalen', level:6, size:18, up:1, upTo:'L5SW', half:'SW', states:['Nordrhein-Westfalen']}
+  {id:'L5NO', name:'5. Liga Nordost', level:5, size:16, up:2, upTo:'BL4', half:'NO'},
+  {id:'L5SW', name:'5. Liga Südwest', level:5, size:16, up:2, upTo:'BL4', half:'SW'},
+  {id:'RGN', name:'Regionalliga Nord', level:6, size:18, up:1, upTo:'L5NO', half:'NO', states:['Niedersachsen','Bremen','Hamburg','Schleswig-Holstein','Mecklenburg-Vorpommern']},
+  {id:'RGNO', name:'Regionalliga Nordost', level:6, size:18, up:1, upTo:'L5NO', half:'NO', states:['Berlin','Brandenburg','Sachsen-Anhalt','Sachsen','Thüringen']},
+  {id:'RGW', name:'Regionalliga West', level:6, size:18, up:1, upTo:'L5SW', half:'SW', states:['Nordrhein-Westfalen','Rheinland-Pfalz','Saarland','Hessen']},
+  {id:'RGS', name:'Regionalliga Süd', level:6, size:18, up:1, upTo:'L5SW', half:'SW', states:['Bayern','Baden-Württemberg']}
 ];
 const L={}; PY.forEach(function(l){ L[l.id]=l; });
 const STATE_RG={};
@@ -31,7 +27,7 @@ const NAV=[
   {id:'BL3', label:'3. Bundesliga'},
   {id:'BL4', label:'4. Bundesliga'},
   {id:'L5', label:'5. Liga', ids:['L5NO','L5SW']},
-  {id:'RG', label:'Regionalliga', ids:['RGNW','RGN','RGNO','RGSO','RGBY','RGBW','RGSW','RGW']},
+  {id:'RG', label:'Regionalliga', ids:['RGN','RGNO','RGW','RGS']},
   {id:'AM', label:'Amateurliga'},
   {id:'RE', label:'Realität'},
   {id:'VI', label:'Vereinsinfo'},
@@ -158,8 +154,8 @@ function buildWorld(){
       sub.slice(0, L[rg].size).forEach(function(id){ leagues[rg].push(id); taken[id]=1; });
     });
   }
-  fillHalf('NO','L5NO',['RGNW','RGN','RGNO','RGSO']);
-  fillHalf('SW','L5SW',['RGBY','RGBW','RGSW','RGW']);
+  fillHalf('NO','L5NO',['RGN','RGNO']);
+  fillHalf('SW','L5SW',['RGW','RGS']);
   const home=realHome();
   const unterMap={};
   Object.keys(home).forEach(function(id){
@@ -292,7 +288,7 @@ function downCount(season, lid){
   const tables=season.tables||{};
   if (lg.level===5){
     const from=(tables.BL4||[]).slice(-L.BL4.down).filter(function(r){ return halfOf(r.id)===lg.half; }).length;
-    return from+2;
+    return from;
   }
   const parents=lg.half==='NO'?'L5NO':'L5SW';
   const pd=downCount(season, parents);
@@ -383,7 +379,7 @@ const TERM_SLOTS={
   BL:[{dow:'Fr',time:'20:30',kind:'top'},{dow:'Sa',time:'15:30',kind:'konferenz',n:6},{dow:'Sa',time:'18:30',kind:'top'},{dow:'So',time:'15:30',kind:''},{dow:'So',time:'17:30',kind:'regional'}],
   BL2:[{dow:'Fr',time:'18:30',kind:'regional',n:2},{dow:'Sa',time:'13:30',kind:'konferenz',n:4},{dow:'Sa',time:'20:30',kind:'top'},{dow:'So',time:'13:30',kind:'konferenz',n:3}],
   BL3:[{dow:'Fr',time:'19:00',kind:'top'},{dow:'Sa',time:'14:00',kind:'konferenz',n:5},{dow:'Sa',time:'16:30',kind:'top'},{dow:'So',time:'13:30',kind:''},{dow:'So',time:'16:30',kind:'regional'},{dow:'So',time:'19:30',kind:'regional'}],
-  L5:[{dow:'Fr',time:'18:30',kind:'regional',n:2},{dow:'Sa',time:'13:30',kind:'konferenz',n:3},{dow:'Sa',time:'17:00',kind:'top'},{dow:'So',time:'13:30',kind:'konferenz',n:3}],
+  L5:[{dow:'Fr',time:'18:30',kind:'regional',n:2},{dow:'Sa',time:'13:30',kind:'konferenz',n:2},{dow:'Sa',time:'17:00',kind:'top'},{dow:'So',time:'13:30',kind:'konferenz',n:3}],
   RG:[{dow:'Fr',time:'19:00',kind:'top'},{dow:'Sa',time:'14:00',kind:'konferenz',n:8}]
 };
 function expandSlots(list){
@@ -920,7 +916,7 @@ function movesHTML(){
       '</ul></article>';
   }).join('');
   return '<div class="league-head"><h1>Auf- und Abstieg '+esc(season.name)+'</h1></div>'+
-    '<p class="note">Keine Relegation, keine Entscheidungsspiele. Die Plätze entscheiden. Jede Regionalliga hat einen festen Absteiger plus so viele weitere, wie aus ihrem Gebiet von der 5. Liga kommen. Damit 18 Teams bleiben, steigen je Regionalliga zwei Vereine aus dem Unterbau auf. Die 5. Liga gibt so viele ab, wie aus der 4. Bundesliga kommen, plus zwei.</p>'+
+    '<p class="note">Keine Relegation, keine Entscheidungsspiele. Die Plätze entscheiden. Die 4. Bundesliga gibt vier Vereine ab, jeder in die 5. Liga seiner Hälfte. Die 5. Liga gibt so viele ab, wie von oben kommen, und zwei steigen auf, damit 16 Teams bleiben. Jede Regionalliga stellt einen Aufsteiger. Sie hat einen festen Absteiger plus so viele weitere, wie aus ihrem Gebiet von der 5. Liga kommen. Zwei Vereine steigen aus dem Unterbau auf, damit 18 Teams bleiben.</p>'+
     '<div class="py"><div class="py-row">'+cards+'</div></div>';
 }
 function ansehenHTML(){
@@ -1718,6 +1714,20 @@ function selfTest(){
       });
     });
     if (seen.t697) fails.push('t697 hat eine Liga');
+    const lands={};
+    PY.forEach(function(l){
+      (l.states||[]).forEach(function(st){
+        if (lands[st]) fails.push('Bundesland doppelt '+st);
+        lands[st]=l.id;
+      });
+      if (!l.states) return;
+      (season.leagues[l.id].teams||[]).forEach(function(id){
+        if (l.states.indexOf(TEAMS[id].bl)<0) fails.push(l.id+' fremdes Land '+id);
+      });
+    });
+    ['Baden-Württemberg','Bayern','Berlin','Brandenburg','Bremen','Hamburg','Hessen','Mecklenburg-Vorpommern','Niedersachsen','Nordrhein-Westfalen','Rheinland-Pfalz','Saarland','Sachsen','Sachsen-Anhalt','Schleswig-Holstein','Thüringen'].forEach(function(st){
+      if (!lands[st]) fails.push('Bundesland ohne Liga '+st);
+    });
     if (!Object.keys(TEAMS).some(function(id){ return TEAMS[id].name==='SSV Jeddeloh II' && (seen[id]||(season.unter||[]).some(function(u){ return u.teams.indexOf(id)>=0; })); })) fails.push('Jeddeloh fehlt');
     if (showName(TEAMS.t022.name)!=='SpVgg Fürth') fails.push('Fürth');
     const fx=season.leagues.BL.matches||[];
@@ -1733,7 +1743,9 @@ function selfTest(){
     const b34=JSON.stringify(termBlocks(34));
     if (b38!==JSON.stringify([[1,6],[7,10],[11,14],[15,19],[20,23],[24,27],[28,31],[32,36],[37,38]])) fails.push('Blöcke 38 '+b38);
     if (b34!==JSON.stringify([[1,6],[7,10],[11,14],[15,17],[18,21],[22,25],[26,29],[30,32],[33,34]])) fails.push('Blöcke 34 '+b34);
-    [['BL',10],['BL2',10],['BL3',10],['BL4',10],['L5NO',9],['RGNW',9]].forEach(function(pair){
+    const b30=JSON.stringify(termBlocks(30));
+    if (b30!==JSON.stringify([[1,6],[7,10],[11,15],[16,19],[20,23],[24,28],[29,30]])) fails.push('Blöcke 30 '+b30);
+    [['BL',10],['BL2',10],['BL3',10],['BL4',10],['L5NO',8],['RGN',9]].forEach(function(pair){
       if (slotsFor(pair[0]).length!==pair[1]) fails.push('Slots '+pair[0]);
     });
     scheduleBlock(season, 'BL', termBlocks(38)[0]);
@@ -1770,9 +1782,13 @@ function selfTest(){
     ['L5NO','L5SW'].forEach(function(id){
       const A=season.tables.BL4.slice(-4).filter(function(r){ return halfOf(r.id)===L[id].half; }).length;
       const d=plan.moves.filter(function(m){ return m.type==='ab'&&m.from===id; });
-      if (d.length!==A+2) fails.push(id+' Ab '+d.length+'/'+(A+2));
+      if (d.length!==A) fails.push(id+' Ab '+d.length+'/'+A);
+      const child=PY.filter(function(l){ return l.upTo===id; }).map(function(l){ return l.id; });
+      season.leagues[id].teams.forEach(function(tid){
+        if (child.indexOf(regionOf(tid))<0) fails.push(id+' ohne Gebiet '+tid);
+      });
     });
-    ['RGNW','RGN','RGNO','RGSO','RGBY','RGBW','RGSW','RGW'].forEach(function(id){
+    ['RGN','RGNO','RGW','RGS'].forEach(function(id){
       const parent=L[id].upTo;
       const pd=downCount(season, parent);
       const K=(pd>0?season.tables[parent].slice(-pd):[]).filter(function(r){ return regionOf(r.id)===id; }).length;
@@ -1875,7 +1891,7 @@ function seasonAudit(n){
     const plan=transition(season);
     const row={season:season.name, teams:{}, down:{}};
     PY.forEach(function(l){ row.teams[l.id]=plan.next[l.id].length; });
-    ['L5NO','L5SW','RGNW','RGN','RGNO','RGSO','RGBY','RGBW','RGSW','RGW'].forEach(function(id){
+    ['L5NO','L5SW','RGN','RGNO','RGW','RGS'].forEach(function(id){
       row.down[id]=plan.moves.filter(function(m){ return m.type==='ab'&&m.from===id; }).length;
     });
     rows.push(row);
