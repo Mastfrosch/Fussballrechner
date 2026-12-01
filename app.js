@@ -1460,15 +1460,9 @@ function historyBySeason(id){
   H.rows[id].forEach(function(r){
     const season=H.seasons[r[0]]||'';
     if (!season||yearOf(season)<2000||r[4]==null||by[season]) return;
-    by[season]={season:season, liga:H.ligas[r[1]]||'', ebene:r[2], pl:r[4], pts:r[5]==null?null:r[5]/100};
+    by[season]={season:season, liga:H.ligas[r[1]]||'', ebene:r[2], pl:r[4]};
   });
   return by;
-}
-function ptsText(n){
-  if (n==null||!isFinite(+n)) return '–';
-  const r=Math.round(+n*100)/100;
-  if (Math.abs(r-Math.round(r))<1e-9) return String(Math.round(r));
-  return r.toFixed(2).replace('.', ',');
 }
 let infoCache=null;
 function infoGroups(){
@@ -1505,10 +1499,10 @@ function infoSeasonHTML(id){
   const rows=historySpan().slice().reverse().map(function(s){
     const r=by[s];
     const label=esc(expandSeason(s));
-    if (!r) return '<tr class="info-gap"><td>'+label+'</td><td colspan="3">Lücke</td></tr>';
-    return '<tr><td>'+label+'</td><td class="liga-name">'+esc(ligaLabel(r.liga, r.ebene))+'</td><td class="num">'+r.pl+'</td><td class="num">'+esc(ptsText(r.pts))+'</td></tr>';
+    if (!r) return '<tr class="info-gap"><td>'+label+'</td><td colspan="2">Lücke</td></tr>';
+    return '<tr><td>'+label+'</td><td class="liga-name">'+esc(ligaLabel(r.liga, r.ebene))+'</td><td class="num">'+r.pl+'</td></tr>';
   }).join('');
-  return '<table class="tbl info-hist"><thead><tr><th>Saison</th><th>Liga</th><th>Platz</th><th>Punkte</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  return '<table class="tbl info-hist"><thead><tr><th>Saison</th><th>Liga</th><th>Platz</th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
 function infoPageHTML(){
   const data=infoGroups();
@@ -1520,7 +1514,7 @@ function infoPageHTML(){
     }).join('');
     return '<section><h2 class="info-league">'+esc(title)+'</h2><ul class="info-list">'+rows+'</ul></section>';
   }).join('');
-  return '<div class="info-page"><div class="league-head"><h1>Info</h1><p>Historie</p></div><div class="sheets"><span class="sheet on">Historie</span></div><div class="info-scroll">'+body+'</div></div>';
+  return '<div class="info-page"><div class="league-head"><h1>Info</h1></div><div class="sheets"><span class="sheet on">Historie</span></div><div class="info-scroll">'+body+'</div></div>';
 }
 function render(){
   ensureSeason();
@@ -1832,6 +1826,10 @@ function infoProof(){
   if (!jeddeloh) fails.push('Jeddeloh Historie');
   const koeln=historyBySeason('t014')['2025/26'];
   if (!koeln || expandSeason(koeln.season)!=='2025/2026' || !ligaLabel(koeln.liga, koeln.ebene)) fails.push('Köln Zeile');
+  ['t026','t050'].forEach(function(id){
+    const by=historyBySeason(id);
+    if (span.some(function(s){ return !by[s]; })) fails.push('26 Saisons '+id);
+  });
   return fails;
 }
 function ansehenProof(){
