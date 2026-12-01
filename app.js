@@ -91,6 +91,33 @@ function historyRows(id){
     return {season:H.seasons[r[0]]||'', liga:H.ligas[r[1]]||'', ebene:r[2], n:r[3], pl:r[4]};
   }).filter(function(r){ return r.season&&r.pl!=null; });
 }
+function ligaLabel(name, ebene){
+  const text=name||'';
+  if (ebene==null || ebene==='') return text;
+  return text+' ('+ebene+')';
+}
+function liveHistoryRow(id){
+  const season=cur();
+  if (!season || season.status==='done') return null;
+  let hit=null;
+  PY.forEach(function(l){
+    const teams=(season.leagues[l.id]&&season.leagues[l.id].teams)||[];
+    const i=teams.indexOf(id);
+    if (i<0) return;
+    const table=(season.tables&&season.tables[l.id])||[];
+    const row=table.filter(function(r){ return r.id===id; })[0];
+    hit={season:season.name, liga:l.name, ebene:l.level, pl:row?row.pl:(i+1)};
+  });
+  if (hit) return hit;
+  (season.unter||[]).forEach(function(u){
+    const teams=u.teams||[];
+    const i=teams.indexOf(id);
+    if (i<0) return;
+    const row=(u.table||[]).filter(function(r){ return r.id===id; })[0];
+    hit={season:season.name, liga:u.name, ebene:u.level, pl:row?row.pl:(i+1)};
+  });
+  return hit;
+}
 function realHome(){
   const map={};
   ((window.FR_REAL&&window.FR_REAL.levels)||[]).forEach(function(level){
@@ -966,8 +993,10 @@ function infoHTML(id){
     return '<tr><td>'+esc(titleSeasonLabel(r))+'</td><td>'+esc(COMP[r.comp]||r.note||r.comp||'')+'</td><td>'+esc(r.original&&r.original!==t.name?r.original:'')+'</td></tr>';
   }).join('')+'</tbody></table>':'<p class="muted">Keine gespeicherten Titel.</p>';
   const hist=historyRows(id).sort(function(a,b){ return a.season<b.season?1:-1; });
+  const live=liveHistoryRow(id);
+  if (live && !hist.some(function(r){ return r.season===live.season; })) hist.unshift(live);
   const histTable=hist.length?'<table class="tbl"><thead><tr><th>Saison</th><th>Liga</th><th>Platz</th></tr></thead><tbody>'+hist.map(function(r){
-    return '<tr><td>'+esc(r.season)+'</td><td>'+esc(r.liga)+'</td><td>'+r.pl+'</td></tr>';
+    return '<tr><td>'+esc(r.season)+'</td><td class="liga-name">'+esc(ligaLabel(r.liga, r.ebene))+'</td><td>'+r.pl+'</td></tr>';
   }).join('')+'</tbody></table>':'<p class="muted">Keine Ligahistorie gespeichert.</p>';
   return '<div class="bfv-page"><header class="bfv-stage"><div class="bfv-stage-row"><img class="bfv-crest" src="'+esc(t.crest)+'" alt=""><div><h2>'+esc(showName(t.name))+'</h2><div class="bfv-meta">'+esc([t.bl, c&&c.stadion].filter(Boolean).join(' · '))+'</div><button type="button" class="bfv-back" data-go="#m/BL/0">Zurück</button></div></div></header><div class="bfv-card"><h3>Titel</h3>'+titleTable+'<h3>Ligahistorie</h3>'+histTable+'</div></div>';
 }
@@ -1300,11 +1329,11 @@ function clubPast(id){
     let hit=null;
     PY.forEach(function(l){
       const row=((season.tables&&season.tables[l.id])||[]).filter(function(r){ return r.id===id; })[0];
-      if (row) hit={season:season.name, liga:l.name, pl:row.pl, sort:l.level};
+      if (row) hit={season:season.name, liga:l.name, pl:row.pl, ebene:l.level, sort:l.level};
     });
     if (!hit) (season.unter||[]).forEach(function(u){
       const row=(u.table||[]).filter(function(r){ return r.id===id; })[0];
-      if (row) hit={season:season.name, liga:u.name, pl:row.pl, sort:u.level||7};
+      if (row) hit={season:season.name, liga:u.name, pl:row.pl, ebene:u.level, sort:u.level||7};
     });
     if (hit) rows.push(hit);
   });
@@ -1332,8 +1361,10 @@ function viOver(id){
   const c=coordOf(id);
   const liga=clubLeagueNow(id);
   const past=clubPast(id);
+  const live=liveHistoryRow(id);
+  if (live && !past.some(function(r){ return r.season===live.season; })) past.unshift(live);
   const hist=past.length?'<table class="tbl stand vi-table"><thead><tr><th>Saison</th><th class="l">Liga</th><th>Platz</th></tr></thead><tbody>'+past.map(function(r){
-    return '<tr><td class="num">'+esc(r.season)+'</td><td class="l">'+esc(r.liga)+'</td><td class="num">'+r.pl+'</td></tr>';
+    return '<tr><td class="num">'+esc(r.season)+'</td><td class="l liga-name">'+esc(ligaLabel(r.liga, r.ebene!=null?r.ebene:r.sort))+'</td><td class="num">'+r.pl+'</td></tr>';
   }).join('')+'</tbody></table>':'<p class="muted">Noch keine abgeschlossene Saison.</p>';
   const sink=clubModel(id);
   const comps=Object.keys(sink.comps).map(function(k){ return sink.comps[k]; }).sort(function(a,b){
