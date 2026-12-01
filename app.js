@@ -610,13 +610,69 @@ function publishAnsehen(){
   kern.S.pokalRuns=runs;
   kern.touch();
 }
+function absorbUnter(list){
+  function ensureAmateur(bl, parent){
+    let row=list.filter(function(u){ return u.id==='AM:'+bl; })[0];
+    if (!row){
+      row={id:'AM:'+bl, name:'Amateurliga '+bl, level:7, parent:parent||'', teams:[]};
+      list.push(row);
+    }
+    return row;
+  }
+  function moveTo(src, dest){
+    if (!dest||dest===src||!src.teams.length) return false;
+    const id=src.teams[0];
+    if (dest.teams.indexOf(id)<0) dest.teams.push(id);
+    src.teams=[];
+    return true;
+  }
+  let guard=0;
+  while (guard++<list.length+8){
+    const small=list.filter(function(u){ return u.teams.length===1; });
+    if (!small.length) break;
+    let moved=false;
+    small.forEach(function(u){
+      if (u.teams.length!==1) return;
+      const id=u.teams[0];
+      const bl=TEAMS[id]&&TEAMS[id].bl;
+      const rg=regionOf(id)||u.parent;
+      let dest=null;
+      if (bl && u.id!=='AM:'+bl) dest=ensureAmateur(bl, rg);
+      if (!dest||dest===u){
+        const others=list.filter(function(x){
+          return x!==u && x.teams.some(function(tid){ return TEAMS[tid]&&TEAMS[tid].bl===bl; });
+        });
+        const higher=others.filter(function(x){ return x.level<u.level; }).sort(function(a,b){ return b.level-a.level; });
+        dest=higher[0]||others[0]||null;
+      }
+      if (!dest||dest===u){
+        const kin=list.filter(function(x){ return x!==u && x.parent===u.parent && x.teams.length; });
+        kin.sort(function(a,b){ return a.level-b.level||b.teams.length-a.teams.length; });
+        dest=kin[0]||null;
+      }
+      if (moveTo(u, dest)) moved=true;
+    });
+    if (!moved) break;
+  }
+  list.filter(function(u){ return u.teams.length===1; }).forEach(function(u){
+    if (u.teams.length!==1) return;
+    const id=u.teams[0];
+    const rg=regionOf(id)||u.parent;
+    const mate=list.filter(function(x){ return x!==u && x.teams.length===1 && (regionOf(x.teams[0])||x.parent)===rg; })[0];
+    if (mate){ u.teams.push(mate.teams[0]); mate.teams=[]; return; }
+    const kin=list.filter(function(x){ return x!==u && x.parent===rg && x.teams.length>=2; });
+    kin.sort(function(a,b){ return b.teams.length-a.teams.length; });
+    moveTo(u, kin[0]);
+  });
+  return list.filter(function(u){ return u.teams.length>=2; });
+}
 function applyTransition(){
   const season=cur();
   if (season.status!=='done') return;
   const plan=transition(season);
-  const unter=(season.unter||[]).map(function(u){
+  const unter=absorbUnter((season.unter||[]).map(function(u){
     return {id:u.id, name:u.name, level:u.level, parent:u.parent, teams:(plan.unterTeams[u.id]||[]).slice()};
-  }).filter(function(u){ return u.teams.length>=2; });
+  }));
   const leagues={};
   PY.forEach(function(l){ leagues[l.id]=plan.next[l.id].slice(); });
   S.seasons.push(freshSeason(nextName(season.name), leagues, unter));
@@ -1852,6 +1908,32 @@ function selfTest(){
     ansehenProof().forEach(function(msg){ fails.push(msg); });
     clubBookProof().forEach(function(msg){ fails.push(msg); });
     infoProof().forEach(function(msg){ fails.push(msg); });
+    const expectPlay=Object.keys(TEAMS).filter(function(id){ return id!=='t697' && !hidden(TEAMS[id]); }).length;
+    for (let step=0; step<10; step++){
+      const now=cur();
+      const play={};
+      PY.forEach(function(l){ (now.leagues[l.id].teams||[]).forEach(function(id){ play[id]=(play[id]||0)+1; }); });
+      (now.unter||[]).forEach(function(u){ (u.teams||[]).forEach(function(id){ play[id]=(play[id]||0)+1; }); });
+      let alive=0;
+      Object.keys(TEAMS).forEach(function(id){
+        if (id==='t697'||hidden(TEAMS[id])){
+          if (play[id]) fails.push(now.name+' spielt zu Unrecht '+id);
+          return;
+        }
+        alive++;
+        if (play[id]!==1) fails.push(now.name+' Spielbetrieb '+showName(TEAMS[id].name)+' '+(play[id]||0));
+      });
+      if (alive!==expectPlay) fails.push(now.name+' Anzahl '+alive);
+      ['L5NO','L5SW'].forEach(function(id){
+        if (now.leagues[id].teams.length!==16) fails.push(now.name+' '+id+' '+now.leagues[id].teams.length);
+      });
+      ['RGN','RGNO','RGW','RGS'].forEach(function(id){
+        if (now.leagues[id].teams.length!==18) fails.push(now.name+' '+id+' '+now.leagues[id].teams.length);
+      });
+      if (step===9) break;
+      if (now.status!=='done') simulateCurrent();
+      applyTransition();
+    }
   }catch(e){ fails.push(String(e&&e.message||e)); }
   S.seasons=backup.seasons; S.view=backup.view; S.book=backup.book;
   const kern=window.FR_AN;
