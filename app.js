@@ -309,6 +309,113 @@ function arrivalsFromAbove(season, lid){
   }
   return 0;
 }
+function liveRows(season, lid){
+  const pack=season.leagues&&season.leagues[lid];
+  if (!pack) return [];
+  return tableOf(pack.teams, playedMatches(pack.matches||[]));
+}
+function matchesLeft(season, lid){
+  const left={};
+  const pack=season.leagues&&season.leagues[lid];
+  if (!pack) return left;
+  (pack.teams||[]).forEach(function(id){ left[id]=0; });
+  (pack.matches||[]).forEach(function(m){
+    if (m.hg!=null&&m.ag!=null) return;
+    left[m.h]=(left[m.h]||0)+1;
+    left[m.a]=(left[m.a]||0)+1;
+  });
+  return left;
+}
+function leagueDone(season, lid){
+  const pack=season.leagues&&season.leagues[lid];
+  return !!(pack&&pack.matches&&pack.matches.length&&pack.matches.every(function(m){ return m.hg!=null&&m.ag!=null; }));
+}
+function relegatedBound(season, lid, down, pred){
+  if (leagueDone(season, lid)){
+    const rows=liveRows(season, lid);
+    const n=rows.slice(-down).filter(function(r){ return pred(r.id); }).length;
+    return {min:n, max:n, fixed:true};
+  }
+  const rows=liveRows(season, lid);
+  const n=rows.length;
+  if (!n||down<=0) return {min:0, max:0, fixed:true};
+  const left=matchesLeft(season, lid);
+  const maxP={};
+  rows.forEach(function(r){ maxP[r.id]=r.pkt+3*(left[r.id]||0); });
+  const certain=[], uncertain=[];
+  rows.forEach(function(r){
+    const above=rows.filter(function(o){ return o.id!==r.id && o.pkt>maxP[r.id]; }).length;
+    if (above>=n-down) certain.push(r);
+    else {
+      const below=rows.filter(function(o){ return o.id!==r.id && maxP[o.id]<r.pkt; }).length;
+      if (below<down) uncertain.push(r);
+    }
+  });
+  const open=Math.max(0, Math.min(down-certain.length, uncertain.length));
+  const here=function(r){ return pred(r.id); };
+  const uHere=uncertain.filter(here).length;
+  const uElse=uncertain.length-uHere;
+  const cHere=certain.filter(here).length;
+  const min=cHere+Math.max(0, open-uElse);
+  const max=cHere+Math.min(open, uHere);
+  return {min:min, max:Math.max(min, max), fixed:min===max};
+}
+function intakeBound(season, lid){
+  const lg=L[lid];
+  if (!lg) return {min:0, max:0, fixed:true};
+  if (lg.level===5) return relegatedBound(season, 'BL4', L.BL4.down, function(id){ return halfOf(id)===lg.half; });
+  if (lg.level===6){
+    const parent=lg.upTo;
+    const above=relegatedBound(season, 'BL4', L.BL4.down, function(id){ return halfOf(id)===L[parent].half; });
+    const dMin=Math.max(2, above.min), dMax=Math.max(2, above.max);
+    const pred=function(id){ return regionOf(id)===lid; };
+    if (above.fixed && leagueDone(season, parent)){
+      const n=liveRows(season, parent).slice(-dMin).filter(function(r){ return pred(r.id); }).length;
+      return {min:n, max:n, fixed:true};
+    }
+    const lo=relegatedBound(season, parent, dMin, pred);
+    const hi=relegatedBound(season, parent, dMax, pred);
+    const min=lo.min, max=Math.min(dMax, hi.max);
+    return {min:min, max:Math.max(min, max), fixed:min===max&&dMin===dMax&&above.fixed};
+  }
+  return {min:0, max:0, fixed:true};
+}
+function promoBound(season, lid){
+  const lg=L[lid];
+  if (!lg||lg.level!==6){ const u=lg&&lg.up||0; return {min:u, max:u, fixed:true}; }
+  const parent=lg.upTo;
+  const above=relegatedBound(season, 'BL4', L.BL4.down, function(id){ return halfOf(id)===L[parent].half; });
+  const needOf=function(A){ return 2+Math.max(0, 2-A); };
+  const needMin=needOf(above.max), needMax=needOf(above.min);
+  const kids=childIds(parent);
+  if (!kids.length) return {min:lg.up, max:lg.up, fixed:true};
+  if (needMin!==needMax) return {min:Math.floor(needMin/kids.length), max:Math.ceil(needMax/kids.length), fixed:false};
+  const base=Math.floor(needMin/kids.length);
+  const rem=needMin%kids.length;
+  if (!rem) return {min:base, max:base, fixed:true};
+  const ranges=kids.map(function(id){ return ppgRange(season, id, base); }).filter(Boolean);
+  const mine=ranges.filter(function(r){ return r.lid===lid; })[0];
+  const others=ranges.filter(function(r){ return r.lid!==lid; });
+  if (!mine||!others.length) return {min:base, max:base+1, fixed:false};
+  if (ranges.every(function(r){ return r.left===0; })){
+    const best=ranges.slice().sort(betterPick)[0];
+    const share=base+(best.lid===lid?1:0);
+    return {min:share, max:share, fixed:true};
+  }
+  const ahead=mine.min>Math.max.apply(null, others.map(function(r){ return r.max; }));
+  const behind=mine.max<Math.min.apply(null, others.map(function(r){ return r.min; }));
+  if (ahead) return {min:base+1, max:base+1, fixed:true};
+  if (behind) return {min:base, max:base, fixed:true};
+  return {min:base, max:base+1, fixed:false};
+}
+function ppgRange(season, lid, index){
+  const rows=liveRows(season, lid);
+  const row=rows[index];
+  if (!row) return null;
+  const left=(matchesLeft(season, lid)[row.id]||0);
+  const den=(row.sp||0)+left;
+  return {lid:lid, id:row.id, pl:row.pl, ppg:row.ppg||0, tg:row.tg||0, left:left, min:den?row.pkt/den:0, max:den?(row.pkt+3*left)/den:0};
+}
 function downCount(season, lid){
   const lg=L[lid];
   if (!lg) return 0;
@@ -748,7 +855,6 @@ function zone(lid, pl, n){
   const lg=L[lid];
   if (!lg) return '';
   const season=cur();
-  const done=season.status==='done';
   if (lid==='BL'){
     if (pl>n-3) return 'ab';
     if (pl===1) return 'meister';
@@ -762,14 +868,15 @@ function zone(lid, pl, n){
     if (lg.down && pl>n-lg.down) return 'ab';
     return '';
   }
-  if (lg.up && pl<=lg.up) return 'auf';
-  if (pl>n-2) return 'ab';
-  if (!done) return '';
-  const d=downCount(season, lid);
-  if (d>2 && pl>n-d && pl<=n-2) return 'ab-extra';
+  if (pl<=lg.up) return 'auf';
+  const intake=intakeBound(season, lid);
+  const dMin=Math.max(2, intake.min), dMax=Math.max(2, intake.max);
+  if (pl>n-dMin) return 'ab';
+  if (pl>n-dMax) return 'ab-extra';
   if (lg.level===6){
-    const p=promoShare(season, lid);
-    if (p>lg.up && pl>lg.up && pl<=p) return 'auf-extra';
+    const promo=promoBound(season, lid);
+    if (pl<=promo.min) return 'auf';
+    if (pl<=promo.max) return 'auf-extra';
   }
   return '';
 }
@@ -1831,6 +1938,23 @@ function selfTest(){
     S={seasons:[], view:0, book:{folded:{}, clubs:{}}};
     ensureSeason();
     const season=cur();
+    if (zone('L5SW', 13, 16)!=='ab-extra'||zone('L5SW', 14, 16)!=='ab-extra') fails.push('Zusatz hell');
+    if (zone('L5SW', 15, 16)!=='ab'||zone('L5SW', 1, 16)!=='auf'||zone('L5SW', 2, 16)!=='auf') fails.push('fest');
+    if (zone('RGN', 2, 18)!=='auf-extra'||zone('RGN', 15, 18)!=='ab-extra'||zone('RGN', 16, 18)!=='ab-extra') fails.push('Regio hell');
+    if (zone('RGN', 1, 18)!=='auf'||zone('RGN', 17, 18)!=='ab') fails.push('Regio fest');
+    const bl4=season.leagues.BL4;
+    const snap=bl4.matches.map(function(m){ return {hg:m.hg, ag:m.ag}; });
+    const losers={};
+    bl4.teams.filter(function(id){ return halfOf(id)==='SW'; }).slice(0, 3).concat(bl4.teams.filter(function(id){ return halfOf(id)==='NO'; }).slice(0, 1)).forEach(function(id){ losers[id]=1; });
+    bl4.matches.forEach(function(m){
+      const hl=losers[m.h], al=losers[m.a];
+      if (hl&&!al){ m.hg=0; m.ag=3; }
+      else if (!hl&&al){ m.hg=3; m.ag=0; }
+      else { m.hg=1; m.ag=1; }
+    });
+    if (zone('L5SW', 14, 16)!=='ab'||zone('L5SW', 13, 16)!=='') fails.push('Zusatz entschieden '+zone('L5SW', 14, 16)+'/'+zone('L5SW', 13, 16));
+    if (zone('L5NO', 13, 16)!==''||zone('L5NO', 14, 16)!=='') fails.push('Nordost ohne Zusatz');
+    bl4.matches.forEach(function(m, i){ m.hg=snap[i].hg; m.ag=snap[i].ag; });
     const seen={};
     PY.forEach(function(l){
       const teams=season.leagues[l.id].teams;
