@@ -1084,7 +1084,7 @@ function parseHash(){
   const club=h.match(/^v\/([A-Za-z0-9]+)$/);
   if (club){ view.club=club[1]; return; }
   view.club=null;
-  const m=h.match(/^m\/([^/]+)(?:\/(\d+))?(?:\/(hin|heim|ewig|karte))?$/);
+  const m=h.match(/^m\/([^/]+)(?:\/(\d+))?(?:\/(hin|heim|ewig|karte|rekorde|sieger))?$/);
   if (m){ view.mode=m[1]; view.sub=+m[2]||0; view.sheet=m[3]||'all'; }
 }
 function go(hash){ if (location.hash===hash) render(); else location.hash=hash; }
@@ -1269,11 +1269,13 @@ function tableHTML(lid){
   if (sheet==='hin') return head+twinHTML(lid, 'Hinrunde', splitMatches(matches, 'hin'), 'Rückrunde', splitMatches(matches, 'rueck'));
   if (sheet==='heim') return head+twinHTML(lid, 'Heimtabelle', matches, 'Auswärtstabelle', matches, 'home', 'away');
   if (sheet==='ewig') return head+ewigHTML(lid);
-  if (sheet==='karte') return head+leagueExtraHTML(lid, season);
+  if (sheet==='karte') return head+mapTab(ids, lg.name, leagueStates(lid));
+  if (sheet==='rekorde') return head+'<div class="tab-scroll">'+leagueRecordsHTML(lid)+'</div>';
+  if (sheet==='sieger') return head+'<div class="tab-scroll">'+leagueWinnersHTML(lid)+'</div>';
   return head+'<div class="league-board"><section class="panel"><table class="tbl stand"><thead><tr><th>Pl.</th><th class="trend"></th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="formcell">Letzte 5</th><th class="pkt-h">Pkt.</th></tr></thead><tbody>'+body+'</tbody></table>'+legend(lid)+'</section><section class="panel md-panel">'+spieltagHTML(lid, matches)+'</section></div>';
 }
 function sheetBar(){
-  const sheets=[['all','Tabelle'],['hin','Hin/Rückrunde'],['heim','Heim/Auswärts'],['ewig','Ewige Tabelle'],['karte','Karte']];
+  const sheets=[['all','Tabelle'],['hin','Hin/Rückrunde'],['heim','Heim/Auswärts'],['ewig','Ewige Tabelle'],['karte','Karte'],['rekorde','Rekorde'],['sieger','Siegerliste']];
   return '<div class="sheets">'+sheets.map(function(s){
     return '<button type="button" class="sheet'+( (view.sheet||'all')===s[0]?' on':'')+'" data-sheet="'+s[0]+'">'+s[1]+'</button>';
   }).join('')+'</div>';
@@ -1718,98 +1720,79 @@ function featureRings(feature){
 }
 function mapMany(ids, label, states){
   const feats=stateFeatures(states);
-  const rings=[];
-  feats.forEach(function(f){ featureRings(f).forEach(function(ring){ if (ring&&ring.length) rings.push(ring); }); });
-  let minX=Infinity, maxX=-Infinity, minY=Infinity, maxY=-Infinity;
-  const source=rings.length?rings:DE_RINGS;
-  source.forEach(function(ring){
-    ring.forEach(function(p){
-      const x=mercX(p[0]), y=mercY(p[1]);
-      if (x<minX) minX=x;
-      if (x>maxX) maxX=x;
-      if (y<minY) minY=y;
-      if (y>maxY) maxY=y;
+  const use=feats.length?feats:((window.FR_STATES&&window.FR_STATES.features)||[]);
+  if (!use.length) return '<p class="empty">Kartendaten fehlen.</p>';
+  const lat0=51.2, cos=Math.cos(lat0*Math.PI/180);
+  const xy=function(lon, lat){ return [(lon-10.4)*cos, -(lat-lat0)]; };
+  let minX=Infinity, minY=Infinity, maxX=-Infinity, maxY=-Infinity;
+  use.forEach(function(f){
+    featureRings(f).forEach(function(ring){
+      ring.forEach(function(p){
+        const point=xy(p[0], p[1]);
+        if (point[0]<minX) minX=point[0];
+        if (point[1]<minY) minY=point[1];
+        if (point[0]>maxX) maxX=point[0];
+        if (point[1]>maxY) maxY=point[1];
+      });
     });
   });
-  const dx=(maxX-minX)*0.035, dy=(maxY-minY)*0.035;
-  minX-=dx; maxX+=dx; minY-=dy; maxY+=dy;
-  const w=260, h=Math.max(80, w*(maxY-minY)/(maxX-minX));
-  function xy(lon, lat){
-    const x=mercX(lon), y=mercY(lat);
-    return [(x-minX)/(maxX-minX)*w, (maxY-y)/(maxY-minY)*h];
-  }
-  function ringPath(ring){
-    return ring.map(function(p,i){
-      const point=xy(p[0], p[1]);
-      return (i?'L':'M')+point[0].toFixed(1)+' '+point[1].toFixed(1);
-    }).join('')+'Z';
-  }
-  const paths=(rings.length?feats:[{geometry:{type:'Polygon', coordinates:DE_RINGS}}]).map(function(f){
-    return featureRings(f).map(function(ring){
-      return '<path d="'+ringPath(ring)+'" fill="#fff" stroke="#5c6b7a" stroke-width="1.1" stroke-linejoin="round"></path>';
-    }).join('');
+  const W=640, H=760, pad=18;
+  const sc=Math.min((W-2*pad)/(maxX-minX), (H-2*pad)/(maxY-minY));
+  const px=function(lon, lat){
+    const point=xy(lon, lat);
+    return [(point[0]-minX)*sc+pad, (point[1]-minY)*sc+pad];
+  };
+  const paths=use.map(function(f){
+    let d='';
+    const g=f.geometry;
+    const polys=g.type==='MultiPolygon'?g.coordinates:[g.coordinates];
+    polys.forEach(function(poly){
+      poly.forEach(function(ring){
+        ring.forEach(function(p,i){
+          const point=px(p[0], p[1]);
+          d+=(i?'L':'M')+point[0].toFixed(1)+' '+point[1].toFixed(1);
+        });
+        d+='Z';
+      });
+    });
+    return '<path d="'+d+'"><title>'+esc(f.properties.name)+'</title></path>';
   }).join('');
-  const raw=[];
+  const marks=[];
   (ids||[]).forEach(function(id){
     const c=coordOf(id);
     const t=TEAMS[id];
     if (!c||!t) return;
-    const point=xy(c.lon, c.lat);
-    raw.push({id:id, x:point[0], y:point[1], ox:point[0], oy:point[1], name:showName(t.name), crest:t.crest});
+    const point=px(c.lon, c.lat);
+    marks.push({x:point[0], y:point[1], name:showName(t.name), crest:t.crest});
   });
-  const n=raw.length;
-  raw.forEach(function(m){ m.x=m.ox; m.y=m.oy; m.s=28; });
-  function relax(){
-    for (let pass=0; pass<10; pass++){
-      for (let i=0;i<n;i++){
-        for (let j=i+1;j<n;j++){
-          let dx=raw[j].x-raw[i].x, dy=raw[j].y-raw[i].y;
-          let dist=Math.sqrt(dx*dx+dy*dy)||0.01;
-          const need=(raw[i].s+raw[j].s)*0.52;
-          if (dist>=need) continue;
-          const push=Math.min((need-dist)/2, 1.4);
-          dx/=dist; dy/=dist;
-          raw[i].x-=dx*push; raw[i].y-=dy*push;
-          raw[j].x+=dx*push; raw[j].y+=dy*push;
-        }
-      }
-      raw.forEach(function(m){
-        const dx=m.x-m.ox, dy=m.y-m.oy;
-        const dist=Math.sqrt(dx*dx+dy*dy);
-        const lim=Math.max(8, m.s*0.75);
-        if (dist>lim){ m.x=m.ox+dx/dist*lim; m.y=m.oy+dy/dist*lim; }
-      });
-    }
-  }
-  for (let round=0; round<7; round++){
-    relax();
-    let tight=false;
-    for (let i=0;i<n;i++){
-      for (let j=i+1;j<n;j++){
-        const dx=raw[j].x-raw[i].x, dy=raw[j].y-raw[i].y;
-        if (Math.sqrt(dx*dx+dy*dy) >= (raw[i].s+raw[j].s)*0.5) continue;
-        tight=true;
-        if (raw[i].s>=raw[j].s && raw[i].s>8) raw[i].s=Math.max(8, raw[i].s*0.84);
-        else if (raw[j].s>8) raw[j].s=Math.max(8, raw[j].s*0.84);
+  let size=28, minD=30;
+  if (marks.length>48){ size=18; minD=20; }
+  if (marks.length>120){ size=12; minD=14; }
+  for (let n=0;n<30;n++){
+    for (let i=0;i<marks.length;i++){
+      for (let j=i+1;j<marks.length;j++){
+        let dx=marks[j].x-marks[i].x, dy=marks[j].y-marks[i].y;
+        const dist=Math.sqrt(dx*dx+dy*dy)||0.01;
+        if (dist>=minD) continue;
+        const push=(minD-dist)/2;
+        dx/=dist; dy/=dist;
+        marks[i].x-=dx*push; marks[i].y-=dy*push;
+        marks[j].x+=dx*push; marks[j].y+=dy*push;
       }
     }
-    if (!tight) break;
   }
-  relax();
-  const marks=raw.map(function(m){
-    const x=(m.x-m.s/2).toFixed(1), y=(m.y-m.s/2).toFixed(1);
-    return '<image class="crest-mark" href="'+esc(m.crest)+'" x="'+x+'" y="'+y+'" width="'+m.s.toFixed(1)+'" height="'+m.s.toFixed(1)+'"><title>'+esc(m.name)+'</title></image>';
+  marks.forEach(function(m){
+    m.x=Math.max(pad+size/2, Math.min(W-pad-size/2, m.x));
+    m.y=Math.max(pad+size/2, Math.min(H-pad-size/2, m.y));
+  });
+  const crests=marks.map(function(m){
+    const tip=esc(m.name);
+    return '<g class="crest"><title>'+tip+'</title><image href="'+esc(m.crest)+'" x="'+(m.x-size/2).toFixed(1)+'" y="'+(m.y-size/2).toFixed(1)+'" width="'+size+'" height="'+size+'"></image></g>';
   }).join('');
-  return '<div class="map-fit"><svg class="liga-map" viewBox="0 0 '+w.toFixed(1)+' '+h.toFixed(1)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+esc(label||'Karte')+'"><rect width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" fill="#e7edf4"></rect>'+paths+marks+'</svg></div>';
+  return '<div class="map-fit"><svg class="de-map liga-map" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Karte '+esc(label||'')+'">'+paths+crests+'</svg></div>';
 }
-function leagueExtraHTML(lid){
-  const season=shown();
-  const ids=(season.leagues[lid]&&season.leagues[lid].teams)||[];
-  return '<div class="extra">'+
-    '<section class="panel extra-map">'+panelHead('Karte')+mapMany(ids, L[lid].name, leagueStates(lid))+'</section>'+
-    '<section class="panel extra-scroll">'+leagueRecordsHTML(lid)+'</section>'+
-    '<section class="panel extra-scroll">'+leagueWinnersHTML(lid)+'</section>'+
-  '</div>';
+function mapTab(ids, label, states){
+  return '<div class="map-only">'+mapMany(ids, label, states)+'</div>';
 }
 function fillNote(cup){
   const f=cup&&cup.fill;
@@ -1852,12 +1835,16 @@ function pokalHTML(){
   const season=shown();
   const cup=item.key==='dfb'?(season.cups&&season.cups.dfb):(season.cups&&season.cups.land&&season.cups.land[item.key]);
   const ids=cup&&cup.entrants?cup.entrants:[];
-  return '<div class="pokal-page">'+
-    '<section class="panel pokal-col">'+roundsHTML(cup, item.name+' · '+expandSeason(season.name), item.key)+'</section>'+
-    '<section class="panel pokal-col extra-map">'+panelHead('Karte')+mapMany(ids, item.name, item.key==='dfb'?null:[item.key])+'</section>'+
-    '<section class="panel pokal-col">'+cupRecordsHTML(item.key, item.name)+'</section>'+
-    '<section class="panel pokal-col">'+cupSiegerHTML(item.key)+'</section>'+
-  '</div>';
+  const sheets=[['all','Paarungen'],['karte','Karte'],['rekorde','Rekorde'],['sieger','Siegerliste']];
+  const bar='<div class="sheets">'+sheets.map(function(s){
+    return '<button type="button" class="sheet'+((view.sheet||'all')===s[0]?' on':'')+'" data-sheet="'+s[0]+'">'+s[1]+'</button>';
+  }).join('')+'</div>';
+  const head='<div class="league-head"><h1>'+esc(item.name)+'</h1><p>'+esc(expandSeason(season.name))+'</p></div>'+bar;
+  const sheet=view.sheet||'all';
+  if (sheet==='karte') return head+mapTab(ids, item.name, item.key==='dfb'?null:[item.key]);
+  if (sheet==='rekorde') return head+'<div class="tab-scroll">'+cupRecordsHTML(item.key, item.name)+'</div>';
+  if (sheet==='sieger') return head+'<div class="tab-scroll">'+cupSiegerHTML(item.key)+'</div>';
+  return head+'<div class="tab-scroll">'+roundsHTML(cup, item.name+' · '+expandSeason(season.name), item.key)+'</div>';
 }
 function unterHTML(){
   const u=(cur().unter||[])[view.sub];
@@ -1951,12 +1938,15 @@ function amateurHTML(){
   const list=amateurStates();
   const here=list[view.sub]||list[0];
   if (!here) return '<p class="empty">Keine Vereine außerhalb der Ligen oberhalb.</p>';
-  const sheets=[['all','Vereine'],['karte','Karte']];
+  const sheets=[['all','Vereine'],['karte','Karte'],['rekorde','Rekorde'],['sieger','Siegerliste']];
   const bar='<div class="sheets">'+sheets.map(function(s){
     return '<button type="button" class="sheet'+((view.sheet||'all')===s[0]?' on':'')+'" data-sheet="'+s[0]+'">'+s[1]+'</button>';
   }).join('')+'</div>';
   const head='<div class="league-head"><h1>'+esc(here.name)+'</h1><p>Amateurliga · '+esc(expandSeason(shown().name))+'</p></div>'+bar;
-  if ((view.sheet||'all')==='karte') return head+amateurExtraHTML(here.name, here.ids);
+  const sheet=view.sheet||'all';
+  if (sheet==='karte') return head+mapTab(here.ids, 'Amateurliga '+here.name, [here.name]);
+  if (sheet==='rekorde') return head+'<div class="tab-scroll">'+amateurRecordsHTML(here.name)+'</div>';
+  if (sheet==='sieger') return head+'<div class="tab-scroll">'+amateurWinnersHTML(here.name)+'</div>';
   return head+'<div class="club-grid">'+here.ids.map(function(id){
     const t=TEAMS[id];
     return '<button type="button" class="club-row" data-club="'+id+'"><img class="crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><span><span class="club-name">'+esc(showName(t.name))+'</span><span class="club-meta">'+esc(t.bl||'–')+'</span></span></button>';
@@ -1974,9 +1964,8 @@ function amateurSeasons(state){
   });
   return rows;
 }
-function amateurExtraHTML(state, mapIds){
+function amateurParts(state){
   const rows=amateurSeasons(state);
-  const ids=mapIds&&mapIds.length?mapIds:[];
   const matches=[];
   const stats=[];
   rows.forEach(function(r){
@@ -1999,12 +1988,10 @@ function amateurExtraHTML(state, mapIds){
       return '<li><span class="top4-pl">'+p.pl+'.</span>'+clubBit(p.id)+'</li>';
     }).join('')+'</ol>';
   }).join(''):'<p class="muted rec-empty">Noch keine Top 4.</p>')+'<p class="rec-note">Ältere Meister stehen hier, sobald sie vorliegen.</p>';
-  return '<div class="extra">'+
-    '<section class="panel extra-map">'+panelHead('Karte')+mapMany(ids, 'Amateurliga '+state, [state])+'</section>'+
-    '<section class="panel extra-scroll">'+panelHead('Rekorde')+recordTable(recordRows(matches, stats, streaks), note)+'</section>'+
-    '<section class="panel extra-scroll">'+winners+'</section>'+
-  '</div>';
+  return {records:panelHead('Rekorde')+recordTable(recordRows(matches, stats, streaks), note), winners:winners};
 }
+function amateurRecordsHTML(state){ return amateurParts(state).records; }
+function amateurWinnersHTML(state){ return amateurParts(state).winners; }
 function realHTML(){
   const list=realFlat();
   const here=list[view.sub]||list[0];
@@ -3070,8 +3057,15 @@ function selfTest(){
         view.sheet='karte';
         const mapHtml=amateurHTML();
         view.sheet=sheetKeep; view.sub=subKeep; view.mode=modeKeep;
-        if (listHtml.indexOf('club-grid')<0||listHtml.indexOf('data-sheet="karte"')<0) fails.push('Amateur Liste');
-        if (mapHtml.indexOf('liga-map')<0||mapHtml.indexOf('Rekorde')<0||mapHtml.indexOf('Siegerliste')<0||mapHtml.indexOf('club-grid')>=0) fails.push('Amateur Karte');
+        if (listHtml.indexOf('club-grid')<0||listHtml.indexOf('data-sheet="karte"')<0||listHtml.indexOf('data-sheet="rekorde"')<0||listHtml.indexOf('data-sheet="sieger"')<0) fails.push('Amateur Liste');
+        if (mapHtml.indexOf('liga-map')<0||mapHtml.indexOf('de-map')<0||mapHtml.indexOf('club-grid')>=0) fails.push('Amateur Karte');
+        view.sheet='rekorde';
+        const recHtml=amateurHTML();
+        view.sheet='sieger';
+        const winHtml=amateurHTML();
+        view.sheet=sheetKeep;
+        if (recHtml.indexOf('Höchster Sieg')<0||recHtml.indexOf('liga-map')>=0) fails.push('Amateur Rekorde');
+        if (winHtml.indexOf('Siegerliste')<0||winHtml.indexOf('liga-map')>=0) fails.push('Amateur Sieger');
       }
       const flow=transition(cur());
       ['L5NO','L5SW','RGN','RGNO','RGW','RGS'].forEach(function(id){
