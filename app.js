@@ -408,35 +408,46 @@ function promoBound(season, lid){
   if (behind) return {min:base, max:base, fixed:true};
   return {min:base, max:base+1, fixed:false};
 }
+function kthHigh(vals, k){
+  if (k<1) return Infinity;
+  const s=vals.slice().sort(function(a,b){ return b-a; });
+  return k>s.length?-Infinity:s[k-1];
+}
 function placePpgBound(season, lid, index){
   const rows=liveRows(season, lid);
   const K=index+1;
   const n=rows.length;
   if (!n||index<0||index>=n) return null;
+  if (leagueDone(season, lid)){
+    const row=rows[index];
+    const ppg=row.ppg||0;
+    return {lid:lid, id:row.id, pl:row.pl, ppg:ppg, tg:row.tg||0, left:0, min:ppg, max:ppg};
+  }
   const leftMap=matchesLeft(season, lid);
   const maxP={};
   rows.forEach(function(r){ maxP[r.id]=r.pkt+3*(leftMap[r.id]||0); });
-  const cands=rows.filter(function(r){
-    let above=0, below=0;
-    rows.forEach(function(o){
-      if (o.id===r.id) return;
-      if (o.pkt>maxP[r.id]) above++;
-      if (maxP[o.id]<r.pkt) below++;
-    });
-    return above+1<=K && n-below>=K;
-  });
-  const pool=cands.length?cands:[rows[index]];
-  let min=Infinity, max=-Infinity, left=0;
-  pool.forEach(function(r){
-    const rem=leftMap[r.id]||0;
-    const den=(r.sp||0)+rem;
-    const lo=den?r.pkt/den:0;
-    const hi=den?(r.pkt+3*rem)/den:0;
+  let min=Infinity, max=-Infinity, left=0, any=false;
+  rows.forEach(function(r){
+    const others=rows.filter(function(o){ return o.id!==r.id; });
+    const barrier=kthHigh(others.map(function(o){ return o.pkt; }), K);
+    const cap=kthHigh(others.map(function(o){ return maxP[o.id]; }), K-1);
+    const ownMax=maxP[r.id];
+    const minPts=Math.max(r.pkt, barrier);
+    const maxPts=Math.min(ownMax, cap);
+    if (!(minPts<=maxPts)) return;
+    const den=(r.sp||0)+(leftMap[r.id]||0);
+    if (!den) return;
+    const lo=minPts/den, hi=maxPts/den;
     if (lo<min) min=lo;
     if (hi>max) max=hi;
-    left+=rem;
+    left+=leftMap[r.id]||0;
+    any=true;
   });
   const cur=rows[index];
+  if (!any){
+    const ppg=cur.ppg||0;
+    return {lid:lid, id:cur.id, pl:cur.pl, ppg:ppg, tg:cur.tg||0, left:leftMap[cur.id]||0, min:ppg, max:ppg};
+  }
   return {lid:lid, id:cur.id, pl:cur.pl, ppg:cur.ppg||0, tg:cur.tg||0, left:left, min:min, max:max};
 }
 function downCount(season, lid){
@@ -1978,49 +1989,53 @@ function selfTest(){
     if (zone('L5SW', 14, 16)!=='ab'||zone('L5SW', 13, 16)!=='') fails.push('Zusatz entschieden '+zone('L5SW', 14, 16)+'/'+zone('L5SW', 13, 16));
     if (zone('L5NO', 13, 16)!==''||zone('L5NO', 14, 16)!=='') fails.push('Nordost ohne Zusatz');
     const snaps={};
-    function paint(lid, score){
+    function script(lid, fn){
       const teams=season.leagues[lid].teams;
       const index={};
       teams.forEach(function(id, i){ index[id]=i; });
-      let riserSeen=0;
-      snaps[lid]=season.leagues[lid].matches.map(function(m){ return {hg:m.hg, ag:m.ag}; });
+      if (!snaps[lid]) snaps[lid]=season.leagues[lid].matches.map(function(m){ return {hg:m.hg, ag:m.ag}; });
       season.leagues[lid].matches.forEach(function(m){
-        const i=index[m.h], j=index[m.a];
-        const riser=i===17||j===17;
-        if (lid==='RGNO' && riser){
-          riserSeen++;
-          if (riserSeen<=4){
-            m.hg=i===17?0:1;
-            m.ag=i===17?1:0;
-          } else { m.hg=null; m.ag=null; }
-          return;
-        }
-        const pair=score(i, j);
-        m.hg=pair[0]; m.ag=pair[1];
+        const out=fn(index[m.h], index[m.a]);
+        if (!out){ m.hg=null; m.ag=null; return; }
+        m.hg=out[0]; m.ag=out[1];
       });
     }
-    paint('RGN', function(i, j){
-      if (i===0) return [1,0];
-      if (j===0) return [0,1];
-      if (i===1) return j%2? [1,1] : [1,0];
-      if (j===1) return i%2? [1,1] : [0,1];
-      return [1,1];
+    function beatTop(i, j){ return i===0?[1,0]:[0,1]; }
+    script('RGN', function(i, j){
+      if (i===0||j===0) return beatTop(i, j);
+      if (i===1 && j>=2 && j<=10) return [1,0];
+      if (j===1 && i>=2 && i<=10) return [0,1];
+      if ((i===1&&(j===11||j===12))||(j===1&&(i===11||i===12))) return [1,1];
+      if (i===1||j===1) return i===1?[0,1]:[1,0];
+      return [0,0];
     });
-    paint('RGNO', function(i, j){
-      if (i===17||j===17) return [1,1];
-      return [1,1];
+    script('RGNO', function(i, j){
+      if (i===17||j===17) return null;
+      if (i===0||j===0) return beatTop(i, j);
+      return [0,0];
     });
-    if (zone('RGN', 2, 18)!=='auf-extra') fails.push('Nord zu früh '+zone('RGN', 2, 18));
-    if (zone('RGNO', 2, 18)!=='auf-extra') fails.push('Nordost Markierung '+zone('RGNO', 2, 18));
-    season.leagues.RGNO.matches.forEach(function(m){
-      if (m.hg==null){
-        const home=season.leagues.RGNO.teams.indexOf(m.h);
-        m.hg=home===17?0:1;
-        m.ag=home===17?1:0;
+    if (zone('RGN', 2, 18)!=='auf-extra') fails.push('offen Nord '+zone('RGN', 2, 18));
+    if (zone('RGNO', 2, 18)!=='auf-extra') fails.push('offen Nordost '+zone('RGNO', 2, 18));
+    script('RGN', function(i, j){
+      if (i===0||j===0) return beatTop(i, j);
+      if (i===1 && j>=2 && j<=11) return [1,0];
+      if (j===1 && i>=2 && i<=5) return [1,1];
+      if (i===1||j===1) return i===1?[0,1]:[1,0];
+      return [0,0];
+    });
+    script('RGNO', function(i, j){
+      if (i===17||j===17){
+        if (i===1||j===1||i===16||j===16) return i===17?[0,1]:[1,0];
+        return null;
       }
+      if (i===0||j===0) return beatTop(i, j);
+      if (i===1 && j>=2 && j<=13) return [1,0];
+      if (j===1 && (i===2||i===3)) return [1,1];
+      if (i===1||j===1) return i===1?[0,1]:[1,0];
+      return [0,0];
     });
-    if (zone('RGN', 2, 18)!=='auf') fails.push('Nord fest '+zone('RGN', 2, 18));
-    if (zone('RGNO', 2, 18)!=='') fails.push('Nordost frei '+zone('RGNO', 2, 18));
+    if (zone('RGNO', 2, 18)!=='auf') fails.push('Meuselwitz sofort '+zone('RGNO', 2, 18)+'/'+zone('RGN', 2, 18));
+    if (zone('RGN', 2, 18)!=='') fails.push('Nord verliert Markierung '+zone('RGN', 2, 18));
     ['RGN','RGNO'].forEach(function(lid){
       season.leagues[lid].matches.forEach(function(m, i){ m.hg=snaps[lid][i].hg; m.ag=snaps[lid][i].ag; });
     });
