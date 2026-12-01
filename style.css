@@ -115,7 +115,9 @@ button:disabled{cursor:default}
 .donut-legs{display:flex;flex-direction:column;gap:2px;font-size:12px}
 .donut-legs i{display:inline-block;width:10px;height:10px;margin-right:6px}
 .legend i{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-1px;border:1px solid #9aaac2}
-.sw-meister{background:#c6a43a}.sw-cl{background:#6aa6d8}.sw-el{background:#e39a4a}.sw-ecl{background:#6aab78}.sw-auf{background:#6aab78}.sw-ab{background:#d45d5d}.sw-ab-aus{background:#d45d5d}
+.sw-meister{background:#c6a43a}.sw-cl{background:#6aa6d8}.sw-el{background:#e39a4a}.sw-ecl{background:#6aab78}.sw-auf{background:#6aab78}.sw-ab{background:#d45d5d}.sw-ab-aus{background:#d45d5d}.sw-auf-extra{background:#cfe6d8}.sw-ab-extra{background:#f0d0d0}
+.stand td.pl.z-auf-extra{background:#cfe6d8}
+.stand td.pl.z-ab-extra{background:#f0d0d0}
 .py{display:flex;flex-direction:column;gap:12px}
 .py-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .py-card{background:#fff;border:1px solid var(--line);padding:10px 12px;min-height:120px}
