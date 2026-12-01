@@ -218,10 +218,16 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .top4{list-style:none;margin:0;padding:0}
 .top4 li{display:flex;align-items:flex-start;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line);white-space:normal}
 .top4-pl{flex:0 0 auto;min-width:4.6rem;font-weight:700;line-height:22px}
-.ko-line{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--line)}
-.ko-side{display:flex;min-width:0}
-.ko-away{justify-content:flex-end}
-.ko-score{font-variant-numeric:tabular-nums}
+.ko-line{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--line)}
+.ko-side{display:flex;align-items:center;gap:6px;min-width:0}
+.ko-home{justify-content:flex-end;text-align:right}
+.ko-away{justify-content:flex-start;text-align:left}
+.ko-name{flex:1 1 0;min-width:0;font-weight:700;line-height:16px;text-transform:uppercase;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.ko-crest{width:26px;height:26px;object-fit:contain;flex:0 0 auto}
+.ko-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:3.4rem}
+.ko-pen{font-size:11px;line-height:13px;font-weight:700;color:#3d4a5c;font-variant-numeric:tabular-nums}
+.ko-score{font-variant-numeric:tabular-nums;line-height:18px}
+.liga-map .crest-mark{pointer-events:auto}
 .ko-winner{display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px;font-weight:700}
 @media (max-width:1800px){
   .league-board{grid-template-columns:minmax(0,1fr)}
