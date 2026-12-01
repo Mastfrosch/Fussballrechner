@@ -1731,7 +1731,7 @@ function mapMany(ids, label, states){
       if (y>maxY) maxY=y;
     });
   });
-  const dx=(maxX-minX)*0.08, dy=(maxY-minY)*0.08;
+  const dx=(maxX-minX)*0.035, dy=(maxY-minY)*0.035;
   minX-=dx; maxX+=dx; minY-=dy; maxY+=dy;
   const w=260, h=Math.max(80, w*(maxY-minY)/(maxX-minX));
   function xy(lon, lat){
@@ -1758,45 +1758,49 @@ function mapMany(ids, label, states){
     raw.push({id:id, x:point[0], y:point[1], ox:point[0], oy:point[1], name:showName(t.name), crest:t.crest});
   });
   const n=raw.length;
-  const gaps=[];
-  for (let i=0;i<n;i++){
-    let best=Infinity;
-    for (let j=0;j<n;j++){
-      if (i===j) continue;
-      const dx=raw[j].ox-raw[i].ox, dy=raw[j].oy-raw[i].oy;
-      const dist=Math.sqrt(dx*dx+dy*dy);
-      if (dist<best) best=dist;
+  raw.forEach(function(m){ m.x=m.ox; m.y=m.oy; m.s=28; });
+  function relax(){
+    for (let pass=0; pass<10; pass++){
+      for (let i=0;i<n;i++){
+        for (let j=i+1;j<n;j++){
+          let dx=raw[j].x-raw[i].x, dy=raw[j].y-raw[i].y;
+          let dist=Math.sqrt(dx*dx+dy*dy)||0.01;
+          const need=(raw[i].s+raw[j].s)*0.52;
+          if (dist>=need) continue;
+          const push=Math.min((need-dist)/2, 1.4);
+          dx/=dist; dy/=dist;
+          raw[i].x-=dx*push; raw[i].y-=dy*push;
+          raw[j].x+=dx*push; raw[j].y+=dy*push;
+        }
+      }
+      raw.forEach(function(m){
+        const dx=m.x-m.ox, dy=m.y-m.oy;
+        const dist=Math.sqrt(dx*dx+dy*dy);
+        const lim=Math.max(8, m.s*0.75);
+        if (dist>lim){ m.x=m.ox+dx/dist*lim; m.y=m.oy+dy/dist*lim; }
+      });
     }
-    if (isFinite(best)) gaps.push(best);
   }
-  gaps.sort(function(a,b){ return a-b; });
-  const near=gaps.length?gaps[Math.min(gaps.length-1, Math.floor(gaps.length*0.3))]:16;
-  const size=Math.max(4.2, Math.min(15, near*0.82, 150/Math.sqrt(Math.max(1, n))));
-  for (let pass=0; pass<14; pass++){
+  for (let round=0; round<7; round++){
+    relax();
+    let tight=false;
     for (let i=0;i<n;i++){
       for (let j=i+1;j<n;j++){
-        let dx=raw[j].x-raw[i].x, dy=raw[j].y-raw[i].y;
-        let dist=Math.sqrt(dx*dx+dy*dy)||0.01;
-        const need=size*0.92;
-        if (dist>=need) continue;
-        const push=(need-dist)/2;
-        dx/=dist; dy/=dist;
-        raw[i].x-=dx*push; raw[i].y-=dy*push;
-        raw[j].x+=dx*push; raw[j].y+=dy*push;
+        const dx=raw[j].x-raw[i].x, dy=raw[j].y-raw[i].y;
+        if (Math.sqrt(dx*dx+dy*dy) >= (raw[i].s+raw[j].s)*0.5) continue;
+        tight=true;
+        if (raw[i].s>=raw[j].s && raw[i].s>8) raw[i].s=Math.max(8, raw[i].s*0.84);
+        else if (raw[j].s>8) raw[j].s=Math.max(8, raw[j].s*0.84);
       }
     }
-    raw.forEach(function(m){
-      const dx=m.x-m.ox, dy=m.y-m.oy;
-      const dist=Math.sqrt(dx*dx+dy*dy);
-      const lim=size*1.8;
-      if (dist>lim){ m.x=m.ox+dx/dist*lim; m.y=m.oy+dy/dist*lim; }
-    });
+    if (!tight) break;
   }
+  relax();
   const marks=raw.map(function(m){
-    const x=(m.x-size/2).toFixed(1), y=(m.y-size/2).toFixed(1);
-    return '<image class="crest-mark" href="'+esc(m.crest)+'" x="'+x+'" y="'+y+'" width="'+size.toFixed(1)+'" height="'+size.toFixed(1)+'"><title>'+esc(m.name)+'</title></image>';
+    const x=(m.x-m.s/2).toFixed(1), y=(m.y-m.s/2).toFixed(1);
+    return '<image class="crest-mark" href="'+esc(m.crest)+'" x="'+x+'" y="'+y+'" width="'+m.s.toFixed(1)+'" height="'+m.s.toFixed(1)+'"><title>'+esc(m.name)+'</title></image>';
   }).join('');
-  return '<svg class="liga-map" viewBox="0 0 '+w.toFixed(1)+' '+h.toFixed(1)+'" role="img" aria-label="'+esc(label||'Karte')+'"><rect width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" fill="#e7edf4"></rect>'+paths+marks+'</svg>';
+  return '<div class="map-fit"><svg class="liga-map" viewBox="0 0 '+w.toFixed(1)+' '+h.toFixed(1)+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+esc(label||'Karte')+'"><rect width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" fill="#e7edf4"></rect>'+paths+marks+'</svg></div>';
 }
 function leagueExtraHTML(lid){
   const season=shown();

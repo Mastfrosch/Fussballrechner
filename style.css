@@ -204,11 +204,13 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .season-label{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#3d4a5c;white-space:nowrap}
 .staffel-bar select#seasonSelect{min-width:8.5rem;max-width:12rem}
 .extra{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(0,1.15fr) minmax(0,1fr);gap:12px;height:calc(100vh - 136px);min-height:0}
-.extra-map{display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.extra-map .liga-map{flex:1 1 auto;width:100%;height:100%;min-height:0}
+.extra-map{display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden}
+.map-fit{position:relative;flex:1 1 auto;min-height:0}
+.map-fit .liga-map{position:absolute;inset:0;width:100%;height:100%;display:block}
 .extra-scroll{overflow:auto;min-height:0}
 .pokal-page{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.75fr) minmax(0,1fr) minmax(0,.95fr);gap:10px;height:calc(100vh - 84px);min-height:0}
 .pokal-col{overflow:auto;min-height:0}
+.pokal-col.extra-map{overflow:hidden}
 .rec-tbl th{width:11.5rem;text-align:left;white-space:normal}
 .rec-tbl td{white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .rec-link{align-items:flex-start;white-space:normal}
