@@ -296,19 +296,79 @@ function ensureSeason(){
 function cur(){ return S.seasons[S.view]; }
 function nextName(name){ const y=yearOf(name)+1; return y+'/'+String((y+1)%100).padStart(2,'0'); }
 
+function arrivalsFromAbove(season, lid){
+  const lg=L[lid];
+  const tables=season.tables||{};
+  if (!lg) return 0;
+  if (lg.level===5){
+    return (tables.BL4||[]).slice(-(L.BL4.down||0)).filter(function(r){ return halfOf(r.id)===lg.half; }).length;
+  }
+  if (lg.level===6){
+    const d=downCount(season, lg.upTo);
+    return (tables[lg.upTo]||[]).slice(-d).filter(function(r){ return regionOf(r.id)===lid; }).length;
+  }
+  return 0;
+}
 function downCount(season, lid){
   const lg=L[lid];
   if (!lg) return 0;
-  if (lg.level<=4) return lg.down;
-  const tables=season.tables||{};
-  if (lg.level===5){
-    const from=(tables.BL4||[]).slice(-L.BL4.down).filter(function(r){ return halfOf(r.id)===lg.half; }).length;
-    return from;
+  if (lg.level<=4) return lg.down||0;
+  return Math.max(2, arrivalsFromAbove(season, lid));
+}
+function childIds(parentId){
+  return PY.filter(function(l){ return l.upTo===parentId; }).map(function(l){ return l.id; });
+}
+function promoShare(season, lid){
+  const lg=L[lid];
+  if (!lg||lg.level!==6) return lg&&lg.up||0;
+  const kids=childIds(lg.upTo);
+  const A=arrivalsFromAbove(season, lg.upTo);
+  const D=Math.max(2, A);
+  const need=2+D-A;
+  const base=Math.floor(need/kids.length);
+  let rem=need-base*kids.length;
+  const extra={};
+  if (rem){
+    kids.map(function(id){
+      const row=(season.tables[id]||[])[base];
+      return row?{id:id, ppg:row.ppg||0, tg:row.tg||0, pl:row.pl}:{id:id, ppg:-1, tg:0, pl:99};
+    }).sort(betterPick).forEach(function(c){
+      if (rem){ extra[c.id]=1; rem--; }
+    });
   }
-  const parents=lg.half==='NO'?'L5NO':'L5SW';
-  const pd=downCount(season, parents);
-  const arrivals=(pd>0?(tables[parents]||[]).slice(-pd):[]).filter(function(r){ return regionOf(r.id)===lid; }).length;
-  return 1+arrivals;
+  return base+(extra[lid]||0);
+}
+function unterNeed(season, rg){
+  return promoShare(season, rg)+downCount(season, rg)-arrivalsFromAbove(season, rg);
+}
+function pickEven(groups, n){
+  const chosen=[];
+  const used={};
+  if (!groups.length||n<=0) return chosen;
+  const base=Math.floor(n/groups.length);
+  let rem=n-base*groups.length;
+  function take(row, name){
+    if (!row||used[row.id]) return false;
+    used[row.id]=1;
+    chosen.push({id:row.id, ppg:row.ppg||0, tg:row.tg||0, pl:row.pl, from:name});
+    return true;
+  }
+  groups.forEach(function(g){
+    for (let i=0;i<base;i++) take(g.rows[i], g.name);
+  });
+  let depth=base;
+  while (rem>0 && depth<80){
+    const next=[];
+    groups.forEach(function(g){
+      const row=g.rows[depth];
+      if (row&&!used[row.id]) next.push({row:row, name:g.name, ppg:row.ppg||0, tg:row.tg||0, pl:row.pl, id:row.id});
+    });
+    if (!next.length) break;
+    next.sort(betterPick);
+    next.forEach(function(c){ if (rem && take(c.row, c.name)) rem--; });
+    depth++;
+  }
+  return chosen;
 }
 function betterPick(a, b){
   if (b.ppg!==a.ppg) return b.ppg-a.ppg;
@@ -325,24 +385,9 @@ function unterPicks(season){
   });
   const picks={};
   Object.keys(by).forEach(function(rg){
-    const leagues=by[rg];
-    const champs=leagues.map(function(u){
-      const r=u.table[0];
-      return {id:r.id, ppg:r.ppg||0, tg:r.tg||0, pl:1, from:u.name};
-    }).sort(betterPick);
-    const chosen=champs.slice(0, 2);
-    if (chosen.length<2){
-      const seconds=[];
-      leagues.forEach(function(u){
-        const r=u.table[1];
-        if (r) seconds.push({id:r.id, ppg:r.ppg||0, tg:r.tg||0, pl:2, from:u.name});
-      });
-      seconds.sort(betterPick);
-      seconds.forEach(function(row){
-        if (chosen.length<2 && !chosen.some(function(c){ return c.id===row.id; })) chosen.push(row);
-      });
-    }
-    picks[rg]=chosen;
+    if (!L[rg]) return;
+    const groups=by[rg].map(function(u){ return {name:u.name, rows:u.table||[]}; });
+    picks[rg]=pickEven(groups, unterNeed(season, rg));
   });
   return picks;
 }
@@ -371,10 +416,11 @@ function transition(season){
   PY.forEach(function(l){
     const table=tables[l.id]||[];
     const d=downCount(season, l.id);
+    const ups=l.level===6?promoShare(season, l.id):(l.up||0);
     const downIds={};
     (d>0?table.slice(-d):[]).forEach(function(r){ downIds[r.id]=r.pl; });
     table.forEach(function(r){
-      if (l.up && r.pl<=l.up){ next[l.upTo].push(r.id); moves.push({id:r.id, from:l.id, to:l.upTo, type:'auf', pl:r.pl}); }
+      if (ups && r.pl<=ups){ next[l.upTo].push(r.id); moves.push({id:r.id, from:l.id, to:l.upTo, type:'auf', pl:r.pl}); }
       else if (downIds[r.id]){
         const to=l.id==='BL'?'BL2':l.id==='BL2'?'BL3':l.id==='BL3'?'BL4':l.id==='BL4'?(halfOf(r.id)==='SW'?'L5SW':'L5NO'):l.level===5?regionOf(r.id):'unter';
         sendDown(r.id, l.id, to, r.pl);
@@ -711,15 +757,20 @@ function zone(lid, pl, n){
     if (pl===7) return 'ecl';
     return '';
   }
-  if (lg.up && pl<=lg.up) return 'auf';
-  if (lg.level<=4){ if (lg.down && pl>n-lg.down) return 'ab'; return ''; }
-  if (!done){
-    if (lg.level===5 && pl>n-4) return 'ab';
-    if (lg.level===6 && pl===n) return 'ab';
+  if (lg.level<=4){
+    if (lg.up && pl<=lg.up) return 'auf';
+    if (lg.down && pl>n-lg.down) return 'ab';
     return '';
   }
+  if (lg.up && pl<=lg.up) return 'auf';
+  if (pl>n-2) return 'ab';
+  if (!done) return '';
   const d=downCount(season, lid);
-  if (d && pl>n-d) return 'ab';
+  if (d>2 && pl>n-d && pl<=n-2) return 'ab-extra';
+  if (lg.level===6){
+    const p=promoShare(season, lid);
+    if (p>lg.up && pl>lg.up && pl<=p) return 'auf-extra';
+  }
   return '';
 }
 function legend(lid){
@@ -727,9 +778,13 @@ function legend(lid){
   const sw=function(z, t){ return '<span><i class="sw-'+z+'"></i>'+t+'</span>'; };
   if (lid==='BL'){
     bits.push(sw('meister','Meister'), sw('cl','Champions League'), sw('el','Europa League'), sw('ecl','Conference League'), sw('ab','Abstieg'));
+  } else if (L[lid] && L[lid].level>=5){
+    bits.push(sw('auf', 'Aufstieg'));
+    if (L[lid].level===6) bits.push(sw('auf-extra', 'Zusatzaufstieg'));
+    bits.push(sw('ab', 'Abstieg'));
+    bits.push(sw('ab-extra', 'Zusatzabstieg'));
   } else if (L[lid]){
-    bits.push(sw('auf', L[lid].up===1?'Aufstieg':'Aufstieg'));
-    bits.push(sw('ab', L[lid].level===6?'Abstieg, der letzte Platz ist fest':'Abstieg'));
+    bits.push(sw('auf', 'Aufstieg'), sw('ab', 'Abstieg'));
   }
   return '<div class="legend">'+bits.join('')+'</div>';
 }
@@ -990,7 +1045,7 @@ function movesHTML(){
       '</ul></article>';
   }).join('');
   return '<div class="league-head"><h1>Auf- und Abstieg '+esc(season.name)+'</h1></div>'+
-    '<p class="note">Keine Relegation, keine Entscheidungsspiele. Die Plätze entscheiden. Die 4. Bundesliga gibt vier Vereine ab, jeder in die 5. Liga seiner Hälfte. Die 5. Liga gibt so viele ab, wie von oben kommen, und zwei steigen auf, damit 16 Teams bleiben. Jede Regionalliga stellt einen Aufsteiger. Sie hat einen festen Absteiger plus so viele weitere, wie aus ihrem Gebiet von der 5. Liga kommen. Zwei Vereine steigen aus dem Unterbau auf, damit 18 Teams bleiben.</p>'+
+    '<p class="note">Keine Relegation, keine Entscheidungsspiele. Die Plätze entscheiden. Die 5. Liga und jede Regionalliga geben mindestens zwei Vereine ab, mehr nur, wenn aus der Liga darüber mehr in ihr Gebiet kommen. Fehlen dadurch Zugänge, steigen zusätzlich die Nächstplatzierten der Staffeln darunter auf, gleichmäßig nach Platz und Punkten pro Spiel. So bleiben 16 und 18 Teams.</p>'+
     '<div class="py"><div class="py-row">'+cards+'</div></div>';
 }
 function ansehenHTML(){
@@ -1884,20 +1939,22 @@ function selfTest(){
     ['L5NO','L5SW'].forEach(function(id){
       const A=season.tables.BL4.slice(-4).filter(function(r){ return halfOf(r.id)===L[id].half; }).length;
       const d=plan.moves.filter(function(m){ return m.type==='ab'&&m.from===id; });
-      if (d.length!==A) fails.push(id+' Ab '+d.length+'/'+A);
+      const up=plan.moves.filter(function(m){ return m.type==='auf'&&m.from===id; });
+      if (d.length!==Math.max(2, A)) fails.push(id+' Ab '+d.length+'/'+Math.max(2, A));
+      if (up.length!==2) fails.push(id+' Auf '+up.length);
       const child=PY.filter(function(l){ return l.upTo===id; }).map(function(l){ return l.id; });
       season.leagues[id].teams.forEach(function(tid){
         if (child.indexOf(regionOf(tid))<0) fails.push(id+' ohne Gebiet '+tid);
       });
     });
     ['RGN','RGNO','RGW','RGS'].forEach(function(id){
-      const parent=L[id].upTo;
-      const pd=downCount(season, parent);
-      const K=(pd>0?season.tables[parent].slice(-pd):[]).filter(function(r){ return regionOf(r.id)===id; }).length;
+      const K=arrivalsFromAbove(season, id);
       const d=plan.moves.filter(function(m){ return m.type==='ab'&&m.from===id; });
       const up=plan.moves.filter(function(m){ return m.unter&&m.to===id; });
-      if (d.length!==1+K) fails.push(id+' Ab '+d.length+'/'+(1+K));
-      if (up.length!==2) fails.push(id+' Unterbau '+up.length);
+      const direct=plan.moves.filter(function(m){ return m.type==='auf'&&m.from===id; });
+      if (d.length!==Math.max(2, K)) fails.push(id+' Ab '+d.length+'/'+Math.max(2, K));
+      if (direct.length!==promoShare(season, id)) fails.push(id+' Direkt '+direct.length);
+      if (up.length!==unterNeed(season, id)) fails.push(id+' Unterbau '+up.length+'/'+unterNeed(season, id));
       up.forEach(function(m){
         const src=(season.unter||[]).filter(function(u){ return u.name===m.from && u.parent===id; })[0];
         if (!src) fails.push(id+' Aufsteiger ohne Liga '+m.id);
@@ -1930,8 +1987,13 @@ function selfTest(){
       ['RGN','RGNO','RGW','RGS'].forEach(function(id){
         if (now.leagues[id].teams.length!==18) fails.push(now.name+' '+id+' '+now.leagues[id].teams.length);
       });
-      if (step===9) break;
       if (now.status!=='done') simulateCurrent();
+      const flow=transition(cur());
+      ['L5NO','L5SW','RGN','RGNO','RGW','RGS'].forEach(function(id){
+        const ab=flow.moves.filter(function(m){ return m.type==='ab'&&m.from===id; }).length;
+        if (ab<2) fails.push(cur().name+' '+id+' Ab '+ab);
+      });
+      if (step===9) break;
       applyTransition();
     }
   }catch(e){ fails.push(String(e&&e.message||e)); }
