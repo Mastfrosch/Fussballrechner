@@ -393,7 +393,7 @@ function promoBound(season, lid){
   const base=Math.floor(needMin/kids.length);
   const rem=needMin%kids.length;
   if (!rem) return {min:base, max:base, fixed:true};
-  const ranges=kids.map(function(id){ return ppgRange(season, id, base); }).filter(Boolean);
+  const ranges=kids.map(function(id){ return placePpgBound(season, id, base); }).filter(Boolean);
   const mine=ranges.filter(function(r){ return r.lid===lid; })[0];
   const others=ranges.filter(function(r){ return r.lid!==lid; });
   if (!mine||!others.length) return {min:base, max:base+1, fixed:false};
@@ -408,13 +408,36 @@ function promoBound(season, lid){
   if (behind) return {min:base, max:base, fixed:true};
   return {min:base, max:base+1, fixed:false};
 }
-function ppgRange(season, lid, index){
+function placePpgBound(season, lid, index){
   const rows=liveRows(season, lid);
-  const row=rows[index];
-  if (!row) return null;
-  const left=(matchesLeft(season, lid)[row.id]||0);
-  const den=(row.sp||0)+left;
-  return {lid:lid, id:row.id, pl:row.pl, ppg:row.ppg||0, tg:row.tg||0, left:left, min:den?row.pkt/den:0, max:den?(row.pkt+3*left)/den:0};
+  const K=index+1;
+  const n=rows.length;
+  if (!n||index<0||index>=n) return null;
+  const leftMap=matchesLeft(season, lid);
+  const maxP={};
+  rows.forEach(function(r){ maxP[r.id]=r.pkt+3*(leftMap[r.id]||0); });
+  const cands=rows.filter(function(r){
+    let above=0, below=0;
+    rows.forEach(function(o){
+      if (o.id===r.id) return;
+      if (o.pkt>maxP[r.id]) above++;
+      if (maxP[o.id]<r.pkt) below++;
+    });
+    return above+1<=K && n-below>=K;
+  });
+  const pool=cands.length?cands:[rows[index]];
+  let min=Infinity, max=-Infinity, left=0;
+  pool.forEach(function(r){
+    const rem=leftMap[r.id]||0;
+    const den=(r.sp||0)+rem;
+    const lo=den?r.pkt/den:0;
+    const hi=den?(r.pkt+3*rem)/den:0;
+    if (lo<min) min=lo;
+    if (hi>max) max=hi;
+    left+=rem;
+  });
+  const cur=rows[index];
+  return {lid:lid, id:cur.id, pl:cur.pl, ppg:cur.ppg||0, tg:cur.tg||0, left:left, min:min, max:max};
 }
 function downCount(season, lid){
   const lg=L[lid];
@@ -1954,6 +1977,53 @@ function selfTest(){
     });
     if (zone('L5SW', 14, 16)!=='ab'||zone('L5SW', 13, 16)!=='') fails.push('Zusatz entschieden '+zone('L5SW', 14, 16)+'/'+zone('L5SW', 13, 16));
     if (zone('L5NO', 13, 16)!==''||zone('L5NO', 14, 16)!=='') fails.push('Nordost ohne Zusatz');
+    const snaps={};
+    function paint(lid, score){
+      const teams=season.leagues[lid].teams;
+      const index={};
+      teams.forEach(function(id, i){ index[id]=i; });
+      let riserSeen=0;
+      snaps[lid]=season.leagues[lid].matches.map(function(m){ return {hg:m.hg, ag:m.ag}; });
+      season.leagues[lid].matches.forEach(function(m){
+        const i=index[m.h], j=index[m.a];
+        const riser=i===17||j===17;
+        if (lid==='RGNO' && riser){
+          riserSeen++;
+          if (riserSeen<=4){
+            m.hg=i===17?0:1;
+            m.ag=i===17?1:0;
+          } else { m.hg=null; m.ag=null; }
+          return;
+        }
+        const pair=score(i, j);
+        m.hg=pair[0]; m.ag=pair[1];
+      });
+    }
+    paint('RGN', function(i, j){
+      if (i===0) return [1,0];
+      if (j===0) return [0,1];
+      if (i===1) return j%2? [1,1] : [1,0];
+      if (j===1) return i%2? [1,1] : [0,1];
+      return [1,1];
+    });
+    paint('RGNO', function(i, j){
+      if (i===17||j===17) return [1,1];
+      return [1,1];
+    });
+    if (zone('RGN', 2, 18)!=='auf-extra') fails.push('Nord zu früh '+zone('RGN', 2, 18));
+    if (zone('RGNO', 2, 18)!=='auf-extra') fails.push('Nordost Markierung '+zone('RGNO', 2, 18));
+    season.leagues.RGNO.matches.forEach(function(m){
+      if (m.hg==null){
+        const home=season.leagues.RGNO.teams.indexOf(m.h);
+        m.hg=home===17?0:1;
+        m.ag=home===17?1:0;
+      }
+    });
+    if (zone('RGN', 2, 18)!=='auf') fails.push('Nord fest '+zone('RGN', 2, 18));
+    if (zone('RGNO', 2, 18)!=='') fails.push('Nordost frei '+zone('RGNO', 2, 18));
+    ['RGN','RGNO'].forEach(function(lid){
+      season.leagues[lid].matches.forEach(function(m, i){ m.hg=snaps[lid][i].hg; m.ag=snaps[lid][i].ag; });
+    });
     bl4.matches.forEach(function(m, i){ m.hg=snap[i].hg; m.ag=snap[i].ag; });
     const seen={};
     PY.forEach(function(l){
