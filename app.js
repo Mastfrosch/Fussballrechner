@@ -933,6 +933,27 @@ function unterHTML(){
   }).join('');
   return '<div class="league-head"><h1>'+esc(u.name)+'</h1><p>'+esc((L[u.parent]&&L[u.parent].name)||'')+'</p></div><table class="tbl stand"><thead><tr><th>Pl.</th><th class="l">Verein</th><th>Sp.</th><th>Pkt.</th></tr></thead><tbody>'+body+'</tbody></table>';
 }
+function titleSeasonLabel(r){
+  const y=+r.year||0;
+  if (r.season && /^\d{4}\/\d{2,4}$/.test(String(r.season))) return expandSeason(r.season);
+  if (!y) return '';
+  const single=(r.comp==='ddr' && y>=1956 && y<=1960)
+    || (r.comp==='fdgb' && [1949,1950,1955,1956,1957,1958,1959,1960].indexOf(y)>=0)
+    || (r.comp==='dfb' && (y<=1943 || (y>=1956 && y<=1963)));
+  if (single) return String(y);
+  return (y-1)+'/'+y;
+}
+function expandSeason(s){
+  const m=String(s||'').match(/^(\d{4})\/(\d{2,4})$/);
+  if (!m) return s||'';
+  const start=+m[1];
+  let end=+m[2];
+  if (end<100){
+    end=Math.floor(start/100)*100+end;
+    if (end<=start) end+=100;
+  }
+  return start+'/'+end;
+}
 function infoHTML(id){
   const t=TEAMS[id];
   if (!t||hidden(t)) return '<p class="empty">Dieser Verein wird nicht angezeigt.</p>';
@@ -941,8 +962,8 @@ function infoHTML(id){
   ((window.FR_TITEL&&window.FR_TITEL.rows)||[]).forEach(function(r){ if (r&&r.id===id) titles.push(r); });
   ((window.FR_SCHAU&&window.FR_SCHAU.rows)||[]).forEach(function(r){ if (r&&r.id===id) titles.push({year:r.year, comp:'land', original:r.original, note:r.cupName||''}); });
   titles.sort(function(a,b){ return (b.year||0)-(a.year||0); });
-  const titleTable=titles.length?'<table class="tbl"><thead><tr><th>Jahr</th><th>Wettbewerb</th><th>Damals</th></tr></thead><tbody>'+titles.map(function(r){
-    return '<tr><td>'+(r.year||'')+'</td><td>'+esc(COMP[r.comp]||r.note||r.comp||'')+'</td><td>'+esc(r.original&&r.original!==t.name?r.original:'')+'</td></tr>';
+  const titleTable=titles.length?'<table class="tbl"><thead><tr><th>Saison</th><th>Wettbewerb</th><th>Damals</th></tr></thead><tbody>'+titles.map(function(r){
+    return '<tr><td>'+esc(titleSeasonLabel(r))+'</td><td>'+esc(COMP[r.comp]||r.note||r.comp||'')+'</td><td>'+esc(r.original&&r.original!==t.name?r.original:'')+'</td></tr>';
   }).join('')+'</tbody></table>':'<p class="muted">Keine gespeicherten Titel.</p>';
   const hist=historyRows(id).sort(function(a,b){ return a.season<b.season?1:-1; });
   const histTable=hist.length?'<table class="tbl"><thead><tr><th>Saison</th><th>Liga</th><th>Platz</th></tr></thead><tbody>'+hist.map(function(r){
