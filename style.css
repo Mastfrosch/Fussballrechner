@@ -41,6 +41,10 @@ button:disabled{cursor:default}
 .tbl th,.tbl td{padding:7px 10px;border:1px solid var(--line);text-align:left;vertical-align:middle}
 .tbl td.liga-name,.stand td.liga-name{white-space:nowrap;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .tbl th{height:24px;padding:0 6px;background:#9aaac2;color:#111;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;text-align:center}
+thead th,.sort-th{cursor:pointer;user-select:none}
+.sort-arrow{display:inline-block;width:8px;margin-left:2px;font-size:8px;line-height:1;vertical-align:middle}
+.sortbar{display:flex;align-items:stretch;background:#9aaac2}
+.sort-th{border:0;background:transparent;height:24px;padding:0 8px;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
 .muted{color:var(--muted)}
 .empty{padding:24px;color:var(--muted)}
 .stand{width:100%}
@@ -235,7 +239,8 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .pokal-page{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.75fr) minmax(0,1fr) minmax(0,.95fr);gap:10px;height:calc(100vh - 84px);min-height:0}
 .pokal-col{overflow:auto;min-height:0}
 .pokal-col.extra-map{overflow:hidden}
-.rec-tbl th{width:11.5rem;text-align:left;white-space:normal}
+.rec-tbl th,.rec-tbl td:first-child{width:11.5rem;text-align:left;white-space:normal}
+.rec-tbl td:first-child{font-weight:700}
 .rec-tbl td{white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .rec-link{align-items:flex-start;white-space:normal}
 .rec-name{white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
