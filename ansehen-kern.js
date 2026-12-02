@@ -709,9 +709,12 @@ function ansehenLedger(id, endYear){
 }
 function projectAnsehen(raw, end){
   const lines=[];
+  const base=ansehenAgeBase(end);
   raw.forEach(src=>{
     if (!src || !(src.year>0) || src.year>end || (src.gate>end)) return;
     const age=end-src.year;
+    // Die laufende Saison liegt vor dem Fenster und zählt erst, wenn sie abgeschlossen ist.
+    if (age<base) return;
     const rechner=src.rechner!==false;
     let factor=0;
     if (src.factorKind==='title') factor=titleFactor(age, src.durable!==false);

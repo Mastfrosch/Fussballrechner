@@ -63,6 +63,7 @@ button:disabled{cursor:default}
 .stand td.pl.z-auf{background:#6aab78}
 .stand td.pl.z-ab,.stand td.pl.z-ab-aus{background:#d45d5d}
 .stand th.pkt-h{background:#ff8000}
+.stand th.an-h,.stand td.an-val{padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .club-link{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;padding:0;cursor:pointer;font-weight:700;color:#111;text-align:left}
 .club-link img{width:22px;height:22px;object-fit:contain;cursor:pointer}
 .league-board{display:grid;grid-template-columns:minmax(0,1fr) 860px;gap:16px;align-items:stretch}
@@ -116,6 +117,11 @@ button:disabled{cursor:default}
 .an-switch{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px}
 .an-switch button{border:1px solid var(--line);background:#fff;padding:4px 8px;cursor:pointer;user-select:none}
 .an-switch button.on{background:#9aaac2}
+.an-steps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px;padding:0 8px}
+.an-step{flex:1 1 150px;border:1px solid var(--line);background:#fff;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.an-step > b{font-size:13px}
+.an-step span{font-size:12px;color:#3d4a5c;white-space:normal}
+.an-step span b{color:#111}
 .an-card{padding:0 8px 12px}
 .an-card h3{margin:8px 0}
 .an-row{cursor:pointer;user-select:none}
