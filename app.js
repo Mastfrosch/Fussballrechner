@@ -1732,7 +1732,7 @@ function clubTitleRows(id){
     add(yearOf(r.season)+1, expandSeason(r.season), r.liga, '');
   });
   ((window.FR_ALT&&window.FR_ALT.rows)||[]).forEach(function(r){
-    if (!r || disputedName(r.team) || secondTeam(r.team) || resolveClub(r.team)!==id) return;
+    if (!r || (r.side && r.side!=='herren') || disputedName(r.team) || secondTeam(r.team) || resolveClub(r.team)!==id) return;
     const season=String(r.season).indexOf('/')>=0?expandSeason(r.season):r.season;
     const sort=String(r.season).indexOf('/')>=0?yearOf(r.season)+1:yearOf(r.season);
     add(sort, season, r.comp, r.team);
@@ -2907,6 +2907,18 @@ function titleProof(){
   if (lokRows.some(function(r){ return r.comp==='Deutsche Meisterschaft' && String(r.season).indexOf('1903')>=0; })) fails.push('Lok VfB');
   if (!clubTitleRows('t082').some(function(r){ return r.comp==='Bayernliga'; })) fails.push('Bayreuth');
   if (!clubTitleRows('t017').some(function(r){ return r.comp==='Regionalliga Süd'; })) fails.push('Nürnberg');
+  const nuernCups=clubTitleRows('t017').filter(function(r){ return r.comp==='Landespokal Bayern'; });
+  if (nuernCups.some(function(r){ return /2001|2013|2014|2015/.test(r.season); })) fails.push('Nürnberg Frauenpokal');
+  if (clubTitleRows('t005').some(function(r){ return r.comp==='Oberliga Nord' && /1981|1983/.test(r.season); })) fails.push('Werder Amateure');
+  if (clubTitleRows('t022').some(function(r){ return r.comp==='Landespokal Bayern' && r.season.indexOf('2024')>=0; })) fails.push('Fürth Frauenpokal');
+  if (clubTitleRows('t055').map(function(r){ return r.season; }).join('|').indexOf('2013/2014')<0) fails.push('Kickers Pokal');
+  ((window.FR_ALT&&window.FR_ALT.rows)||[]).forEach(function(r){
+    const team=String(r.team||'');
+    const season=String(r.season||'');
+    if (/\d+\s*:\s*\d+/.test(team) || /-->/.test(team) || /kein Finale|ausgetragen/i.test(team) || team==='2') fails.push('Titel-Artefakt '+season);
+    if (/^202[6-9]\//.test(season) || /^20[3-9]\d/.test(season)) fails.push('Titel-Zukunft '+season);
+    if (r.side && r.side!=='herren') fails.push('Titel-Nebenfeld');
+  });
   return fails;
 }
 function streakGapProof(){
