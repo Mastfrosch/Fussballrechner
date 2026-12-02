@@ -27,7 +27,8 @@ button:disabled{cursor:default}
 .crest{width:36px;height:36px;object-fit:contain;background:transparent;cursor:pointer}
 .club-name{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .club-meta{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bfv-page{background:#fff;border:1px solid var(--line)}
+.bfv-page{display:flex;flex-direction:column;height:calc(100vh - 78px);min-height:0;overflow:hidden;background:#fff;border:1px solid var(--line)}
+.bfv-card{flex:1 1 auto;min-height:0;overflow:auto;padding:8px 28px 28px}
 .bfv-stage{background:#fff;color:#111;padding:22px 28px 20px;min-height:116px;border-bottom:4px solid #ff8900}
 .bfv-stage-row{display:flex;align-items:center;gap:18px}
 .bfv-crest{width:72px;height:72px;object-fit:contain}
@@ -35,7 +36,6 @@ button:disabled{cursor:default}
 .bfv-stage h2{margin:2px 0 4px;font-size:34px;line-height:1.05;font-weight:700}
 .bfv-meta{font-size:15px}
 .bfv-back{margin-top:10px;border:0;background:transparent;color:#111;padding:0;cursor:pointer;text-decoration:underline;font-weight:700}
-.bfv-card{padding:8px 28px 28px}
 .bfv-card h3{margin:18px 0 8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#111}
 .tbl{width:100%;border-collapse:collapse;background:#fff}
 .tbl th,.tbl td{padding:7px 10px;border:1px solid var(--line);text-align:left;vertical-align:middle}
@@ -222,7 +222,10 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .rec-season{margin:0;padding:4px 8px;background:#e7edf4;font-size:12px;letter-spacing:.03em}
 .top4{list-style:none;margin:0;padding:0}
 .top4 li{display:flex;align-items:flex-start;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line);white-space:normal}
-.top4-pl{flex:0 0 auto;min-width:4.6rem;font-weight:700;line-height:22px}
+.top4-pl{flex:0 0 auto;min-width:6.4rem;font-weight:700;line-height:22px}
+.final-row{display:flex;align-items:flex-start;gap:10px}
+.final-who{flex:1 1 0;min-width:0}
+.sieger-name{font-weight:700;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .ko-line{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--line)}
 .ko-side{display:flex;align-items:center;gap:6px;min-width:0}
 .ko-home{justify-content:flex-end;text-align:right}
