@@ -1682,7 +1682,21 @@ const CLUB_ALIAS={
   'SC Wiedenbrück 2000':'SC Wiedenbrück',
   'SpVgg Weiden':'SpVgg SV Weiden',
   'SpVgg EGC Wirges':'SpVgg Eintracht Glas-Chemie Wirges',
+  'FC Berlin':'BFC Dynamo',
+  'SV Wehen':'SV Wehen Wiesbaden',
+  'LR Ahlen':'Rot Weiss Ahlen',
+  'TuS Paderborn-Neuhaus':'SC Paderborn 07',
   'Hertha BSC Amateure':''
+};
+const CLUB_RENAME={
+  'Meidericher SV':1,
+  'SC Lokomotive Leipzig':1,
+  'Bayer 05 Uerdingen':1,
+  'SC Wiedenbrück 2000':1,
+  'FC Berlin':1,
+  'SV Wehen':1,
+  'LR Ahlen':1,
+  'TuS Paderborn-Neuhaus':1
 };
 function normClub(s){
   return String(s||'').toLowerCase().replace(/ß/g,'ss').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/[^a-z0-9]+/g,' ').trim();
@@ -1720,6 +1734,14 @@ function listSeason(y){
   if (s.indexOf('/')>=0) return expandSeason(s);
   return s;
 }
+function formerName(thenName, club){
+  if (!thenName || !club) return '';
+  const n=normClub(thenName);
+  if (n===normClub(club.name) || n===normClub(showName(club.name))) return '';
+  const key=Object.keys(CLUB_ALIAS).filter(function(k){ return normClub(k)===n; })[0];
+  if (key && CLUB_ALIAS[key] && !CLUB_RENAME[key]) return '';
+  return thenName;
+}
 function disputedName(name){
   const n=normClub(name);
   return n==='vfb leipzig' || n==='blau weiss 90 berlin';
@@ -1733,7 +1755,7 @@ function clubTitleRows(id){
     const key=season+'|'+comp;
     if (!season || !comp || seen[key]) return;
     seen[key]=1;
-    rows.push({sort:sort, season:season, comp:comp, then:thenName&&thenName!==showName(t.name)&&thenName!==t.name?thenName:''});
+    rows.push({sort:sort, season:season, comp:comp, then:formerName(thenName, t)});
   }
   ((window.FR_TITEL&&window.FR_TITEL.rows)||[]).forEach(function(r){
     if (!r || r.id!==id || disputedName(r.original)) return;
@@ -2998,7 +3020,17 @@ function titleProof(){
   });
   if (clubTitleRows('t226').some(function(r){ return r.comp==='Landespokal Berlin'; })) fails.push('Blau-Weiß zugeordnet');
   if (!clubTitleRows('t070').some(function(r){ return r.comp==='Landespokal Rheinland'; })) fails.push('Trier');
+  if (clubTitleRows('t070').some(function(r){ return r.then==='Eintracht Trier'; })) fails.push('Trier Kurzform');
   if (!clubTitleRows('t107').some(function(r){ return r.comp==='Landespokal Südwest'; })) fails.push('Wormatia');
+  if (clubTitleRows('t107').some(function(r){ return r.then==='Wormatia Worms' || r.then==='VfR Wormatia Worms'; })) fails.push('Wormatia Kurzform');
+  if (!clubTitleRows('t085').some(function(r){ return r.then==='FC Berlin' && r.season==='1991/1992'; })) fails.push('FC Berlin');
+  if (!clubTitleRows('t041').some(function(r){ return r.then==='SV Wehen' && r.season==='1996/1997'; })) fails.push('SV Wehen');
+  if (!clubTitleRows('t026').some(function(r){ return r.then==='TuS Paderborn-Neuhaus'; })) fails.push('Paderborn Name');
+  if (clubTitleRows('t026').some(function(r){ return r.then==='1. FC Paderborn' || r.then==='TuS Schloß Neuhaus'; })) fails.push('Paderborn Fusion');
+  if (!clubTitleRows('t064').some(function(r){ return r.then==='LR Ahlen' && r.season==='1997/1998'; })) fails.push('Ahlen');
+  if (clubTitleRows('t064').some(function(r){ return r.comp==='Oberliga Westfalen' && r.season==='1995/1996'; })) fails.push('TuS Ahlen');
+  if (clubTitleRows('t019').some(function(r){ return r.then==='BC Augsburg'; })) fails.push('Augsburg Fusion');
+  if (clubTitleRows('t297').some(function(r){ return r.then==='TuS Rot-Weiß Koblenz'; })) fails.push('Koblenz Neugründung');
   return fails;
 }
 function streakGapProof(){
