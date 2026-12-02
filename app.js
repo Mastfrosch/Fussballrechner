@@ -1928,18 +1928,20 @@ function finalSide(name, home, forceId){
 }
 function finalScore(r){
   if (r.h==null || r.a==null) return '';
-  const main='<b class="ko-score">'+r.h+':'+r.a+(r.nv?' n.V.':'')+'</b>';
+  const nv=r.nv && !r.pen?' n.V.':'';
+  const main='<b class="ko-score">'+r.h+':'+r.a+nv+'</b>';
   if (r.rh!=null && r.ra!=null){
-    return '<span class="ko-mid">'+main+'<span class="ko-pen">Wiederholung</span><b class="ko-score">'+r.rh+':'+r.ra+'</b></span>';
+    return main+'<span class="ko-pen">Wiederholung</span><b class="ko-score">'+r.rh+':'+r.ra+'</b>';
   }
   const pen=r.pen?'<span class="ko-pen">'+esc(r.pen)+' i.E.</span>':'';
-  return '<span class="ko-mid">'+pen+main+'</span>';
+  return pen+main;
 }
 function finalLi(r, winnerId){
-  const second=r.s && !blocked(r.s);
-  let pair=finalSide(r.w, true, winnerId);
-  if (second && r.h!=null) pair+=finalScore(r)+finalSide(r.s, false);
-  return '<li class="final-row"><span class="top4-pl">'+esc(listSeason(r.y))+'</span><span class="final-pair">'+pair+'</span></li>';
+  const played=r.s && !blocked(r.s) && r.h!=null;
+  const home=finalSide(r.w, true, winnerId);
+  const score=played?finalScore(r):'';
+  const away=played?finalSide(r.s, false):'';
+  return '<li class="final-row"><span class="top4-pl">'+esc(listSeason(r.y))+'</span>'+home+'<span class="final-score'+(score?'':' is-empty')+'">'+score+'</span>'+away+'</li>';
 }
 function titledId(comp, season, name){
   const hit=((window.FR_TITEL&&window.FR_TITEL.rows)||[]).filter(function(r){
@@ -2171,14 +2173,33 @@ function expandSeason(s){
   }
   return start+'/'+end;
 }
+function titleYearHTML(titles){
+  if (!titles.length) return '<p class="muted">Keine gespeicherten Titel.</p>';
+  const groups=[];
+  const index={};
+  titles.forEach(function(r){
+    const key=r.season;
+    if (!index[key]){
+      index[key]={season:key, sort:r.sort||0, items:[]};
+      groups.push(index[key]);
+    }
+    index[key].items.push(r);
+    if ((r.sort||0)>index[key].sort) index[key].sort=r.sort;
+  });
+  groups.sort(function(a,b){ return b.sort-a.sort || String(b.season).localeCompare(String(a.season),'de'); });
+  return '<ul class="title-years">'+groups.map(function(g){
+    const bits=g.items.map(function(r){
+      return '<span class="title-comp">'+esc(r.comp)+(r.then?' ('+esc(r.then)+')':'')+'</span>';
+    }).join('<span class="title-dot"> · </span>');
+    return '<li class="title-year"><span class="title-season">'+esc(g.season)+'</span><span class="title-dot"> · </span>'+bits+'</li>';
+  }).join('')+'</ul>';
+}
 function infoHTML(id){
   const t=TEAMS[id];
   if (!t||hidden(t)) return '<p class="empty">Dieser Verein wird nicht angezeigt.</p>';
   const c=coordOf(id);
   const titles=clubTitleRows(id);
-  const titleTable=titles.length?'<table class="tbl"><thead><tr><th>Saison</th><th>Wettbewerb</th><th>Damals</th></tr></thead><tbody>'+titles.map(function(r){
-    return '<tr><td>'+esc(r.season)+'</td><td class="liga-name">'+esc(r.comp)+'</td><td>'+esc(r.then||'')+'</td></tr>';
-  }).join('')+'</tbody></table>':'<p class="muted">Keine gespeicherten Titel.</p>';
+  const titleTable=titleYearHTML(titles);
   const hist=historyRows(id).sort(function(a,b){ return a.season<b.season?1:-1; });
   const live=liveHistoryRow(id);
   if (live && !hist.some(function(r){ return r.season===live.season; })) hist.unshift(live);
@@ -2987,6 +3008,10 @@ function titleProof(){
   const y77=(dfb.split('1976/1977')[1]||'').split('final-row')[0];
   if (y77.indexOf('1:1 n.V.')<0 || y77.indexOf('Wiederholung')<0 || y77.indexOf('1:0')<0) fails.push('Wiederholung 1977');
   if (dfb.indexOf('4:3 i.E.')<0) fails.push('Elfmeterschießen');
+  const y91=(dfb.split('1990/1991')[1]||'').split('final-row')[0];
+  if (y91.indexOf('4:3 i.E.')<0 || y91.indexOf('n.V.')>=0) fails.push('i.E. ohne n.V.');
+  const y40=(dfb.split('>1940<')[1]||'').split('final-row')[0];
+  if (y40.indexOf('n.V.')<0 || y40.indexOf('i.E.')>=0) fails.push('n.V. ohne i.E.');
   if (dfb.indexOf('SpVgg Fürth')>=0 && dfb.indexOf('Greuther')>=0) fails.push('Fürth Finale');
   const bl2=leagueWinnersHTML('BL2');
   if (bl2.indexOf('1974/1975')<0||bl2.indexOf('Aufstieg')<0) fails.push('Aufstieg 2. Liga');
