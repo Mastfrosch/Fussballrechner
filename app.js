@@ -1656,6 +1656,32 @@ const CLUB_ALIAS={
   'VfL Bochum':'VfL Bochum 1848',
   'Würzburger Kickers':'FC Würzburger Kickers',
   'Preußen Münster':'SC Preußen Münster',
+  'Eintracht Trier':'SV Eintracht Trier',
+  'Wormatia Worms':'VfR Wormatia 08 Worms',
+  'VfR Wormatia Worms':'VfR Wormatia 08 Worms',
+  'SSVg Velbert':'SSVg Velbert 02',
+  'BSV Rehden':'BSV Schwarz-Weiß Rehden',
+  'BFC Preussen':'BFC Preussen 1894',
+  'FC Germania Metternich':'FC Germania Metternich 1912',
+  'Kehler FV':'Kehler FV 07',
+  'Kickers Emden':'BSV Kickers Emden',
+  'SSV Reutlingen':'SSV Reutlingen 05',
+  'SV Weil':'SV Weil 1910',
+  'TSG Backnang 1919':'TSG Backnang',
+  'VfB Wissen':'VfB Wissen 1914',
+  'SV Alemannia Waldalgesheim':'Alemannia Waldalgesheim',
+  'SV Arminia Hannover':'Arminia Hannover',
+  'SV Viktoria Goch':'Viktoria Goch',
+  'Viktoria Aschaffenburg':'SV Viktoria Aschaffenburg',
+  'Wacker Burghausen':'SV Wacker Burghausen',
+  'Borussia Fulda':'SC Borussia Fulda',
+  'Göttingen 05':'1. SC Göttingen 05',
+  'Hertha Zehlendorf':'FC Hertha 03 Zehlendorf',
+  'Türkgücü München':'SV Türkgücü München',
+  '1. FC Rielasingen-Arlen':'FC Rielasingen-Arlen',
+  'SC Wiedenbrück 2000':'SC Wiedenbrück',
+  'SpVgg Weiden':'SpVgg SV Weiden',
+  'SpVgg EGC Wirges':'SpVgg Eintracht Glas-Chemie Wirges',
   'Hertha BSC Amateure':''
 };
 function normClub(s){
@@ -1715,7 +1741,7 @@ function clubTitleRows(id){
   });
   ((window.FR_SCHAU&&window.FR_SCHAU.rows)||[]).forEach(function(r){
     if (!r || r.id!==id || r.assign===false) return;
-    if (secondTeam(r.original||'')) return;
+    if (disputedName(r.original) || secondTeam(r.original||'')) return;
     const comp=r.cupName||('Landespokal '+(r.land||''));
     add(r.year||0, r.season?expandSeason(r.season):titleSeasonLabel(r), comp, r.original);
   });
@@ -1729,6 +1755,7 @@ function clubTitleRows(id){
     });
   }
   ((window.FR_LISTEN&&window.FR_LISTEN.meister2)||[]).forEach(function(r){
+    if (!r || disputedName(r.team) || secondTeam(r.team)) return;
     if (resolveClub(r.team)!==id) return;
     if (yearOf(r.season)>=2000) return;
     add(yearOf(r.season)+1, expandSeason(r.season), r.liga, '');
@@ -2955,6 +2982,23 @@ function titleProof(){
   if (meppen.some(function(r){ return r.season==='1999'; })) fails.push('Meppen Jahr');
   if (!meppen.some(function(r){ return r.comp==='Landespokal Niedersachsen' && r.season==='1998/1999'; })) fails.push('Meppen Saison');
   if (!clubTitleRows('t403').some(function(r){ return r.comp==='Landespokal Hamburg' && r.season==='2025/2026'; })) fails.push('Hamburg Pokal');
+  function blockedWinner(name){ return disputedName(name) || secondTeam(name); }
+  ((window.FR_SCHAU&&window.FR_SCHAU.rows)||[]).forEach(function(r){
+    if (!r || r.assign===false || !r.id || !blockedWinner(r.original)) return;
+    const season=r.season&&/^\d{4}\/\d{2,4}$/.test(String(r.season))?expandSeason(r.season):String(r.season||'');
+    if (clubTitleRows(r.id).some(function(x){ return x.comp===(r.cupName||'') && x.season===season; })) fails.push('Gesperrt '+r.original);
+  });
+  ((window.FR_TITEL&&window.FR_TITEL.rows)||[]).forEach(function(r){
+    if (!r || !r.id || !disputedName(r.original)) return;
+    const season=titleSeasonLabel(r);
+    if (clubTitleRows(r.id).some(function(x){ return x.season===season && x.then===r.original; })) fails.push('Gesperrt '+r.original+' '+season);
+  });
+  ((window.FR_ALT&&window.FR_ALT.rows)||[]).forEach(function(r){
+    if (r && blockedWinner(r.team) && resolveClub(r.team) && r.team!=='SSV Jeddeloh II') fails.push('Gesperrt '+r.team);
+  });
+  if (clubTitleRows('t226').some(function(r){ return r.comp==='Landespokal Berlin'; })) fails.push('Blau-Weiß zugeordnet');
+  if (!clubTitleRows('t070').some(function(r){ return r.comp==='Landespokal Rheinland'; })) fails.push('Trier');
+  if (!clubTitleRows('t107').some(function(r){ return r.comp==='Landespokal Südwest'; })) fails.push('Wormatia');
   return fails;
 }
 function streakGapProof(){
