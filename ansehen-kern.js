@@ -854,5 +854,17 @@ function ansehenValue(id){
   return v;
 }
 
-window.FR_AN={S:S, value:ansehenValue, info:ansehenInfo, touch:touchAnsehen, end:ansehenEndYear, base:ansehenAgeBase};
+window.FR_AN={S:S, value:ansehenValue, info:ansehenInfo, touch:touchAnsehen, end:ansehenEndYear, base:ansehenAgeBase, look:{
+  names:LEVEL_NAME,
+  A:ANSEHEN,
+  place:placePoints,
+  zone:zoneCounts,
+  euro:euroOf,
+  sample:leagueSample,
+  seasonFactor:seasonFactor,
+  titleFactor:titleFactor,
+  ageBand:ageBand,
+  weightText:ansehenWeightText,
+  formatFactor:formatFactor
+}};
 })();
