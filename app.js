@@ -127,17 +127,22 @@ function realHome(){
   });
   return map;
 }
-function byStrength(a, b){
-  const la=realLevel()[a]||9, lb=realLevel()[b]||9;
-  if (la!==lb) return la-lb;
-  const d=ansehenValue(b)-ansehenValue(a);
-  if (d) return d;
-  return showName(TEAMS[a].name).localeCompare(showName(TEAMS[b].name), 'de');
+function ansehenRank(ids){
+  const levels=realLevel();
+  ids.sort(function(a, b){
+    const d=ansehenValue(b)-ansehenValue(a);
+    if (d) return d;
+    const la=levels[a]||99, lb=levels[b]||99;
+    if (la!==lb) return la-lb;
+    return showName(TEAMS[a].name).localeCompare(showName(TEAMS[b].name), 'de');
+  });
+  return ids;
 }
 function buildWorld(){
-  const levels=realLevel();
-  const order=Object.keys(TEAMS).filter(function(id){ return id!=='t697' && !hidden(TEAMS[id]) && levels[id]; });
-  order.sort(byStrength);
+  // Start 2026/27 nach Ansehen. Gleichstand: reale Ebene, dann Name.
+  // 1–20 Bundesliga, 21–40 2. Bundesliga, 41–60 3. Liga, 61–80 4. Bundesliga.
+  // Die 4. Bundesliga ist eine Staffel. Ab der 5. Liga gilt die Region.
+  const order=ansehenRank(Object.keys(TEAMS).filter(function(id){ return id!=='t697' && !hidden(TEAMS[id]); }));
   const leagues={};
   PY.forEach(function(l){ leagues[l.id]=[]; });
   const taken={};
@@ -146,12 +151,10 @@ function buildWorld(){
     while (leagues[id].length<L[id].size && i<order.length){ leagues[id].push(order[i]); taken[order[i]]=1; i++; }
   });
   function fillHalf(half, l5, rgs){
-    const pool=order.filter(function(id){ return !taken[id] && halfOf(id)===half; });
-    pool.sort(byStrength);
+    const pool=ansehenRank(order.filter(function(id){ return !taken[id] && halfOf(id)===half; }));
     pool.slice(0, L[l5].size).forEach(function(id){ leagues[l5].push(id); taken[id]=1; });
     rgs.forEach(function(rg){
-      const sub=order.filter(function(id){ return !taken[id] && regionOf(id)===rg; });
-      sub.sort(byStrength);
+      const sub=ansehenRank(order.filter(function(id){ return !taken[id] && regionOf(id)===rg; }));
       sub.slice(0, L[rg].size).forEach(function(id){ leagues[rg].push(id); taken[id]=1; });
     });
   }
@@ -2919,9 +2922,28 @@ function selfTest(){
     [['t094','Amateurliga Niedersachsen'],['t186','Amateurliga Niedersachsen'],['t122','Amateurliga Hamburg'],['t251','Amateurliga Bayern'],['t266','Amateurliga Baden-Württemberg'],['t293','Amateurliga Nordrhein-Westfalen'],['t818','Amateurliga Hessen']].forEach(function(pair){
       if (!inLeague(pair[0], pair[1])) fails.push(pair[1]+' '+pair[0]);
     });
-    [['t148','Sachsenliga'],['t138','Verbandsliga Thüringen'],['t152','Verbandsliga Südbaden']].forEach(function(pair){
+    [['t244','Sachsenliga'],['t143','Verbandsliga Thüringen'],['t278','Verbandsliga Südbaden']].forEach(function(pair){
       if (!inLeague(pair[0], pair[1])) fails.push(pair[1]+' '+pair[0]);
     });
+    const ranked=ansehenRank(Object.keys(TEAMS).filter(function(id){ return id!=='t697' && !hidden(TEAMS[id]); }));
+    [['BL',0],['BL2',20],['BL3',40],['BL4',60]].forEach(function(pair){
+      const got=season.leagues[pair[0]].teams.join();
+      const expect=ranked.slice(pair[1], pair[1]+20).join();
+      if (got!==expect) fails.push(pair[0]+' Ansehen');
+    });
+    const levels=realLevel();
+    for (let i=1;i<ranked.length;i++){
+      const a=ranked[i-1], b=ranked[i];
+      const d=ansehenValue(a)-ansehenValue(b);
+      if (d<0) fails.push('Ansehen-Reihenfolge '+a);
+      if (d!==0) continue;
+      const la=levels[a]||99, lb=levels[b]||99;
+      if (la>lb) fails.push('Gleichstand Ebene '+b);
+      if (la===lb && showName(TEAMS[a].name).localeCompare(showName(TEAMS[b].name), 'de')>0) fails.push('Gleichstand Name '+b);
+    }
+    if (season.leagues.RGNO.teams.indexOf('t148')<0||season.leagues.RGNO.teams.indexOf('t138')<0) fails.push('Nordost Ansehen');
+    if (season.leagues.RGS.teams.indexOf('t152')<0) fails.push('Süd Ansehen');
+    if (season.leagues.RGN.teams.indexOf('t095')<0) fails.push('Jeddeloh Regionalliga');
     const ni=(season.unter||[]).filter(function(u){ return u.name==='Amateurliga Niedersachsen'; })[0];
     if (!ni || ni.parent!=='RGN' || ni.teams.length<2) fails.push('Amateurliga Niedersachsen');
     const lands={};
