@@ -1654,6 +1654,8 @@ const CLUB_ALIAS={
   'Dynamo Dresden':'SG Dynamo Dresden',
   'SV Elversberg':'SV 07 Elversberg',
   'VfL Bochum':'VfL Bochum 1848',
+  'Würzburger Kickers':'FC Würzburger Kickers',
+  'Preußen Münster':'SC Preußen Münster',
   'Hertha BSC Amateure':''
 };
 function normClub(s){
@@ -2912,13 +2914,24 @@ function titleProof(){
   if (clubTitleRows('t005').some(function(r){ return r.comp==='Oberliga Nord' && /1981|1983/.test(r.season); })) fails.push('Werder Amateure');
   if (clubTitleRows('t022').some(function(r){ return r.comp==='Landespokal Bayern' && r.season.indexOf('2024')>=0; })) fails.push('Fürth Frauenpokal');
   if (clubTitleRows('t055').map(function(r){ return r.season; }).join('|').indexOf('2013/2014')<0) fails.push('Kickers Pokal');
+  const seenCup={};
   ((window.FR_ALT&&window.FR_ALT.rows)||[]).forEach(function(r){
-    const team=String(r.team||'');
+    if (!r || r.side!=='herren') { fails.push('Titel-Nebenfeld'); return; }
     const season=String(r.season||'');
-    if (/\d+\s*:\s*\d+/.test(team) || /-->/.test(team) || /kein Finale|ausgetragen/i.test(team) || team==='2') fails.push('Titel-Artefakt '+season);
-    if (/^202[6-9]\//.test(season) || /^20[3-9]\d/.test(season)) fails.push('Titel-Zukunft '+season);
-    if (r.side && r.side!=='herren') fails.push('Titel-Nebenfeld');
+    if (/^202[6-9]\//.test(season)) fails.push('Titel-Zukunft '+season+' '+r.comp);
+    const id=resolveClub(r.team);
+    if (id && r.nameOnly) fails.push('NameOnly '+r.team);
+    if (!id && r.nameOnly!==true) fails.push('Ohne Verein '+r.team+' '+r.comp);
+    if (String(r.comp||'').indexOf('Landespokal')===0){
+      const key=season+'|'+r.comp;
+      if (seenCup[key]) fails.push('Doppel '+key);
+      seenCup[key]=1;
+    }
   });
+  if (clubTitleRows('t293').some(function(r){ return r.comp==='Landespokal Mittelrhein' && r.season==='2019/2020'; })===false) fails.push('Düren Saison');
+  if (!clubTitleRows('t068').some(function(r){ return r.comp==='Landespokal Niedersachsen' && r.season==='2020/2021'; })) fails.push('Meppen Pokal');
+  if (!clubTitleRows('t038').some(function(r){ return r.comp==='Landespokal Niedersachsen' && r.season==='2022/2023'; })) fails.push('Osnabrück Pokal');
+  if (clubTitleRows('t008').some(function(r){ return r.comp==='Landespokal Niederrhein' && /1996|1997/.test(r.season); })) fails.push('Gladbach Amateure');
   return fails;
 }
 function streakGapProof(){
