@@ -3614,7 +3614,7 @@ function sortProof(){
   view.sheet=keep.sheet; view.anClub=keep.anClub;
   if (rank.indexOf('trend-up')<0 || rank.indexOf('trend-down')<0) fails.push('Ansehen Pfeil');
   const bl=leagueWinnersHTML('BL');
-  if (bl.indexOf('<th>Saison</th>')<0 || bl.indexOf('<th>Verein</th>')<0) fails.push('Siegerkopf');
+  if (bl.indexOf('<th>Saison</th>')<0 || bl.indexOf('<th class="l">Verein</th>')<0) fails.push('Siegerkopf');
   const rec=leagueRecordsHTML('BL');
   if (rec.indexOf('<th>Rekord</th>')<0 || rec.indexOf('<th>Wert</th>')<0) fails.push('Rekordkopf');
   return fails;
