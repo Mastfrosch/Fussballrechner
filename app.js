@@ -855,8 +855,14 @@ function addDays(iso, n){
   d.setUTCDate(d.getUTCDate()+n);
   return d.toISOString().slice(0,10);
 }
-function fridayOf(md, half){
-  return addDays('2026-08-14', (md-1)*7+(md>half?28:0));
+function seasonFriday(name){
+  const y=yearOf(name)||2026;
+  const target=new Date(Date.UTC(y, 7, 14, 12));
+  target.setUTCDate(14-((target.getUTCDay()+2)%7));
+  return target.toISOString().slice(0,10);
+}
+function fridayOf(md, half, anchor){
+  return addDays(anchor||seasonFriday('2026/27'), (md-1)*7+(md>half?28:0));
 }
 function maxMd(matches){
   return (matches||[]).reduce(function(n,m){ return Math.max(n, m.md||0); }, 0);
@@ -877,6 +883,7 @@ function scheduleBlock(season, lid, block){
   const last=blocks[blocks.length-1];
   const final=block[0]===last[0]&&block[1]===last[1];
   const slots=slotsFor(lid);
+  const anchor=seasonFriday(season&&season.name);
   const off={Fr:0, Sa:1, So:2};
   for (let md=block[0]; md<=block[1]; md++){
     const day=matches.filter(function(m){ return m.md===md; });
@@ -884,7 +891,7 @@ function scheduleBlock(season, lid, block){
     shuffle(day).forEach(function(m, i){
       const s=use[i];
       if (!s) return;
-      const fri=fridayOf(md, half);
+      const fri=fridayOf(md, half, anchor);
       m.when={dow:s.dow, time:s.time, kind:s.kind||'', simultaneous:!!s.simultaneous, date:addDays(fri, off[s.dow]||0)};
     });
   }
@@ -3715,7 +3722,7 @@ function selfTest(){
     clubBookProof().forEach(function(msg){ fails.push(msg); });
     infoProof().forEach(function(msg){ fails.push(msg); });
     const expectPlay=Object.keys(TEAMS).filter(function(id){ return id!=='t697' && !hidden(TEAMS[id]); }).length;
-    for (let step=0; step<10; step++){
+    for (let step=0; step<50; step++){
       const now=cur();
       const play={};
       PY.forEach(function(l){ (now.leagues[l.id].teams||[]).forEach(function(id){ play[id]=(play[id]||0)+1; }); });
@@ -3737,6 +3744,13 @@ function selfTest(){
         if (now.leagues[id].teams.length!==18) fails.push(now.name+' '+id+' '+now.leagues[id].teams.length);
       });
       if (now.status!=='done') simulateCurrent();
+      if (yearOf(now.name)>=2034){
+        const y=yearOf(now.name);
+        const first=now.leagues.BL.matches.filter(function(m){ return m.md===1 && m.when; })[0];
+        const last=now.leagues.BL.matches.filter(function(m){ return m.md===38 && m.when; })[0];
+        if (!first || first.when.date.slice(0,4)!==String(y)) fails.push(now.name+' Termin '+(first&&first.when?first.when.date:''));
+        if (!last || last.when.date.slice(0,4)!==String(y+1)) fails.push(now.name+' Saisonende '+(last&&last.when?last.when.date:''));
+      }
       if (step===0){
         cupProof(cur()).forEach(function(msg){ fails.push(msg); });
         const by=(cur().unter||[]).filter(function(u){ return u.name==='Amateurliga Bayern'; })[0];
@@ -3764,9 +3778,10 @@ function selfTest(){
         const ab=flow.moves.filter(function(m){ return m.type==='ab'&&m.from===id; }).length;
         if (ab<2) fails.push(cur().name+' '+id+' Ab '+ab);
       });
-      if (step===9) break;
+      if (step===49) break;
       applyTransition();
     }
+    if (yearOf(cur().name)<2075) fails.push('zu kurz '+cur().name);
   }catch(e){ fails.push(String(e&&e.message||e)); }
   S.seasons=backup.seasons; S.view=backup.view; S.book=backup.book; view.seen=backup.seen;
   const kern=window.FR_AN;
