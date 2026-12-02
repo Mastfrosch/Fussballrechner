@@ -1770,14 +1770,33 @@ function legacySplit(name, season){
   if ((n==='kickers emden' || n==='bsv kickers emden') && y<2008) return true;
   return false;
 }
-function heldBack(name, club, season){
-  if (legacySplit(name, season)) return true;
+function seasonStartYear(season){
+  const y=parseInt(String(season||'').slice(0,4),10)||0;
+  return y;
+}
+const OPEN_FROM={
+  t555:1954,
+  t059:1966,
+  t220:1973,
+  t089:2003,
+  t126:2008,
+  t493:1990,
+  t189:1972,
+  t226:1992
+};
+function openBefore(id, season){
+  const from=OPEN_FROM[id];
+  if (!from) return false;
+  const y=seasonStartYear(season);
+  return y>0 && y<from;
+}
+function heldBack(name, club, season, id){
+  if (legacySplit(name, season) || openBefore(id, season)) return true;
   if (!disputedName(name)) return false;
   if (!club) return true;
   const n=normClub(name);
   const c=normClub(club.name);
   if (n===c) return false;
-  if (c==='turbine halle' && n.indexOf('turbine halle')>=0) return false;
   return true;
 }
 function clubTitleRows(id){
@@ -1792,12 +1811,12 @@ function clubTitleRows(id){
     rows.push({sort:sort, season:season, comp:comp, then:formerName(thenName, t)});
   }
   ((window.FR_TITEL&&window.FR_TITEL.rows)||[]).forEach(function(r){
-    if (!r || r.id!==id || heldBack(r.original, t, r.year)) return;
+    if (!r || r.id!==id || heldBack(r.original, t, r.year, id)) return;
     add(r.year||0, titleSeasonLabel(r), COMP[r.comp]||r.comp, r.original);
   });
   ((window.FR_SCHAU&&window.FR_SCHAU.rows)||[]).forEach(function(r){
     if (!r || r.id!==id || r.assign===false) return;
-    if (heldBack(r.original, t, r.season) || secondTeam(r.original||'')) return;
+    if (heldBack(r.original, t, r.season, id) || secondTeam(r.original||'')) return;
     const comp=r.cupName||('Landespokal '+(r.land||''));
     add(r.year||0, r.season?expandSeason(r.season):titleSeasonLabel(r), comp, r.original);
   });
@@ -1807,18 +1826,18 @@ function clubTitleRows(id){
       if (+r[4]!==1) return;
       const liga=H.ligas[r[1]]||'';
       if (!liga || liga==='Bundesliga') return;
-      if (legacySplit(t.name, H.seasons[r[0]])) return;
+      if (legacySplit(t.name, H.seasons[r[0]]) || openBefore(id, H.seasons[r[0]])) return;
       add(yearOf(H.seasons[r[0]])+1, expandSeason(H.seasons[r[0]]), liga, '');
     });
   }
   ((window.FR_LISTEN&&window.FR_LISTEN.meister2)||[]).forEach(function(r){
-    if (!r || heldBack(r.team, t, r.season) || secondTeam(r.team)) return;
+    if (!r || heldBack(r.team, t, r.season, id) || secondTeam(r.team)) return;
     if (resolveClub(r.team)!==id) return;
     if (yearOf(r.season)>=2000) return;
     add(yearOf(r.season)+1, expandSeason(r.season), r.liga, '');
   });
   ((window.FR_ALT&&window.FR_ALT.rows)||[]).forEach(function(r){
-    if (!r || (r.side && r.side!=='herren') || heldBack(r.team, t, r.season) || secondTeam(r.team) || resolveClub(r.team)!==id) return;
+    if (!r || (r.side && r.side!=='herren') || heldBack(r.team, t, r.season, id) || secondTeam(r.team) || resolveClub(r.team)!==id) return;
     const season=String(r.season).indexOf('/')>=0?expandSeason(r.season):r.season;
     const sort=String(r.season).indexOf('/')>=0?yearOf(r.season)+1:yearOf(r.season);
     add(sort, season, r.comp, r.team);
@@ -3045,12 +3064,12 @@ function titleProof(){
   if (!meppen.some(function(r){ return r.comp==='Landespokal Niedersachsen' && r.season==='1998/1999'; })) fails.push('Meppen Saison');
   if (!clubTitleRows('t403').some(function(r){ return r.comp==='Landespokal Hamburg' && r.season==='2025/2026'; })) fails.push('Hamburg Pokal');
   ((window.FR_SCHAU&&window.FR_SCHAU.rows)||[]).forEach(function(r){
-    if (!r || r.assign===false || !r.id || !heldBack(r.original, TEAMS[r.id], r.season)) return;
+    if (!r || r.assign===false || !r.id || !heldBack(r.original, TEAMS[r.id], r.season, r.id)) return;
     const season=r.season&&/^\d{4}\/\d{2,4}$/.test(String(r.season))?expandSeason(r.season):String(r.season||'');
     if (clubTitleRows(r.id).some(function(x){ return x.comp===(r.cupName||'') && x.season===season; })) fails.push('Gesperrt '+r.original);
   });
   ((window.FR_TITEL&&window.FR_TITEL.rows)||[]).forEach(function(r){
-    if (!r || !r.id || !heldBack(r.original, TEAMS[r.id], r.year)) return;
+    if (!r || !r.id || !heldBack(r.original, TEAMS[r.id], r.year, r.id)) return;
     const season=titleSeasonLabel(r);
     if (clubTitleRows(r.id).some(function(x){ return x.season===season && x.then===r.original; })) fails.push('Gesperrt '+r.original+' '+season);
   });
@@ -3082,6 +3101,12 @@ function titleProof(){
   if (clubTitleRows('t223').some(function(r){ return r.season==='1991/1992' || r.season==='1994/1995' || r.season==='1995/1996'; })) fails.push('Lok Stendal');
   if (clubTitleRows('t520').some(function(r){ return r.season==='1945/1946'; })) fails.push('Wilmersdorf');
   if (clubTitleRows('t091').some(function(r){ return r.season==='1995/1996' || r.season==='1999/2000'; })) fails.push('Emden Fusion');
+  if (clubTitleRows('t555').some(function(r){ return r.comp==='DDR-Meisterschaft' && r.season==='1951/1952'; })) fails.push('Turbine 1952');
+  if (!clubTitleRows('t059').some(function(r){ return r.comp==='Landespokal Sachsen-Anhalt' && r.season==='1993/1994'; })) fails.push('Halle eigener Pokal');
+  if (clubTitleRows('t059').some(function(r){ return r.comp==='FDGB-Pokal' && (r.season==='1956' || r.season==='1961/1962'); })) fails.push('Halle vor Gründung');
+  if (clubTitleRows('t220').some(function(r){ return seasonStartYear(r.season)<1973; })) fails.push('Tasmania vor Gründung');
+  if (clubTitleRows('t126').some(function(r){ return r.comp==='Oberliga Niedersachsen/Bremen' && r.season==='1997/1998'; })) fails.push('Lüneburg vor Gründung');
+  if (clubTitleRows('t226').some(function(r){ return seasonStartYear(r.season)<1992; })) fails.push('Blau-Weiß vor Neugründung');
   return fails;
 }
 function streakGapProof(){
