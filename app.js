@@ -83,6 +83,7 @@ function ansehenBuckets(id){
   return b;
 }
 function de2(n){ return (Math.round((+n||0)*100)/100).toFixed(2).replace('.', ','); }
+function ansehenTd(id){ return '<td class="num an-val">'+de2(ansehenValue(id))+'</td>'; }
 function historyRows(id){
   const H=window.FR_HISTORY;
   if (!H||!H.rows||!H.rows[id]) return [];
@@ -1270,7 +1271,7 @@ function tableHTML(lid){
     const z=zone(lid, r.pl, rows.length);
     const d=r.tg-r.gt;
     const diffCls=d>0?'diff-pos':d<0?'diff-neg':'';
-    return '<tr><td class="pl num'+(z?' z-'+z:'')+'">'+r.pl+'</td><td class="trend">'+trendHTML(r.id, r.pl, prev)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+diffCls+'">'+(d>0?'+'+d:d)+'</td><td class="formcell">'+formHTML(r.id, matches)+'</td><td class="pkt num">'+r.pkt+'</td></tr>';
+    return '<tr><td class="pl num'+(z?' z-'+z:'')+'">'+r.pl+'</td><td class="trend">'+trendHTML(r.id, r.pl, prev)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+diffCls+'">'+(d>0?'+'+d:d)+'</td><td class="formcell">'+formHTML(r.id, matches)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
   }).join('');
   const sheet=view.sheet||'all';
   const head='<div class="league-head"><h1>'+esc(lg.name)+'</h1><p>'+esc(expandSeason(season.name))+'</p></div>'+sheetBar();
@@ -1280,7 +1281,7 @@ function tableHTML(lid){
   if (sheet==='karte') return head+mapTab(ids, lg.name, leagueStates(lid));
   if (sheet==='rekorde') return head+'<div class="tab-scroll">'+leagueRecordsHTML(lid)+'</div>';
   if (sheet==='sieger') return head+'<div class="tab-scroll">'+leagueWinnersHTML(lid)+'</div>';
-  return head+'<div class="league-board"><section class="panel"><table class="tbl stand"><thead><tr><th>Pl.</th><th class="trend"></th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="formcell">Letzte 5</th><th class="pkt-h">Pkt.</th></tr></thead><tbody>'+body+'</tbody></table>'+legend(lid)+'</section><section class="panel md-panel">'+spieltagHTML(lid, matches)+'</section></div>';
+  return head+'<div class="league-board"><section class="panel"><table class="tbl stand"><thead><tr><th>Pl.</th><th class="trend"></th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="formcell">Letzte 5</th><th class="pkt-h">Pkt.</th><th class="an-h">Ansehen</th></tr></thead><tbody>'+body+'</tbody></table>'+legend(lid)+'</section><section class="panel md-panel">'+spieltagHTML(lid, matches)+'</section></div>';
 }
 function sheetBar(){
   const sheets=[['all','Tabelle'],['hin','Hin/Rückrunde'],['heim','Heim/Auswärts'],['ewig','Ewige Tabelle'],['karte','Karte'],['rekorde','Rekorde'],['sieger','Siegerliste']];
@@ -1301,9 +1302,9 @@ function miniTable(lid, title, matches, mode){
     const t=TEAMS[r.id];
     const z=zone(lid, r.pl, rows.length);
     const d=r.tg-r.gt;
-    return '<tr><td class="pl num'+(z?' z-'+z:'')+'">'+r.pl+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+(d>0?'diff-pos':d<0?'diff-neg':'')+'">'+(d>0?'+'+d:d)+'</td><td class="pkt num">'+r.pkt+'</td></tr>';
+    return '<tr><td class="pl num'+(z?' z-'+z:'')+'">'+r.pl+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+(d>0?'diff-pos':d<0?'diff-neg':'')+'">'+(d>0?'+'+d:d)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
   }).join('');
-  return '<section class="panel"><h2 class="mini-title">'+esc(title)+'</h2><table class="tbl stand mini"><thead><tr><th>Pl.</th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="pkt-h">Pkt.</th></tr></thead><tbody>'+body+'</tbody></table></section>';
+  return '<section class="panel"><h2 class="mini-title">'+esc(title)+'</h2><table class="tbl stand mini"><thead><tr><th>Pl.</th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="pkt-h">Pkt.</th><th class="an-h">Ansehen</th></tr></thead><tbody>'+body+'</tbody></table></section>';
 }
 function twinHTML(lid, aTitle, aMatches, bTitle, bMatches, aMode, bMode){
   return '<div class="twin">'+miniTable(lid, aTitle, aMatches, aMode)+miniTable(lid, bTitle, bMatches, bMode)+'</div>';
@@ -1350,10 +1351,10 @@ function ewigHTML(lid){
   const body=rows.map(function(r,i){
     const t=TEAMS[r.id];
     const d=r.tg-r.gt;
-    return '<tr'+(loyal&&loyal[r.id]?' class="loyal"':'')+'><td class="num">'+(i+1)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+(seasons[r.id]||0)+'</td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+(d>0?'diff-pos':d<0?'diff-neg':'')+'">'+(d>0?'+'+d:d)+'</td><td class="pkt num">'+r.pkt+'</td></tr>';
-  }).join('')||'<tr><td class="l" colspan="10">Noch keine gespielten Partien.</td></tr>';
+    return '<tr'+(loyal&&loyal[r.id]?' class="loyal"':'')+'><td class="num">'+(i+1)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+(seasons[r.id]||0)+'</td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+(d>0?'diff-pos':d<0?'diff-neg':'')+'">'+(d>0?'+'+d:d)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
+  }).join('')||'<tr><td class="l" colspan="11">Noch keine gespielten Partien.</td></tr>';
   const note=lid==='BL'?' Hervorgehoben sind Vereine, die seit ihrem Eintritt nie aus der Bundesliga abgestiegen sind. Die Vereine der ersten Saison zählen als nie abgestiegen. Nach dem ersten Abstieg bleibt die Markierung weg.':'';
-  return '<section class="panel"><p class="note">Alle Spiele aller Saisons in dieser Liga, auch der laufenden, nach der Drei-Punkte-Regel.'+note+'</p><table class="tbl stand"><thead><tr><th>Pl.</th><th class="l">Verein</th><th>Saisons</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="pkt-h">Pkt.</th></tr></thead><tbody>'+body+'</tbody></table></section>';
+  return '<section class="panel"><p class="note">Alle Spiele aller Saisons in dieser Liga, auch der laufenden, nach der Drei-Punkte-Regel.'+note+'</p><table class="tbl stand"><thead><tr><th>Pl.</th><th class="l">Verein</th><th>Saisons</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="pkt-h">Pkt.</th><th class="an-h">Ansehen</th></tr></thead><tbody>'+body+'</tbody></table></section>';
 }
 function donutHTML(parts){
   const sum=parts.reduce(function(s,p){ return s+Math.max(0,p.value); }, 0)||1;
@@ -2321,9 +2322,9 @@ function unterHTML(){
   const rows=(cur().status==='done'&&u.table?u.table:u.teams.map(function(id,i){ return {id:id, pl:i+1, sp:0, pkt:0, tg:0, gt:0}; }));
   const body=rows.map(function(r){
     const t=TEAMS[r.id];
-    return '<tr><td>'+r.pl+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="">'+esc(showName(t.name))+'</button></td><td>'+(r.sp||0)+'</td><td>'+(r.pkt||0)+'</td></tr>';
+    return '<tr><td>'+r.pl+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="">'+esc(showName(t.name))+'</button></td><td>'+(r.sp||0)+'</td><td>'+(r.pkt||0)+'</td>'+ansehenTd(r.id)+'</tr>';
   }).join('');
-  return '<div class="league-head"><h1>'+esc(u.name)+'</h1><p>'+esc((L[u.parent]&&L[u.parent].name)||'')+'</p></div><table class="tbl stand"><thead><tr><th>Pl.</th><th class="l">Verein</th><th>Sp.</th><th>Pkt.</th></tr></thead><tbody>'+body+'</tbody></table>';
+  return '<div class="league-head"><h1>'+esc(u.name)+'</h1><p>'+esc((L[u.parent]&&L[u.parent].name)||'')+'</p></div><table class="tbl stand"><thead><tr><th>Pl.</th><th class="l">Verein</th><th>Sp.</th><th>Pkt.</th><th class="an-h">Ansehen</th></tr></thead><tbody>'+body+'</tbody></table>';
 }
 function titleSeasonLabel(r){
   const y=+r.year||0;
@@ -3198,6 +3199,11 @@ function titleProof(){
   const bayern=clubTitleRows('t001').map(function(r){ return r.comp+' '+r.season; }).join('|');
   if (bayern.indexOf('Deutsche Meisterschaft')<0||bayern.indexOf('DFB-Pokal')<0) fails.push('Bayern Titel');
   const anKeep={sheet:view.sheet, anClub:view.anClub, anGuide:view.anGuide};
+  view.sheet='all';
+  const blTab=tableHTML('BL');
+  const rgTab=tableHTML('RGN');
+  if (blTab.indexOf('>Ansehen<')<0 || blTab.indexOf('>'+de2(ansehenValue('t001'))+'<')<0) fails.push('Ansehen Spalte');
+  if (rgTab.indexOf('>Ansehen<')<0 || rgTab.indexOf('class="an-h"')<0) fails.push('Ansehen Regionalliga');
   view.sheet='liste'; view.anClub=null;
   const rankHTML=ansehenHTML();
   if (rankHTML.indexOf('Rangliste')<0 || rankHTML.indexOf('data-anclub="t001"')<0) fails.push('Ansehen Rangliste');

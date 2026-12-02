@@ -63,6 +63,7 @@ button:disabled{cursor:default}
 .stand td.pl.z-auf{background:#6aab78}
 .stand td.pl.z-ab,.stand td.pl.z-ab-aus{background:#d45d5d}
 .stand th.pkt-h{background:#ff8000}
+.stand th.an-h,.stand td.an-val{padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .club-link{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;padding:0;cursor:pointer;font-weight:700;color:#111;text-align:left}
 .club-link img{width:22px;height:22px;object-fit:contain;cursor:pointer}
 .league-board{display:grid;grid-template-columns:minmax(0,1fr) 860px;gap:16px;align-items:stretch}
