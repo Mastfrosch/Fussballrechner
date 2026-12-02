@@ -1396,7 +1396,7 @@ function staffelHTML(){
   }
   if (view.mode==='VI') return viComboHTML();
   if (view.mode==='IN') return '<span class="staffel-count">'+infoGroups().n+' Vereine</span>'+seasonSelectHTML();
-  if (view.mode==='AN') return '<span class="staffel-count">Stand '+window.FR_AN.end()+'</span>';
+  if (view.mode==='AN') return '<span class="staffel-count">Stand '+esc(ansehenStandText())+'</span>';
   if (view.mode==='PK'){
     const list=pokalList();
     const opts=list.map(function(g,i){ return '<option value="'+i+'"'+(i===view.sub?' selected':'')+'>'+esc(g.name)+'</option>'; }).join('');
@@ -1440,10 +1440,9 @@ function ansehenSheets(sec){
   }).join('')+'</div>';
 }
 function ansehenFrame(sec, body){
-  return '<div class="an-page"><div class="league-head"><h1>Ansehen</h1><p>Stand '+window.FR_AN.end()+'</p></div>'+ansehenSheets(sec)+'<div class="tab-scroll">'+body+'</div></div>';
+  return '<div class="an-page"><div class="league-head"><h1>Ansehen</h1><p>Stand '+esc(ansehenStandText())+'</p></div>'+ansehenSheets(sec)+'<div class="tab-scroll">'+body+'</div></div>';
 }
 function ansehenRankHTML(){
-  const look=window.FR_AN.look;
   const end=window.FR_AN.end();
   const prevEnd=end-1;
   const ids=Object.keys(TEAMS).filter(function(id){ return !hidden(TEAMS[id]); });
@@ -1472,7 +1471,7 @@ function ansehenRankHTML(){
     const delta=d>0?'▲'+d:(d<0?'▼'+(-d):'–');
     return '<tr class="an-row" data-anclub="'+r.id+'" data-name="'+esc(name.toLowerCase())+'" data-liga="'+esc(r.liga)+'" data-bl="'+esc(r.bl)+'"><td class="num">'+rank[r.id]+'</td><td class="num">'+delta+'</td><td class="l"><button type="button" class="club-link" data-anclub="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'"><span>'+esc(name)+'</span></button></td><td class="num">'+de2(p.liga)+'</td><td class="num">'+de2(p.dfb)+'</td><td class="num">'+de2(p.land)+'</td><td class="num">'+de2(p.titel)+'</td><td class="num">'+de2(p.aufstieg)+'</td><td class="num">'+de2(p.euro)+'</td><td class="num"><b>'+de2(p.sum)+'</b></td><td class="l liga-name">'+esc(r.liga)+'</td></tr>';
   }).join('');
-  const note='<p class="note">'+esc(look.weightText(end))+'. Summe aus Liga, DFB-Pokal, Landespokal, Titeln und Europa. Der Amateur-Aufstieg steckt mit 4 Punkten in der Liga, ein Aufstiegsplatz einer gespielten Liga ebenfalls. Die Spalte Aufstieg bleibt deshalb leer. Ein Klick öffnet die Aufschlüsselung.</p>';
+  const note='<p class="note">'+esc(ansehenStageSentence())+'. Summe aus Liga, DFB-Pokal, Landespokal, Titeln und Europa. Der Amateur-Aufstieg steckt mit 4 Punkten in der Liga, ein Aufstiegsplatz einer gespielten Liga ebenfalls. Die Spalte Aufstieg bleibt deshalb leer. Ein Klick öffnet die Aufschlüsselung.</p>';
   return tools+note+'<table class="tbl stand" id="anList"><thead><tr><th>Rang</th><th></th><th class="l">Verein</th><th>Liga</th><th>DFB-Pokal</th><th>Landespokal</th><th>Titel</th><th>Aufstieg</th><th>Europa</th><th>Gesamt</th><th class="l">Aktuelle Liga</th></tr></thead><tbody>'+body+'</tbody></table>';
 }
 function ansehenGuideHTML(){
@@ -1489,13 +1488,7 @@ function ansehenGuideHTML(){
     const dfb=rounds.map(function(r){ return '<tr><td class="l">'+r+'</td><td class="num">'+de2(look.A.dfb[r])+'</td></tr>'; }).join('');
     body='<div class="an-card"><h3>DFB-Pokal</h3><p class="note">Gezählt wird nur die erreichte Runde. Der Titel ist ein eigener Posten. Der FDGB-Pokal hat denselben Titelwert, ohne erfundene Runden. Europa steht extra: CL '+de2(look.A.euro.CL)+', EL '+de2(look.A.euro.EL)+', UECL '+de2(look.A.euro.UECL)+'. Supercup '+de2(look.A.supercup.title)+'.</p><table class="tbl"><thead><tr><th class="l">Runde</th><th>Punkte</th></tr></thead><tbody>'+dfb+'<tr><td class="l">Titel extra</td><td class="num">'+de2(look.A.dfb.title)+'</td></tr><tr><td class="l">Sieger insgesamt</td><td class="num">'+de2(look.A.dfb.Finale+look.A.dfb.title)+'</td></tr></tbody></table></div>';
   } else if (guide==='alter'){
-    const ages=[0,1,4,5,9,10,11,20,21,49,50,60];
-    const end=window.FR_AN.end();
-    const ageRows=ages.map(function(age){
-      const band=look.ageBand(age, end);
-      return '<tr><td class="l">'+esc(band.label)+'</td><td class="num">'+age+'</td><td class="num">'+de2(look.seasonFactor(age, true, end))+'</td><td class="num">'+de2(look.seasonFactor(age, false, end))+'</td><td class="num">'+de2(look.titleFactor(age, true))+'</td></tr>';
-    }).join('');
-    body='<div class="an-card"><h3>Alter</h3><p class="note">Die fünf jüngsten abgeschlossenen Saisons zählen ×2, die Jahre 6–10 ×1,5. Ab der 11. Saison gilt die bisherige Kurve. Ab Alter 50 bleibt eine Rechner-Saison bei 12 Prozent, eine importierte Platzierung ist 0. Große Titel verlieren jedes Jahr 1 Prozent und bleiben ab Alter 60 bei 40 Prozent.</p><table class="tbl"><thead><tr><th class="l">Abschnitt</th><th>Alter</th><th>Rechner</th><th>Import</th><th>Großer Titel</th></tr></thead><tbody>'+ageRows+'</tbody></table></div>';
+    body='<div class="an-card"><h3>Stufen</h3><p class="note">Jahr 1 ist die jüngste abgeschlossene Saison. Jahr 1–5 und Jahr 6–10 sind feste Faktoren. Ab Jahr 11 fällt der Faktor jedes Jahr, die Stufe zeigt die Spanne vom ersten bis zum letzten Jahr. Ab Jahr 50 bleibt eine Rechner-Saison bei ×0,12, eine importierte Platzierung bei ×0. Große Titel verlieren jedes Jahr 1 Prozent und bleiben ab Jahr 60 bei ×0,40.</p></div>';
   } else if (guide==='7'){
     body='<div class="an-card"><h3>Amateurliga</h3><p class="note">Die Amateurliga wird nicht gespielt. Wer bleibt, bekommt keine Platzpunkte. Wer tatsächlich aufsteigt, bekommt einmal '+de2(look.A.amateurUp)+' Ligapunkte, ohne Meistertitel.</p></div>';
   } else {
@@ -1517,7 +1510,64 @@ function ansehenGuideHTML(){
     }
     body='<div class="an-card"><h3>Ebene '+level+' · '+esc(names[level]||'')+'</h3><p class="note">Beispielstaffel mit '+n+' Plätzen. Historische Ligen nutzen die gespeicherte Ebene und ihre eigene Mannschaftszahl. Ein Aufstiegsplatz liegt 15 Prozent über dem besten Platz dahinter, ein Abstiegsplatz 10 Prozent unter dem letzten sicheren Platz. Der Meistertitel steht nur bei Platz 1 der Bundesliga extra.</p><table class="tbl"><thead><tr><th>Platz</th><th class="l">Zone</th><th>Liga</th><th>Europa</th><th>Titel</th><th>Gesamt</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   }
-  return '<p class="note">'+esc(look.weightText(window.FR_AN.end()))+'.</p>'+bar+body;
+  return ansehenStageHTML()+bar+body;
+}
+function ansehenStandText(){
+  const end=window.FR_AN.end();
+  const y=end-window.FR_AN.base(end);
+  const yy=String((y+1)%100).padStart(2,'0');
+  return expandSeason(y+'/'+yy);
+}
+function ansehenStageBands(){
+  const look=window.FR_AN.look;
+  const end=window.FR_AN.end();
+  const base=window.FR_AN.base(end);
+  const bands=[[1,5,'Jahr 1–5'],[6,10,'Jahr 6–10'],[11,20,'Jahr 11–20'],[21,49,'Jahr 21–49'],[50,80,'Ab Jahr 50']];
+  return bands.map(function(b){
+    let rLo=Infinity, rHi=-Infinity, iLo=Infinity, iHi=-Infinity, tLo=Infinity, tHi=-Infinity;
+    for (let jahr=b[0]; jahr<=b[1]; jahr++){
+      const age=base+jahr-1;
+      const rechner=look.seasonFactor(age, true, end);
+      const importer=look.seasonFactor(age, false, end);
+      const titel=look.titleFactor(age, true);
+      if (rechner<rLo) rLo=rechner; if (rechner>rHi) rHi=rechner;
+      if (importer<iLo) iLo=importer; if (importer>iHi) iHi=importer;
+      if (titel<tLo) tLo=titel; if (titel>tHi) tHi=titel;
+    }
+    return {label:b[2], rechner:[rHi,rLo], importer:[iHi,iLo], titel:[tHi,tLo]};
+  });
+}
+function ansehenFactorSpan(pair){
+  const fmt=function(n){ return n===0?'×0':window.FR_AN.look.formatFactor(n); };
+  const a=fmt(pair[0]), b=fmt(pair[1]);
+  return a===b?a:(a+'–'+b);
+}
+function ansehenStageSentence(){
+  return ansehenStageBands().map(function(r){
+    const liga=ansehenFactorSpan(r.rechner);
+    const importer=ansehenFactorSpan(r.importer);
+    return r.label+' '+(liga===importer?liga:('Rechner '+liga+', Import '+importer));
+  }).join(' · ');
+}
+function ansehenStageHTML(){
+  const cards=ansehenStageBands().map(function(r){
+    const liga=ansehenFactorSpan(r.rechner);
+    const importer=ansehenFactorSpan(r.importer);
+    const ligaLine=liga===importer
+      ? '<span>Liga, Pokal, Europa <b>'+esc(liga)+'</b></span>'
+      : '<span>Rechner <b>'+esc(liga)+'</b></span><span>Import <b>'+esc(importer)+'</b></span>';
+    return '<div class="an-step"><b>'+esc(r.label)+'</b>'+ligaLine+'<span>Titel <b>'+esc(ansehenFactorSpan(r.titel))+'</b></span></div>';
+  }).join('');
+  return '<div class="an-steps">'+cards+'</div><p class="note">Jahr 1 ist die jüngste abgeschlossene Saison. Jahr 1–5 und Jahr 6–10 sind feste Faktoren. Ab Jahr 11 fällt der Faktor jedes Jahr, die Stufe zeigt die Spanne.</p>';
+}
+function ansehenClosedLines(lines){
+  const end=window.FR_AN.end();
+  const base=window.FR_AN.base(end);
+  return (lines||[]).filter(function(l){
+    if (base && l.age<base) return false;
+    const y=parseInt(String(l.season).slice(0,4),10)||0;
+    return !(base && y===end);
+  });
 }
 function ansehenSeasonLabel(name){
   return /^\d{4}\/\d{2,4}$/.test(String(name||''))?expandSeason(name):String(name||'');
@@ -1526,6 +1576,7 @@ function ansehenDetailHTML(id){
   const info=window.FR_AN.info(id);
   const t=TEAMS[id];
   const p=ansehenBuckets(id);
+  const kept=ansehenClosedLines(info.lines);
   const chart=donutHTML([
     {label:'Liga', value:p.liga, color:'#1d6b45'},
     {label:'Titel', value:p.titel, color:'#c4a15a'},
@@ -1535,7 +1586,7 @@ function ansehenDetailHTML(id){
   ]);
   const by={};
   const order=[];
-  (info.lines||[]).forEach(function(l){
+  kept.forEach(function(l){
     if (!by[l.season]){ by[l.season]={season:l.season, liga:0, dfb:0, land:0, titel:0, euro:0, lines:[]}; order.push(l.season); }
     const row=by[l.season];
     if (row[l.kind]!=null) row[l.kind]+=l.today||0;
@@ -1553,10 +1604,10 @@ function ansehenDetailHTML(id){
     const mark=window.FR_AN.look.formatFactor(r.factor==null?0:r.factor);
     return '<tr><td class="l">'+esc(ansehenSeasonLabel(r.season))+' <span class="w-mark">'+esc(mark)+'</span></td><td class="num">'+de2(r.liga)+'</td><td class="num">'+de2(r.dfb)+'</td><td class="num">'+de2(r.land)+'</td><td class="num">'+de2(r.titel)+'</td><td class="num">'+de2(r.euro)+'</td><td class="num"><b>'+de2(r.sum)+'</b></td></tr>';
   }).join('');
-  const lines=(info.lines||[]).map(function(l){
+  const lines=kept.map(function(l){
     return '<tr><td class="l">'+esc(ansehenSeasonLabel(l.season))+'</td><td class="l">'+(l.src==='rechner'?'Rechner':'Import')+'</td><td class="l liga-name">'+esc(l.label)+'</td><td class="num">'+de2(l.original)+'</td><td class="num">'+l.age+'</td><td class="num">'+esc(window.FR_AN.look.formatFactor(l.factor))+'</td><td class="num">'+de2(l.today)+'</td></tr>';
   }).join('');
-  return '<button type="button" class="bfv-back" data-anback="1">Zurück zur Rangliste</button><div class="an-hero"><div><div class="bfv-kicker">'+esc(showName(t.name))+'</div><div class="an-total">'+de2(info.value)+'</div><p class="note">Eine Zeile ist eine Saison. Liga, DFB-Pokal und Landespokal sind die Platz- und Rundenpunkte. Titel stehen extra. Der Faktor steht hinter der Saison und in der Einzelposten-Tabelle.</p></div>'+chart+'</div><h3>Saisons</h3><table class="tbl"><thead><tr><th class="l">Saison</th><th>Liga</th><th>DFB</th><th>Land</th><th>Titel</th><th>Europa</th><th>Summe</th></tr></thead><tbody>'+(seasons||'<tr><td class="l" colspan="7">Keine gespeicherten Erfolge.</td></tr>')+'</tbody></table><h3>Einzelposten</h3><table class="tbl"><thead><tr><th class="l">Saison</th><th class="l">Quelle</th><th class="l">Erfolg</th><th>Ursprung</th><th>Alter</th><th>Faktor</th><th>Beitrag</th></tr></thead><tbody>'+(lines||'<tr><td colspan="7">Keine Posten.</td></tr>')+'</tbody></table>';
+  return '<button type="button" class="bfv-back" data-anback="1">Zurück zur Rangliste</button><div class="an-hero"><div><div class="bfv-kicker">'+esc(showName(t.name))+'</div><div class="an-total">'+de2(info.value)+'</div><p class="note">Eine Zeile ist eine abgeschlossene Saison. Liga, DFB-Pokal und Landespokal sind die Platz- und Rundenpunkte. Titel stehen extra. Der Faktor steht hinter der Saison und in der Einzelposten-Tabelle.</p></div>'+chart+'</div>'+ansehenStageHTML()+'<h3>Saisons</h3><table class="tbl"><thead><tr><th class="l">Saison</th><th>Liga</th><th>DFB</th><th>Land</th><th>Titel</th><th>Europa</th><th>Summe</th></tr></thead><tbody>'+(seasons||'<tr><td class="l" colspan="7">Keine gespeicherten Erfolge.</td></tr>')+'</tbody></table><h3>Einzelposten</h3><table class="tbl"><thead><tr><th class="l">Saison</th><th class="l">Quelle</th><th class="l">Erfolg</th><th>Ursprung</th><th>Alter</th><th>Faktor</th><th>Beitrag</th></tr></thead><tbody>'+(lines||'<tr><td colspan="7">Keine Posten.</td></tr>')+'</tbody></table>';
 }
 function ansehenHTML(){
   const club=view.anClub;
@@ -3153,6 +3204,12 @@ function titleProof(){
   view.anClub='t001';
   const detailHTML=ansehenHTML();
   if (detailHTML.indexOf('Einzelposten')<0 || detailHTML.indexOf('2019/2020')<0 || detailHTML.indexOf('Meistertitel Bundesliga')<0 || detailHTML.indexOf('DFB-Pokal-Titel')<0 || detailHTML.indexOf('Faktor')<0) fails.push('Ansehen Aufschlüsselung');
+  if (detailHTML.indexOf('Offene Saison')>=0 || detailHTML.indexOf('2026/2027')>=0 || detailHTML.indexOf('Jahr 1–5')<0 || detailHTML.indexOf('Jahr 11–20')<0) fails.push('Ansehen Stufen');
+  view.anClub=null; view.sheet='wertung'; view.anGuide='1';
+  const wertHTML=ansehenHTML();
+  if (wertHTML.indexOf('Jahr 1–5')<0 || wertHTML.indexOf('Jahr 6–10')<0 || wertHTML.indexOf('Offene Saison')>=0 || wertHTML.indexOf('2026/2027')>=0) fails.push('Ansehen Wertung');
+  view.anGuide='alter';
+  if (ansehenHTML().indexOf('Offene Saison')>=0) fails.push('Ansehen Alter');
   view.sheet=anKeep.sheet; view.anClub=anKeep.anClub; view.anGuide=anKeep.anGuide;
   if (clubTitleRows('t697').length) fails.push('Alexandersbad Titel');
   const dfb=cupSiegerHTML('dfb');
