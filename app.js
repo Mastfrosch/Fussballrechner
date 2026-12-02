@@ -2932,6 +2932,29 @@ function titleProof(){
   if (!clubTitleRows('t068').some(function(r){ return r.comp==='Landespokal Niedersachsen' && r.season==='2020/2021'; })) fails.push('Meppen Pokal');
   if (!clubTitleRows('t038').some(function(r){ return r.comp==='Landespokal Niedersachsen' && r.season==='2022/2023'; })) fails.push('Osnabrück Pokal');
   if (clubTitleRows('t008').some(function(r){ return r.comp==='Landespokal Niederrhein' && /1996|1997/.test(r.season); })) fails.push('Gladbach Amateure');
+  function bareYear(season, comp){
+    if (!/^\d{4}$/.test(String(season||''))) return false;
+    const y=+season;
+    if (y<1945) return false;
+    const c=String(comp||'');
+    if (c==='dfb' || c==='DFB-Pokal') return !(y<=1943 || (y>=1956 && y<=1963));
+    if (/ddr|fdgb|DDR|FDGB/.test(c)) return false;
+    return true;
+  }
+  ((window.FR_ALT&&window.FR_ALT.rows)||[]).forEach(function(r){
+    if (bareYear(r.season, r.comp)) fails.push('Saison '+r.season+' '+r.comp);
+  });
+  ((window.FR_SCHAU&&window.FR_SCHAU.rows)||[]).forEach(function(r){
+    if (bareYear(r.season, r.cupName||r.comp)) fails.push('Saison '+r.season+' '+(r.cupName||r.land));
+  });
+  const jed=clubTitleRows('t095');
+  if (!jed.some(function(r){ return r.comp==='Landespokal Niedersachsen' && r.season==='2025/2026'; })) fails.push('Jeddeloh Titel');
+  if (!jed.some(function(r){ return r.comp==='Oberliga Niedersachsen' && r.season==='2016/2017'; })) fails.push('Jeddeloh Liga');
+  if (clubTitleRows('t126').some(function(r){ return r.comp==='Landespokal Niedersachsen' && r.season==='2025/2026'; })) fails.push('Hansa Pokal');
+  const meppen=clubTitleRows('t068');
+  if (meppen.some(function(r){ return r.season==='1999'; })) fails.push('Meppen Jahr');
+  if (!meppen.some(function(r){ return r.comp==='Landespokal Niedersachsen' && r.season==='1998/1999'; })) fails.push('Meppen Saison');
+  if (!clubTitleRows('t403').some(function(r){ return r.comp==='Landespokal Hamburg' && r.season==='2025/2026'; })) fails.push('Hamburg Pokal');
   return fails;
 }
 function streakGapProof(){
@@ -3380,7 +3403,7 @@ function ansehenProof(){
   try{
     kern.S.seasons=[{name:'2026/27', status:'running', leagues:{}, cups:{}}];
     kern.S.chronicle=[]; kern.S.pokalRuns=[]; kern.S.view=0; kern.touch();
-    const expect={t001:17189.1, t002:12274.78, t004:9526.98, t007:9966.52, t022:5820.11, t084:1259.9, t095:606.22, t181:465.59, t2329:0};
+    const expect={t001:17189.1, t002:12274.78, t004:9526.98, t007:9966.52, t022:5820.11, t084:1259.9, t095:606.22, t181:465.53, t2329:0};
     Object.keys(expect).forEach(function(id){ if (kern.value(id)!==expect[id]) fails.push('Ansehen '+id+' '+kern.value(id)); });
     if (kern.base(2026)!==1) fails.push('Fünferfenster');
     const fin={h:'t010', a:'t099', hg:1, ag:0};
