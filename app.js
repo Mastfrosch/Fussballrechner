@@ -975,8 +975,14 @@ function addDays(iso, n){
   d.setUTCDate(d.getUTCDate()+n);
   return d.toISOString().slice(0,10);
 }
-function fridayOf(md, half){
-  return addDays('2026-08-14', (md-1)*7+(md>half?28:0));
+function seasonFriday(name){
+  const y=yearOf(name)||2026;
+  const target=new Date(Date.UTC(y, 7, 14, 12));
+  target.setUTCDate(14-((target.getUTCDay()+2)%7));
+  return target.toISOString().slice(0,10);
+}
+function fridayOf(md, half, anchor){
+  return addDays(anchor||seasonFriday('2026/27'), (md-1)*7+(md>half?28:0));
 }
 function maxMd(matches){
   return (matches||[]).reduce(function(n,m){ return Math.max(n, m.md||0); }, 0);
@@ -1073,10 +1079,10 @@ function hungarian(cost){
   for (let j=1;j<=n;j++) if (p[j]>0) assign[p[j]-1]=j-1;
   return assign;
 }
-function stampWhen(m, slot, total, sim){
+function stampWhen(m, slot, total, sim, anchor){
   const half=total/2;
   const off={Fr:0, Sa:1, So:2, Mi:3, Do:4};
-  const fri=fridayOf(m.md, half);
+  const fri=fridayOf(m.md, half, anchor);
   m.when={dow:slot.dow, time:slot.time, kind:slot.kind||'', simultaneous:!!sim, date:addDays(fri, off[slot.dow]||0)};
 }
 function kickTally(matches, teams){
@@ -1088,7 +1094,7 @@ function kickTally(matches, teams){
   });
   return c;
 }
-function repairKickoffs(matches, teams, lid){
+function repairKickoffs(matches, teams, lid, anchor){
   const total=maxMd(matches);
   const quota=confQuota(total);
   const keys={};
@@ -1138,8 +1144,8 @@ function repairKickoffs(matches, teams, lid){
         if (lateSunday(lid, mine.when) && !lateAllows(dayKm, kmBetween(other.h, other.a))) ok=false;
         if (!ok) return;
         const a=mine.when, b=other.when;
-        stampWhen(mine, b, total, false);
-        stampWhen(other, a, total, false);
+        stampWhen(mine, b, total, false, anchor);
+        stampWhen(other, a, total, false, anchor);
         swapped=true;
       });
     });
@@ -1315,6 +1321,7 @@ function scheduleBlock(season, lid, block){
   const level=L[lid]?L[lid].level:9;
   const quota=confQuota(total);
   const snap=termSnap(season, lid, block[0]);
+  const anchor=seasonFriday(season&&season.name);
   matches.forEach(function(m){ if (m.md>=block[0] && m.md<=block[1]) m.when=null; });
   const counts=kickTally(matches, teams);
   for (let md=block[0]; md<=block[1]; md++){
@@ -1322,7 +1329,7 @@ function scheduleBlock(season, lid, block){
     if (!day.length) continue;
     if (isClosingMd(total, md)){
       day.forEach(function(m){
-        stampWhen(m, close, total, true);
+        stampWhen(m, close, total, true, anchor);
         [m.h, m.a].forEach(function(id){ if (counts[id]) bumpKick(counts[id], m.when); });
       });
       continue;
@@ -1388,11 +1395,11 @@ function scheduleBlock(season, lid, block){
     day.forEach(function(m, i){
       const s=placed[i];
       if (!s) return;
-      stampWhen(m, s, total, false);
+      stampWhen(m, s, total, false, anchor);
       [m.h, m.a].forEach(function(id){ if (counts[id]) bumpKick(counts[id], m.when); });
     });
   }
-  if (block[1]>=total) repairKickoffs(matches, teams, lid);
+  if (block[1]>=total) repairKickoffs(matches, teams, lid, anchor);
 }
 function scheduledMax(matches){
   return (matches||[]).reduce(function(n,m){ return m.when?Math.max(n, m.md||0):n; }, 0);
@@ -4429,6 +4436,11 @@ function selfTest(){
     if (!(peak.total>midtable.total)) fails.push('Spitzenspiel '+peak.total+'/'+midtable.total);
     const gapDays=Math.round((new Date(fridayOf(20, 19)+'T12:00:00Z')-new Date(fridayOf(19, 19)+'T12:00:00Z'))/86400000);
     if (gapDays!==35) fails.push('Kalender '+gapDays);
+    if (seasonFriday('2026/27')!=='2026-08-14') fails.push('Freitag 2026 '+seasonFriday('2026/27'));
+    if (seasonFriday('2040/41')!=='2040-08-10') fails.push('Freitag 2040 '+seasonFriday('2040/41'));
+    const open2040=fridayOf(1, 19, seasonFriday('2040/41'));
+    const end2040=fridayOf(38, 19, seasonFriday('2040/41'));
+    if (open2040!=='2040-08-10' || end2040.slice(0,4)!=='2041') fails.push('Saisonjahr 2040 '+open2040+'/'+end2040);
     ['BL','BL2','BL3','BL4','L5NO','L5SW','RGN','RGNO','RGW','RGS'].forEach(function(lid){
       fixtureRuleFails(season.leagues[lid].matches, season.leagues[lid].teams).forEach(function(msg){ fails.push(lid+' '+msg); });
     });
@@ -4545,7 +4557,7 @@ function selfTest(){
     clubBookProof().forEach(function(msg){ fails.push(msg); });
     infoProof().forEach(function(msg){ fails.push(msg); });
     const expectPlay=Object.keys(TEAMS).filter(function(id){ return id!=='t697' && !hidden(TEAMS[id]); }).length;
-    for (let step=0; step<10; step++){
+    for (let step=0; step<50; step++){
       const now=cur();
       const play={};
       PY.forEach(function(l){ (now.leagues[l.id].teams||[]).forEach(function(id){ play[id]=(play[id]||0)+1; }); });
@@ -4567,6 +4579,13 @@ function selfTest(){
         if (now.leagues[id].teams.length!==18) fails.push(now.name+' '+id+' '+now.leagues[id].teams.length);
       });
       if (now.status!=='done') simulateCurrent();
+      if (yearOf(now.name)>=2034){
+        const y=yearOf(now.name);
+        const first=now.leagues.BL.matches.filter(function(m){ return m.md===1 && m.when; })[0];
+        const last=now.leagues.BL.matches.filter(function(m){ return m.md===38 && m.when; })[0];
+        if (!first || first.when.date.slice(0,4)!==String(y)) fails.push(now.name+' Termin '+(first&&first.when?first.when.date:''));
+        if (!last || last.when.date.slice(0,4)!==String(y+1)) fails.push(now.name+' Saisonende '+(last&&last.when?last.when.date:''));
+      }
       if (step===0){
         cupProof(cur()).forEach(function(msg){ fails.push(msg); });
         const by=(cur().unter||[]).filter(function(u){ return u.name==='Amateurliga Bayern'; })[0];
@@ -4594,9 +4613,10 @@ function selfTest(){
         const ab=flow.moves.filter(function(m){ return m.type==='ab'&&m.from===id; }).length;
         if (ab<2) fails.push(cur().name+' '+id+' Ab '+ab);
       });
-      if (step===9) break;
+      if (step===49) break;
       applyTransition();
     }
+    if (yearOf(cur().name)<2075) fails.push('zu kurz '+cur().name);
   }catch(e){ fails.push(String(e&&e.message||e)); }
   S.seasons=backup.seasons; S.view=backup.view; S.book=backup.book; view.seen=backup.seen;
   const kern=window.FR_AN;
