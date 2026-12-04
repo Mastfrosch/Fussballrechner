@@ -1479,11 +1479,11 @@ function ansehenRankHTML(){
     const name=showName(t.name);
     const p=r.parts;
     const d=prevRank[r.id]-rank[r.id];
-    const delta=d>0?'▲'+d:(d<0?'▼'+(-d):'–');
-    return '<tr class="an-row" data-anclub="'+r.id+'" data-name="'+esc(name.toLowerCase())+'" data-liga="'+esc(r.liga)+'" data-bl="'+esc(r.bl)+'"><td class="num">'+rank[r.id]+'</td><td class="num">'+delta+'</td><td class="l"><button type="button" class="club-link" data-anclub="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'"><span>'+esc(name)+'</span></button></td><td class="num">'+de2(p.liga)+'</td><td class="num">'+de2(p.dfb)+'</td><td class="num">'+de2(p.land)+'</td><td class="num">'+de2(p.titel)+'</td><td class="num">'+de2(p.aufstieg)+'</td><td class="num">'+de2(p.euro)+'</td><td class="num"><b>'+de2(p.sum)+'</b></td><td class="l liga-name">'+esc(r.liga)+'</td></tr>';
+    const delta=d>0?'<span class="trend-up">▲'+d+'</span>':(d<0?'<span class="trend-down">▼'+(-d)+'</span>':'<span class="trend-same">–</span>');
+    return '<tr class="an-row" data-anclub="'+r.id+'" data-name="'+esc(name.toLowerCase())+'" data-liga="'+esc(r.liga)+'" data-bl="'+esc(r.bl)+'"><td class="num">'+rank[r.id]+'</td><td class="num" data-sort="'+d+'">'+delta+'</td><td class="l"><button type="button" class="club-link" data-anclub="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'"><span>'+esc(name)+'</span></button></td><td class="num">'+de2(p.liga)+'</td><td class="num">'+de2(p.dfb)+'</td><td class="num">'+de2(p.land)+'</td><td class="num">'+de2(p.titel)+'</td><td class="num">'+de2(p.aufstieg)+'</td><td class="num">'+de2(p.euro)+'</td><td class="num"><b>'+de2(p.sum)+'</b></td><td class="l liga-name">'+esc(r.liga)+'</td></tr>';
   }).join('');
   const note='<p class="note">'+esc(ansehenStageSentence())+'. Summe aus Liga, DFB-Pokal, Landespokal, Titeln und Europa. Der Amateur-Aufstieg steckt mit 4 Punkten in der Liga, ein Aufstiegsplatz einer gespielten Liga ebenfalls. Die Spalte Aufstieg bleibt deshalb leer. Ein Klick öffnet die Aufschlüsselung.</p>';
-  return tools+note+'<table class="tbl stand" id="anList"><thead><tr><th>Rang</th><th></th><th class="l">Verein</th><th>Liga</th><th>DFB-Pokal</th><th>Landespokal</th><th>Titel</th><th>Aufstieg</th><th>Europa</th><th>Gesamt</th><th class="l">Aktuelle Liga</th></tr></thead><tbody>'+body+'</tbody></table>';
+  return tools+note+'<table class="tbl stand" id="anList"><thead><tr><th>Rang</th><th class="trend" aria-label="Trend"></th><th class="l">Verein</th><th>Liga</th><th>DFB-Pokal</th><th>Landespokal</th><th>Titel</th><th>Aufstieg</th><th>Europa</th><th>Gesamt</th><th class="l">Aktuelle Liga</th></tr></thead><tbody>'+body+'</tbody></table>';
 }
 function ansehenGuideHTML(){
   const look=window.FR_AN.look;
@@ -1720,8 +1720,8 @@ function holderBits(rows){
 }
 function recordTable(rows, note){
   if (!rows.length) return '<p class="muted rec-empty">Noch keine Spiele.</p>';
-  return '<table class="tbl rec-tbl"><tbody>'+rows.map(function(r){
-    return '<tr><th>'+esc(r.label)+'</th><td class="l">'+r.who+'</td><td>'+r.value+'</td></tr>';
+  return '<table class="tbl rec-tbl"><thead><tr><th>Rekord</th><th class="l">Verein</th><th>Wert</th></tr></thead><tbody>'+rows.map(function(r){
+    return '<tr><td class="l">'+esc(r.label)+'</td><td class="l">'+r.who+'</td><td>'+r.value+'</td></tr>';
   }).join('')+'</tbody></table>'+(note?'<p class="rec-note">'+esc(note)+'</p>':'');
 }
 function matchValue(m){
@@ -2089,15 +2089,21 @@ function leagueWinnersHTML(lid){
     blocks.push(winnerBlock(expandSeason(season.name), yearOf(season.name), ids.map(function(id){ return {id:id}; })));
   });
   blocks.sort(function(a,b){ return b.sort-a.sort; });
-  const body=blocks.map(function(b){
-    return '<h3 class="rec-season">'+esc(b.season)+'</h3><ol class="top4">'+b.places.map(function(p){
-      const mark=p.pl?'<span class="top4-pl">'+p.pl+'.</span>':'<span class="top4-pl">Aufstieg</span>';
-      const who=p.id?clubBit(p.id):personHTML(p.name);
-      return '<li>'+mark+who+'</li>';
-    }).join('')+'</ol>';
-  }).join('');
   const hint=lid==='BL'?'':'Ältere Meister stehen hier, sobald sie vorliegen.';
-  return panelHead('Siegerliste')+(body||'<p class="muted rec-empty">Noch keine Einträge.</p>')+(lid==='BL'?'':(hint&&!body?'<p class="rec-note">'+esc(hint)+'</p>':''));
+  return panelHead('Siegerliste')+(blocks.length?winnerTable(blocks):'<p class="muted rec-empty">Noch keine Einträge.</p>')+(lid==='BL'?'':(hint&&!blocks.length?'<p class="rec-note">'+esc(hint)+'</p>':''));
+}
+function winnerTable(blocks){
+  const rows=[];
+  blocks.forEach(function(b){
+    (b.places||[]).forEach(function(p){
+      const pl=p.mark||(p.pl?String(p.pl):((p.id||p.name)?'Aufstieg':''));
+      const who=p.id?clubBit(p.id):personHTML(p.name);
+      if (!who && !pl) return;
+      rows.push('<tr><td data-sort="'+b.sort+'">'+esc(b.season)+'</td><td data-sort="'+(p.pl||(p.mark?0:99))+'">'+esc(pl)+'</td><td class="l">'+who+'</td></tr>');
+    });
+  });
+  if (!rows.length) return '<p class="muted rec-empty">Noch keine Einträge.</p>';
+  return '<table class="tbl stand sieger-tbl"><thead><tr><th>Saison</th><th>Platz</th><th class="l">Verein</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
 }
 function finalSide(name, home, forceId){
   if (!name || blocked(name)) return '';
@@ -2125,7 +2131,15 @@ function finalLi(r, winnerId){
   const home=finalSide(r.w, true, winnerId);
   const score=played?finalScore(r):'';
   const away=played?finalSide(r.s, false):'';
-  return '<li class="final-row"><span class="top4-pl">'+esc(listSeason(r.y))+'</span>'+home+'<span class="final-score'+(score?'':' is-empty')+'">'+score+'</span>'+away+'</li>';
+  const season=listSeason(r.y);
+  const year=parseInt(String(season).slice(0,4),10)||0;
+  return '<li class="final-row" data-sort0="'+year+'" data-sort1="'+esc(r.w||'')+'"><span class="top4-pl">'+esc(season)+'</span>'+home+'<span class="final-score'+(score?'':' is-empty')+'">'+score+'</span>'+away+'</li>';
+}
+function sortBlock(heads, listHtml){
+  const bar='<div class="sortbar">'+heads.map(function(h,i){
+    return '<button type="button" class="sort-th" data-listcol="'+i+'">'+h+'</button>';
+  }).join('')+'</div>';
+  return '<div class="sort-block">'+bar+listHtml+'</div>';
 }
 function titledId(comp, season, name){
   const hit=((window.FR_TITEL&&window.FR_TITEL.rows)||[]).filter(function(r){
@@ -2138,7 +2152,7 @@ function cupSiegerHTML(key){
   let body='';
   if (key==='dfb'){
     const finals=((window.FR_LISTEN&&window.FR_LISTEN.dfb)||[]).slice().reverse();
-    body=finals.map(function(r){ return finalLi(r); }).join('');
+    let lis=finals.map(function(r){ return finalLi(r); }).join('');
     seasonsThrough().forEach(function(season){
       const cup=season.cups&&season.cups.dfb;
       if (!cup||!cup.winner||blocked(TEAMS[cup.winner]&&TEAMS[cup.winner].name)) return;
@@ -2153,23 +2167,22 @@ function cupSiegerHTML(key){
         if (m.ph!=null && m.pa!=null) rec.pen=m.ph+':'+m.pa;
       }
       if (blocked(rec.s)){ rec.s=''; delete rec.h; delete rec.a; delete rec.pen; }
-      body=finalLi(rec)+body;
+      lis=finalLi(rec)+lis;
     });
+    body=lis?sortBlock(['Saison','Sieger'], '<ol class="top4">'+lis+'</ol>'):'';
   } else {
     const rows=cupChampionRows(key, true);
-    body=rows.map(function(r){
-      return '<li><span class="top4-pl">'+esc(r.season)+'</span>'+clubBit(r.id)+'</li>';
-    }).join('');
+    body=rows.length?winnerTable(rows.map(function(r){ return {season:r.season, sort:r.sort, places:[{id:r.id, mark:'Sieger'}]}; })):'';
   }
   let extra='';
   if (key==='dfb'){
     const finals=((window.FR_LISTEN&&window.FR_LISTEN.fdgb)||[]).slice().reverse();
-    extra='<h3 class="rec-season">FDGB-Pokal</h3>'+(finals.length?'<ol class="top4">'+finals.map(function(r){
+    extra='<h3 class="rec-season">FDGB-Pokal</h3>'+(finals.length?sortBlock(['Saison','Sieger'], '<ol class="top4">'+finals.map(function(r){
       const season=listSeason(r.y);
       return finalLi(r, titledId('fdgb', season, r.w));
-    }).join('')+'</ol>':'<p class="muted rec-empty">Keine zugeordneten Sieger.</p>');
+    }).join('')+'</ol>'):'<p class="muted rec-empty">Keine zugeordneten Sieger.</p>');
   }
-  return panelHead('Siegerliste')+(body?'<ol class="top4">'+body+'</ol>':'<p class="muted rec-empty">Noch kein Sieger.</p>')+extra;
+  return panelHead('Siegerliste')+(body||'<p class="muted rec-empty">Noch kein Sieger.</p>')+extra;
 }
 function leagueStates(lid){
   const lg=L[lid];
@@ -2479,11 +2492,9 @@ function amateurParts(state){
     blocks.push({season:expandSeason(r.name), sort:yearOf(r.name), places:r.table.slice(0,4)});
   });
   blocks.sort(function(a,b){ return b.sort-a.sort; });
-  const winners=panelHead('Siegerliste')+(blocks.length?blocks.map(function(b){
-    return '<h3 class="rec-season">'+esc(b.season)+'</h3><ol class="top4">'+b.places.map(function(p){
-      return '<li><span class="top4-pl">'+p.pl+'.</span>'+clubBit(p.id)+'</li>';
-    }).join('')+'</ol>';
-  }).join(''):'<p class="muted rec-empty">Noch keine Top 4.</p>')+'<p class="rec-note">Ältere Meister stehen hier, sobald sie vorliegen.</p>';
+  const winners=panelHead('Siegerliste')+(blocks.length?winnerTable(blocks.map(function(b){
+    return {season:b.season, sort:b.sort, places:b.places.map(function(p){ return {id:p.id, pl:p.pl}; })};
+  })):'<p class="muted rec-empty">Noch keine Top 4.</p>')+'<p class="rec-note">Ältere Meister stehen hier, sobald sie vorliegen.</p>';
   return {records:panelHead('Rekorde')+recordTable(recordRows(matches, stats, streaks), note), winners:winners};
 }
 function amateurRecordsHTML(state){ return amateurParts(state).records; }
@@ -3007,7 +3018,91 @@ function ansehenFilter(){
 }
 document.addEventListener('input', ansehenFilter);
 document.addEventListener('change', ansehenFilter);
+function sortStored(raw){
+  if (raw==null) return null;
+  const text=String(raw).trim();
+  if (!text) return null;
+  const n=+text;
+  return text!=='' && !isNaN(n) ? n : text;
+}
+function sortKeyOf(cell){
+  if (!cell) return null;
+  if (cell.hasAttribute('data-sort')) return sortStored(cell.getAttribute('data-sort'));
+  let t=(cell.textContent||'').replace(/\s+/g,' ').trim();
+  if (!t || t==='–' || t==='-') return null;
+  const trend=t.match(/^[▲▼]\s*(\d+)$/);
+  if (trend) return (t.charAt(0)==='▲'?1:-1)*(+trend[1]);
+  const score=t.match(/^(\d+)\s*:\s*(\d+)$/);
+  if (score) return (+score[1])*10000+(+score[2]);
+  const num=t.replace(/\s/g,'').replace(/^\+/,'').replace(/\./g,'').replace(',','.').replace(/\.$/,'');
+  if (/^-?\d+(\.\d+)?$/.test(num)) return +num;
+  return t;
+}
+function compareSort(a, b, dir){
+  if (a==null && b==null) return 0;
+  if (a==null) return 1;
+  if (b==null) return -1;
+  const c=(typeof a==='number' && typeof b==='number') ? a-b : String(a).localeCompare(String(b), 'de', {numeric:true, sensitivity:'base'});
+  return c*dir;
+}
+function paintSort(heads, active, dir){
+  heads.forEach(function(h){
+    h.classList.remove('sort-on');
+    const old=h.querySelector('.sort-arrow');
+    if (old) old.remove();
+  });
+  if (!active) return;
+  active.classList.add('sort-on');
+  const arrow=document.createElement('span');
+  arrow.className='sort-arrow';
+  arrow.setAttribute('aria-hidden','true');
+  arrow.textContent=dir<0?'▼':'▲';
+  active.appendChild(arrow);
+}
+function sortHeader(th){
+  const table=th.closest('table');
+  const body=table&&table.tBodies&&table.tBodies[0];
+  if (!body) return;
+  const col=[...th.parentNode.children].indexOf(th);
+  if (col<0) return;
+  const prevCol=table.dataset.sortCol;
+  const prevDir=+table.dataset.sortDir||0;
+  const dir=(prevCol===String(col) && prevDir===-1)?1:-1;
+  table.dataset.sortCol=String(col);
+  table.dataset.sortDir=String(dir);
+  const data=[], tail=[];
+  [...body.rows].forEach(function(row, i){
+    if (row.cells.length===1 && row.cells[0].colSpan>1) tail.push(row);
+    else data.push({row:row, i:i});
+  });
+  data.sort(function(a, b){
+    return compareSort(sortKeyOf(a.row.cells[col]), sortKeyOf(b.row.cells[col]), dir) || a.i-b.i;
+  });
+  data.forEach(function(item){ body.appendChild(item.row); });
+  tail.forEach(function(row){ body.appendChild(row); });
+  paintSort([...table.querySelectorAll('thead th')], th, dir);
+}
+function sortListHeader(btn){
+  const block=btn.closest('.sort-block');
+  const list=block&&block.querySelector('ol');
+  if (!list) return;
+  const col=btn.getAttribute('data-listcol')||'0';
+  const prevDir=+block.dataset.sortDir||0;
+  const dir=(block.dataset.sortCol===col && prevDir===-1)?1:-1;
+  block.dataset.sortCol=col;
+  block.dataset.sortDir=String(dir);
+  const items=[...list.children].filter(function(el){ return el.tagName==='LI'; }).map(function(el, i){
+    return {el:el, i:i, v:sortStored(el.getAttribute('data-sort'+col))};
+  });
+  items.sort(function(a, b){ return compareSort(a.v, b.v, dir) || a.i-b.i; });
+  items.forEach(function(item){ list.appendChild(item.el); });
+  paintSort([...block.querySelectorAll('.sort-th')], btn, dir);
+}
 document.addEventListener('click', function(ev){
+  const th=ev.target.closest('thead th');
+  if (th && th.closest('#view')){ sortHeader(th); return; }
+  const sortBtn=ev.target.closest('.sort-th');
+  if (sortBtn){ sortListHeader(sortBtn); return; }
   const term=ev.target.closest('[data-term]');
   if (term){ if (liveHere()) scheduleFirst(currentLid()); render(); return; }
   const goal=ev.target.closest('[data-goal]');
@@ -3243,16 +3338,19 @@ function titleProof(){
   if (dfb.indexOf('SpVgg Fürth')>=0 && dfb.indexOf('Greuther')>=0) fails.push('Fürth Finale');
   const bl2=leagueWinnersHTML('BL2');
   if (bl2.indexOf('1974/1975')<0||bl2.indexOf('Aufstieg')<0) fails.push('Aufstieg 2. Liga');
-  const four=(bl2.split('1974/1975')[1]||'').split('rec-season')[0];
+  function seasonRows(html, season){
+    return html.split('<tr').filter(function(chunk){ return chunk.indexOf('>'+season+'<')>=0; }).join('\n');
+  }
+  const four=seasonRows(bl2, '1974/1975');
   if ((four.match(/Aufstieg/g)||[]).length!==3) fails.push('Aufstieg Zahl');
-  const y86=(bl2.split('1985/1986')[1]||'').split('rec-season')[0];
+  const y86=seasonRows(bl2, '1985/1986');
   if (y86.indexOf('t226')>=0 || y86.indexOf('Blau-Weiß 90 Berlin')<0) fails.push('Blau-Weiß');
   const bl=leagueWinnersHTML('BL');
   if (bl.indexOf('1963/1964')<0 || bl.indexOf('1. FC Köln')<0 || bl.indexOf('MSV Duisburg')<0) fails.push('BL 1964');
   const bl3=leagueWinnersHTML('BL3');
-  const y09=(bl3.split('2008/2009')[1]||'').split('rec-season')[0];
+  const y09=seasonRows(bl3, '2008/2009');
   if ((y09.match(/Aufstieg/g)||[]).length!==3 || y09.indexOf('SC Paderborn 07')<0) fails.push('3. Liga Relegation');
-  const y14=(bl3.split('2013/2014')[1]||'').split('rec-season')[0];
+  const y14=seasonRows(bl3, '2013/2014');
   if (/RB Leipzig|Rasenballsport/i.test(y14) || y14.indexOf('Heidenheim')<0 || y14.indexOf('Darmstadt')<0) fails.push('3. Liga 2014');
   const land=cupSiegerHTML('Bayern');
   if (land.indexOf('1955/1956')>=0) fails.push('Landespokal Historie');
@@ -3487,6 +3585,47 @@ function cupProof(season){
   if (expandSeason(season.name).indexOf('/')<0||expandSeason('2026/27')!=='2026/2027') fails.push('Saisonname');
   return fails;
 }
+function sortProof(){
+  const fails=[];
+  const table=document.createElement('table');
+  table.innerHTML='<thead><tr><th>Pl.</th><th class="l">Verein</th><th>Pkt.</th><th>Ansehen</th></tr></thead><tbody>'
+    +'<tr><td class="pl z-ab">3</td><td>Aachen</td><td>1</td><td>10,50</td></tr>'
+    +'<tr><td class="pl z-meister">1</td><td>Bayern</td><td>9</td><td>2,00</td></tr>'
+    +'<tr><td class="pl z-auf">2</td><td>Cottbus</td><td>5</td><td>20,00</td></tr>'
+    +'</tbody>';
+  document.body.appendChild(table);
+  try{
+    const heads=table.querySelectorAll('th');
+    sortHeader(heads[2]);
+    const names=[...table.tBodies[0].rows].map(function(r){ return r.cells[1].textContent; });
+    if (names.join()!=='Bayern,Cottbus,Aachen') fails.push('Sort absteigend '+names.join());
+    const first=table.tBodies[0].rows[0].cells[0];
+    const last=table.tBodies[0].rows[2].cells[0];
+    if (first.textContent!=='1' || first.className.indexOf('z-meister')<0) fails.push('Platzfarbe Meister');
+    if (last.textContent!=='3' || last.className.indexOf('z-ab')<0) fails.push('Platzfarbe Abstieg');
+    if (!heads[2].querySelector('.sort-arrow') || heads[2].querySelector('.sort-arrow').textContent!=='▼') fails.push('Pfeil ab');
+    sortHeader(heads[2]);
+    const up=[...table.tBodies[0].rows].map(function(r){ return r.cells[1].textContent; });
+    if (up.join()!=='Aachen,Cottbus,Bayern') fails.push('Sort aufsteigend '+up.join());
+    if (heads[2].querySelector('.sort-arrow').textContent!=='▲') fails.push('Pfeil auf');
+    sortHeader(heads[3]);
+    const byAn=[...table.tBodies[0].rows].map(function(r){ return r.cells[1].textContent; });
+    if (byAn.join()!=='Cottbus,Aachen,Bayern') fails.push('Sort Ansehen '+byAn.join());
+    if (getComputedStyle(heads[0]).cursor!=='pointer') fails.push('Klick-Hand');
+  }finally{
+    table.remove();
+  }
+  const keep={sheet:view.sheet, anClub:view.anClub};
+  view.sheet='liste'; view.anClub=null;
+  const rank=ansehenRankHTML();
+  view.sheet=keep.sheet; view.anClub=keep.anClub;
+  if (rank.indexOf('trend-up')<0 || rank.indexOf('trend-down')<0) fails.push('Ansehen Pfeil');
+  const bl=leagueWinnersHTML('BL');
+  if (bl.indexOf('<th>Saison</th>')<0 || bl.indexOf('<th class="l">Verein</th>')<0) fails.push('Siegerkopf');
+  const rec=leagueRecordsHTML('BL');
+  if (rec.indexOf('<th>Rekord</th>')<0 || rec.indexOf('<th>Wert</th>')<0) fails.push('Rekordkopf');
+  return fails;
+}
 function selfTest(){
   const fails=[];
   const backup={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen};
@@ -3719,6 +3858,7 @@ function selfTest(){
       if (!d.some(function(m){ return m.id===last; })) fails.push(id+' fester Letzter');
     });
     ansehenProof().forEach(function(msg){ fails.push(msg); });
+    sortProof().forEach(function(msg){ fails.push(msg); });
     clubBookProof().forEach(function(msg){ fails.push(msg); });
     infoProof().forEach(function(msg){ fails.push(msg); });
     const expectPlay=Object.keys(TEAMS).filter(function(id){ return id!=='t697' && !hidden(TEAMS[id]); }).length;
