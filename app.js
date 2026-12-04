@@ -3597,6 +3597,7 @@ function render(){
   else html=tableHTML(view.mode);
   document.getElementById('view').innerHTML=html;
   fitTitleLists();
+  refitTitleListsAfterFonts();
 }
 function fitTitleLists(){
   const cap=360;
@@ -3617,6 +3618,14 @@ function fitTitleLists(){
     }
     list.style.maxHeight=h+'px';
   });
+}
+let titleFontFitArmed=false;
+function refitTitleListsAfterFonts(){
+  if (titleFontFitArmed) return;
+  const fonts=document.fonts;
+  if (!fonts || !fonts.ready || typeof fonts.ready.then!=='function') return;
+  titleFontFitArmed=true;
+  fonts.ready.then(function(){ fitTitleLists(); });
 }
 function ansehenFilter(){
   const search=document.getElementById('anSearch');
@@ -4413,6 +4422,82 @@ function sortProof(){
   if (rec.indexOf('<th>Rekord</th>')<0 || rec.indexOf('<th>Wert</th>')<0) fails.push('Rekordkopf');
   return fails;
 }
+function titleRowOverflow(list, li){
+  const edge=list.getBoundingClientRect().top+list.clientTop+list.clientHeight;
+  const r=li.getBoundingClientRect();
+  if (r.top>=edge-0.5) return 0;
+  return Math.max(0, r.bottom-edge);
+}
+function titleFitProof(){
+  const fails=[];
+  const host=document.createElement('div');
+  host.className='bfv-card';
+  host.style.cssText='position:fixed;left:0;top:0;width:1996px;box-sizing:border-box;padding:8px 28px 28px;visibility:hidden;overflow:visible;pointer-events:none';
+  host.innerHTML='<div class="title-board">'+titleBoardHTML('t001')+'</div>';
+  document.body.appendChild(host);
+  const ownFonts=Object.prototype.hasOwnProperty.call(document, 'fonts');
+  try{
+    if (/RB Leipzig|Rasenballsport|Red Bull/i.test(host.textContent||'')) fails.push('RB Titel');
+    const real=[...host.querySelectorAll('.title-years')].find(function(list){
+      return [...list.children].some(function(li){
+        const t=li.textContent||'';
+        return t.indexOf('2015/2016')>=0 && t.indexOf('DFB-Pokal')>=0;
+      });
+    });
+    const row=real&&[...real.children].find(function(li){
+      const t=(li.textContent||'').replace(/\s+/g,' ').trim();
+      return t.indexOf('2015/2016')===0 && t.indexOf('Bundesliga')>=0 && t.indexOf('DFB-Pokal')>=0;
+    });
+    if (!real || !row){ fails.push('Bayern 2015/2016'); return fails; }
+    let queued=null;
+    const fake={status:'loading', ready:{then:function(fn){ queued=fn; return this; }}};
+    Object.defineProperty(document, 'fonts', {configurable:true, get:function(){ return fake; }});
+    titleFontFitArmed=false;
+    refitTitleListsAfterFonts();
+    if (typeof queued!=='function') fails.push('Schrift neu messen');
+    [...real.children].forEach(function(li){ li.style.lineHeight='18px'; });
+    fitTitleLists();
+    [...real.children].forEach(function(li){ li.style.lineHeight=''; });
+    if (!(titleRowOverflow(real, row)>1)) fails.push('Messung vor Schrift');
+    if (queued) queued();
+    const late=titleRowOverflow(real, row);
+    const placed=row.getBoundingClientRect();
+    const edge=real.getBoundingClientRect().top+real.clientTop+real.clientHeight;
+    if (late>0.5) fails.push('2015/2016 abgeschnitten '+Math.round(late)+'px');
+    else if (placed.top>=edge-0.5) fails.push('2015/2016 fehlt');
+    host.querySelectorAll('.title-years').forEach(function(list){
+      const limit=list.getBoundingClientRect().top+list.clientTop+list.clientHeight;
+      [...list.children].forEach(function(li){
+        const r=li.getBoundingClientRect();
+        const label=(li.textContent||'').replace(/\s+/g,' ').trim();
+        if (r.bottom>limit+0.5 && r.top<limit-0.5) fails.push('Titelliste abgeschnitten '+label.slice(0,48));
+        if (li.scrollWidth>li.clientWidth+1) fails.push('Name abgeschnitten '+label.slice(0,48));
+      });
+      if (list.scrollWidth>list.clientWidth+1) fails.push('Name abgeschnitten');
+    });
+    host.querySelectorAll('.title-name').forEach(function(el){
+      if (el.scrollWidth>el.clientWidth+1) fails.push('Name abgeschnitten '+el.textContent);
+    });
+    const probe=document.createElement('li');
+    probe.className='title-year';
+    probe.innerHTML='<span class="title-season">1963/1964</span><span class="title-dot"> · </span><span class="title-comp">Regionalliga Süd (- 11/12)</span><span class="title-dot"> · </span><span class="title-comp">Landespokal Württemberg</span><span class="title-dot"> · </span><span class="title-comp">Oberliga Baden-Württemberg</span>';
+    real.appendChild(probe);
+    fitTitleLists();
+    const probeLabel=(probe.textContent||'').replace(/\s+/g,' ').trim();
+    if (probe.scrollWidth>probe.clientWidth+1 || real.scrollWidth>real.clientWidth+1) fails.push('Name abgeschnitten '+probeLabel.slice(0,48));
+    const probeEdge=real.getBoundingClientRect().top+real.clientTop+real.clientHeight;
+    const probeBox=probe.getBoundingClientRect();
+    if (probeBox.bottom>probeEdge+0.5 && probeBox.top<probeEdge-0.5) fails.push('Titelliste abgeschnitten '+probeLabel.slice(0,48));
+  }catch(e){
+    fails.push(String(e&&e.message||e));
+  }finally{
+    if (!ownFonts){ try{ delete document.fonts; }catch(err){} }
+    titleFontFitArmed=false;
+    refitTitleListsAfterFonts();
+    host.remove();
+  }
+  return fails;
+}
 function selfTest(){
   const fails=[];
   const backup={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen};
@@ -4420,6 +4505,7 @@ function selfTest(){
   const kern0=window.FR_AN;
   const ansehenKeep={seasons:kern0.S.seasons, chronicle:kern0.S.chronicle, pokalRuns:kern0.S.pokalRuns, view:kern0.S.view};
   try{
+    titleFitProof().forEach(function(msg){ fails.push(msg); });
     streakGapProof().forEach(function(msg){ fails.push(msg); });
     titleProof().forEach(function(msg){ fails.push(msg); });
     mapProof().forEach(function(msg){ fails.push(msg); });
