@@ -54,12 +54,16 @@ function deNum(x, digits){ return (x==null||!isFinite(x)?'–':Number(x).toFixed
 [
   {id:'BL3', name:'3. Bundesliga', level:3, size:20, up:3, down:3},
   {id:'BL4', name:'4. Bundesliga', level:4, size:20, up:3, down:4},
-  {id:'L5NO', name:'5. Liga Nordost', level:5, size:16, up:2, down:2},
   {id:'L5SW', name:'5. Liga Südwest', level:5, size:16, up:2, down:2},
+  {id:'L5NO', name:'5. Liga Nordost', level:5, size:16, up:2, down:2},
+  {id:'RGNW', name:'Regionalliga Nordwest', level:6, size:18, up:1, down:2},
   {id:'RGN', name:'Regionalliga Nord', level:6, size:18, up:1, down:2},
   {id:'RGNO', name:'Regionalliga Nordost', level:6, size:18, up:1, down:2},
-  {id:'RGW', name:'Regionalliga West', level:6, size:18, up:1, down:2},
-  {id:'RGS', name:'Regionalliga Süd', level:6, size:18, up:1, down:2}
+  {id:'RGSO', name:'Regionalliga Südost', level:6, size:18, up:1, down:2},
+  {id:'RGBY', name:'Regionalliga Bayern', level:6, size:18, up:1, down:2},
+  {id:'RGBW', name:'Regionalliga Baden-Württemberg', level:6, size:18, up:1, down:2},
+  {id:'RGSW', name:'Regionalliga Südwest', level:6, size:18, up:1, down:2},
+  {id:'RGW', name:'Regionalliga Nordrhein-Westfalen', level:6, size:18, up:1, down:2}
 ].forEach(function(l){ LEAGUES.push(l); L[l.id]=l; });
 function dataEndYear(){
   if (endYearGen===ansehenGen && endYearCache) return endYearCache;

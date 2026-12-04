@@ -11,12 +11,16 @@ const PY=[
   {id:'BL2', name:'2. Bundesliga', level:2, size:20, up:3, down:3, upTo:'BL'},
   {id:'BL3', name:'3. Bundesliga', level:3, size:20, up:3, down:3, upTo:'BL2'},
   {id:'BL4', name:'4. Bundesliga', level:4, size:20, up:3, down:4, upTo:'BL3'},
-  {id:'L5NO', name:'5. Liga Nordost', level:5, size:16, up:2, upTo:'BL4', half:'NO'},
-  {id:'L5SW', name:'5. Liga Südwest', level:5, size:16, up:2, upTo:'BL4', half:'SW'},
-  {id:'RGN', name:'Regionalliga Nord', level:6, size:18, up:1, upTo:'L5NO', half:'NO', states:['Niedersachsen','Bremen','Hamburg','Schleswig-Holstein','Mecklenburg-Vorpommern']},
-  {id:'RGNO', name:'Regionalliga Nordost', level:6, size:18, up:1, upTo:'L5NO', half:'NO', states:['Berlin','Brandenburg','Sachsen-Anhalt','Sachsen','Thüringen']},
-  {id:'RGW', name:'Regionalliga West', level:6, size:18, up:1, upTo:'L5SW', half:'SW', states:['Nordrhein-Westfalen','Rheinland-Pfalz','Saarland','Hessen']},
-  {id:'RGS', name:'Regionalliga Süd', level:6, size:18, up:1, upTo:'L5SW', half:'SW', states:['Bayern','Baden-Württemberg']}
+  {id:'L5SW', name:'5. Liga Südwest', short:'5. Liga SW', level:5, size:16, up:2, upTo:'BL4', half:'SW'},
+  {id:'L5NO', name:'5. Liga Nordost', short:'5. Liga NO', level:5, size:16, up:2, upTo:'BL4', half:'NO'},
+  {id:'RGNW', name:'Regionalliga Nordwest', short:'Regionalliga NW', level:6, size:18, up:1, upTo:'L5NO', half:'NO', states:['Niedersachsen','Bremen']},
+  {id:'RGN', name:'Regionalliga Nord', short:'Regionalliga N', level:6, size:18, up:1, upTo:'L5NO', half:'NO', states:['Schleswig-Holstein','Hamburg','Mecklenburg-Vorpommern']},
+  {id:'RGNO', name:'Regionalliga Nordost', short:'Regionalliga NO', level:6, size:18, up:1, upTo:'L5NO', half:'NO', states:['Berlin','Brandenburg','Sachsen-Anhalt']},
+  {id:'RGSO', name:'Regionalliga Südost', short:'Regionalliga SO', level:6, size:18, up:1, upTo:'L5NO', half:'NO', states:['Sachsen','Thüringen']},
+  {id:'RGBY', name:'Regionalliga Bayern', short:'Regionalliga BAY', level:6, size:18, up:1, upTo:'L5SW', half:'SW', states:['Bayern']},
+  {id:'RGBW', name:'Regionalliga Baden-Württemberg', short:'Regionalliga BAWÜ', level:6, size:18, up:1, upTo:'L5SW', half:'SW', states:['Baden-Württemberg']},
+  {id:'RGSW', name:'Regionalliga Südwest', short:'Regionalliga SW', level:6, size:18, up:1, upTo:'L5SW', half:'SW', states:['Hessen','Rheinland-Pfalz','Saarland']},
+  {id:'RGW', name:'Regionalliga Nordrhein-Westfalen', short:'Regionalliga NRW', level:6, size:18, up:1, upTo:'L5SW', half:'SW', states:['Nordrhein-Westfalen']}
 ];
 const L={}; PY.forEach(function(l){ L[l.id]=l; });
 const STATE_RG={};
@@ -27,8 +31,16 @@ const NAV=[
   {id:'BL2', label:'2. Bundesliga'},
   {id:'BL3', label:'3. Bundesliga'},
   {id:'BL4', label:'4. Bundesliga'},
-  {id:'L5', label:'5. Liga', ids:['L5NO','L5SW']},
-  {id:'RG', label:'Regionalliga', ids:['RGN','RGNO','RGW','RGS']},
+  {id:'L5SW', label:'5. Liga SW'},
+  {id:'L5NO', label:'5. Liga NO'},
+  {id:'RGNW', label:'Regionalliga NW'},
+  {id:'RGN', label:'Regionalliga N'},
+  {id:'RGNO', label:'Regionalliga NO'},
+  {id:'RGSO', label:'Regionalliga SO'},
+  {id:'RGBY', label:'Regionalliga BAY'},
+  {id:'RGBW', label:'Regionalliga BAWÜ'},
+  {id:'RGSW', label:'Regionalliga SW'},
+  {id:'RGW', label:'Regionalliga NRW'},
   {id:'AM', label:'Amateurliga'},
   {id:'AN', label:'Ansehen'},
   {id:'RE', label:'Realität'},
@@ -160,8 +172,8 @@ function buildWorld(){
       sub.slice(0, L[rg].size).forEach(function(id){ leagues[rg].push(id); taken[id]=1; });
     });
   }
-  fillHalf('NO','L5NO',['RGN','RGNO']);
-  fillHalf('SW','L5SW',['RGW','RGS']);
+  fillHalf('NO','L5NO',['RGNW','RGN','RGNO','RGSO']);
+  fillHalf('SW','L5SW',['RGBY','RGBW','RGSW','RGW']);
   const home=realHome();
   const unterMap={};
   Object.keys(home).forEach(function(id){
@@ -751,14 +763,16 @@ function promoBound(season, lid){
   const others=ranges.filter(function(r){ return r.lid!==lid; });
   if (!mine||!others.length) return {min:base, max:base+1, fixed:false};
   if (ranges.every(function(r){ return r.left===0; })){
-    const best=ranges.slice().sort(betterPick)[0];
-    const share=base+(best.lid===lid?1:0);
+    const winners={};
+    ranges.slice().sort(betterPick).slice(0, rem).forEach(function(r){ winners[r.lid]=1; });
+    const share=base+(winners[lid]?1:0);
     return {min:share, max:share, fixed:true};
   }
-  const ahead=mine.min>Math.max.apply(null, others.map(function(r){ return r.max; }));
-  const behind=mine.max<Math.min.apply(null, others.map(function(r){ return r.min; }));
-  if (ahead) return {min:base+1, max:base+1, fixed:true};
-  if (behind) return {min:base, max:base, fixed:true};
+  const ahead=others.filter(function(r){ return r.min>mine.max; }).length;
+  const behind=others.filter(function(r){ return r.max<mine.min; }).length;
+  const unsure=others.length-ahead-behind;
+  if (ahead+unsure<rem) return {min:base+1, max:base+1, fixed:true};
+  if (ahead>=rem) return {min:base, max:base, fixed:true};
   return {min:base, max:base+1, fixed:false};
 }
 function kthHigh(vals, k){
@@ -823,11 +837,11 @@ function promoShare(season, lid){
   let rem=need-base*kids.length;
   const extra={};
   if (rem){
-    kids.map(function(id){
-      const row=(season.tables[id]||[])[base];
-      return row?{id:id, ppg:row.ppg||0, tg:row.tg||0, pl:row.pl}:{id:id, ppg:-1, tg:0, pl:99};
+    kids.map(function(kid){
+      const row=(season.tables[kid]||[])[base];
+      return row?{id:row.id, kid:kid, ppg:row.ppg||0, tg:row.tg||0, pl:row.pl}:{id:'', kid:kid, ppg:-1, tg:0, pl:99};
     }).sort(betterPick).forEach(function(c){
-      if (rem){ extra[c.id]=1; rem--; }
+      if (rem){ extra[c.kid]=1; rem--; }
     });
   }
   return base+(extra[lid]||0);
@@ -867,9 +881,12 @@ function pickEven(groups, n){
 function betterPick(a, b){
   if (b.ppg!==a.ppg) return b.ppg-a.ppg;
   if ((b.tg||0)!==(a.tg||0)) return (b.tg||0)-(a.tg||0);
-  const an=ansehenValue(b.id)-ansehenValue(a.id);
+  const ta=TEAMS[a.id], tb=TEAMS[b.id];
+  const an=(tb?ansehenValue(b.id):0)-(ta?ansehenValue(a.id):0);
   if (an) return an;
-  return showName(TEAMS[a.id].name).localeCompare(showName(TEAMS[b.id].name), 'de');
+  const na=ta?showName(ta.name):String(a.kid||a.id||'');
+  const nb=tb?showName(tb.name):String(b.kid||b.id||'');
+  return na.localeCompare(nb, 'de');
 }
 function unterPicks(season){
   const by={};
@@ -1648,7 +1665,7 @@ function zone(lid, pl, n){
     if (lg.down && pl>n-lg.down) return 'ab';
     return '';
   }
-  if (pl<=lg.up) return 'auf';
+  if (lg.level===5 && pl<=(lg.up||0)) return 'auf';
   const intake=intakeBound(season, lid);
   const dMin=Math.max(2, intake.min), dMax=Math.max(2, intake.max);
   if (pl>n-dMin) return 'ab';
@@ -1718,6 +1735,11 @@ function spieltagHTML(lid, matches){
     const i=matches.indexOf(m);
     const ht=TEAMS[m.h], at=TEAMS[m.a];
     const score=m.hg==null||m.ag==null?'–:–':(m.hg+':'+m.ag);
+    const half=maxMd(matches)/2;
+    const leg=m.md>half?matches.filter(function(x){ return x.md<=half && x.h===m.a && x.a===m.h; })[0]:null;
+    const hin=leg?'<span class="md-hin">'+(leg.hg==null||leg.ag==null?'–:–':(leg.hg+':'+leg.ag))+'</span>':'';
+    const km=kmBetween(m.h, m.a);
+    const dist='<span class="md-km" title="Luftlinie">'+(knownKm(km)?km+' km':'–')+'</span>';
     const side=function(id, team, home){
       return '<button type="button" class="club-link '+(home?'md-home':'md-away')+'" data-club="'+id+'"><span class="md-name">'+esc(showName(team.name))+'</span><span class="md-bl">'+esc(team.bl||'')+'</span></button>';
     };
@@ -1726,9 +1748,10 @@ function spieltagHTML(lid, matches){
       return '<button type="button" class="goal" data-goal="'+i+'" data-side="'+sideKey+'" data-dir="'+dir+'" aria-label="'+label+'">'+(dir>0?'+':'−')+'</button>';
     };
     const stack=function(sideKey, more, less){ return '<span class="goal-col">'+bump(sideKey,1,more)+bump(sideKey,-1,less)+'</span>'; };
+    const result='<span class="md-stack">'+hin+'<span class="md-score">'+score+'</span>'+dist+'</span>';
     const mid=liveHere()
-      ? stack('h','Heimtor mehr','Heimtor weniger')+'<span class="md-rule"></span><span class="md-score">'+score+'</span><span class="md-rule"></span>'+stack('a','Gasttor mehr','Gasttor weniger')
-      : '<span></span><span class="md-rule"></span><span class="md-score">'+score+'</span><span class="md-rule"></span><span></span>';
+      ? stack('h','Heimtor mehr','Heimtor weniger')+'<span class="md-rule"></span>'+result+'<span class="md-rule"></span>'+stack('a','Gasttor mehr','Gasttor weniger')
+      : '<span></span><span class="md-rule"></span>'+result+'<span class="md-rule"></span><span></span>';
     return '<div class="md-row"><div class="md-side md-left">'+side(m.h, ht, true)+crest(ht)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+crest(at)+side(m.a, at, false)+'</div></div>';
   };
   const groups=[];
@@ -3511,6 +3534,12 @@ function render(){
     const n=pokalList().length;
     if (view.sub<0||view.sub>=n) view.sub=0;
   }
+  if (view.mode==='L5'){ view.mode=view.sub===1?'L5NO':'L5SW'; view.sub=0; }
+  if (view.mode==='RG'){
+    const ids=PY.filter(function(l){ return l.level===6; }).map(function(l){ return l.id; });
+    view.mode=ids[view.sub]||ids[0];
+    view.sub=0;
+  }
   let item=NAV.find(function(n){ return n.id===view.mode; });
   if (!item && !L[view.mode]){ view.mode='BL'; view.sub=0; view.sheet='all'; item=NAV.find(function(n){ return n.id==='BL'; }); }
   if (item&&item.ids && (view.sub<0||view.sub>=item.ids.length)) view.sub=0;
@@ -3802,11 +3831,21 @@ function clubBookProof(){
 }
 function mapProof(){
   const fails=[];
-  const rgn=leagueStates('RGN');
-  ['Niedersachsen','Bremen','Hamburg','Schleswig-Holstein','Mecklenburg-Vorpommern'].forEach(function(st){
-    if (!rgn||rgn.indexOf(st)<0) fails.push('Karte Nord '+st);
+  const regions={
+    RGNW:['Niedersachsen','Bremen'],
+    RGN:['Schleswig-Holstein','Hamburg','Mecklenburg-Vorpommern'],
+    RGNO:['Berlin','Brandenburg','Sachsen-Anhalt'],
+    RGSO:['Sachsen','Thüringen'],
+    RGBY:['Bayern'],
+    RGBW:['Baden-Württemberg'],
+    RGSW:['Hessen','Rheinland-Pfalz','Saarland'],
+    RGW:['Nordrhein-Westfalen']
+  };
+  Object.keys(regions).forEach(function(id){
+    const got=leagueStates(id)||[];
+    regions[id].forEach(function(st){ if (got.indexOf(st)<0) fails.push('Karte '+id+' '+st); });
+    if (id!=='RGBY' && got.indexOf('Bayern')>=0) fails.push('Karte '+id+' Bayern');
   });
-  if (rgn&&rgn.indexOf('Bayern')>=0) fails.push('Karte Nord Bayern');
   if (leagueStates('BL')||leagueStates('BL4')) fails.push('Karte Bund');
   const no=leagueStates('L5NO')||[];
   if (no.indexOf('Niedersachsen')<0||no.indexOf('Sachsen')<0||no.indexOf('Bayern')>=0) fails.push('Karte Nordost');
@@ -4238,6 +4277,85 @@ function sortProof(){
   if (rec.indexOf('<th>Rekord</th>')<0 || rec.indexOf('<th>Wert</th>')<0) fails.push('Rekordkopf');
   return fails;
 }
+function planProof(season){
+  const fails=[];
+  const nav=navHTML();
+  ['5. Liga SW','5. Liga NO','Regionalliga NW','Regionalliga N','Regionalliga NO','Regionalliga SO','Regionalliga BAY','Regionalliga BAWÜ','Regionalliga SW','Regionalliga NRW'].forEach(function(label){
+    if (nav.indexOf('>'+label+'<')<0) fails.push('Kurzname '+label);
+  });
+  if (/RB Leipzig|Rasenballsport|Red Bull/i.test(nav)) fails.push('RB Navigation');
+  const sample=kmBetween('t001','t002');
+  if (!(sample>50 && sample<700)) fails.push('Luftlinie '+sample);
+  const matches=season.leagues.BL.matches;
+  const half=maxMd(matches)/2;
+  const rueck=matches.filter(function(m){ return m.md===half+1; })[0];
+  const hin=rueck&&matches.filter(function(m){ return m.h===rueck.a && m.a===rueck.h && m.md<=half; })[0];
+  if (!rueck||!hin) fails.push('Hinspiel fehlt');
+  else {
+    const keepHg=hin.hg, keepAg=hin.ag, keepMd=view.md;
+    hin.hg=3; hin.ag=1; view.md=rueck.md;
+    const html=spieltagHTML('BL', matches);
+    hin.hg=keepHg; hin.ag=keepAg; view.md=keepMd;
+    if (html.indexOf('class="md-hin">3:1<')<0) fails.push('Hinspiel');
+    const want=kmBetween(rueck.h, rueck.a);
+    const kmText=knownKm(want)?want+' km':'–';
+    if (html.indexOf('title="Luftlinie">'+kmText+'<')<0) fails.push('Luftlinie Zeile '+kmText);
+    const home=html.indexOf('md-home'), crest=html.indexOf('md-crest'), score=html.indexOf('md-score');
+    const tail=html.slice(score);
+    if (!(home>=0 && home<crest && crest<score && tail.indexOf('md-crest')>=0 && tail.indexOf('md-crest')<tail.indexOf('md-away'))) fails.push('Name Wappen Ergebnis');
+    if (/RB Leipzig|Rasenballsport|Red Bull/i.test(html)) fails.push('RB Spielplan');
+  }
+  const keepMd=view.md;
+  view.md=1;
+  const hinHtml=spieltagHTML('BL', matches);
+  view.md=keepMd;
+  if (hinHtml.indexOf('md-hin')>=0) fails.push('Hinspiel in der Hinrunde');
+  if (hinHtml.indexOf('md-km')<0) fails.push('Luftlinie Hinrunde');
+  const probe=document.createElement('div');
+  probe.innerHTML='<button type="button" class="nav-link">BL</button><button type="button" class="club-link"><span class="md-name">Borussia Mönchengladbach</span></button><button type="button" class="goal">+</button><button type="button" class="sheet">X</button><span class="club-name">SpVgg Bayern Hof</span>';
+  document.body.appendChild(probe);
+  try{
+    ['.nav-link','.club-link','.goal','.sheet'].forEach(function(sel){
+      if (getComputedStyle(probe.querySelector(sel)).cursor!=='pointer') fails.push('Klick-Hand '+sel);
+    });
+    ['.md-name','.club-name'].forEach(function(sel){
+      const cs=getComputedStyle(probe.querySelector(sel));
+      if (cs.textOverflow==='ellipsis' || cs.overflowX==='hidden') fails.push('Name abgeschnitten '+sel);
+    });
+  }finally{ probe.remove(); }
+  return fails;
+}
+function layoutProof(){
+  const fails=[];
+  if (window.innerWidth<2030 || window.innerHeight<1100) return fails;
+  const keep=location.hash;
+  ['#m/BL/0','#m/L5SW/0','#m/L5NO/0','#m/RGNW/0','#m/RGBY/0','#m/RGW/0','#m/PK/0','#m/AN/liste','#m/IN/0','#i','#m/AM/0'].forEach(function(hash){
+    location.hash=hash;
+    render();
+    const doc=document.documentElement;
+    const viewEl=document.getElementById('view');
+    if (doc.scrollWidth>window.innerWidth+2 || doc.scrollHeight>window.innerHeight+2) fails.push('Seite '+hash+' '+doc.scrollWidth+'x'+doc.scrollHeight);
+    if (viewEl && (viewEl.scrollWidth>viewEl.clientWidth+2 || viewEl.scrollHeight>viewEl.clientHeight+2)) fails.push('Ansicht '+hash+' '+viewEl.scrollWidth+'x'+viewEl.scrollHeight);
+    const board=document.querySelector('.league-board');
+    if (board && (board.scrollHeight>board.clientHeight+2 || board.scrollWidth>board.clientWidth+2)) fails.push('Ligaseite '+hash);
+    document.querySelectorAll('.league-board>.panel').forEach(function(el){
+      if (el.scrollHeight>el.clientHeight+2 || el.scrollWidth>el.clientWidth+2) fails.push('Tafel '+hash+' '+el.scrollHeight+'/'+el.clientHeight);
+    });
+    document.querySelectorAll('.md-panel').forEach(function(el){
+      if (el.scrollHeight>el.clientHeight+2 || el.scrollWidth>el.clientWidth+2) fails.push('Spielplan '+hash);
+    });
+    const box=(board||viewEl||doc).getBoundingClientRect();
+    document.querySelectorAll('.md-name,.nav-link').forEach(function(el){
+      const r=el.getBoundingClientRect();
+      if (r.width+1<el.scrollWidth || r.right>box.right+1 || r.left<box.left-1) fails.push('Name '+hash+' '+el.textContent);
+      if (el.classList.contains('nav-link') && getComputedStyle(el).cursor!=='pointer') fails.push('Klick-Hand Leiste');
+    });
+    if (/RB Leipzig|Rasenballsport|Red Bull/i.test(document.getElementById('app').innerText)) fails.push('RB '+hash);
+  });
+  location.hash=keep||'#m/BL/0';
+  render();
+  return fails;
+}
 function selfTest(){
   const fails=[];
   const backup={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen};
@@ -4253,8 +4371,9 @@ function selfTest(){
     const season=cur();
     if (zone('L5SW', 13, 16)!=='ab-extra'||zone('L5SW', 14, 16)!=='ab-extra') fails.push('Zusatz hell');
     if (zone('L5SW', 15, 16)!=='ab'||zone('L5SW', 1, 16)!=='auf'||zone('L5SW', 2, 16)!=='auf') fails.push('fest');
-    if (zone('RGN', 2, 18)!=='auf-extra'||zone('RGN', 15, 18)!=='ab-extra'||zone('RGN', 16, 18)!=='ab-extra') fails.push('Regio hell');
-    if (zone('RGN', 1, 18)!=='auf'||zone('RGN', 17, 18)!=='ab') fails.push('Regio fest');
+    if (zone('RGN', 1, 18)!=='auf-extra'||zone('RGN', 2, 18)!=='') fails.push('Regio Aufstieg '+zone('RGN', 1, 18)+'/'+zone('RGN', 2, 18));
+    if (zone('RGN', 15, 18)!=='ab-extra'||zone('RGN', 16, 18)!=='ab-extra') fails.push('Regio hell');
+    if (zone('RGN', 17, 18)!=='ab'||zone('RGN', 18, 18)!=='ab') fails.push('Regio fest');
     const bl4=season.leagues.BL4;
     const snap=bl4.matches.map(function(m){ return {hg:m.hg, ag:m.ag}; });
     const losers={};
@@ -4279,43 +4398,20 @@ function selfTest(){
         m.hg=out[0]; m.ag=out[1];
       });
     }
-    function beatTop(i, j){ return i===0?[1,0]:[0,1]; }
-    script('RGN', function(i, j){
-      if (i===0||j===0) return beatTop(i, j);
-      if (i===1 && j>=2 && j<=10) return [1,0];
-      if (j===1 && i>=2 && i<=10) return [0,1];
-      if ((i===1&&(j===11||j===12))||(j===1&&(i===11||i===12))) return [1,1];
-      if (i===1||j===1) return i===1?[0,1]:[1,0];
-      return [0,0];
+    function champ(goals){
+      return function(i, j){
+        if (i===0) return [goals, 0];
+        if (j===0) return [0, goals];
+        return [0, 0];
+      };
+    }
+    ['RGNW','RGN','RGNO','RGSO'].forEach(function(lid, n){ script(lid, champ(n+1)); });
+    if (zone('RGNW', 1, 18)!=='') fails.push('Nordwest ohne Aufstieg '+zone('RGNW', 1, 18));
+    ['RGN','RGNO','RGSO'].forEach(function(lid){
+      if (zone(lid, 1, 18)!=='auf') fails.push(lid+' Aufstieg '+zone(lid, 1, 18));
+      if (zone(lid, 2, 18)!=='') fails.push(lid+' kein Zweiter '+zone(lid, 2, 18));
     });
-    script('RGNO', function(i, j){
-      if (i===17||j===17) return null;
-      if (i===0||j===0) return beatTop(i, j);
-      return [0,0];
-    });
-    if (zone('RGN', 2, 18)!=='auf-extra') fails.push('offen Nord '+zone('RGN', 2, 18));
-    if (zone('RGNO', 2, 18)!=='auf-extra') fails.push('offen Nordost '+zone('RGNO', 2, 18));
-    script('RGN', function(i, j){
-      if (i===0||j===0) return beatTop(i, j);
-      if (i===1 && j>=2 && j<=11) return [1,0];
-      if (j===1 && i>=2 && i<=5) return [1,1];
-      if (i===1||j===1) return i===1?[0,1]:[1,0];
-      return [0,0];
-    });
-    script('RGNO', function(i, j){
-      if (i===17||j===17){
-        if (i===1||j===1||i===16||j===16) return i===17?[0,1]:[1,0];
-        return null;
-      }
-      if (i===0||j===0) return beatTop(i, j);
-      if (i===1 && j>=2 && j<=13) return [1,0];
-      if (j===1 && (i===2||i===3)) return [1,1];
-      if (i===1||j===1) return i===1?[0,1]:[1,0];
-      return [0,0];
-    });
-    if (zone('RGNO', 2, 18)!=='auf') fails.push('Meuselwitz sofort '+zone('RGNO', 2, 18)+'/'+zone('RGN', 2, 18));
-    if (zone('RGN', 2, 18)!=='') fails.push('Nord verliert Markierung '+zone('RGN', 2, 18));
-    ['RGN','RGNO'].forEach(function(lid){
+    ['RGNW','RGN','RGNO','RGSO'].forEach(function(lid){
       season.leagues[lid].matches.forEach(function(m, i){ m.hg=snaps[lid][i].hg; m.ag=snaps[lid][i].ag; });
     });
     bl4.matches.forEach(function(m, i){ m.hg=snap[i].hg; m.ag=snap[i].ag; });
@@ -4347,8 +4443,14 @@ function selfTest(){
     function inLeague(id, name){
       return (season.unter||[]).some(function(u){ return u.name===name && u.teams.indexOf(id)>=0; });
     }
-    [['t186','Amateurliga Niedersachsen'],['t122','Amateurliga Hamburg'],['t266','Amateurliga Baden-Württemberg'],['t293','Amateurliga Nordrhein-Westfalen'],['t818','Amateurliga Hessen']].forEach(function(pair){
-      if (!inLeague(pair[0], pair[1])) fails.push(pair[1]+' '+pair[0]);
+    function placed(id){
+      let hit='nirgends';
+      PY.forEach(function(l){ if ((season.leagues[l.id].teams||[]).indexOf(id)>=0) hit=l.name; });
+      (season.unter||[]).forEach(function(u){ if ((u.teams||[]).indexOf(id)>=0) hit=u.name; });
+      return hit;
+    }
+    [['t186','Amateurliga Niedersachsen'],['t122','Amateurliga Hamburg'],['t266','Regionalliga Baden-Württemberg'],['t293','Amateurliga Nordrhein-Westfalen'],['t818','Regionalliga Südwest']].forEach(function(pair){
+      if (placed(pair[0])!==pair[1]) fails.push(pair[1]+' '+pair[0]+' ist '+placed(pair[0]));
     });
     [['t244','Sachsenliga'],['t143','Verbandsliga Thüringen'],['t278','Verbandsliga Südbaden']].forEach(function(pair){
       if (!inLeague(pair[0], pair[1])) fails.push(pair[1]+' '+pair[0]);
@@ -4369,13 +4471,13 @@ function selfTest(){
       if (la>lb) fails.push('Gleichstand Ebene '+b);
       if (la===lb && showName(TEAMS[a].name).localeCompare(showName(TEAMS[b].name), 'de')>0) fails.push('Gleichstand Name '+b);
     }
-    if (season.leagues.RGNO.teams.indexOf('t148')<0||season.leagues.RGNO.teams.indexOf('t138')<0) fails.push('Nordost Ansehen');
-    if (season.leagues.RGS.teams.indexOf('t152')<0) fails.push('Süd Ansehen');
-    if (season.leagues.RGN.teams.indexOf('t095')<0) fails.push('Jeddeloh Regionalliga');
-    if (season.leagues.RGN.teams.indexOf('t094')<0) fails.push('Wilhelmshaven Regionalliga');
-    if (season.leagues.RGS.teams.indexOf('t251')<0) fails.push('Hof Regionalliga');
+    if (season.leagues.RGSO.teams.indexOf('t148')<0||season.leagues.RGSO.teams.indexOf('t138')<0) fails.push('Südost Ansehen');
+    if (season.leagues.RGBW.teams.indexOf('t152')<0) fails.push('Baden-Württemberg Ansehen');
+    if (season.leagues.RGNW.teams.indexOf('t095')<0) fails.push('Jeddeloh Regionalliga');
+    if (season.leagues.RGNW.teams.indexOf('t094')<0) fails.push('Wilhelmshaven Regionalliga');
+    if (season.leagues.RGBY.teams.indexOf('t251')<0) fails.push('Hof Regionalliga');
     const ni=(season.unter||[]).filter(function(u){ return u.name==='Amateurliga Niedersachsen'; })[0];
-    if (!ni || ni.parent!=='RGN' || ni.teams.length<2) fails.push('Amateurliga Niedersachsen');
+    if (!ni || ni.parent!=='RGNW' || ni.teams.length<2) fails.push('Amateurliga Niedersachsen');
     const lands={};
     PY.forEach(function(l){
       (l.states||[]).forEach(function(st){
@@ -4392,6 +4494,7 @@ function selfTest(){
     });
     if (!Object.keys(TEAMS).some(function(id){ return TEAMS[id].name==='SSV Jeddeloh II' && (seen[id]||(season.unter||[]).some(function(u){ return u.teams.indexOf(id)>=0; })); })) fails.push('Jeddeloh fehlt');
     if (showName(TEAMS.t022.name)!=='SpVgg Fürth') fails.push('Fürth');
+    planProof(season).forEach(function(msg){ fails.push(msg); });
     const fx=season.leagues.BL.matches||[];
     const mdn={};
     fx.forEach(function(m){ mdn[m.md]=1; if (m.hg!=null) fails.push('Spiel schon eingetragen'); });
@@ -4443,7 +4546,7 @@ function selfTest(){
     const open2040=fridayOf(1, 19, seasonFriday('2040/41'));
     const end2040=fridayOf(38, 19, seasonFriday('2040/41'));
     if (open2040!=='2040-08-10' || end2040.slice(0,4)!=='2041') fails.push('Saisonjahr 2040 '+open2040+'/'+end2040);
-    ['BL','BL2','BL3','BL4','L5NO','L5SW','RGN','RGNO','RGW','RGS'].forEach(function(lid){
+    PY.forEach(function(l){ const lid=l.id;
       fixtureRuleFails(season.leagues[lid].matches, season.leagues[lid].teams).forEach(function(msg){ fails.push(lid+' '+msg); });
     });
     scheduleBlock(season, 'BL', termBlocks(38)[0]);
@@ -4539,7 +4642,7 @@ function selfTest(){
         if (child.indexOf(regionOf(tid))<0) fails.push(id+' ohne Gebiet '+tid);
       });
     });
-    ['RGN','RGNO','RGW','RGS'].forEach(function(id){
+    PY.filter(function(l){ return l.level===6; }).forEach(function(l){ const id=l.id;
       const K=arrivalsFromAbove(season, id);
       const d=plan.moves.filter(function(m){ return m.type==='ab'&&m.from===id; });
       const up=plan.moves.filter(function(m){ return m.unter&&m.to===id; });
@@ -4577,8 +4680,8 @@ function selfTest(){
       ['L5NO','L5SW'].forEach(function(id){
         if (now.leagues[id].teams.length!==16) fails.push(now.name+' '+id+' '+now.leagues[id].teams.length);
       });
-      ['RGN','RGNO','RGW','RGS'].forEach(function(id){
-        if (now.leagues[id].teams.length!==18) fails.push(now.name+' '+id+' '+now.leagues[id].teams.length);
+      PY.filter(function(l){ return l.level===6; }).forEach(function(l){
+        if (now.leagues[l.id].teams.length!==18) fails.push(now.name+' '+l.id+' '+now.leagues[l.id].teams.length);
       });
       if (now.status!=='done') simulateCurrent();
       if (yearOf(now.name)>=2034){
@@ -4611,7 +4714,7 @@ function selfTest(){
         if (winHtml.indexOf('Siegerliste')<0||winHtml.indexOf('liga-map')>=0) fails.push('Amateur Sieger');
       }
       const flow=transition(cur());
-      ['L5NO','L5SW','RGN','RGNO','RGW','RGS'].forEach(function(id){
+      PY.filter(function(l){ return l.level>=5; }).forEach(function(l){ const id=l.id;
         const ab=flow.moves.filter(function(m){ return m.type==='ab'&&m.from===id; }).length;
         if (ab<2) fails.push(cur().name+' '+id+' Ab '+ab);
       });
@@ -4625,6 +4728,7 @@ function selfTest(){
   kern.S.seasons=ansehenKeep.seasons; kern.S.chronicle=ansehenKeep.chronicle; kern.S.pokalRuns=ansehenKeep.pokalRuns; kern.S.view=ansehenKeep.view;
   kern.touch();
   if (!S.seasons.length) ensureSeason();
+  layoutProof().forEach(function(msg){ fails.push(msg); });
   return {ok:!fails.length, fails:fails};
 }
 function infoProof(){
@@ -4734,8 +4838,8 @@ function seasonAudit(n){
     const plan=transition(season);
     const row={season:season.name, teams:{}, down:{}};
     PY.forEach(function(l){ row.teams[l.id]=plan.next[l.id].length; });
-    ['L5NO','L5SW','RGN','RGNO','RGW','RGS'].forEach(function(id){
-      row.down[id]=plan.moves.filter(function(m){ return m.type==='ab'&&m.from===id; }).length;
+    PY.filter(function(l){ return l.level>=5; }).forEach(function(l){
+      row.down[l.id]=plan.moves.filter(function(m){ return m.type==='ab'&&m.from===l.id; }).length;
     });
     rows.push(row);
     applyTransition();
