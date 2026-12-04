@@ -33,7 +33,8 @@ const NAV=[
   {id:'AN', label:'Ansehen'},
   {id:'RE', label:'Realität'},
   {id:'VI', label:'Vereinsinfo'},
-  {id:'IN', label:'Info'}
+  {id:'IN', label:'Info'},
+  {id:'REG', label:'Regeln'}
 ];
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -1913,6 +1914,7 @@ function staffelHTML(){
   if (view.mode==='VI') return viComboHTML();
   if (view.mode==='IN') return '<span class="staffel-count">'+infoGroups().n+' Vereine</span>'+seasonSelectHTML();
   if (view.mode==='AN') return '<span class="staffel-count">Stand '+esc(ansehenStandText())+'</span>';
+  if (view.mode==='REG') return '<span class="staffel-count">Regeln des Rechners</span>';
   if (view.mode==='PK'){
     const list=pokalList();
     const opts=list.map(function(g,i){ return '<option value="'+i+'"'+(i===view.sub?' selected':'')+'>'+esc(g.name)+'</option>'; }).join('');
@@ -3565,6 +3567,441 @@ function infoPageHTML(){
   }).join('');
   return '<div class="info-page"><div class="league-head"><h1>Info</h1></div><div class="sheets"><span class="sheet on">Historie</span></div><div class="info-scroll">'+body+'</div></div>';
 }
+function regelnDeDate(iso){
+  return iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4);
+}
+function regelnKind(kind){
+  if (kind==='top') return 'Topspiel';
+  if (kind==='konferenz') return 'Konferenz';
+  if (kind==='regional') return 'Regional';
+  return 'ohne Art';
+}
+function regelnDow(dow){
+  return {Fr:'Freitag',Sa:'Samstag',So:'Sonntag',Mi:'Mittwoch',Do:'Donnerstag'}[dow]||dow;
+}
+function regelnHead(cells){
+  return '<tr class="regeln-head">'+cells.map(function(c){ return '<td>'+c+'</td>'; }).join('')+'</tr>';
+}
+function regelnRanges(nums){
+  if (!nums.length) return '–';
+  const out=[];
+  let a=nums[0], b=nums[0];
+  for (let i=1;i<nums.length;i++){
+    if (nums[i]===b+1) b=nums[i];
+    else { out.push(a===b?String(a):(a+'–'+b)); a=b=nums[i]; }
+  }
+  out.push(a===b?String(a):(a+'–'+b));
+  return out.join(', ');
+}
+function regelnSlotGroups(lid){
+  const groups=[];
+  slotsFor(lid).forEach(function(s){
+    const key=s.dow+'|'+s.time+'|'+(s.kind||'');
+    const last=groups[groups.length-1];
+    if (last&&last.key===key) last.n++;
+    else groups.push({key:key, dow:s.dow, time:s.time, kind:s.kind||'', n:1});
+  });
+  return groups;
+}
+function regelnSlotTable(lid){
+  const rows=regelnSlotGroups(lid).map(function(s){
+    return '<tr data-slot="'+lid+'|'+s.dow+'|'+s.time+'|'+s.kind+'"><td>'+regelnDow(s.dow)+'</td><td class="num">'+s.time+'</td><td>'+regelnKind(s.kind)+'</td><td class="num">'+s.n+'</td></tr>';
+  }).join('');
+  return '<table class="tbl regeln-tbl" data-slots="'+lid+'"><tbody>'+regelnHead(['Tag','Uhrzeit','Art','Spiele'])+rows+'</tbody></table>';
+}
+function regelnCover(start, end){
+  let at=0;
+  const parts=[];
+  PY.forEach(function(l){
+    const lo=at+1, hi=at+l.size;
+    const a=Math.max(lo, start), b=Math.min(hi, end);
+    if (a<=b){
+      const pa=a-lo+1, pb=b-lo+1;
+      parts.push(pa===1&&pb===l.size?l.name+' komplett':l.name+' Platz '+(pa===pb?String(pa):(pa+'–'+pb)));
+    }
+    at=hi;
+  });
+  return parts.join(', ');
+}
+function regelnNeed(A){
+  const D=Math.max(2, A);
+  return {A:A, D:D, need:2+D-A};
+}
+function regelnPhaseRows(total){
+  const rows=[];
+  let from=1;
+  let prev=phaseWeights(total, 0);
+  for (let md=2; md<=total; md++){
+    const w=phaseWeights(total, md-1);
+    if (w.h!==prev.h||w.s!==prev.s){
+      rows.push({from:from, to:md-1, h:prev.h, s:prev.s});
+      from=md;
+      prev=w;
+    }
+  }
+  rows.push({from:from, to:total, h:prev.h, s:prev.s});
+  return rows;
+}
+function regelnPlaceZone(level, n, pl, down, up){
+  const z=window.FR_AN.look.zone(level, n, down, up);
+  if (z.up&&pl<=z.up) return 'Aufstieg';
+  if (z.down&&pl>z.safeLast) return 'Abstieg';
+  if (level===1&&pl<=(window.FR_AN.look.A.levels[1].euroUntil||7)) return 'Europa';
+  return 'Mittelfeld';
+}
+function regelnPlaceTable(level, n, down, up, caption){
+  const look=window.FR_AN.look;
+  const spec=look.A.levels[level];
+  let rows='';
+  for (let pl=1; pl<=n; pl++){
+    const liga=look.place(level, n, pl, down, up);
+    const euro=look.euro(level, pl, false);
+    const title=pl===1&&spec?spec.title:0;
+    const euroText=euro?euro.key+' '+de2(euro.pts):'–';
+    const sum=liga+(euro?euro.pts:0)+title;
+    rows+='<tr><td class="num">'+pl+'</td><td>'+regelnPlaceZone(level, n, pl, down, up)+'</td><td class="num"'+((level===1&&pl===1)?' data-pts="BL-1"':'')+'>'+de2(liga)+'</td><td class="num">'+euroText+'</td><td class="num">'+(title?de2(title):'–')+'</td><td class="num">'+de2(sum)+'</td></tr>';
+  }
+  return '<h3>'+esc(caption)+'</h3><table class="tbl regeln-tbl"><tbody>'+regelnHead(['Platz','Zone','Liga','Europa','Titel','Ursprung'])+rows+'</tbody></table>';
+}
+function regelnLiga(){
+  const alex=TEAMS.t697;
+  const rows=PY.map(function(l){
+    const ziel=l.upTo&&L[l.upTo]?L[l.upTo].name:'–';
+    const half=l.half==='NO'?L.L5NO.name:(l.half==='SW'?L.L5SW.name:'–');
+    const down=l.down==null?'berechnet':String(l.down);
+    const states=l.states?l.states.join(', '):'–';
+    return '<tr data-liga="'+l.id+'" data-size="'+l.size+'"><td>'+esc(l.name)+'</td><td class="num">'+l.level+'</td><td class="num">'+l.size+'</td><td class="num">'+l.up+'</td><td>'+down+'</td><td>'+esc(ziel)+'</td><td>'+esc(half)+'</td><td>'+esc(states)+'</td></tr>';
+  }).join('');
+  return '<h2>Ligasystem</h2>'
+    +'<p>Der Rechner hat zehn Ligen mit festem Kader und darunter einen Unterbau. Keine Relegation, keine Entscheidungsspiele. Auf- und Abstieg lesen nur die Tabelle.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Liga','Ebene','Vereine','Aufstieg im Gerüst','Abstieg im Gerüst','Ziel nach oben','Hälfte','Bundesländer'])+rows+'</tbody></table>'
+    +'<p>Die Hälfte NO ist '+esc(L.L5NO.name)+', die Hälfte SW ist '+esc(L.L5SW.name)+'. '+esc(L.L5NO.name)+' speist '+childIds('L5NO').map(function(id){ return L[id].name; }).join(' und ')+'. '+esc(L.L5SW.name)+' speist '+childIds('L5SW').map(function(id){ return L[id].name; }).join(' und ')+'.</p>'
+    +'<p>Die erste Saison heißt '+esc(expandSeason('2026/27'))+'. Die Setzliste sortiert nach Ansehen, absteigend. Bei gleichem Ansehen steht die bisherige reale Ebene vorn, eine fehlende Ebene zählt als 99. Danach entscheidet der angezeigte Name, deutsch sortiert. Gesperrte Namen und zweite Mannschaften fehlen. '+esc(alex?alex.name:'')+' bleibt ohne Liga. Ausnahme unter den zweiten Mannschaften: SSV Jeddeloh II. Ein Name mit Greuther Fürth wird als SpVgg Fürth gezeigt.</p>'
+    +'<p>Zweite Mannschaft ist ein Name mit II, III oder IV als Wort, mit U19, U21 oder U23, mit Reserve, mit zweite oder zweiten, mit Amateure außer SC Berliner Amateure, oder ein Name, der auf 2., auf 2 oder auf B endet.</p>'
+    +'<p>Die ersten 20 der Setzliste bilden die Bundesliga, die nächsten 20 die 2. Bundesliga, dann 20 die 3. Bundesliga und 20 die 4. Bundesliga. Ab der 5. Liga zählt das Bundesland. Je Hälfte kommen die bestplatzierten übrigen Vereine dieser Hälfte: 16 in die 5. Liga, danach je 18 in die beiden Regionalligen der Hälfte, wieder nach derselben Setzliste.</p>'
+    +'<p>Wer dann noch eine echte Liga ab der sechsten Ebene hat, bildet mit den anderen noch freien Vereinen dieser echten Liga eine Unterbau-Gruppe, sobald mindestens zwei beisammen sind. Die Gruppe hängt an der Region, der die meisten ihrer Vereine angehören. Bei Gleichstand bleibt die zuerst gezählte Region. Alle übrigen Vereine mit Bundesland und Region kommen in die Amateurliga ihres Bundeslandes, Ebene 7, aufgehängt an derselben Region.</p>';
+}
+function regelnAufstieg(){
+  const needs=[0,1,2,3,4].map(function(A){
+    const row=regelnNeed(A);
+    const kids=childIds('L5NO').length;
+    const base=Math.floor(row.need/kids);
+    const rem=row.need-base*kids;
+    return '<tr><td class="num">'+row.A+'</td><td class="num">'+row.D+'</td><td class="num">'+row.need+'</td><td class="num">'+base+'</td><td class="num">'+rem+'</td></tr>';
+  }).join('');
+  return '<h2>Auf- und Abstieg</h2>'
+    +'<p>Nach der Saison entscheiden die Plätze. Ein Verein auf einem Aufstiegsplatz geht in die Liga darüber. Ein Verein auf einem Abstiegsplatz geht in die Liga darunter. Alle anderen bleiben. Die Kadertiefen bleiben 20, 16 und 18.</p>'
+    +'<p>Bundesliga, 2. Bundesliga und 3. Bundesliga tauschen je drei Aufsteiger und drei Absteiger. Die 4. Bundesliga gibt drei nach oben ab und vier nach unten. Die vier Absteiger der 4. Bundesliga gehen in die '+esc(L.L5SW.name)+', wenn ihre Hälfte SW ist, sonst in die '+esc(L.L5NO.name)+'.</p>'
+    +'<p>Die 5. Liga steigt mit den zwei Plätzen aus dem Gerüst auf. Sie steigt mit D Vereinen ab. D ist mindestens 2 und sonst die Zahl A der Absteiger aus der 4. Bundesliga, die in diese Hälfte fallen. D = max(2, A). Die Absteiger gehen in die Regionalliga ihres Bundeslandes.</p>'
+    +'<p>Damit die 5. Liga bei 16 Vereinen bleibt, müssen die Regionalligen darunter zusammen 2 + D − A Vereine nachrücken. Das sind bei A bis 2 genau 4 − A Vereine, ab A = 2 genau 2. Die zwei Regionalligen einer Hälfte teilen diese Zahl. Jede bekommt den ganzzahligen Anteil. Den Rest bekommt, wer auf dem ersten Platz hinter diesem Anteil den besseren Vergleich hat.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['A aus der 4. Liga','Abstieg D der 5. Liga','Nachrücker zusammen','Grundanteil je Regionalliga','Restplätze'])+needs+'</tbody></table>'
+    +'<p>Der Vergleich für einen Restplatz liest den Punktschnitt des Vereins auf dem ersten Platz hinter dem Grundanteil, also Punkte durch Spiele. Danach entscheiden die erzielten Tore, dann das Ansehen, dann der angezeigte Name aufsteigend.</p>'
+    +'<p>Jede Regionalliga gibt mindestens zwei Vereine ab. Kommen aus der 5. Liga darüber K Vereine in ihr Gebiet, gibt sie max(2, K) ab. Die Letzten dieser Zahl steigen in den Unterbau: zuerst in die echte Herkunftsliga, wenn die noch geführt wird, sonst in die Amateurliga des Bundeslandes, sonst in eine Unterbau-Gruppe derselben Region.</p>'
+    +'<p>Die frei werdenden Plätze der Regionalliga füllen Aufsteiger aus dem Unterbau. Ihre Zahl ist der eigene Aufstieg plus der eigene Abstieg minus K. Die Unterbau-Gruppen dieser Region geben die Plätze gleichmäßig ab: jede Gruppe dieselbe Zahl von oben, den Rest Platz für Platz an den jeweils besten Vergleich. Derselbe Vergleich wie oben: Punktschnitt, Tore, Ansehen, Name.</p>'
+    +'<p>Ein Unterbau mit nur einem Verein wird beim Wechsel in die nächste Saison aufgelöst. Liegt er nicht schon in der Amateurliga seines Landes, geht er dorthin. Sonst in eine andere Gruppe desselben Landes, zuerst in die nächsthöhere vorhandene Ebene. Findet sich keine, in eine Gruppe derselben Region, höhere Ebene zuerst und bei Gleichstand die größere Gruppe. Bleibt er allein, bildet er mit einem anderen Einzelverein derselben Region eine neue Gruppe oder geht in die größte Gruppe derselben Region mit mindestens zwei Vereinen. Gruppen unter zwei Vereinen entfallen.</p>';
+}
+function regelnPokale(){
+  return '<h2>Pokale</h2>'
+    +'<p>Am Ende der Simulation werden der DFB-Pokal und je Bundesland ein Landespokal in einem Zug ausgespielt. Ligaspieltage können unentschieden enden. Im Pokal entscheidet bei Gleichstand ein Elfmeterschießen. Das Heimrecht gewinnt es mit Wahrscheinlichkeit ein halb. Die Siegerzahl beginnt bei 4, 5 oder 6, der Verlierer einen Treffer dahinter. Danach liegt er mit Wahrscheinlichkeit ein viertel zwei Treffer zurück, mindestens bei 0. Danach steigt mit Wahrscheinlichkeit ein fünftel die Siegerzahl um eins, und der Verlierer liegt wieder genau einen Treffer zurück.</p>'
+    +'<h3>DFB-Pokal</h3>'
+    +'<p>Die Pyramide ist die Abschlusstabelle von oben nach unten. Die ersten 32 Vereine sind der Profitopf: '+esc(regelnCover(1, 32))+'. Die Plätze 33 bis 48 sind der Liganteil des Amateurtopfs: '+esc(regelnCover(33, 48))+'. Dazu kommt je Bundesland ein Platz. Zuerst der Sieger des Landespokals, wenn er nicht schon in den ersten 48 steht. Sonst der Finalist, wenn der frei ist. Sonst der nächste noch freie Verein ab Platz 49 der Pyramide.</p>'
+    +'<p>In der ersten Runde stehen die Vereine des Amateurtopfs zu Hause, jeder gegen einen Verein des Profitopfs. Beide Töpfe werden vorher gemischt und dann der Reihe nach gepaart. Ein übrig bleibender Verein hat ein Freilos. Ab der zweiten Runde hat in einem gemischten Paar wieder der Amateurtopf Heimrecht. Gleiche Töpfe werden zufällig angesetzt. Im Finale ist das Heimrecht immer zufällig, auch bei gemischten Töpfen.</p>'
+    +'<p>Die Runde heißt nach der Zahl der noch beteiligten Vereine: mehr als 32 ist die 1. Runde, bis 32 die 2. Runde, bis 16 das Achtelfinale, bis 8 das Viertelfinale, bis 4 das Halbfinale, bis 2 das Finale.</p>'
+    +'<h3>Landespokal</h3>'
+    +'<p>Jedes Bundesland spielt für sich. Kandidaten sind die Vereine des Landes in den zehn Ligen, in Pyramidenreihenfolge, und die Vereine des Landes im Unterbau, nach Ansehen sortiert. '+LAND_CAP+' ist die Obergrenze, '+LAND_SEEDED+' die gesetzte Grenze.</p>'
+    +'<p>Passen Liga und Unterbau zusammen in '+LAND_CAP+' Plätze, spielen alle. Sonst kommen zuerst die Ligisten, höchstens '+LAND_CAP+'. Stehen danach mindestens '+LAND_SEEDED+' Ligisten, werden die übrigen Plätze bis '+LAND_CAP+' unter den Unterbau-Vereinen gelost. Stehen weniger Ligisten, füllen die ansehenstärksten Unterbau-Vereine bis '+LAND_SEEDED+', und weitere '+(LAND_CAP-LAND_SEEDED)+' werden gelost. Reichen die Vereine nicht, wird die Loszahl gekürzt. Das Feld kann dann unter '+LAND_CAP+' bleiben.</p>'
+    +'<p>Das Feld wird auf die nächste Zweierpotenz mit Freilosen aufgefüllt. Die Freilose gehen an das höchste Ansehen. Gibt es Freilose, heißt die erste gespielte Runde Vorrunde. Danach heißt eine Runde mit höchstens 2 Vereinen Finale, mit höchstens 4 Halbfinale, mit höchstens 8 Viertelfinale, mit höchstens 16 Achtelfinale, sonst Runde der jeweiligen Vereinszahl.</p>';
+}
+function regelnAnsehen(){
+  const A=window.FR_AN.look.A;
+  const look=window.FR_AN.look;
+  const end=window.FR_AN.end();
+  const base=window.FR_AN.base(end);
+  const levels=[1,2,3,4,5,6].map(function(level){
+    const s=A.levels[level];
+    const anfang=level===1?('Europa '+de2(s.euroFirst)+', Mitte '+de2(s.midFirst)):(s.safeFirst!=null?de2(s.safeFirst):'–');
+    const ende=level===1?('Europa '+de2(s.euroLast)+', Mitte '+de2(s.midLast)):(s.safeLast!=null?de2(s.safeLast):'–');
+    return '<tr><td class="num">'+level+'</td><td>'+esc(look.names[level]||'')+'</td><td class="num" data-an-title="'+level+'">'+de2(s.title)+'</td><td>'+anfang+'</td><td>'+ende+'</td><td class="num">'+(s.promoStep!=null?de2(s.promoStep):'–')+'</td><td class="num">'+(s.relStep!=null?de2(s.relStep):'–')+'</td></tr>';
+  }).join('');
+  const ages=[];
+  for (let age=base; age<=base+10; age++) ages.push(age);
+  [20,49,50,60].forEach(function(offset){ const age=base+offset-1; if (ages.indexOf(age)<0) ages.push(age); });
+  const factorRows=ages.map(function(age){
+    const jahr=age-base+1;
+    return '<tr><td class="num">'+jahr+'</td><td class="num">'+age+'</td><td class="num">'+esc(look.formatFactor(look.seasonFactor(age, true, end)))+'</td><td class="num">'+esc(look.formatFactor(look.titleFactor(age, true)))+'</td></tr>';
+  }).join('');
+  const sample6=look.sample(6);
+  const euro8=look.euro(1, 8, true);
+  const dfbRounds=['1. Runde','2. Runde','Achtelfinale','Viertelfinale','Halbfinale','Finale'];
+  const dfbRows=dfbRounds.map(function(name){
+    return '<tr data-dfb-round="'+esc(name)+'"><td>'+esc(name)+'</td><td class="num">'+de2(A.dfb[name])+'</td></tr>';
+  }).join('');
+  const landRows=[1,2,3,4,5,6,7].map(function(level){
+    return '<tr><td class="num">'+level+'</td><td>'+esc(look.names[level]||'')+'</td><td class="num">'+de2(A.land.levelW[level])+'</td></tr>';
+  }).join('');
+  return '<h2>Ansehen</h2>'
+    +'<p>Ansehen ist die Summe der auf heute gerechneten Erfolge, keine Spielstärke. Jede Zeile hat einen Ursprungswert und einen Faktor. Der Beitrag ist Ursprung mal Faktor, auf zwei Nachkommastellen gerundet. Die Summe dieser Beiträge wird noch einmal auf zwei Nachkommastellen gerundet. Eine laufende Saison zählt nicht.</p>'
+    +'<p>Bezugsjahr ist das Startjahr der angezeigten Saison. Das Alter einer Zeile ist Bezugsjahr minus Startjahr der Zeile. Ist diese Saison nicht abgeschlossen, zählt sie selbst nicht: Jahr 1 ist die Saison davor. Ist sie abgeschlossen, ist sie selbst Jahr 1. Zum aktuellen Stand ist das Bezugsjahr '+end+', das Fenster beginnt bei Alter '+base+'.</p>'
+    +'<p>Liga, Pokalrunde, Europa und der Amateur-Aufstieg nutzen den Saisonfaktor. Jahr 1 bis 5 zählen mal 2, Jahr 6 bis 10 mal 1,5. Ab Jahr 11 fällt der Faktor gleichmäßig von 1,5 bis zum Boden '+de2(A.rechnerFloorW)+' bei Jahr 50. Die Spanne dieser 40 Schritte ist Jahr minus 10, geteilt durch 40. Ab Jahr 50 bleibt der Faktor bei '+de2(A.rechnerFloorW)+', für importierte und für im Rechner gespielte Zeilen gleich. Titel nutzen einen anderen Faktor: jedes Jahr ein Hundertstel weniger, auf zwei Stellen gerundet, mindestens '+de2(0.4)+' ab Alter 60. Diese Titel bleiben dauerhaft, sie fallen nicht auf null.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Jahr','Alter','Saisonfaktor','Titelfaktor'])+factorRows+'</tbody></table>'
+    +'<h3>Ligapunkte</h3>'
+    +'<p>Platzpunkte gibt es auf den Ebenen 1 bis 6. Ab Ebene 7 ist der Ligaplatz null. Ein Aufstiegsplatz liegt 15 Prozent über dem besten Platz dahinter. Von dort aus addiert jeder bessere Aufstiegsplatz den Aufstiegsschritt. Ein Abstiegsplatz liegt 10 Prozent unter dem letzten sicheren Platz und verliert je weiterem Platz den Abstiegsschritt. Dazwischen wird linear vom ersten zum letzten sicheren Wert verteilt. In der Bundesliga sind die Europa-Plätze 1 bis '+A.levels[1].euroUntil+' linear von '+de2(A.levels[1].euroFirst)+' bis '+de2(A.levels[1].euroLast)+', das Mittelfeld danach linear von '+de2(A.levels[1].midFirst)+' bis '+de2(A.levels[1].midLast)+'. Der Abstieg rechnet dort vom Mittelfeld-Ende aus.</p>'
+    +'<p>Platz 1 bekommt zusätzlich den Meistertitel der Ebene, als eigene Titelzeile. Historische Ligen nutzen die gespeicherte Ebene und ihre eigene Mannschaftszahl. Importierte Ebene 5 rechnet mit 1 Aufsteiger und 2 Absteigern, importierte Ebene 6 mit 2 Aufsteigern und keinem Abstieg. Eine abgeschlossene Rechner-Saison übergibt Auf- und Abstieg aus dem Saisonabschluss, wenn der Liganname genau eine gespeicherte Liga trifft.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Ebene','Name','Meistertitel','Sicherer Anfang','Sicheres Ende','Aufstiegsschritt','Abstiegsschritt'])+levels+'</tbody></table>'
+    +'<p>Die folgenden Tafeln sind die Ursprungswerte vor dem Altersfaktor. Die 5. Liga steht mit dem Mindestabstieg 2 und dem Aufstieg 2. Wird der Abstieg größer, verschiebt dieselbe Funktion die Abstiegsplätze. Die vier Regionalligen treffen im Namensvergleich zuerst die ältere Liga gleichen Namens, deshalb gelten für ihre Platzpunkte die Zonen der ersten gespeicherten Liga auf Ebene 6, '+esc(sample6?sample6.name:'')+', mit '+((sample6&&sample6.up)||0)+' Aufsteiger und '+((sample6&&sample6.down)||0)+' Absteiger, auf der tatsächlichen Länge von 18 Plätzen. Die Tabellenfarbe der Regionalliga folgt dem sportlichen Auf- und Abstieg und kann davon abweichen.</p>'
+    +regelnPlaceTable(1, 20, 3, 0, 'Bundesliga, 20 Plätze, 3 Absteiger')
+    +regelnPlaceTable(2, 20, 3, 3, '2. Bundesliga, 20 Plätze, 3 Auf- und 3 Absteiger')
+    +regelnPlaceTable(3, 20, 3, 3, '3. Bundesliga, 20 Plätze, 3 Auf- und 3 Absteiger')
+    +regelnPlaceTable(4, 20, 4, 3, '4. Bundesliga, 20 Plätze, 3 Auf- und 4 Absteiger')
+    +regelnPlaceTable(5, 16, 2, 2, '5. Liga, 16 Plätze, Aufstieg 2, Mindestabstieg 2')
+    +regelnPlaceTable(6, 18, null, null, 'Ebene 6 auf 18 Plätzen, Zonen der ersten Liga dieser Ebene')
+    +'<h3>Europa, Pokale, Aufstieg</h3>'
+    +'<p>Europa gibt es nur für abgeschlossene Rechner-Saisons der Bundesliga, und nur den höchsten Wettbewerb. Platz 1 bis 4 ist CL mit '+de2(A.euro.CL)+', Platz 5 und 6 EL mit '+de2(A.euro.EL)+', Platz 7 UECL mit '+de2(A.euro.UECL)+'. Platz 8 bekommt ebenfalls UECL mit '+de2(euro8?euro8.pts:0)+', wenn der Pokalsieger in den Plätzen 1 bis 7 steht. Steht der Sieger selbst außerhalb dieser Plätze, bekommt er UECL, auch ohne Bundesliga-Zeile. Ein höherer Ligaplatz bleibt erhalten. Die Tabellenfarbe markiert Platz 8 nicht.</p>'
+    +'<p>Beim DFB-Pokal zählt nur die erreichte Runde, nicht die Summe der Runden. Der Titel ist eine eigene Zeile. Der FDGB-Pokal hat denselben Titelwert und keine erfundenen Rundenpunkte. Deutsche Meisterschaft, Bundesliga-Meistertitel und DDR-Meisterschaft nutzen den Bundesliga-Titelwert '+de2(A.levels[1].title)+'.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['DFB-Runde','Ursprung'])+dfbRows+'<tr><td>Titel extra</td><td class="num">'+de2(A.dfb.title)+'</td></tr></tbody></table>'
+    +'<p>Der Landespokal hängt am Feld. Jeder Teilnehmer bringt das Gewicht seiner Ebene, ein unbekannter Verein oder eine unbekannte Ebene das Gewicht '+de2(A.land.unknownW)+'. Das Rohbudget ist das Feld geteilt durch 8, mal 1 plus '+de2(A.land.roundK)+' je weiterer Runde nach der ersten. Die Siegersumme aus Budget und Titel bleibt bei höchstens '+A.land.winnerCap+'. Der Titel ist Budget mal '+de2(A.land.titleShare)+'. Normalerweise wird das Budget auf den Cent angehoben, dessen Siegersumme 10 ergibt, wenn sie sonst darunter läge. Die erreichte Runde ist Budget mal Rundenindex geteilt durch die Rundenzahl, das Finale also das ganze Budget. Gespeichert wird nur diese beste Runde. Der Sieger bekommt den Titel dazu.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Ebene','Name','Feldgewicht'])+landRows+'</tbody></table>'
+    +'<p>Historische Landespokal-Titel ohne gespeichertes Feld rechnen mit 32 Teilnehmern ohne bekannte Liga, sechs Runden von der Vorrunde bis zum Finale und derselben Titelquote. Die Anhebung auf 10 entfällt dort. Ein in einer Saison gespeichertes Supercup-Ergebnis gibt dem Sieger '+de2(A.supercup.title)+' Titelpunkte. Historische Supercup-Siege zählen nicht.</p>'
+    +'<p>Wer aus der Amateurliga tatsächlich aufsteigt und in dieser Saison keine andere Ligazeile hat, bekommt einmal '+de2(A.amateurUp)+' Ligapunkte und keinen Meistertitel. Wer nicht aufsteigt, hat aus der Amateurliga keinen Wert. Ein Aufstieg aus einer gezählten Liga steckt in den Platzpunkten, einschließlich der 15 Prozent auf dem Aufstiegsplatz. Dafür gibt es keine zweite Zeile.</p>';
+}
+function regelnTermin(){
+  const blocks=[38,34,30].map(function(n){
+    const text=termBlocks(n).map(function(b){ return b[0]+'–'+b[1]; }).join(', ');
+    return '<tr><td class="num">'+n+'</td><td>'+esc(text)+'</td></tr>';
+  }).join('');
+  const fri=seasonFriday('2026/27');
+  const gap=Math.round((new Date(fridayOf(20, 19)+'T12:00:00Z')-new Date(fridayOf(19, 19)+'T12:00:00Z'))/86400000);
+  const open2040=seasonFriday('2040/41');
+  const end2040=fridayOf(38, 19, open2040);
+  return '<h2>Terminierung</h2>'
+    +'<p>Jede Liga mit 16, 18 oder 20 Vereinen benutzt einen gespeicherten Hinrundenplan. 16 und 20 haben je Verein genau drei Breaks, also zwei gleiche Heim- oder Auswärtsfolgen hintereinander, und keine Dreierfolge. Genau einer der drei Breaks liegt in der Hinrunde. Die ersten beiden Spieltage wechseln die Seite, die letzten beiden der Hinrunde auch. Der letzte Hinrundentag und der erste Rückrundentag sind dieselbe Seite. Bei 18 Vereinen gibt es keine Dreierfolge, je Verein höchstens einen Break in der Hinrunde, zusammen 16 solche Breaks. Die Rückrunde spiegelt immer Heim und Gast.</p>'
+    +'<p>Die Vereine werden 360-mal zufällig auf diesen Plan gelegt. Die Wertung eines Versuchs ist je Hinrundenpaar die Rundenzahl mal dem kleineren der beiden Ansehen. Die höchste Summe bleibt. Mit Wahrscheinlichkeit ein halb wird das Heimrecht des ganzen Plans getauscht. Andere Mannschaftszahlen, auch der Unterbau, nutzen ein Kreisverfahren: bei ungerader Zahl ein Freilos, dann die Rückrunde mit getauschtem Heimrecht. Jeder spielt gegen jeden zu Hause und auswärts. Die Spieltage sind (Mannschaftszahl minus 1) mal 2, bei ungerader Zahl Mannschaftszahl mal 2.</p>'
+    +'<p>Der erste Freitag einer Saison ist der Freitag, der auf den 14. August des Startjahres fällt, oder der Freitag davor. Jeder weitere Spieltag liegt sieben Tage später. Liegt der Spieltag in der Rückrunde, kommen 28 Tage Winterpause dazu. Die Rückrunde beginnt nach der Hälfte der Spieltage. In '+esc(expandSeason('2026/27'))+' ist der erste Freitag der '+regelnDeDate(fri)+'. Zwischen dem Freitag des 19. und des 20. Spieltags liegen '+gap+' Tage. In '+esc(expandSeason('2040/41'))+' ist der erste Freitag der '+regelnDeDate(open2040)+', der 38. Spieltag fällt auf einen Freitag im Jahr '+end2040.slice(0,4)+'. So läuft der Kalender auch nach '+esc(expandSeason('2034/35'))+' weiter. Freitag ist dieser Tag, Samstag einen Tag später, Sonntag zwei, Mittwoch drei, Donnerstag vier.</p>'
+    +'<p>Die Anstoßzeiten werden in Blöcken vergeben. Der erste Block hat sechs Spieltage, jeder weitere vier, abgeschnitten an der Hinrundengrenze und am Saisonende.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Spieltage','Blöcke'])+blocks+'</tbody></table>'
+    +'<p>Zu Beginn hat kein Spiel eine Uhrzeit. Der Knopf für den ersten Spieltag setzt nur den ersten Block der gerade geöffneten Liga, und nur solange noch nichts terminiert ist. Sind alle Spiele eines Blocks eingetragen, kommt der nächste Block. Die Wertung eines Blocks steht am ersten Spieltag dieses Blocks fest und ändert sich innerhalb des Blocks nicht. Die Simulation arbeitet die Blöcke der Reihe nach ab, spielt sie und terminiert erst danach den nächsten, damit die Tabelle weiterzählt.</p>';
+}
+function regelnTop(){
+  const rows=regelnPhaseRows(38).map(function(r){
+    return '<tr><td class="num">'+(r.from===r.to?String(r.from):(r.from+'–'+r.to))+'</td><td class="num">'+Math.round(r.h*100)+'</td><td class="num">'+Math.round(r.s*100)+'</td></tr>';
+  }).join('');
+  return '<h2>Topspiele</h2>'
+    +'<p>Jedes Spiel bekommt einen Wert von 0 bis 100, auf eine Nachkommastelle gerundet. Er mischt das Ansehen der beiden Vereine mit dem sportlichen Stand. Das Ansehen wird in der Liga auf 0 bis 100 gestreckt, der niedrigste Wert auf 0 und der höchste auf 100. Sind alle gleich, steht jeder bei 50. Die Historie eines Paares ist 0,4 mal dem Mittel der beiden Werte plus 0,6 mal dem kleineren Wert.</p>'
+    +'<p>Der Sportwert ist 0, solange einer der beiden noch kein Spiel hat. Sonst zählt ein gemeinsamer Zielkampf. Geprüft werden Abstieg, Aufstieg, Meisterschaft, Champions League auf Platz 4, Europa League auf Platz 6 und Conference League auf Platz 7, soweit die Liga diese Linie hat. Ein Verein liegt im Kampf, wenn er höchstens zwei Plätze von der Linie entfernt ist. Der Punkteabstand zur anderen Seite der Linie wird an dem gemessen, was in den restlichen Spieltagen noch holbar ist, drei Punkte je offenem Spieltag, mindestens ein Spieltag. Nähe, Abstand und die Zahl der schon gespielten Partien, voll ab dem vierten Spiel, ergeben die Hitze. Abstieg zählt vor den letzten acht Spieltagen nur mit 8 Prozent dieser Hitze. Liegen beide über 0,12 Hitze im selben Kampf, steigt der Sportwert mit dem Fortschritt der Saison, mit der Enge des Punkteabstands und mit der Form. Die Form sind alle bisherigen Ergebnisse bis zum Block, Sieg 1, Remis 0,5, Niederlage 0, nicht nur die letzten fünf der Tabelle.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Spieltag bei 38','Historie in Prozent','Sport in Prozent'])+rows+'</tbody></table>'
+    +'<p>Dieselben Schnitte gelten bei 30 und 34 Spieltagen. Ab Spieltag 27 bis zum Ende bleiben 20 Prozent Historie und 80 Prozent Sport. Vor der Rückrunde ist der Spielwert Historie mal ihrem Gewicht plus Sport mal seinem Gewicht.</p>'
+    +'<p>Ab dem ersten Spieltag der Rückrunde kommt die Spitze dazu. In der Bundesliga ist die Linie Platz 7, sonst die Aufstiegsgrenze, mindestens Platz 1. Ein Verein auf oder über der Linie behält fast das volle Gewicht: Platz 1 ist 1, und jeder Platz dahinter verliert 0,28 geteilt durch die Linienlänge. Dahinter zählt 0,45 mal dem, was vom Rückstand auf den Verein der Linie noch übrig ist, wenn 20 Punkte Abstand null bedeuten. Die beiden Gewichte mal 52, höchstens 100, sind der Spitzenanteil. In der Rückrunde setzt sich der Spielwert zu 22 Prozent aus dem bisherigen Mix und zu 78 Prozent aus dem größeren von Spitzenanteil und einem Viertel des Mix zusammen. In den letzten acht Spieltagen hebt ein gemeinsamer Abstiegskampf den Wert mindestens auf 68 plus 0,12 mal den Sportwert, höchstens auf 100.</p>'
+    +'<p>Ein Topspiel-Platz bevorzugt den höheren Spielwert, in der Kostenrechnung mit dem Faktor 800. Danach tauscht der Plan bis zu sechsmal: Ein Topspiel gibt den Platz an ein Spiel ab, das kein Topspiel und keine Konferenz ist und im Wert um mehr als 2 darüber liegt. Der späte Sonntag muss danach noch erlaubt sein.</p>';
+}
+function regelnRegional(){
+  return '<h2>Regionale Spiele</h2>'
+    +'<p>Regionale Anstöße sollen kurze Wege bekommen. Die Strecke ist der Großkreis mit Radius 6371 km, auf volle Kilometer gerundet. Fehlen Koordinaten, ist die Strecke unbekannt. In der Kostenrechnung zählt eine bekannte Strecke mit dem Faktor 8, eine unbekannte wie 400 km. Das gilt nur für die Wahl des Platzes, nicht für die 300-Kilometer-Regel.</p>'
+    +'<p>In den Ligen der Ebenen 1 bis 4 kostet ein weiterer Regionalplatz 220, wenn der Verein schon mehr als 1,5 Regionalspiele über dem bisherigen Schnitt aller Vereine liegt. Nach der Vergabe liegen die regionalen Spiele eines Spieltags im Mittel nicht weiter als die übrigen, soweit die anderen Regeln das zulassen.</p>';
+}
+function regelnAnstoss(){
+  const leagues=[['BL','Bundesliga'],['BL2','2. Bundesliga'],['BL3','3. Bundesliga und 4. Bundesliga'],['L5NO','5. Liga'],['RGN','Regionalliga']];
+  const blocks=leagues.map(function(pair){
+    const close=closingSlot(pair[0]);
+    return '<h3>'+esc(pair[1])+'</h3><p>Die beiden letzten Spieltage laufen gleichzeitig am Samstag um '+close.time+' als Konferenz.</p>'+regelnSlotTable(pair[0]);
+  }).join('');
+  return '<h2>Anstoßzeiten</h2>'
+    +'<p>Die 4. Bundesliga benutzt dieselben Uhrzeiten wie die 3. Bundesliga. Sonntag 13:00 der 5. Liga hat keine Art. Jeder Verein braucht von jeder vorkommenden Uhrzeit mindestens zwei Spiele, einschließlich der Schlusszeit. Außerdem braucht er mindestens die Konferenzquote: 40 Prozent der Spieltage, gerundet. Bei 38 Spieltagen sind das '+confQuota(38)+', bei 34 sind es '+confQuota(34)+', bei 30 sind es '+confQuota(30)+'.</p>'
+    +blocks
+    +'<p>Die beiden letzten Spieltage laufen alle gleichzeitig auf dem ersten Samstagsplatz der Konferenz. Sie zählen für diese Uhrzeit und für die Konferenzquote mit. An den übrigen Spieltagen minimiert die Kostenrechnung die Summe, für beide Vereine. Fehlen einer Uhrzeit noch Einsätze und wäre die Zwei ohne den heutigen Platz nicht mehr erreichbar, bekommt dieser Platz 100.000 Abzug. Sonst gibt jeder fehlende Einsatz 2.500 Abzug. Ist die Zwei schon erreicht, kostet jeder Einsatz über dieser Zwei 40. Die Schlusszeit rechnet die beiden letzten Spieltage schon ein, ein zusätzlicher Einsatz kostet 40 je schon vorhandenem. Fehlt die Konferenzquote und ist sie ohne den heutigen Konferenzplatz nicht mehr zu schaffen, bekommt ein Konferenzplatz 80.000 Abzug und ein anderer Platz 80.000 Aufschlag. Liegt das Konferenzdefizit über 45 Prozent der restlichen normalen Spieltage, gibt es 500 Abzug je fehlendem Konferenzspiel.</p>'
+    +'<p>Im letzten Block werden Verstöße gegen diese Mindestzahlen getauscht, nur innerhalb eines Spieltags und nie an den beiden letzten Tagen. Ein Tausch darf keinen der beiden Vereine unter die Grenze drücken und darf die 300-Kilometer-Regel nicht brechen. Gibt es keinen solchen Tausch mehr, bleibt der Stand stehen.</p>';
+}
+function regelnKm(){
+  const lids=[['BL','Bundesliga'],['BL2','2. Bundesliga'],['BL3','3. und 4. Bundesliga'],['L5NO','5. Liga'],['RGN','Regionalliga']];
+  const rows=lids.map(function(pair){
+    let late=null;
+    slotsFor(pair[0]).forEach(function(s){ if (lateSunday(pair[0], s)) late=s; });
+    return '<tr><td>'+esc(pair[1])+'</td><td>'+(late?regelnDow(late.dow)+' '+late.time:'keiner')+'</td></tr>';
+  }).join('');
+  return '<h2>300-Kilometer-Regel</h2>'
+    +'<p>Der späte Sonntag ist der späteste regionale Sonntagsplatz der Liga. Nur der darf die Regel auslösen.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Liga','Später Sonntag'])+rows+'</tbody></table>'
+    +'<p>Unbekannte Strecken, auch 9999 km ohne Koordinaten, sind immer erlaubt. Ist an dem Spieltag mindestens eine bekannte Strecke von 300 km oder weniger dabei, darf der späte Sonntag nur ein Spiel mit höchstens 300 km bekommen. Gibt es keine so kurze bekannte Strecke, darf er höchstens so weit sein wie der untere Median der bekannten Strecken: die Mitte der sortierten Liste, bei gerader Anzahl der untere der beiden mittleren Werte. Dieselbe Prüfung gilt beim Tausch der Anstoßzeiten und beim Tausch eines Topspiels.</p>';
+}
+function regelnPokalzeit(){
+  const order=['1. Runde','2. Runde','Achtelfinale','Viertelfinale','Halbfinale','Finale'];
+  const rows=order.map(function(name){
+    const plan=DFB_SLOT_PLANS[name]||[];
+    const text=plan.map(function(s){
+      return s.n+'× '+regelnDow(s.dow)+' '+s.time+' '+regelnKind(s.kind||'');
+    }).join(', ');
+    return '<tr data-dfb-plan="'+esc(name)+'"><td>'+esc(name)+'</td><td>'+esc(text)+'</td></tr>';
+  }).join('');
+  const land8=landSlotPlan(8, false).map(function(s){ return s.n+'× '+regelnDow(s.dow)+' '+s.time; }).join(', ');
+  const landFin=landSlotPlan(1, true).map(function(s){ return regelnDow(s.dow)+' '+s.time; }).join(', ');
+  return '<h2>Pokaltermine</h2>'
+    +'<p>Pokale bekommen Wochentag und Uhrzeit, kein Saisonkalender. Zuerst gehen die Plätze um 20:30 und 20:45 an die attraktivsten Paare. Die Wertung ist 28 Punkte je Ebene Abstand von 8, für Heim und Gast, plus 0,35 mal der Summe der in der Runde auf 0 bis 100 gestreckten Ansehen, plus ein Zuschlag, wenn beide hoch spielen: 160 wenn beide höchstens Ebene 1 sind, 90 bei höchstens Ebene 2, 35 bei höchstens Ebene 3. Vereine außerhalb der zehn Ligen zählen als Ebene 7. Danach gehen die Regionalplätze an die kürzesten Strecken. Der Rest füllt die übrigen Plätze in der Reihenfolge des Plans.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['DFB-Runde','Plätze'])+rows+'</tbody></table>'
+    +'<p>Das DFB-Finale wird als Samstag 20:45, Finale in Berlin, gezeigt. Ein Landespokal-Finale liegt auf '+esc(landFin)+'. In den anderen Landespokal-Runden bekommt der Samstag die aufgerundete Hälfte der Spiele um 14:30, der Sonntag den Rest um 14:30. Acht Spiele werden zu '+esc(land8)+'. Ein einzelnes Spiel vor dem Finale liegt am Samstag 14:30.</p>';
+}
+function regelnMarken(){
+  const names={meister:'Meister', cl:'Champions League', el:'Europa League', ecl:'Conference League', auf:'Aufstieg', 'auf-extra':'Zusatzaufstieg', ab:'Abstieg', 'ab-extra':'Zusatzabstieg', keine:'ohne Farbe'};
+  const order=['meister','cl','el','ecl','auf','auf-extra','ab','ab-extra','keine'];
+  const body=PY.map(function(l){
+    const groups={};
+    order.forEach(function(k){ groups[k]=[]; });
+    for (let pl=1; pl<=l.size; pl++){
+      const z=zone(l.id, pl, l.size)||'keine';
+      if (!groups[z]) groups[z]=[];
+      groups[z].push(pl);
+    }
+    const cells=order.map(function(k){ return '<td>'+esc(regelnRanges(groups[k]||[]))+'</td>'; }).join('');
+    return '<tr><td>'+esc(l.name)+'</td>'+cells+'</tr>';
+  }).join('');
+  return '<h2>Tabellenmarkierung</h2>'
+    +'<p>Gefärbt wird nur die Platzziffer. In der Bundesliga sind die letzten drei Plätze Abstieg, Platz 1 Meister, Platz 2 bis 4 Champions League, Platz 5 und 6 Europa League, Platz 7 Conference League. Ebene 2 bis 4 färben die Aufstiegsplätze aus dem Gerüst grün und die Abstiegsplätze aus dem Gerüst rot. Ab der 5. Liga sind die festen Aufstiegsplätze des Gerüsts immer Aufstieg, zwei in der 5. Liga und einer in der Regionalliga. Der Abstieg ist mindestens zwei Plätze. Solange die Zahl noch eine Spanne ist, sind die äußeren Plätze fest rot und die dazwischen liegenden Zusatzabstieg. In der Regionalliga kann der Platz hinter dem festen Aufsteiger Aufstieg oder Zusatzaufstieg sein, je nachdem, ob der zusätzliche Platz schon sicher, noch offen oder verloren ist. Nach der Saison fällt die Spanne auf eine Zahl, die helleren Farben verschwinden.</p>'
+    +'<div class="regeln-swatches"><span><i class="sw-meister"></i>Meister</span><span><i class="sw-cl"></i>Champions League</span><span><i class="sw-el"></i>Europa League</span><span><i class="sw-ecl"></i>Conference League</span><span><i class="sw-auf"></i>Aufstieg</span><span><i class="sw-auf-extra"></i>Zusatzaufstieg</span><span><i class="sw-ab"></i>Abstieg</span><span><i class="sw-ab-extra"></i>Zusatzabstieg</span></div>'
+    +'<p>So färbt die angezeigte Saison '+esc(expandSeason(shown().name))+' eine volle Tabelle. Die Zahlen sind die Plätze.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Liga'].concat(order.map(function(k){ return names[k]; })))+body+'</tbody></table>'
+    +'<table class="tbl stand regeln-sample"><tbody>'
+    +'<tr><td class="pl z-meister">1</td><td class="l">Meister</td></tr>'
+    +'<tr><td class="pl z-cl">2</td><td class="l">Champions League</td></tr>'
+    +'<tr><td class="pl z-el">5</td><td class="l">Europa League</td></tr>'
+    +'<tr><td class="pl z-ecl">7</td><td class="l">Conference League</td></tr>'
+    +'<tr><td class="pl z-auf">1</td><td class="l">Aufstieg</td></tr>'
+    +'<tr><td class="pl z-auf-extra">2</td><td class="l">Zusatzaufstieg</td></tr>'
+    +'<tr><td class="pl z-ab">18</td><td class="l">Abstieg</td></tr>'
+    +'<tr><td class="pl z-ab-extra">14</td><td class="l">Zusatzabstieg</td></tr>'
+    +'<tr class="loyal"><td class="l" colspan="2">Ewige Bundesliga: nie abgestiegen</td></tr>'
+    +'</tbody></table>'
+    +'<p>Die Trendspalte vergleicht mit der Tabelle vor dem letzten schon gespielten Spieltag. Ein besserer Platz ist ein grünes Dreieck nach oben, ein schlechterer ein rotes nach unten, Gleichstand ein Strich. Vor dem ersten Spieltag steht der Strich. Die Form zeigt die letzten fünf Spiele, Sieg grün mit S, Remis grau mit U, Niederlage rot mit N. Die Tordifferenz ist grün, wenn sie positiv ist, und rot, wenn sie negativ ist. Der Spaltenkopf der Punkte ist orange.</p>'
+    +'<p>In der ewigen Bundesliga-Tabelle sind die Vereine hell markiert, die seit ihrem Eintritt nie abgestiegen sind. Die Vereine der ersten Saison gelten als nie abgestiegen. Nach dem ersten Abstieg bleibt die Markierung aus, auch wenn der Verein zurückkehrt. Die ewige Tabelle zählt alle gespielten Partien aller Saisons einschließlich der laufenden, drei Punkte für einen Sieg.</p>';
+}
+function regelnSort(){
+  return '<h2>Sortierung</h2>'
+    +'<p>Die sportliche Tabelle sortiert nach Punkten, absteigend. Ein Sieg gibt 3, ein Remis 1. Danach die Tordifferenz, dann die erzielten Tore. Haben beide noch kein Spiel, bleibt die bisherige Reihenfolge der Liste. Sonst entscheidet der angezeigte Name, deutsch sortiert. Dieselbe Folge gilt für Heim- und Auswärtstabelle, für Hin- und Rückrunde und für die ewige Tabelle. Die Hinrunde geht bis zur Hälfte der Spieltage, bei ungerader Zahl aufgerundet. Heim zählt nur die Heimspiele, auswärts nur die Auswärtsspiele.</p>'
+    +'<p>Ein Klick auf einen Spaltenkopf sortiert die sichtbaren Zeilen neu, zuerst absteigend mit Pfeil nach unten, der zweite Klick aufsteigend mit Pfeil nach oben. Eine leere Zelle und ein Strich stehen hinten. Eine Zahl liest das Komma als Dezimalstelle und ignoriert Punkte als Tausender. Ein Ergebnis mit Doppelpunkt wird als Tore mal 10.000 plus die zweite Zahl gelesen. Text sortiert deutsch, Zahlen im Text zählen als Zahlen. Gleiche Werte behalten die bisherige Reihenfolge. Eine Zeile mit einer einzigen, über die ganze Breite gezogenen Zelle bleibt unten. Die Pfeile und die neue Reihenfolge gelten, bis die Ansicht neu aufgebaut wird. Dieselbe Klickfolge gilt für die Sortierknöpfe über den Siegerlisten. Die Regeltabellen haben keine solchen Köpfe.</p>';
+}
+function regelnSim(){
+  return '<h2>Simulation</h2>'
+    +'<p>Der Knopf spielt die laufende Saison zu Ende. In jeder der zehn Ligen werden die Blöcke nacheinander terminiert und sofort gespielt, damit der nächste Block die neue Tabelle sieht. Tore zieht eine Poisson-Verteilung, Heim mit 1,45 und Gast mit 1,15, unabhängig voneinander, höchstens 8 je Seite. Ansehen und Tabellenplatz ändern die Tore nicht. Der Unterbau spielt denselben Torwurf über das Kreisverfahren, ohne gespeicherten Break-Plan und ohne Anstoßzeiten, alle Spiele auf einmal. Danach folgen die Pokale. Die Saison ist abgeschlossen, das Ansehen wird neu gerechnet.</p>'
+    +'<p>In der laufenden Saison ändern die Plus- und Minus-Knöpfe neben dem Ergebnis die Tore, nie unter null. Ist die andere Seite noch leer, wird sie null. Ist ein Block vollständig eingetragen, wird der nächste Block terminiert. Ist die Saison abgeschlossen, legt derselbe Knopf die nächste Saison an. Auf '+esc(expandSeason('2026/27'))+' folgt '+esc(expandSeason(nextName('2026/27')))+'. Der Kurzname im Datenstand wird beim Anzeigen immer zur vollen Jahreszahl ergänzt.</p>';
+}
+function regelnSections(){
+  return [
+    {id:'liga', label:'Ligasystem', html:regelnLiga()},
+    {id:'aufstieg', label:'Auf- und Abstieg', html:regelnAufstieg()},
+    {id:'pokale', label:'Pokale', html:regelnPokale()},
+    {id:'ansehen', label:'Ansehen', html:regelnAnsehen()},
+    {id:'termin', label:'Terminierung', html:regelnTermin()},
+    {id:'top', label:'Topspiele', html:regelnTop()},
+    {id:'regional', label:'Regionale Spiele', html:regelnRegional()},
+    {id:'anstoss', label:'Anstoßzeiten', html:regelnAnstoss()},
+    {id:'km', label:'300-Kilometer-Regel', html:regelnKm()},
+    {id:'pokalzeit', label:'Pokaltermine', html:regelnPokalzeit()},
+    {id:'marken', label:'Tabellenmarkierung', html:regelnMarken()},
+    {id:'sort', label:'Sortierung', html:regelnSort()},
+    {id:'sim', label:'Simulation', html:regelnSim()}
+  ];
+}
+function regelnHTML(){
+  const secs=regelnSections();
+  const nav=secs.map(function(s, i){
+    return '<button type="button" data-regel="'+s.id+'"'+(i?'':' class="on" aria-current="true"')+'>'+esc(s.label)+'</button>';
+  }).join('');
+  const body=secs.map(function(s){ return '<section id="regel-'+s.id+'">'+s.html+'</section>'; }).join('');
+  return '<div class="regeln-page" data-regeln="1"><nav class="regeln-nav" aria-label="Abschnitte">'+nav+'</nav><div class="regeln-body">'+body+'</div></div>';
+}
+function regelnSpy(){
+  const pane=document.querySelector('.regeln-body');
+  if (!pane) return;
+  const secs=[].slice.call(pane.querySelectorAll('section[id^="regel-"]'));
+  if (!secs.length) return;
+  const paneTop=pane.getBoundingClientRect().top;
+  let current=secs[0];
+  secs.forEach(function(sec){
+    if (sec.getBoundingClientRect().top-paneTop<=12) current=sec;
+  });
+  const id=current.id.replace(/^regel-/,'');
+  [].slice.call(document.querySelectorAll('.regeln-nav button')).forEach(function(b){
+    const on=b.getAttribute('data-regel')===id;
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current','true');
+    else b.removeAttribute('aria-current');
+  });
+}
+function regelnProof(){
+  const fails=[];
+  const html=regelnHTML();
+  const lower=html.toLowerCase();
+  ['rb leipzig','rasenballsport','red bull leipzig','zuschauer','spieler'].forEach(function(needle){
+    if (lower.indexOf(needle)>=0) fails.push('verboten '+needle);
+  });
+  const host=document.createElement('div');
+  host.innerHTML=html;
+  document.body.appendChild(host);
+  try{
+    const text=host.textContent||'';
+    if (/\d{4}\/\d{2}(?!\d)/.test(text)) fails.push('Kurzsaison');
+    if (text.indexOf(expandSeason('2026/27'))<0||text.indexOf(expandSeason('2040/41'))<0) fails.push('Langsaison');
+    if (navHTML().indexOf('data-mode="REG"')<0||navHTML().indexOf('>Regeln<')<0) fails.push('Reiter');
+    const mode=view.mode;
+    view.mode='REG';
+    const bar=staffelHTML();
+    view.mode=mode;
+    if (bar.indexOf('Regeln des Rechners')<0) fails.push('Leiste');
+    const nav=host.querySelectorAll('.regeln-nav button');
+    const pane=host.querySelector('.regeln-body');
+    const page=host.querySelector('.regeln-page');
+    if (nav.length!==13||!pane||!page) fails.push('Aufbau');
+    const btn=nav[0];
+    if (!btn||getComputedStyle(btn).cursor!=='pointer') fails.push('Regeln Hand');
+    const sel=getComputedStyle(btn).userSelect||getComputedStyle(btn).webkitUserSelect;
+    if (sel!=='none') fails.push('Regeln markierbar '+sel);
+    const pageCss=getComputedStyle(page);
+    const paneCss=getComputedStyle(pane);
+    const navCss=getComputedStyle(host.querySelector('.regeln-nav'));
+    if (pageCss.overflowX!=='hidden'&&pageCss.overflow!=='hidden') fails.push('Seitenkasten '+pageCss.overflow);
+    if (paneCss.overflowY!=='auto'&&paneCss.overflowY!=='scroll') fails.push('Inhalt '+paneCss.overflowY);
+    if (navCss.overflowY==='auto'||navCss.overflowY==='scroll') fails.push('Navigation scrollt');
+    PY.forEach(function(l){
+      const row=host.querySelector('[data-liga="'+l.id+'"]');
+      if (!row||row.getAttribute('data-size')!==String(l.size)||row.cells[2].textContent!==String(l.size)) fails.push('Liga '+l.id);
+    });
+    ['BL','BL2','BL3','L5NO','RGN'].forEach(function(lid){
+      const table=host.querySelector('[data-slots="'+lid+'"]');
+      const dom={};
+      if (!table){ fails.push('Slot-Tabelle '+lid); return; }
+      [].slice.call(table.querySelectorAll('[data-slot]')).forEach(function(tr){
+        const parts=tr.getAttribute('data-slot').split('|');
+        const key=parts[1]+'|'+parts[2]+'|'+parts[3];
+        if (tr.cells[3].textContent!==String(+tr.cells[3].textContent)) fails.push('Slotzahl '+lid);
+        dom[key]=(dom[key]||0)+(+tr.cells[3].textContent);
+      });
+      const expect={};
+      slotsFor(lid).forEach(function(s){
+        const key=s.dow+'|'+s.time+'|'+(s.kind||'');
+        expect[key]=(expect[key]||0)+1;
+      });
+      Object.keys(expect).forEach(function(key){ if (dom[key]!==expect[key]) fails.push('Slot '+lid+' '+key); });
+      Object.keys(dom).forEach(function(key){ if (expect[key]!==dom[key]) fails.push('Slot extra '+lid+' '+key); });
+    });
+    if (JSON.stringify(slotsFor('BL4'))!==JSON.stringify(slotsFor('BL3'))) fails.push('4. Liga Anstoß');
+    const look=window.FR_AN.look;
+    const cell=host.querySelector('[data-pts="BL-1"]');
+    if (!cell||cell.textContent!==de2(look.place(1, 20, 1, 3, 0))) fails.push('Platzpunkte');
+    [1,2,3,4,5,6].forEach(function(level){
+      const title=host.querySelector('[data-an-title="'+level+'"]');
+      if (!title||title.textContent!==de2(look.A.levels[level].title)) fails.push('Titel '+level);
+    });
+    ['1. Runde','Finale'].forEach(function(name){
+      const row=host.querySelector('[data-dfb-round="'+name+'"]');
+      if (!row||row.cells[1].textContent!==de2(look.A.dfb[name])) fails.push('DFB '+name);
+    });
+    if (text.indexOf('1,45')<0||text.indexOf('1,15')<0||text.indexOf('300')<0) fails.push('Kennzahl');
+    if (text.indexOf('Keine Relegation')<0||text.indexOf('Finale in Berlin')<0) fails.push('Satz');
+    if (String(confQuota(38))!=='15'||host.textContent.indexOf('15')<0) fails.push('Quote');
+    if (!host.querySelector('.z-meister')||!host.querySelector('.z-ab-extra')||!host.querySelector('tr.loyal')) fails.push('Farben');
+  }finally{
+    host.remove();
+  }
+  return fails;
+}
+
 function render(){
   ensureSeason();
   parseHash();
@@ -3593,9 +4030,15 @@ function render(){
   else if (view.mode==='RE') html=realHTML();
   else if (view.mode==='PK') html=pokalHTML();
   else if (view.mode==='AN') html=ansehenHTML();
+  else if (view.mode==='REG') html=regelnHTML();
   else if (item&&item.ids) html=tableHTML(item.ids[view.sub]||item.ids[0]);
   else html=tableHTML(view.mode);
   document.getElementById('view').innerHTML=html;
+  if (view.mode==='REG'){
+    const pane=document.querySelector('.regeln-body');
+    if (pane) pane.addEventListener('scroll', regelnSpy);
+    regelnSpy();
+  }
   fitTitleLists();
   refitTitleListsAfterFonts();
 }
@@ -3782,6 +4225,16 @@ document.addEventListener('focusout', function(ev){
   closeTitleTip();
 });
 document.addEventListener('click', function(ev){
+  const jump=ev.target.closest('[data-regel]');
+  if (jump && jump.closest('.regeln-nav')){
+    const pane=document.querySelector('.regeln-body');
+    const sec=document.getElementById('regel-'+jump.getAttribute('data-regel'));
+    if (pane && sec){
+      pane.scrollTop=sec.getBoundingClientRect().top-pane.getBoundingClientRect().top+pane.scrollTop;
+    }
+    regelnSpy();
+    return;
+  }
   const th=ev.target.closest('thead th');
   if (th && th.closest('#view')){ sortHeader(th); return; }
   const sortBtn=ev.target.closest('.sort-th');
@@ -4512,6 +4965,7 @@ function selfTest(){
     S={seasons:[], view:0, book:{folded:{}, clubs:{}}};
     ensureSeason();
     const season=cur();
+    regelnProof().forEach(function(msg){ fails.push(msg); });
     if (zone('L5SW', 13, 16)!=='ab-extra'||zone('L5SW', 14, 16)!=='ab-extra') fails.push('Zusatz hell');
     if (zone('L5SW', 15, 16)!=='ab'||zone('L5SW', 1, 16)!=='auf'||zone('L5SW', 2, 16)!=='auf') fails.push('fest');
     if (zone('RGN', 2, 18)!=='auf-extra'||zone('RGN', 15, 18)!=='ab-extra'||zone('RGN', 16, 18)!=='ab-extra') fails.push('Regio hell');

@@ -284,6 +284,29 @@ button.final-side{cursor:pointer}
 .ko-score{font-variant-numeric:tabular-nums;line-height:18px}
 .liga-map .crest-mark{pointer-events:auto}
 .ko-winner{display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px;font-weight:700}
+body:has(.regeln-page),html:has(.regeln-page){overflow:hidden;height:100%}
+#app:has(.regeln-page){height:100vh;max-height:100vh;min-height:0;overflow:hidden}
+#app:has(.regeln-page) > #topbar,#app:has(.regeln-page) > .staffel-bar{flex:0 0 auto}
+#main:has(.regeln-page){flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+#view:has(.regeln-page){flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.regeln-page{flex:1 1 0;min-height:0;display:grid;grid-template-columns:248px minmax(0,1fr);gap:12px;overflow:hidden}
+.regeln-nav{min-height:0;overflow:hidden;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line)}
+.regeln-nav button{flex:0 0 32px;height:32px;margin:0;padding:0 10px;border:0;border-bottom:1px solid var(--line);background:#fff;color:#111;font-size:13px;font-weight:700;line-height:32px;text-align:left;white-space:nowrap;cursor:pointer;user-select:none}
+.regeln-nav button.on{background:#9aaac2}
+.regeln-body{min-height:0;overflow:auto;overflow-x:hidden;background:#fff;border:1px solid var(--line);padding:8px 16px 20px}
+.regeln-body section{padding-bottom:8px}
+.regeln-body h2{margin:14px 0 8px;font-size:16px;line-height:22px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.regeln-body section:first-child h2{margin-top:4px}
+.regeln-body h3{margin:12px 0 6px;font-size:13px;line-height:18px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.regeln-body p,.regeln-body li{margin:0 0 8px;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.regeln-body ul,.regeln-body ol{margin:0 0 8px;padding-left:18px}
+.regeln-body .tbl{margin:0 0 12px}
+.regeln-tbl tr.regeln-head td{height:24px;padding:0 6px;background:#9aaac2;color:#111;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;text-align:center}
+.regeln-tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.regeln-swatches{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px}
+.regeln-swatches span{display:inline-flex;align-items:center;gap:4px;font-weight:700}
+.stand.regeln-sample{width:auto}
+.stand.regeln-sample tbody td{height:28px;padding:0 8px}
 @media (max-width:1800px){
   .league-board{grid-template-columns:minmax(0,1fr)}
   .league-board>.panel{min-width:0;max-width:100%}
