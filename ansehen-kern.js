@@ -226,11 +226,11 @@ function historyEntries(id, fromYear){
 const ANSEHEN = {
   levels:{
     1:{title:180, euroUntil:7, euroFirst:420, euroLast:360, midFirst:336, midLast:300, relStep:4},
-    2:{title:0, safeFirst:200, safeLast:174, promoStep:6, relStep:2},
-    3:{title:0, safeFirst:112, safeLast:86, promoStep:4, relStep:2},
-    4:{title:0, safeFirst:37, safeLast:27.2, promoStep:1, relStep:0.7},
-    5:{title:0, safeFirst:22, safeLast:16.4, promoStep:0, relStep:0.4},
-    6:{title:0, safeFirst:8, safeLast:6.5, promoStep:0.4, relStep:0.2}
+    2:{title:40, safeFirst:200, safeLast:156, promoStep:6, relStep:2},
+    3:{title:24, safeFirst:110, safeLast:85.8, promoStep:3.3, relStep:1.1},
+    4:{title:14, safeFirst:60, safeLast:46.8, promoStep:1.8, relStep:0.6},
+    5:{title:8, safeFirst:33, safeLast:25.74, promoStep:1, relStep:0.33},
+    6:{title:4, safeFirst:18, safeLast:14.04, promoStep:0.54, relStep:0.18}
   },
   amateurUp:4,
   euro:{CL:175,EL:130,UECL:90},
@@ -275,13 +275,19 @@ function ansehenAgeBase(end){
 }
 function seasonFactor(age, rechner, end){
   const a=Math.max(0, age|0);
-  if (a>=50) return rechner ? ANSEHEN.rechnerFloorW : 0;
+  const floor=ANSEHEN.rechnerFloorW;
+  // Historie und Rechner teilen sich den Boden. Ab Jahr 50 bleibt beides bei 12 Prozent.
+  if (a>=50) return floor;
   const base=ansehenAgeBase(end);
-  // Genau fünf abgeschlossene Saisons ×2, die nächsten fünf ×1,5.
-  // Bei offener Saison ist Alter 0 die laufende Saison und liegt vor diesem Fenster.
+  // Jahr 1–5 ×2, Jahr 6–10 ×1,5. Danach ein gleichmäßiger Abstieg bis zum Boden,
+  // ohne den Sprung von ×1,5 auf die alte Kurve bei Jahr 11.
   if (a>=base && a<=base+4) return 2;
   if (a>=base+5 && a<=base+9) return 1.5;
-  return ageWeight(a);
+  if (a<base) return ageWeight(a);
+  const jahr=a-base+1;
+  const from=1.5;
+  const span=50-10;
+  return ansehenRound2(from-(from-floor)*((jahr-10)/span));
 }
 function seasonWeightMark(age, end){
   const a=Math.max(0, age|0);
@@ -547,8 +553,8 @@ function ageBand(age, end){
   if (a<=base+4) return {id:'full', label:'Letzte 5', detail:'fünf jüngste abgeschlossene Saisons, ×2', mark:'×2'};
   if (a<=base+9) return {id:'mid', label:'Jahre 6–10', detail:'×1,5', mark:'×1,5'};
   if (a<=c.gentleUntil) return {id:'gentle', label:'Ab der 11. Saison', detail:'bisherige Kurve, Alter '+a, mark:''};
-  if (a<c.floorAt) return {id:'late', label:'22. bis 50. Saison', detail:'bisherige Kurve, Alter '+a, mark:''};
-  return {id:'floor', label:'Ab Alter 50', detail:'Rechner bleibt bei 12 %, importierte Platzierungen sind 0', mark:''};
+  if (a<c.floorAt) return {id:'late', label:'22. bis 50. Saison', detail:'gleichmäßiger Abstieg vom Ende der ×1,5-Jahre bis zum Boden, Alter '+a, mark:''};
+  return {id:'floor', label:'Ab Alter 50', detail:'Rechner und importierte Platzierungen bleiben bei 12 %', mark:''};
 }
 function landScaleOf(seasonName, bl){
   const caches=ensureAnsehenCaches();
@@ -720,7 +726,7 @@ function projectAnsehen(raw, end){
     if (src.factorKind==='title') factor=titleFactor(age, src.durable!==false);
     else if (src.factorKind==='season') factor=seasonFactor(age, rechner, end);
     const note=src.noteKind==='liga'
-      ? (age>=50?(rechner?'Rechner-Saison, dauerhafter Grundwert':'importierte Historie, älter als 50 Jahre'):(rechner?'im Rechner gespielt':'importierte Historie'))
+      ? (age>=50?'dauerhafter Grundwert, 12 Prozent, Historie und Rechner gleich':(rechner?'im Rechner gespielt':'importierte Historie'))
       : src.note;
     const line={season:src.season, src:src.origin, kind:src.kind, label:src.label, original:src.original, age, factor, note, today:ansehenRound2((src.original||0)*factor)};
     if (src.durable!=null) line.durable=src.durable;
@@ -763,10 +769,11 @@ function assembleAnsehenRaw(id){
         up=2; down=0;
       }
       const nn=p.n||(leagueSample(level)&&leagueSample(level).size)||18;
-      const note=age>=50?(rechner?'Rechner-Saison, dauerhafter Grundwert':'importierte Historie, älter als 50 Jahre'):(rechner?'im Rechner gespielt':'importierte Historie');
+      const note=age>=50?'dauerhafter Grundwert, 12 Prozent, Historie und Rechner gleich':(rechner?'im Rechner gespielt':'importierte Historie');
       push({season:p.season, src:rechner?'rechner':'historie', kind:'liga', label:(p.liga||'Liga')+' '+p.pl+'.'+(p.n?'/'+p.n:''), original:placePoints(level, nn, p.pl, down, up), age, factor, note, factorKind:'season', noteKind:'liga'});
-      if (p.pl===1 && level===1 && spec.title){
-        push({season:p.season, src:rechner?'rechner':'historie', kind:'titel', durable:true, label:'Meistertitel '+(p.liga||''), original:spec.title, age, factor:titleFactor(age, true), note:titleNote(true, rechner), factorKind:'title'});
+      if (p.pl===1 && spec.title){
+        const label=level===1?'Meistertitel '+(p.liga||''):'Meistertitel '+(LEVEL_NAME[level]||p.liga||'');
+        push({season:p.season, src:rechner?'rechner':'historie', kind:'titel', durable:true, label, original:spec.title, age, factor:titleFactor(age, true), note:titleNote(true, rechner)+' · Meisterbonus Ebene '+level, factorKind:'title'});
       }
       const euro=euroClaim(rechner?'rechner':'historie', level, p.pl, id, p.season);
       if (euro) push({season:p.season, src:'rechner', kind:'euro', label:'Qualifikation '+euro.key, original:euro.pts, age, factor, note:'Rechner-Regel: Bundesliga 1–4 CL, 5–6 EL, 7 UECL. Platz 8 UECL, wenn der Pokalsieger in den Top 7 steht. Sonst bekommt der Sieger selbst UECL. Nur der höchste Wettbewerb.', factorKind:'season'});
