@@ -256,8 +256,20 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .final-score{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:1.7rem;padding:3px 8px;border:1px solid #d5dde6;border-radius:999px;background:#eef3f8;box-sizing:border-box;text-align:center}
 .final-score.is-empty{background:transparent;border-color:transparent}
 button.final-side{cursor:pointer}
-.title-years{list-style:none;margin:0;padding:0}
-.title-year{padding:6px 8px;border-bottom:1px solid var(--line);line-height:1.45;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.title-board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px;align-items:start}
+.title-bag-sec{grid-column:1 / -1}
+.title-sec{min-width:0}
+.title-sec .title-years{max-height:none;overflow:visible}
+.title-bag{display:flex;flex-wrap:wrap;gap:6px}
+.title-chip{position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--line);background:#fff;padding:3px 8px;cursor:pointer;font-weight:700}
+.title-ico{width:16px;height:16px;flex:0 0 16px}
+.title-name{white-space:normal}
+.title-tip{display:none;position:fixed;z-index:50;box-sizing:border-box;max-width:min(52rem,calc(100vw - 24px));padding:8px 10px;background:#111;color:#fff;font-size:12px;font-weight:400;line-height:1.45;white-space:normal;pointer-events:none}
+.title-tip.is-open{display:flex;flex-wrap:wrap;gap:2px 0}
+.title-yearbit{white-space:nowrap}
+.title-yearbit:not(:last-child)::after{content:' · ';white-space:pre}
+.title-years{list-style:none;margin:0;padding:0 2px 0 0}
+.title-year{padding:6px 4px 8px 0;border-bottom:1px solid var(--line);line-height:1.5;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:break-word;hyphens:manual}
 .title-season{font-weight:700}
 .title-comp{font-weight:600}
 .sieger-name{font-weight:700;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
