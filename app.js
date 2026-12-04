@@ -1499,7 +1499,7 @@ function ansehenGuideHTML(){
     const dfb=rounds.map(function(r){ return '<tr><td class="l">'+r+'</td><td class="num">'+de2(look.A.dfb[r])+'</td></tr>'; }).join('');
     body='<div class="an-card"><h3>DFB-Pokal</h3><p class="note">Gezählt wird nur die erreichte Runde. Der Titel ist ein eigener Posten. Der FDGB-Pokal hat denselben Titelwert, ohne erfundene Runden. Europa steht extra: CL '+de2(look.A.euro.CL)+', EL '+de2(look.A.euro.EL)+', UECL '+de2(look.A.euro.UECL)+'. Supercup '+de2(look.A.supercup.title)+'.</p><table class="tbl"><thead><tr><th class="l">Runde</th><th>Punkte</th></tr></thead><tbody>'+dfb+'<tr><td class="l">Titel extra</td><td class="num">'+de2(look.A.dfb.title)+'</td></tr><tr><td class="l">Sieger insgesamt</td><td class="num">'+de2(look.A.dfb.Finale+look.A.dfb.title)+'</td></tr></tbody></table></div>';
   } else if (guide==='alter'){
-    body='<div class="an-card"><h3>Stufen</h3><p class="note">Jahr 1 ist die jüngste abgeschlossene Saison. Jahr 1–5 und Jahr 6–10 sind feste Faktoren. Ab Jahr 11 fällt der Faktor jedes Jahr, die Stufe zeigt die Spanne vom ersten bis zum letzten Jahr. Ab Jahr 50 bleibt eine Rechner-Saison bei ×0,12, eine importierte Platzierung bei ×0. Große Titel verlieren jedes Jahr 1 Prozent und bleiben ab Jahr 60 bei ×0,40.</p></div>';
+    body='<div class="an-card"><h3>Stufen</h3><p class="note">Jahr 1 ist die jüngste abgeschlossene Saison. Jahr 1–5 und Jahr 6–10 sind feste Faktoren. Ab Jahr 11 fällt der Faktor jedes Jahr gleichmäßig bis zum Boden, die Stufe zeigt die Spanne. Ab Jahr 50 bleiben Rechner und importierte Platzierungen bei ×0,12. Titel verlieren jedes Jahr 1 Prozent und bleiben ab Jahr 60 bei ×0,40.</p></div>';
   } else if (guide==='7'){
     body='<div class="an-card"><h3>Amateurliga</h3><p class="note">Die Amateurliga wird nicht gespielt. Wer bleibt, bekommt keine Platzpunkte. Wer tatsächlich aufsteigt, bekommt einmal '+de2(look.A.amateurUp)+' Ligapunkte, ohne Meistertitel.</p></div>';
   } else {
@@ -1511,7 +1511,7 @@ function ansehenGuideHTML(){
     for (let pl=1; pl<=n; pl++){
       const liga=look.place(level, n, pl);
       const euro=look.euro(level, pl, false);
-      const title=pl===1&&level===1?look.A.levels[1].title:0;
+      const title=pl===1&&look.A.levels[level]?look.A.levels[level].title:0;
       let zone='Mittelfeld';
       if (z.up && pl<=z.up) zone='Aufstieg';
       else if (z.down && pl>z.safeLast) zone='Abstieg';
@@ -1519,7 +1519,7 @@ function ansehenGuideHTML(){
       const euroCell=euro?euro.key+' '+de2(euro.pts):'–';
       rows+='<tr><td class="num">'+pl+'</td><td class="l">'+zone+'</td><td class="num">'+de2(liga)+'</td><td class="num">'+euroCell+'</td><td class="num">'+(title?de2(title):'–')+'</td><td class="num">'+de2(liga+(euro?euro.pts:0)+title)+'</td></tr>';
     }
-    body='<div class="an-card"><h3>Ebene '+level+' · '+esc(names[level]||'')+'</h3><p class="note">Beispielstaffel mit '+n+' Plätzen. Historische Ligen nutzen die gespeicherte Ebene und ihre eigene Mannschaftszahl. Ein Aufstiegsplatz liegt 15 Prozent über dem besten Platz dahinter, ein Abstiegsplatz 10 Prozent unter dem letzten sicheren Platz. Der Meistertitel steht nur bei Platz 1 der Bundesliga extra.</p><table class="tbl"><thead><tr><th>Platz</th><th class="l">Zone</th><th>Liga</th><th>Europa</th><th>Titel</th><th>Gesamt</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    body='<div class="an-card"><h3>Ebene '+level+' · '+esc(names[level]||'')+'</h3><p class="note">Beispielstaffel mit '+n+' Plätzen. Historische Ligen nutzen die gespeicherte Ebene und ihre eigene Mannschaftszahl. Ein Aufstiegsplatz liegt 15 Prozent über dem besten Platz dahinter, ein Abstiegsplatz 10 Prozent unter dem letzten sicheren Platz. Platz 1 bekommt einen Meisterbonus, abgestuft nach Ebene und deutlich unter dem Bundesliga-Titel.</p><table class="tbl"><thead><tr><th>Platz</th><th class="l">Zone</th><th>Liga</th><th>Europa</th><th>Titel</th><th>Gesamt</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   }
   return ansehenStageHTML()+bar+body;
 }
@@ -3735,7 +3735,7 @@ function selfTest(){
     function inLeague(id, name){
       return (season.unter||[]).some(function(u){ return u.name===name && u.teams.indexOf(id)>=0; });
     }
-    [['t094','Amateurliga Niedersachsen'],['t186','Amateurliga Niedersachsen'],['t122','Amateurliga Hamburg'],['t251','Amateurliga Bayern'],['t266','Amateurliga Baden-Württemberg'],['t293','Amateurliga Nordrhein-Westfalen'],['t818','Amateurliga Hessen']].forEach(function(pair){
+    [['t186','Amateurliga Niedersachsen'],['t122','Amateurliga Hamburg'],['t266','Amateurliga Baden-Württemberg'],['t293','Amateurliga Nordrhein-Westfalen'],['t818','Amateurliga Hessen']].forEach(function(pair){
       if (!inLeague(pair[0], pair[1])) fails.push(pair[1]+' '+pair[0]);
     });
     [['t244','Sachsenliga'],['t143','Verbandsliga Thüringen'],['t278','Verbandsliga Südbaden']].forEach(function(pair){
@@ -3760,6 +3760,8 @@ function selfTest(){
     if (season.leagues.RGNO.teams.indexOf('t148')<0||season.leagues.RGNO.teams.indexOf('t138')<0) fails.push('Nordost Ansehen');
     if (season.leagues.RGS.teams.indexOf('t152')<0) fails.push('Süd Ansehen');
     if (season.leagues.RGN.teams.indexOf('t095')<0) fails.push('Jeddeloh Regionalliga');
+    if (season.leagues.RGN.teams.indexOf('t094')<0) fails.push('Wilhelmshaven Regionalliga');
+    if (season.leagues.RGS.teams.indexOf('t251')<0) fails.push('Hof Regionalliga');
     const ni=(season.unter||[]).filter(function(u){ return u.name==='Amateurliga Niedersachsen'; })[0];
     if (!ni || ni.parent!=='RGN' || ni.teams.length<2) fails.push('Amateurliga Niedersachsen');
     const lands={};
@@ -3808,7 +3810,7 @@ function selfTest(){
     const niSim=(season.unter||[]).filter(function(u){ return u.name==='Amateurliga Niedersachsen'; })[0];
     const bySim=(season.unter||[]).filter(function(u){ return u.name==='Amateurliga Bayern'; })[0];
     if (!niSim||!niSim.table||niSim.table.length!==niSim.teams.length||niSim.table[0].sp<1) fails.push('Niedersachsen spielt');
-    if (!bySim||!bySim.table||bySim.table.length!==bySim.teams.length||bySim.teams.indexOf('t251')<0) fails.push('Bayern spielt');
+    if (!bySim||!bySim.table||bySim.table.length!==bySim.teams.length||bySim.table[0].sp<1) fails.push('Bayern spielt');
     const lastDays=season.leagues.BL.matches.filter(function(m){ return m.md>=37; });
     if (!lastDays.length || !lastDays.every(function(m){ return m.when&&m.when.dow==='Sa'&&m.when.time==='15:30'&&m.when.simultaneous; })) fails.push('letzte Spieltage');
     PY.forEach(function(l){
@@ -3975,7 +3977,33 @@ function ansehenProof(){
   try{
     kern.S.seasons=[{name:'2026/27', status:'running', leagues:{}, cups:{}}];
     kern.S.chronicle=[]; kern.S.pokalRuns=[]; kern.S.view=0; kern.touch();
-    const expect={t001:17189.1, t002:12274.78, t004:9526.98, t007:9966.52, t022:5820.11, t084:1259.9, t095:606.22, t181:465.53, t2329:0};
+    const endY=2026;
+    for (let age=1; age<=5; age++) if (kern.look.seasonFactor(age, true, endY)!==2) fails.push('Jahr '+age+' ×2');
+    for (let age=6; age<=10; age++) if (kern.look.seasonFactor(age, true, endY)!==1.5) fails.push('Jahr '+age+' ×1,5');
+    let prevW=kern.look.seasonFactor(10, true, endY);
+    for (let age=11; age<=50; age++){
+      const w=kern.look.seasonFactor(age, true, endY);
+      const drop=Math.round((prevW-w)*100)/100;
+      if (!(drop>0 && drop<0.08)) fails.push('Knick '+age+' '+prevW+' '+w);
+      if (kern.look.seasonFactor(age, false, endY)!==w) fails.push('Historie Faktor '+age);
+      prevW=w;
+    }
+    if (kern.look.seasonFactor(60, true, endY)!==0.12 || kern.look.seasonFactor(60, false, endY)!==0.12) fails.push('Boden 50');
+    const titel=[1,2,3,4,5,6].map(function(level){ return kern.look.A.levels[level].title; });
+    if (titel[0]!==180) fails.push('Bundesliga-Titel');
+    for (let i=1; i<titel.length; i++){
+      if (!(titel[i]>0 && titel[i]<titel[i-1] && titel[i]<=40)) fails.push('Titel Ebene '+(i+1)+' '+titel[i]);
+    }
+    const band=[kern.look.A.levels[1].midFirst, kern.look.A.levels[2].safeFirst, kern.look.A.levels[3].safeFirst, kern.look.A.levels[4].safeFirst, kern.look.A.levels[5].safeFirst, kern.look.A.levels[6].safeFirst];
+    for (let i=1; i<band.length; i++){
+      const ratio=band[i-1]/band[i];
+      if (!(ratio>=1.6 && ratio<=1.9)) fails.push('Abstufung '+(i)+'/'+(i+1)+' '+ratio.toFixed(2));
+    }
+    const fuerthTitel=kern.info('t022').lines.filter(function(l){ return l.label==='Meistertitel 2. Bundesliga'; });
+    if (!fuerthTitel.length || fuerthTitel[0].original!==40) fails.push('Fürth Meisterbonus');
+    const trierTitel=kern.info('t070').lines.filter(function(l){ return l.label==='Meistertitel Regionalliga'; });
+    if (!trierTitel.length || trierTitel[0].original!==8) fails.push('Trier Meisterbonus');
+    const expect={t001:20684.2, t002:15518.75, t004:12429.69, t007:12911.4, t022:7330.42, t084:2157.18, t095:1082.98, t181:1179.01, t2329:0};
     Object.keys(expect).forEach(function(id){ if (kern.value(id)!==expect[id]) fails.push('Ansehen '+id+' '+kern.value(id)); });
     if (kern.base(2026)!==1) fails.push('Fünferfenster');
     const fin={h:'t010', a:'t099', hg:1, ag:0};
