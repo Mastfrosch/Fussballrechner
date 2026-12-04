@@ -5,7 +5,7 @@ const TEAMS={};
 (window.FR_TEAMS||[]).forEach(function(row){
   TEAMS[row[0]]={id:row[0], name:row[1], bl:row[2]||'', crest:'wappen/'+row[4]};
 });
-const COMP={de:'Deutsche Meisterschaft', bl:'Deutsche Meisterschaft', dfb:'DFB-Pokal', ddr:'DDR-Meisterschaft', fdgb:'FDGB-Pokal', land:'Landespokal'};
+const COMP={de:'Deutsche Meisterschaft', bl:'Bundesliga', dfb:'DFB-Pokal', ddr:'DDR-Meisterschaft', fdgb:'FDGB-Pokal', land:'Landespokal'};
 const PY=[
   {id:'BL', name:'Bundesliga', level:1, size:20, up:0, down:3},
   {id:'BL2', name:'2. Bundesliga', level:2, size:20, up:3, down:3, upTo:'BL'},
@@ -2497,7 +2497,7 @@ function clubTitleRows(id){
     const key=season+'|'+comp;
     if (!season || !comp || seen[key]) return;
     seen[key]=1;
-    rows.push({sort:sort, season:season, comp:comp, then:formerName(thenName, t)});
+    rows.push({sort:sort, season:season, comp:comp, then:formerName(thenName, t), src:'echt'});
   }
   ((window.FR_TITEL&&window.FR_TITEL.rows)||[]).forEach(function(r){
     if (!r || r.id!==id || heldBack(r.original, t, r.year, id)) return;
@@ -2533,6 +2533,72 @@ function clubTitleRows(id){
   });
   rows.sort(function(a,b){ return b.sort-a.sort || String(b.season).localeCompare(String(a.season)); });
   return rows;
+}
+function rechnerTitleRows(id){
+  if (!TEAMS[id] || hidden(TEAMS[id]) || id==='t697') return [];
+  const rows=[];
+  seasonsThrough().forEach(function(season){
+    if (!season || season.status!=='done') return;
+    const seasonLabel=expandSeason(season.name);
+    const sort=yearOf(season.name)+1;
+    PY.forEach(function(l){
+      const table=season.tables&&season.tables[l.id];
+      if (!table || !table.some(function(r){ return r && r.id===id && r.pl===1 && r.sp; })) return;
+      rows.push({sort:sort, season:seasonLabel, comp:l.name, src:'rechner'});
+    });
+    const cups=season.cups||{};
+    if (cups.dfb && cups.dfb.winner===id) rows.push({sort:sort, season:seasonLabel, comp:'DFB-Pokal', src:'rechner'});
+    Object.keys(cups.land||{}).forEach(function(st){
+      const cup=cups.land[st];
+      if (cup && cup.winner===id) rows.push({sort:sort, season:seasonLabel, comp:'Landespokal '+st, src:'rechner'});
+    });
+  });
+  rows.sort(function(a,b){ return b.sort-a.sort || String(b.season).localeCompare(String(a.season)); });
+  return rows;
+}
+function titleShares(comp){
+  return comp==='Bundesliga' || comp==='2. Bundesliga' || comp==='DFB-Pokal' || String(comp).indexOf('Landespokal')===0;
+}
+function titleBucket(row){
+  if (titleShares(row.comp)) return row.comp;
+  return (row.src==='rechner'?'Rechner · ':'')+row.comp;
+}
+function titleSummary(id){
+  const bag={};
+  clubTitleRows(id).concat(rechnerTitleRows(id)).forEach(function(row){
+    const label=titleBucket(row);
+    const item=bag[label]||(bag[label]={label:label, n:0, seasons:[], cup:/Pokal/.test(label)});
+    const mark=row.season+'|'+row.sort;
+    if (item.seasons.some(function(s){ return s.mark===mark; })) return;
+    item.seasons.push({season:row.season, sort:row.sort, mark:mark});
+    item.n++;
+  });
+  const first=['Deutsche Meisterschaft','Bundesliga','2. Bundesliga','3. Bundesliga','4. Bundesliga','DFB-Pokal','DDR-Meisterschaft','FDGB-Pokal'];
+  return Object.keys(bag).map(function(k){ return bag[k]; }).sort(function(a,b){
+    const ia=first.indexOf(a.label), ib=first.indexOf(b.label);
+    if (ia>=0 || ib>=0) return (ia<0?99:ia)-(ib<0?99:ib);
+    if (b.n!==a.n) return b.n-a.n;
+    return a.label.localeCompare(b.label, 'de');
+  });
+}
+function titleIcon(cup){
+  if (cup) return '<svg class="title-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.5h6v3.2a3 3 0 0 1-6 0V1.5z" fill="none" stroke="#111" stroke-width="1.2"/><path d="M5 3H3.2a2.2 2.2 0 0 0 1.8 3.2M11 3h1.8A2.2 2.2 0 0 1 11 6.2" fill="none" stroke="#c6a43a" stroke-width="1.2"/><path d="M8 7.6v2.2M5.2 13.2h5.6" fill="none" stroke="#111" stroke-width="1.2"/></svg>';
+  return '<svg class="title-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 1.6h9.6v2.2a4.8 4.8 0 0 1-9.6 0V1.6z" fill="#c6a43a" stroke="#111" stroke-width="1"/><path d="M8 8.6v2.1M5 13.4h6" fill="none" stroke="#111" stroke-width="1.2"/></svg>';
+}
+function titleBagHTML(id){
+  const items=titleSummary(id);
+  if (!items.length) return '<p class="muted">Keine Titel.</p>';
+  return '<div class="title-bag">'+items.map(function(item){
+    const years=item.seasons.slice().sort(function(a,b){ return a.sort-b.sort || String(a.season).localeCompare(String(b.season)); }).map(function(s){ return s.season; });
+    return '<span class="title-chip">'+titleIcon(item.cup)+'<span class="title-n">'+item.n+'×</span><span class="title-name">'+esc(item.label)+'</span><span class="title-tip" role="tooltip">'+esc(years.join(' · '))+'</span></span>';
+  }).join('')+'</div>';
+}
+function titleBoardHTML(id){
+  const live=rechnerTitleRows(id);
+  const real=clubTitleRows(id);
+  return '<section class="title-sec"><h3>Rechner-Titel</h3>'+(live.length?titleYearHTML(live):'<p class="muted">Noch kein Titel im Rechner.</p>')+'</section>'
+    +'<section class="title-sec"><h3>Echte Titel</h3>'+titleYearHTML(real)+'</section>'
+    +'<section class="title-sec title-bag-sec"><h3>Titelsammlung</h3>'+titleBagHTML(id)+'</section>';
 }
 function promotedIds(season, lid){
   if (!season || season.status!=='done') return [];
@@ -2575,11 +2641,6 @@ function leagueWinnersHTML(lid){
       const places=row.teams.map(function(name){ return {name:name}; }).filter(function(p){ return p.name && !blocked(p.name); });
       if (places.length) blocks.push(winnerBlock(expandSeason(row.season), yearOf(row.season), places));
     });
-  } else if (lid==='BL3'){
-    ((window.FR_LISTEN&&window.FR_LISTEN.auf3)||[]).forEach(function(row){
-      const places=row.teams.map(function(name){ return {name:name}; }).filter(function(p){ return p.name && !blocked(p.name); });
-      if (places.length) blocks.push(winnerBlock(expandSeason(row.season), yearOf(row.season), places));
-    });
   }
   seasonsThrough().forEach(function(season){
     if (season.status!=='done') return;
@@ -2589,9 +2650,17 @@ function leagueWinnersHTML(lid){
       blocks.push(winnerBlock(expandSeason(season.name), yearOf(season.name), table.slice(0,4).map(function(r){ return {id:r.id, pl:r.pl}; })));
       return;
     }
-    const ids=promotedIds(season, lid);
-    if (!ids.length) return;
-    blocks.push(winnerBlock(expandSeason(season.name), yearOf(season.name), ids.map(function(id){ return {id:id}; })));
+    if (lid==='BL2'){
+      const ids=promotedIds(season, lid);
+      if (!ids.length) return;
+      blocks.push(winnerBlock(expandSeason(season.name), yearOf(season.name), ids.map(function(id){ return {id:id}; })));
+      return;
+    }
+    const table=season.tables&&season.tables[lid];
+    if (!table||!table.some(function(r){ return r.sp; })) return;
+    const champ=table.filter(function(r){ return r.pl===1 && r.sp && TEAMS[r.id] && !hidden(TEAMS[r.id]); })[0];
+    if (!champ) return;
+    blocks.push(winnerBlock(expandSeason(season.name), yearOf(season.name), [{id:champ.id, pl:1}]));
   });
   blocks.sort(function(a,b){ return b.sort-a.sort; });
   const hint=lid==='BL'?'':'Ältere Meister stehen hier, sobald sie vorliegen.';
@@ -2924,15 +2993,13 @@ function infoHTML(id){
   const t=TEAMS[id];
   if (!t||hidden(t)) return '<p class="empty">Dieser Verein wird nicht angezeigt.</p>';
   const c=coordOf(id);
-  const titles=clubTitleRows(id);
-  const titleTable=titleYearHTML(titles);
   const hist=historyRows(id).sort(function(a,b){ return a.season<b.season?1:-1; });
   const live=liveHistoryRow(id);
   if (live && !hist.some(function(r){ return r.season===live.season; })) hist.unshift(live);
   const histTable=hist.length?'<table class="tbl"><thead><tr><th>Saison</th><th>Liga</th><th>Platz</th></tr></thead><tbody>'+hist.map(function(r){
-    return '<tr><td>'+esc(r.season)+'</td><td class="liga-name">'+esc(ligaLabel(r.liga, r.ebene))+'</td><td>'+r.pl+'</td></tr>';
+    return '<tr><td>'+esc(expandSeason(r.season))+'</td><td class="liga-name">'+esc(ligaLabel(r.liga, r.ebene))+'</td><td>'+r.pl+'</td></tr>';
   }).join('')+'</tbody></table>':'<p class="muted">Keine Ligahistorie gespeichert.</p>';
-  return '<div class="bfv-page"><header class="bfv-stage"><div class="bfv-stage-row"><img class="bfv-crest" src="'+esc(t.crest)+'" alt=""><div><h2>'+esc(showName(t.name))+'</h2><div class="bfv-meta">'+esc([t.bl, c&&c.stadion].filter(Boolean).join(' · '))+'</div><button type="button" class="bfv-back" data-go="#m/BL/0">Zurück</button></div></div></header><div class="bfv-card"><h3>Titel</h3>'+titleTable+'<h3>Ligahistorie</h3>'+histTable+'</div></div>';
+  return '<div class="bfv-page"><header class="bfv-stage"><div class="bfv-stage-row"><img class="bfv-crest" src="'+esc(t.crest)+'" alt=""><div><h2>'+esc(showName(t.name))+'</h2><div class="bfv-meta">'+esc([t.bl, c&&c.stadion].filter(Boolean).join(' · '))+'</div><button type="button" class="bfv-back" data-go="#m/BL/0">Zurück</button></div></div></header><div class="bfv-card"><div class="title-board">'+titleBoardHTML(id)+'</div><h3>Ligahistorie</h3>'+histTable+'</div></div>';
 }
 function profileTaken(){
   const taken={};
@@ -3852,6 +3919,39 @@ function titleProof(){
   if (ansehenHTML().indexOf('Offene Saison')>=0) fails.push('Ansehen Alter');
   view.sheet=anKeep.sheet; view.anClub=anKeep.anClub; view.anGuide=anKeep.anGuide;
   if (clubTitleRows('t697').length) fails.push('Alexandersbad Titel');
+  const bayernBag=titleSummary('t001');
+  const bayernBl=bayernBag.filter(function(x){ return x.label==='Bundesliga'; })[0];
+  const bayernDm=bayernBag.filter(function(x){ return x.label==='Deutsche Meisterschaft'; })[0];
+  if (!bayernBl || bayernBl.n!==34) fails.push('Bayern Bundesliga '+(bayernBl&&bayernBl.n));
+  if (!bayernDm || bayernDm.n!==1) fails.push('Bayern Meisterschaft '+(bayernDm&&bayernDm.n));
+  if (bayernBl && bayernBl.seasons.some(function(s){ return String(s.season).indexOf('1932')>=0; })) fails.push('Meisterschaft in der Bundesliga');
+  const unionBag=titleSummary('t020');
+  if (!unionBag.some(function(x){ return x.label==='3. Liga'; })) fails.push('Union 3. Liga');
+  if (unionBag.some(function(x){ return x.label==='3. Bundesliga' || x.label==='Rechner · 3. Liga'; })) fails.push('Union Rechnerliga');
+  const anBefore=window.FR_AN.value('t001');
+  const keepSeasons=S.seasons, keepView=S.view, keepSeen=view.seen;
+  S.seasons=(S.seasons||[]).concat([{name:'2098/99', status:'done', tables:{BL:[{id:'t001', pl:1, sp:34}], BL3:[{id:'t045', pl:1, sp:38}], RGN:[{id:'t095', pl:1, sp:34}]}, leagues:{}, cups:{dfb:{winner:'t001'}, land:{Bayern:{winner:'t075'}}}, unter:[]}]);
+  S.view=S.seasons.length-1; view.seen=null;
+  const liveBayern=rechnerTitleRows('t001');
+  if (!liveBayern.some(function(r){ return r.comp==='Bundesliga' && r.season==='2098/2099'; })) fails.push('Rechner Meister');
+  if (!liveBayern.some(function(r){ return r.comp==='DFB-Pokal' && r.season==='2098/2099'; })) fails.push('Rechner Pokal');
+  if (liveBayern.some(function(r){ return r.comp==='3. Bundesliga'; })) fails.push('Bayern 3. Bundesliga');
+  const summed=titleSummary('t001').filter(function(x){ return x.label==='Bundesliga'; })[0];
+  if (!summed || summed.n!==35 || summed.seasons.map(function(s){ return s.season; }).indexOf('2098/2099')<0) fails.push('Summe Bundesliga '+(summed&&summed.n));
+  if (summed && summed.seasons.some(function(s){ return /^\d{4}\/\d{2}$/.test(s.season); })) fails.push('Saison kurz');
+  const dmAfter=titleSummary('t001').filter(function(x){ return x.label==='Deutsche Meisterschaft'; })[0];
+  if (!dmAfter || dmAfter.n!==1) fails.push('Meisterschaft bleibt');
+  const schal=titleSummary('t075').filter(function(x){ return x.label==='Landespokal Bayern'; })[0];
+  if (!schal || schal.n<3 || schal.seasons.map(function(s){ return s.season; }).indexOf('2098/2099')<0) fails.push('Landespokal zusammen '+(schal&&schal.n));
+  const jedLive=titleSummary('t095').filter(function(x){ return x.label==='Rechner · Regionalliga Nord'; })[0];
+  if (!jedLive || jedLive.n!==1) fails.push('Jeddeloh Regionalliga');
+  if (titleSummary('t095').some(function(x){ return x.label==='Regionalliga Nord' && x.seasons.some(function(s){ return s.season==='2098/2099'; }); })) fails.push('Regionalliga vermischt');
+  const page=infoHTML('t001');
+  if (page.indexOf('Rechner-Titel')<0 || page.indexOf('Echte Titel')<0 || page.indexOf('Titelsammlung')<0 || page.indexOf('title-tip')<0 || page.indexOf('2098/2099')<0) fails.push('Drei Bereiche');
+  const bl3live=leagueWinnersHTML('BL3');
+  if (bl3live.indexOf('2098/2099')<0 || bl3live.indexOf('t045')<0) fails.push('Sieger 3. Bundesliga');
+  if (window.FR_AN.value('t001')!==anBefore) fails.push('Ansehen verändert');
+  S.seasons=keepSeasons; S.view=keepView; view.seen=keepSeen;
   const dfb=cupSiegerHTML('dfb');
   if (dfb.indexOf('1935')<0||dfb.indexOf('FC Schalke 04')<0||dfb.indexOf('2:0')<0) fails.push('DFB Finale 1935');
   if (/RB Leipzig|Rasenballsport|Red Bull/i.test(dfb) || dfb.indexOf('2021/2022')>=0 || dfb.indexOf('2022/2023')>=0) fails.push('RB Finale');
@@ -3877,10 +3977,7 @@ function titleProof(){
   const bl=leagueWinnersHTML('BL');
   if (bl.indexOf('1963/1964')<0 || bl.indexOf('1. FC Köln')<0 || bl.indexOf('MSV Duisburg')<0) fails.push('BL 1964');
   const bl3=leagueWinnersHTML('BL3');
-  const y09=seasonRows(bl3, '2008/2009');
-  if ((y09.match(/Aufstieg/g)||[]).length!==3 || y09.indexOf('SC Paderborn 07')<0) fails.push('3. Liga Relegation');
-  const y14=seasonRows(bl3, '2013/2014');
-  if (/RB Leipzig|Rasenballsport/i.test(y14) || y14.indexOf('Heidenheim')<0 || y14.indexOf('Darmstadt')<0) fails.push('3. Liga 2014');
+  if (bl3.indexOf('2008/2009')>=0 || bl3.indexOf('2013/2014')>=0 || bl3.indexOf('SC Paderborn 07')>=0) fails.push('3. Liga bleibt draußen');
   const land=cupSiegerHTML('Bayern');
   if (land.indexOf('1955/1956')>=0) fails.push('Landespokal Historie');
   const schweinfurt=clubTitleRows('t075');

@@ -256,6 +256,15 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .final-score{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:1.7rem;padding:3px 8px;border:1px solid #d5dde6;border-radius:999px;background:#eef3f8;box-sizing:border-box;text-align:center}
 .final-score.is-empty{background:transparent;border-color:transparent}
 button.final-side{cursor:pointer}
+.title-board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px;align-items:start}
+.title-bag-sec{grid-column:1 / -1}
+.title-sec .title-years{max-height:220px;overflow:auto}
+.title-bag{display:flex;flex-wrap:wrap;gap:6px}
+.title-chip{position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--line);background:#fff;padding:3px 8px;cursor:pointer;font-weight:700}
+.title-ico{width:16px;height:16px;flex:0 0 16px}
+.title-name{white-space:normal}
+.title-tip{display:none;position:absolute;z-index:8;left:0;bottom:calc(100% + 4px);width:max-content;max-width:36rem;padding:6px 8px;background:#111;color:#fff;font-size:12px;font-weight:400;line-height:1.4;white-space:normal}
+.title-chip:hover .title-tip,.title-chip:focus-within .title-tip{display:block}
 .title-years{list-style:none;margin:0;padding:0}
 .title-year{padding:6px 8px;border-bottom:1px solid var(--line);line-height:1.45;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .title-season{font-weight:700}
