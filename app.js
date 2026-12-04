@@ -2590,7 +2590,7 @@ function titleBagHTML(id){
   if (!items.length) return '<p class="muted">Keine Titel.</p>';
   return '<div class="title-bag">'+items.map(function(item){
     const years=item.seasons.slice().sort(function(a,b){ return a.sort-b.sort || String(a.season).localeCompare(String(b.season)); }).map(function(s){ return s.season; });
-    return '<span class="title-chip">'+titleIcon(item.cup)+'<span class="title-n">'+item.n+'×</span><span class="title-name">'+esc(item.label)+'</span><span class="title-tip" role="tooltip">'+esc(years.join(' · '))+'</span></span>';
+    return '<span class="title-chip" tabindex="0">'+titleIcon(item.cup)+'<span class="title-n">'+item.n+'×</span><span class="title-name">'+esc(item.label)+'</span><span class="title-tip" role="tooltip">'+years.map(function(y){ return '<span class="title-yearbit">'+esc(y)+'</span>'; }).join('')+'</span></span>';
   }).join('')+'</div>';
 }
 function titleBoardHTML(id){
@@ -3596,6 +3596,27 @@ function render(){
   else if (item&&item.ids) html=tableHTML(item.ids[view.sub]||item.ids[0]);
   else html=tableHTML(view.mode);
   document.getElementById('view').innerHTML=html;
+  fitTitleLists();
+}
+function fitTitleLists(){
+  const cap=360;
+  document.querySelectorAll('.title-years').forEach(function(list){
+    list.style.overflowY='auto';
+    list.style.overflowX='hidden';
+    list.style.scrollbarGutter='stable';
+    list.style.maxHeight=cap+'px';
+    let h=0;
+    [...list.children].forEach(function(li){
+      const next=h+li.offsetHeight;
+      if (next<=cap) h=next;
+    });
+    if (!h || list.scrollHeight<=h){
+      list.style.maxHeight='none';
+      list.style.overflow='visible';
+      return;
+    }
+    list.style.maxHeight=h+'px';
+  });
 }
 function ansehenFilter(){
   const search=document.getElementById('anSearch');
@@ -3694,6 +3715,63 @@ function sortListHeader(btn){
   items.forEach(function(item){ list.appendChild(item.el); });
   paintSort([...block.querySelectorAll('.sort-th')], btn, dir);
 }
+let openTitleTipEl=null;
+function closeTitleTip(){
+  if (!openTitleTipEl) return;
+  const tip=openTitleTipEl;
+  const chip=tip._chip;
+  tip.classList.remove('is-open');
+  tip.style.left='';
+  tip.style.top='';
+  tip.style.maxWidth='';
+  if (chip && tip.parentNode!==chip) chip.appendChild(tip);
+  openTitleTipEl=null;
+}
+function openTitleTip(chip){
+  const tip=chip.querySelector('.title-tip');
+  if (!tip) return;
+  if (openTitleTipEl && openTitleTipEl!==tip) closeTitleTip();
+  tip._chip=chip;
+  if (tip.parentNode!==document.body) document.body.appendChild(tip);
+  tip.classList.add('is-open');
+  const margin=12;
+  const maxW=Math.max(160, Math.min(840, window.innerWidth-margin*2));
+  tip.style.maxWidth=maxW+'px';
+  tip.style.left='0px';
+  tip.style.top='0px';
+  const tw=tip.offsetWidth;
+  const th=tip.offsetHeight;
+  const r=chip.getBoundingClientRect();
+  let left=Math.min(Math.max(margin, r.left), Math.max(margin, window.innerWidth-tw-margin));
+  let top=r.bottom+8;
+  if (top+th>window.innerHeight-margin) top=r.top-th-8;
+  if (top<margin) top=margin;
+  if (top+th>window.innerHeight-margin) top=Math.max(margin, window.innerHeight-th-margin);
+  tip.style.left=Math.round(left)+'px';
+  tip.style.top=Math.round(top)+'px';
+  openTitleTipEl=tip;
+}
+document.addEventListener('mouseover', function(ev){
+  const chip=ev.target.closest && ev.target.closest('.title-chip');
+  if (chip) openTitleTip(chip);
+});
+document.addEventListener('mouseout', function(ev){
+  const chip=ev.target.closest && ev.target.closest('.title-chip');
+  if (!chip) return;
+  const to=ev.relatedTarget;
+  if (to && chip.contains(to)) return;
+  closeTitleTip();
+});
+document.addEventListener('focusin', function(ev){
+  const chip=ev.target.closest && ev.target.closest('.title-chip');
+  if (chip) openTitleTip(chip);
+});
+document.addEventListener('focusout', function(ev){
+  const chip=ev.target.closest && ev.target.closest('.title-chip');
+  if (!chip) return;
+  if (ev.relatedTarget && chip.contains(ev.relatedTarget)) return;
+  closeTitleTip();
+});
 document.addEventListener('click', function(ev){
   const th=ev.target.closest('thead th');
   if (th && th.closest('#view')){ sortHeader(th); return; }
