@@ -575,12 +575,32 @@ function landSlotPlan(n, isFinal){
   if (so) out.push({dow:'So', time:'14:30', n:so});
   return out;
 }
+function cupLevel(id){
+  const season=cur();
+  let level=7;
+  if (!season||!season.leagues) return level;
+  PY.forEach(function(l){
+    const teams=season.leagues[l.id]&&season.leagues[l.id].teams||[];
+    if (teams.indexOf(id)>=0) level=l.level;
+  });
+  return level;
+}
 function assignCupSlots(matches, plan){
   const slots=expandSlots(plan);
   if (!matches || !slots.length || slots.length!==matches.length) return false;
+  const ids=[];
+  matches.forEach(function(m){
+    if (ids.indexOf(m.h)<0) ids.push(m.h);
+    if (ids.indexOf(m.a)<0) ids.push(m.a);
+  });
+  const unit=ansehenScale(ids);
   const info=matches.map(function(m, i){
-    let score=0;
-    try{ score=(ansehenValue(m.h)||0)+(ansehenValue(m.a)||0); }catch(e){ score=0; }
+    const hs=cupLevel(m.h), as=cupLevel(m.a);
+    let both=0;
+    if (hs<=1 && as<=1) both=160;
+    else if (hs<=2 && as<=2) both=90;
+    else if (hs<=3 && as<=3) both=35;
+    const score=(8-hs)*28+(8-as)*28+((unit[m.h]||0)+(unit[m.a]||0))*0.35+both;
     return {i:i, score:score, km:kmBetween(m.h, m.a)};
   });
   const takenM={}, takenS={};
@@ -917,8 +937,8 @@ const TERM_SLOTS={
   BL:[{dow:'Fr',time:'20:30',kind:'top'},{dow:'Sa',time:'15:30',kind:'konferenz',n:6},{dow:'Sa',time:'18:30',kind:'top'},{dow:'So',time:'15:30',kind:'regional'},{dow:'So',time:'17:30',kind:'regional'}],
   BL2:[{dow:'Fr',time:'18:30',kind:'regional',n:2},{dow:'Sa',time:'13:30',kind:'konferenz',n:4},{dow:'Sa',time:'20:30',kind:'top'},{dow:'So',time:'13:30',kind:'konferenz',n:3}],
   BL3:[{dow:'Fr',time:'19:00',kind:'top'},{dow:'Sa',time:'14:00',kind:'konferenz',n:5},{dow:'Sa',time:'16:30',kind:'top'},{dow:'So',time:'13:30',kind:'regional'},{dow:'So',time:'16:30',kind:'regional'},{dow:'So',time:'19:30',kind:'regional'}],
-  // 16 Vereine, acht Spiele. Der alte Rechner hatte dafür keine 5.-Liga-Liste.
-  L5:[{dow:'Fr',time:'18:30',kind:'regional',n:2},{dow:'Sa',time:'13:30',kind:'konferenz',n:2},{dow:'Sa',time:'17:00',kind:'top'},{dow:'So',time:'13:30',kind:'konferenz',n:3}],
+  // 22er-Liste aus d83a7ec, je eine Wiederholung weniger: acht Spiele, alle vier Uhrzeiten bleiben. So 13:00 ohne Art.
+  L5:[{dow:'Fr',time:'19:00',kind:'regional',n:2},{dow:'Sa',time:'14:00',kind:'konferenz',n:3},{dow:'Sa',time:'18:00',kind:'top'},{dow:'So',time:'13:00',n:2}],
   // Neun Spiele: freitags drei regional, samstags vier Konferenz und ein Topspiel, sonntags eins regional.
   RG:[{dow:'Fr',time:'18:00',kind:'regional',n:3},{dow:'Sa',time:'13:00',kind:'konferenz',n:4},{dow:'Sa',time:'16:00',kind:'top'},{dow:'So',time:'13:30',kind:'regional'}]
 };
@@ -969,10 +989,18 @@ function isClosingMd(total, md){ return total>1 && md>=total-1; }
 function timeKey(s){ return (s.dow||'')+' '+(s.time||''); }
 function confQuota(total){ return Math.round((total||0)*0.4); }
 function lateSunday(lid, slot){
-  if (!slot || slot.dow!=='So') return false;
-  if (lid==='BL' && slot.time==='17:30') return true;
-  if ((lid==='BL3' || lid==='BL4') && slot.time==='19:30') return true;
-  return false;
+  if (!slot || slot.kind!=='regional' || slot.dow!=='So') return false;
+  let best='';
+  slotsFor(lid).forEach(function(s){ if (s.dow==='So' && s.kind==='regional' && String(s.time)>best) best=s.time; });
+  return !!best && slot.time===best;
+}
+function knownKm(v){ return v!=null && v<9000; }
+function lateAllows(kms, km){
+  const known=(kms||[]).filter(knownKm);
+  if (!known.length || !knownKm(km)) return true;
+  if (known.some(function(v){ return v<=300; })) return km<=300;
+  const sorted=known.slice().sort(function(a, b){ return a-b; });
+  return km<=sorted[Math.floor((sorted.length-1)/2)];
 }
 function kmBetween(a, b){
   const A=coordOf(a), B=coordOf(b);
@@ -1014,7 +1042,13 @@ function hungarian(cost){
     p[0]=i;
     let j0=0;
     const minv=Array(n+1).fill(Infinity), used=Array(n+1).fill(false);
+    let spins=0;
     do {
+      if (++spins>n*n+8){
+        const plain=[];
+        for (let k=0;k<n;k++) plain[k]=k;
+        return plain;
+      }
       used[j0]=true;
       const i0=p[j0];
       let delta=Infinity, j1=0;
@@ -1099,8 +1133,9 @@ function repairKickoffs(matches, teams, lid){
           if ((c[id].by[mineKey]||0)-1<2) ok=false;
           if (mine.when.kind==='konferenz' && c[id].conf-1<quota) ok=false;
         });
-        if (lateSunday(lid, other.when) && kmBetween(mine.h, mine.a)>300 && kmBetween(other.h, other.a)<=300) ok=false;
-        if (lateSunday(lid, mine.when) && kmBetween(other.h, other.a)>300 && kmBetween(mine.h, mine.a)<=300) ok=false;
+        const dayKm=day.map(function(row){ return kmBetween(row.h, row.a); });
+        if (lateSunday(lid, other.when) && !lateAllows(dayKm, kmBetween(mine.h, mine.a))) ok=false;
+        if (lateSunday(lid, mine.when) && !lateAllows(dayKm, kmBetween(other.h, other.a))) ok=false;
         if (!ok) return;
         const a=mine.when, b=other.when;
         stampWhen(mine, b, total, false);
@@ -1112,6 +1147,163 @@ function repairKickoffs(matches, teams, lid){
   }
   return false;
 }
+function sportSignal(pkt, sp){
+  if (!(sp>0)) return null;
+  const ppg=Math.max(0, Math.min(3, pkt/sp))/3;
+  const trust=Math.min(1, sp/5);
+  return 0.5*(1-trust)+ppg*trust;
+}
+function phaseWeights(total, mi){
+  const md=Math.max(1, (mi|0)+1), n=Math.max(1, total|0);
+  const bands=[[6,0.80,0.20],[10,0.70,0.30],[14,0.60,0.40],[18,0.50,0.50],[22,0.40,0.60],[26,0.30,0.70],[n,0.20,0.80]];
+  let prev=0;
+  for (let i=0;i<bands.length;i++){
+    const end=Math.min(bands[i][0], n);
+    if (end<=prev) continue;
+    if (md<=end) return {h:bands[i][1], s:bands[i][2], from:prev+1, to:end};
+    prev=end;
+  }
+  return {h:0.20, s:0.80, from:Math.max(1, prev), to:n};
+}
+function formEdge(row){
+  const f=row&&row.form;
+  if (!f||!f.length) return 0;
+  let sum=0;
+  f.forEach(function(x){ sum+=x==='S'?1:x==='U'?0.5:0; });
+  return sum/f.length;
+}
+function pktByPlace(table, pl){
+  const row=(table||[]).filter(function(r){ return r.pl===pl; })[0];
+  return row?row.pkt:null;
+}
+function zoneHeat(row, snap){
+  if (!row || row.sportPlace==null || !(row.sp>0)) return {heat:0, why:''};
+  const z=snap.zones||{};
+  const table=snap.table||[];
+  const swing=3*Math.max(1, snap.rem||1);
+  function gapTo(otherPl){
+    if (otherPl<1 || otherPl>z.n || otherPl===row.sportPlace) return null;
+    const pkt=pktByPlace(table, otherPl);
+    if (pkt==null) return null;
+    return Math.abs(row.pkt-pkt);
+  }
+  let best=0, why='';
+  const lines=[];
+  if (z.down) lines.push(['Abstieg', z.n-z.down]);
+  if (z.up) lines.push(['Aufstieg', z.up]);
+  if (z.meister) lines.push(['Meisterschaft', 1]);
+  if (z.cl) lines.push(['Champions League', z.cl]);
+  if (z.el) lines.push(['Europa League', z.el]);
+  if (z.uecl) lines.push(['Conference League', z.uecl]);
+  lines.forEach(function(pair){
+    const label=pair[0], linePl=pair[1];
+    if (linePl<1 || linePl>z.n) return;
+    const dist=Math.abs(row.sportPlace-linePl);
+    if (dist>2) return;
+    const other=row.sportPlace<=linePl?linePl+1:linePl;
+    const gap=gapTo(other);
+    if (gap==null) return;
+    const alive=Math.max(0, 1-gap/swing);
+    const near=1-dist/3;
+    const trust=Math.min(1, row.sp/4);
+    let heat=alive*near*trust;
+    if (label==='Abstieg'){
+      const late=(snap.total||0)>0 && (snap.mdIndex||0)>=(snap.total-8);
+      if (!late) heat*=0.08;
+    }
+    if (heat>best){ best=heat; why=label; }
+  });
+  return {heat:best, why:why};
+}
+function sportPair(h, a, snap){
+  const H=snap.info[h], A=snap.info[a];
+  if (!H || !A || !(H.sp>0) || !(A.sp>0)) return {score:0, note:'noch keine Tabelle', zone:''};
+  const zh=zoneHeat(H, snap), za=zoneHeat(A, snap);
+  const both=Math.min(zh.heat, za.heat);
+  const same=zh.why && zh.why===za.why && both>0.12;
+  const gap=Math.abs((H.pkt||0)-(A.pkt||0));
+  const swing=3*Math.max(1, snap.rem||1);
+  const duel=Math.max(0, 1-gap/swing);
+  const progress=snap.total>1?(snap.mdIndex||0)/Math.max(1, snap.total-1):0;
+  const sample=Math.min(1, Math.min(H.sp, A.sp)/5);
+  const sig=function(s){ return s.sport==null?0:s.sport; };
+  let score=100*(same?both*(0.45+0.55*duel):0)*(0.3+0.7*progress);
+  if (same) score+=Math.min(sig(H), sig(A))*12*progress;
+  if (same) score+=(formEdge(H)+formEdge(A)-1)*5;
+  score=Math.max(0, Math.min(100, score));
+  const note=same?(zh.why+(duel>0.55?' · eng':'')+(sample<1?' · ungleiche Spiele':'')):'kein gemeinsamer Zielkampf';
+  return {score:score, note:note, zone:same?zh.why:''};
+}
+function topClubRelevance(id, snap, mi){
+  const z=snap&&snap.zones;
+  const info=snap&&snap.info&&snap.info[id];
+  const n=z&&z.n||0;
+  if (!info || !(info.sp>0) || info.sportPlace==null || !n) return 0;
+  const half=n%2?n:Math.max(0, n-1);
+  if ((mi|0)<half) return 0;
+  const pl=info.sportPlace;
+  const line=z.cl?7:Math.max(1, z.up||1);
+  if (pl<=line) return Math.round((1-(pl-1)/Math.max(1, line)*0.28)*100)/100;
+  const row=(snap.table||[]).filter(function(r){ return r.pl===line; })[0];
+  const linePkt=row?row.pkt:(info.pkt||0);
+  const gap=Math.max(0, linePkt-(info.pkt||0));
+  return Math.max(0, Math.round((0.45*(1-gap/20))*100)/100);
+}
+function termValue(h, a, snap, mi){
+  const phase=phaseWeights(snap.total||1, mi);
+  const H=snap.info&&snap.info[h], A=snap.info&&snap.info[a];
+  const hv=H&&H.ansehen!=null?H.ansehen:0, av=A&&A.ansehen!=null?A.ansehen:0;
+  const hist=0.4*((hv+av)/2)+0.6*Math.min(hv, av);
+  const ctx={info:snap.info, table:snap.table, zones:snap.zones, total:snap.total, rem:Math.max(1,(snap.total||1)-mi), mdIndex:mi};
+  const sport=sportPair(h, a, ctx);
+  const rH=topClubRelevance(h, snap, mi), rA=topClubRelevance(a, snap, mi);
+  const base=phase.h*hist+phase.s*sport.score;
+  const z=snap.zones||{};
+  const halfN=z.n?(z.n%2?z.n:Math.max(0, z.n-1)):0;
+  const inPlay=halfN && (mi|0)>=halfN;
+  const late8=(snap.total||0)>0 && (mi|0)>=(snap.total-8);
+  const topPart=Math.min(100, (rH+rA)*52);
+  let total=base;
+  if (inPlay){
+    total=0.22*base+0.78*Math.max(topPart, base*0.25);
+    if (late8 && sport.zone==='Abstieg'){
+      const duel=Math.min(100, 68+sport.score*0.12);
+      if (duel>total) total=duel;
+    }
+  }
+  total=Math.max(0, Math.min(100, total));
+  return {total:Math.round(total*10)/10, hist:Math.round(hist*10)/10, sport:Math.round(sport.score*10)/10, wh:phase.h, ws:phase.s, note:sport.note};
+}
+function termZones(season, lid, n){
+  const lg=L[lid]||{};
+  let down=lg.down||0, up=lg.up||0;
+  try{ down=downCount(season, lid); }catch(e){ down=lg.down||0; }
+  if (lg.level===6){ try{ up=promoShare(season, lid); }catch(e){ up=lg.up||0; } }
+  const zones={n:n, up:up, down:down, meister:1, cl:0, el:0, uecl:0};
+  if (lid==='BL'){ zones.cl=4; zones.el=6; zones.uecl=7; }
+  return zones;
+}
+function termSnap(season, lid, beforeMd){
+  const pack=season.leagues[lid];
+  const teams=pack.teams||[];
+  const played=(pack.matches||[]).filter(function(m){ return m.md<beforeMd && m.hg!=null && m.ag!=null; });
+  const table=tableOf(teams, played);
+  const by={};
+  table.forEach(function(r){ by[r.id]=r; });
+  const unit=ansehenScale(teams);
+  const form={};
+  teams.forEach(function(id){ form[id]=[]; });
+  played.slice().sort(function(a, b){ return a.md-b.md; }).forEach(function(m){
+    form[m.h].push(m.hg>m.ag?'S':m.hg<m.ag?'N':'U');
+    form[m.a].push(m.ag>m.hg?'S':m.ag<m.hg?'N':'U');
+  });
+  const info={};
+  teams.forEach(function(id){
+    const r=by[id]||{pkt:0, sp:0, tg:0, gt:0, pl:null};
+    info[id]={id:id, pkt:r.pkt||0, sp:r.sp||0, sportPlace:r.sp?r.pl:null, ansehen:unit[id], sport:sportSignal(r.pkt||0, r.sp||0), form:form[id], tg:r.tg||0};
+  });
+  return {info:info, total:maxMd(pack.matches), table:table, zones:termZones(season, lid, teams.length), form:form};
+}
 function scheduleBlock(season, lid, block){
   const pack=season.leagues[lid];
   const matches=pack&&pack.matches||[];
@@ -1121,8 +1313,8 @@ function scheduleBlock(season, lid, block){
   const close=closingSlot(lid);
   const closeKey=timeKey(close);
   const level=L[lid]?L[lid].level:9;
-  const unit=ansehenScale(teams);
   const quota=confQuota(total);
+  const snap=termSnap(season, lid, block[0]);
   matches.forEach(function(m){ if (m.md>=block[0] && m.md<=block[1]) m.when=null; });
   const counts=kickTally(matches, teams);
   for (let md=block[0]; md<=block[1]; md++){
@@ -1159,19 +1351,42 @@ function scheduleBlock(season, lid, block){
           const confDef=quota-cnt.conf-closeLeft;
           if (s.kind==='konferenz'){
             if (confDef>regularLeft-1) c-=80000;
-            else if (confDef>0) c-=600*confDef;
+            else if (confDef>regularLeft*0.45) c-=500*confDef;
           } else if (confDef>regularLeft-1) c+=80000;
-          if (level<=4 && s.kind==='regional' && cnt.regional>regAvg+0.5) c+=80*(cnt.regional-regAvg);
+          if (level<=4 && s.kind==='regional' && cnt.regional>regAvg+1.5) c+=220;
         });
-        if (s.kind==='top') c-=histOf(unit, m.h, m.a)*80;
-        if (s.kind==='regional') c+=(km[i]-250)*3;
-        if (lateSunday(lid, s)) c+=km[i]>300?40000:km[i];
+        const worth=termValue(m.h, m.a, snap, md-1).total;
+        if (s.kind==='top') c-=worth*800;
+        if (s.kind==='regional') c+=(knownKm(km[i])?km[i]:400)*8;
+        if (lateSunday(lid, s) && !lateAllows(km, km[i])) c+=100000;
+        if (!isFinite(c)) c=1e9;
         return Math.round(c);
       });
     });
     const assign=hungarian(cost);
+    const placed=assign.map(function(col){ return use[col]; });
+    const values=day.map(function(m){ return termValue(m.h, m.a, snap, md-1).total; });
+    for (let pass=0; pass<6; pass++){
+      let moved=false;
+      for (let i=0;i<day.length;i++){
+        if (!placed[i] || placed[i].kind!=='top') continue;
+        let best=-1;
+        for (let j=0;j<day.length;j++){
+          if (j===i || !placed[j] || placed[j].kind==='top' || placed[j].kind==='konferenz') continue;
+          if (values[j]<=values[i]+2) continue;
+          if (lateSunday(lid, placed[i]) && !lateAllows(km, km[j])) continue;
+          if (lateSunday(lid, placed[j]) && !lateAllows(km, km[i])) continue;
+          if (best<0 || values[j]>values[best]) best=j;
+        }
+        if (best>=0){
+          const tmp=placed[i]; placed[i]=placed[best]; placed[best]=tmp;
+          moved=true;
+        }
+      }
+      if (!moved) break;
+    }
     day.forEach(function(m, i){
-      const s=use[assign[i]];
+      const s=placed[i];
       if (!s) return;
       stampWhen(m, s, total, false);
       [m.h, m.a].forEach(function(id){ if (counts[id]) bumpKick(counts[id], m.when); });
@@ -3964,18 +4179,15 @@ function kickRuleFails(matches, teams, lid){
   if (!closing.length || closing.some(function(m){
     return !m.when || !m.when.simultaneous || m.when.dow!==close.dow || m.when.time!==close.time || m.when.kind!=='konferenz';
   })) fails.push('Schluss '+lid);
-  if (lid==='BL' || lid==='BL3' || lid==='BL4'){
-    const days={};
-    matches.forEach(function(m){ if (!isClosingMd(total, m.md)) (days[m.md]=days[m.md]||[]).push(m); });
-    Object.keys(days).forEach(function(md){
-      const day=days[md];
-      const late=day.filter(function(m){ return m.when && lateSunday(lid, m.when); })[0];
-      if (!late) return;
-      const lateKm=kmBetween(late.h, late.a);
-      const short=day.some(function(m){ return kmBetween(m.h, m.a)<=300; });
-      if (short && lateKm>300) fails.push('300 km '+lid+' '+md);
-    });
-  }
+  const days={};
+  matches.forEach(function(m){ if (!isClosingMd(total, m.md)) (days[m.md]=days[m.md]||[]).push(m); });
+  Object.keys(days).forEach(function(md){
+    const day=days[md];
+    const late=day.filter(function(m){ return m.when && lateSunday(lid, m.when); })[0];
+    if (!late) return;
+    const kms=day.map(function(m){ return kmBetween(m.h, m.a); });
+    if (!lateAllows(kms, kmBetween(late.h, late.a))) fails.push('300 km '+lid+' '+md);
+  });
   return fails;
 }
 function sortProof(){
@@ -4194,11 +4406,48 @@ function selfTest(){
     if (l3Slots.filter(function(s){ return s.dow==='So'&&s.kind==='regional'; }).length!==3 || !l3Slots.some(function(s){ return s.dow==='So'&&s.time==='13:30'&&s.kind==='regional'; })) fails.push('3. Liga Sonntag');
     if (JSON.stringify(slotsFor('BL4'))!==JSON.stringify(l3Slots)) fails.push('4. Liga Anstöße');
     if (rgSlots.filter(function(s){ return s.dow==='Fr'&&s.time==='18:00'&&s.kind==='regional'; }).length!==3 || rgSlots.filter(function(s){ return s.dow==='Sa'&&s.time==='13:00'&&s.kind==='konferenz'; }).length!==4 || !rgSlots.some(function(s){ return s.dow==='Sa'&&s.time==='16:00'&&s.kind==='top'; }) || !rgSlots.some(function(s){ return s.dow==='So'&&s.time==='13:30'&&s.kind==='regional'; })) fails.push('Regionalliga Anstöße');
+    const l5=slotsFor('L5NO').map(function(s){ return s.dow+' '+s.time+' '+(s.kind||''); });
+    if (l5.join('|')!=='Fr 19:00 regional|Fr 19:00 regional|Sa 14:00 konferenz|Sa 14:00 konferenz|Sa 14:00 konferenz|Sa 18:00 top|So 13:00 |So 13:00 ') fails.push('5. Liga Anstöße '+l5.join('|'));
+    const pStart=phaseWeights(38, 0), pLate=phaseWeights(38, 26);
+    if (pStart.h!==0.8 || pStart.s!==0.2 || Math.abs(pLate.h-0.2)>1e-9 || Math.abs(pLate.s-0.8)>1e-9) fails.push('Phase');
+    const openSnap={info:{a:{id:'a', sp:0, ansehen:90, sport:null, sportPlace:null, pkt:0, form:[]}, b:{id:'b', sp:0, ansehen:10, sport:null, sportPlace:null, pkt:0, form:[]}}, total:38, table:[], zones:{n:20, up:0, down:3, meister:1, cl:4, el:6, uecl:7}};
+    const openVal=termValue('a', 'b', openSnap, 0);
+    if (openVal.sport!==0 || openVal.wh!==0.8 || openVal.ws!==0.2) fails.push('Start ohne Tabelle');
+    const ladder=[], heat={};
+    for (let pl=1; pl<=20; pl++){
+      const id='p'+pl, pkt=pl>=17?40-(pl-17)*2:80-pl;
+      heat[id]={id:id, sp:34, sportPlace:pl, pkt:pkt, ansehen:50, sport:sportSignal(pkt, 34), form:[]};
+      ladder.push({id:id, pl:pl, pkt:pkt, sp:34});
+    }
+    const lateSnap={info:heat, total:38, table:ladder, zones:{n:20, up:0, down:3, meister:1, cl:4, el:6, uecl:7}};
+    const duel=termValue('p18', 'p19', lateSnap, 35);
+    const calm=termValue('p9', 'p10', lateSnap, 35);
+    const earlyDuel=termValue('p18', 'p19', lateSnap, 3);
+    const peak=termValue('p1', 'p2', lateSnap, 20);
+    const midtable=termValue('p10', 'p11', lateSnap, 20);
+    if (!(duel.sport>calm.sport && duel.note.indexOf('Abstieg')>=0 && duel.sport>earlyDuel.sport)) fails.push('Abstiegsduell '+duel.sport+'/'+calm.sport+'/'+earlyDuel.sport+' '+duel.note);
+    if (!(peak.total>midtable.total)) fails.push('Spitzenspiel '+peak.total+'/'+midtable.total);
+    const gapDays=Math.round((new Date(fridayOf(20, 19)+'T12:00:00Z')-new Date(fridayOf(19, 19)+'T12:00:00Z'))/86400000);
+    if (gapDays!==35) fails.push('Kalender '+gapDays);
     ['BL','BL2','BL3','BL4','L5NO','L5SW','RGN','RGNO','RGW','RGS'].forEach(function(lid){
       fixtureRuleFails(season.leagues[lid].matches, season.leagues[lid].teams).forEach(function(msg){ fails.push(lid+' '+msg); });
     });
     scheduleBlock(season, 'BL', termBlocks(38)[0]);
     if (!fx.filter(function(m){ return m.md<=6; }).every(function(m){ return m.when; })) fails.push('Block 1');
+    const bl1=fx.filter(function(m){ return m.md===1 && m.when; });
+    const blSnap=termSnap(season, 'BL', 1);
+    const blScored=bl1.map(function(m){ return {kind:m.when.kind, v:termValue(m.h, m.a, blSnap, 0).total, km:kmBetween(m.h, m.a)}; });
+    const valueOrder=blScored.map(function(s){ return s.v; }).sort(function(a, b){ return b-a; });
+    const topVals=blScored.filter(function(s){ return s.kind==='top'; }).map(function(s){ return s.v; }).sort(function(a, b){ return b-a; });
+    if (topVals.length!==2 || topVals[0]<valueOrder[0]-0.2 || topVals[1]<valueOrder[1]-0.2) fails.push('Topspiel Spieltag 1 '+topVals.join('/')+' gegen '+valueOrder.slice(0, 2).join('/'));
+    function meanKm(rows){
+      const known=rows.map(function(s){ return s.km; }).filter(knownKm);
+      if (!known.length) return null;
+      return known.reduce(function(s, v){ return s+v; }, 0)/known.length;
+    }
+    const regMean=meanKm(blScored.filter(function(s){ return s.kind==='regional'; }));
+    const otherMean=meanKm(blScored.filter(function(s){ return s.kind!=='regional'; }));
+    if (regMean==null || otherMean==null || regMean>otherMean) fails.push('Regional kürzer '+regMean+'/'+otherMean);
     if (fx.some(function(m){ return m.md===7&&m.when; })) fails.push('Block 2 zu früh');
     fx.forEach(function(m){ if (m.md<=6){ m.hg=1; m.ag=0; } });
     maybeAdvance(season, 'BL');
@@ -4215,6 +4464,16 @@ function selfTest(){
     ['BL','BL2','BL4','L5NO','RGN'].forEach(function(lid){
       kickRuleFails(season.leagues[lid].matches, season.leagues[lid].teams, lid).slice(0, 4).forEach(function(msg){ fails.push(msg); });
     });
+    function daySlots(lid, md){
+      return season.leagues[lid].matches.filter(function(m){ return m.md===md && m.when; });
+    }
+    const rg1=daySlots('RGN', 1).map(function(m){ return {kind:m.when.kind, time:m.when.time, km:kmBetween(m.h, m.a)}; });
+    const rgKms=rg1.map(function(s){ return s.km; });
+    const rgLate=rg1.filter(function(s){ return s.kind==='regional' && s.time==='13:30'; })[0];
+    if (!rgLate || !lateAllows(rgKms, rgLate.km)) fails.push('Regionalliga Sonntag');
+    const rgReg=meanKm(rg1.filter(function(s){ return s.kind==='regional' && s.time!=='13:30'; }));
+    const rgRest=meanKm(rg1.filter(function(s){ return s.kind!=='regional'; }));
+    if (rgReg==null || rgRest==null || rgReg>rgRest) fails.push('Regionalliga Strecke '+rgReg+'/'+rgRest);
     const dfbCup=season.cups&&season.cups.dfb;
     const r1=dfbCup&&(dfbCup.rounds||[]).filter(function(r){ return r.name==='1. Runde'; })[0];
     const cupCount={};
