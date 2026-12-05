@@ -93,11 +93,17 @@ function historyRows(id){
     return {season:H.seasons[r[0]]||'', liga:H.ligas[r[1]]||'', ebene:r[2], n:r[3], pl:r[4]};
   }).filter(function(r){ return r.season&&r.pl!=null; });
 }
+// Echte Ligen, die vor der Umbenennung der Pyramide als Name stehen blieben.
+const HIST_LEAGUE={
+  'Bundesliga':1,'2. Bundesliga':1,'3. Liga':1,'3. Bundesliga':1,'4. Bundesliga':1,
+  '5. Liga Nordost':1,'5. Liga Südwest':1,
+  'Regionalliga Nord':1,'Regionalliga Nordost':1,'Regionalliga West':1,'Regionalliga Süd':1
+};
 function shownLeague(name){
   const text=String(name||'');
   if (!text) return '';
+  if (HIST_LEAGUE[text]) return text;
   if (PY.some(function(l){ return l.name===text; })) return text;
-  if (text==='Bundesliga'||text==='2. Bundesliga'||text==='3. Liga'||text==='3. Bundesliga'||text==='4. Bundesliga'||text==='5. Liga Nordost'||text==='5. Liga Südwest') return text;
   return 'Amateurliga';
 }
 function ligaLabel(name, ebene){
@@ -5857,7 +5863,7 @@ function recordFormatProof(){
     const shown=raw?ansehenShownLabel(raw.label):'';
     if (!raw || shown.indexOf('Amateurliga')!==0 || shown===raw.label) fails.push('Riesa Formel');
     if (winnerDepth(null,'BL')!==4 || winnerDepth(null,'BL2')!==3 || winnerDepth(null,'BL3')!==3 || winnerDepth(null,'L4NO')!==2 || winnerDepth(null,'RGN')!==1) fails.push('Aufstiegsplätze');
-    if (shownLeague('Regionalliga Nordost')!=='Amateurliga' || shownLeague('Regionalliga Ost')!=='Regionalliga Ost') fails.push('Ost Name');
+    if (shownLeague('Regionalliga Nordost')!=='Regionalliga Nordost' || shownLeague('Regionalliga Ost')!=='Regionalliga Ost') fails.push('Ost Name');
     if (shownLeague('5. Liga Nordost')!=='5. Liga Nordost' || shownLeague('4. Bundesliga')!=='4. Bundesliga') fails.push('alte Namen');
     function winnerLine(html, season){
       return (html.split('data-season="'+season+'"')[1]||'').split('sieger-line')[0];
@@ -6057,6 +6063,13 @@ function clubInfoProof(){
     if (displayLiga('NOFV-Oberliga Süd (- 07/08)', '', 4)!=='Amateurliga') fails.push('NOFV Ebene 4');
     if (displayLiga('Regionalliga Süd (94/95 - 07/08)', '', 3)!=='Amateurliga') fails.push('reale Regionalliga');
     if (displayLiga('Regionalliga Nord', '', 6)!=='Regionalliga Nord') fails.push('Regionalliga Nord');
+    if (displayLiga('Regionalliga Nordost', '')!=='Regionalliga Nordost') fails.push('Nordost Name');
+    if (ligaLabel('Regionalliga Nordost', 4)!=='Regionalliga Nordost (4)') fails.push('Nordost Ebene');
+    const lokRow=clubRowHTML(clubOverviewHTML('t084'), '2019/20');
+    if (lokRow.indexOf('Regionalliga Nordost')<0 || lokRow.indexOf('Amateurliga')>=0) fails.push('Lok Historie');
+    if (infoSeasonHTML('t084').indexOf('Regionalliga Nordost (4)')<0) fails.push('Lok Info');
+    if (ansehenShownLabel('Regionalliga Nordost 1./18')!=='Regionalliga Nordost 1./18') fails.push('Ansehen Nordost');
+    if (shownLeague('Amateurliga Sachsen')!=='Amateurliga' || titleCompShown('Regionalliga Nordost')!=='Amateurliga') fails.push('Rechner Amateur');
     if (displayLiga('2. Bundesliga', 'BL2', 2)!=='2. Bundesliga') fails.push('Zweite Liga');
     const listed=infoSeasonHTML('t244');
     if (listed.indexOf('NOFV')>=0 || listed.indexOf('Sachsenliga')>=0 || listed.indexOf('Amateurliga')<0) fails.push('Info-Liste Amateur');
