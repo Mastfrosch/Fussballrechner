@@ -113,6 +113,27 @@ function ligaLabel(name, ebene){
   if (ebene==null || ebene==='') return text;
   return text+' ('+ebene+')';
 }
+function seasonLigaLabel(name, level, src){
+  const text=String(name||'').trim();
+  let base=text;
+  if (src==='rechner' && (!base || base==='Amateurliga' || base.indexOf('Amateurliga ')===0)) base='Amateurliga';
+  if (!base) return '';
+  if (level==null || level==='') return base;
+  return base+' ('+level+')';
+}
+function historyNameGaps(){
+  const H=window.FR_HISTORY;
+  const out=[];
+  if (!H||!H.rows) return out;
+  Object.keys(H.rows).forEach(function(id){
+    (H.rows[id]||[]).forEach(function(r){
+      const liga=H.ligas?H.ligas[r[1]]:'';
+      const season=H.seasons?H.seasons[r[0]]:'';
+      if (!liga || !String(liga).trim()) out.push(id+' '+season);
+    });
+  });
+  return out;
+}
 function liveHistoryRow(id){
   const season=cur();
   if (!season || season.status==='done') return null;
@@ -131,7 +152,7 @@ function liveHistoryRow(id){
     const i=teams.indexOf(id);
     if (i<0) return;
     const row=(u.table||[]).filter(function(r){ return r.id===id; })[0];
-    hit={season:season.name, liga:shownLeague(u.name), ebene:u.level, pl:row?row.pl:(i+1), lid:'', n:teams.length};
+    hit={season:season.name, liga:u.name, ebene:u.level, pl:row?row.pl:(i+1), lid:'', n:teams.length};
   });
   return hit;
 }
@@ -3689,7 +3710,7 @@ function clubOverviewHTML(id){
   const rows=hist.map(function(r){
     const z=r.pl!=null&&r.zone?' z-'+r.zone:'';
     const place=r.pl==null?'–':String(r.pl);
-    return '<tr data-season="'+esc(r.season)+'"><td data-sort="'+yearOf(r.season)+'">'+esc(expandSeason(r.season))+'</td><td class="l">'+esc(displayLiga(r.liga, r.lid, r.level))+'</td><td class="pl num'+z+'" data-sort="'+(r.pl==null?'':r.pl)+'">'+place+'</td></tr>';
+    return '<tr data-season="'+esc(r.season)+'"><td data-sort="'+yearOf(r.season)+'">'+esc(expandSeason(r.season))+'</td><td class="l">'+esc(seasonLigaLabel(r.liga, r.level, r.src))+'</td><td class="pl num'+z+'" data-sort="'+(r.pl==null?'':r.pl)+'">'+place+'</td></tr>';
   }).join('');
   const table=rows?'<table class="tbl stand vi-table club-hist"><thead><tr><th>Saison</th><th class="l">Liga</th><th>Platz</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p class="muted">Keine Ligahistorie gespeichert.</p>';
   const legend='<p class="legend club-legend"><span><i class="sw-meister"></i>Meister</span><span><i class="sw-cl"></i>Champions League</span><span><i class="sw-el"></i>Europa League</span><span><i class="sw-ecl"></i>Conference League</span><span><i class="sw-auf"></i>Aufstieg</span><span><i class="sw-auf-extra"></i>Zusatzaufstieg</span><span><i class="sw-ab"></i>Abstieg</span><span><i class="sw-ab-extra"></i>Zusatzabstieg</span></p>';
@@ -4111,7 +4132,7 @@ function clubPast(id){
     });
     if (!hit) (season.unter||[]).forEach(function(u){
       const row=(u.table||[]).filter(function(r){ return r.id===id; })[0];
-      if (row) hit={season:season.name, liga:shownLeague(u.name), pl:row.pl, ebene:u.level, sort:u.level||7, lid:'', n:(u.teams||[]).length};
+      if (row) hit={season:season.name, liga:u.name, pl:row.pl, ebene:u.level, sort:u.level||7, lid:'', n:(u.teams||[]).length};
     });
     if (hit) rows.push(hit);
   });
@@ -4142,7 +4163,7 @@ function viOver(id){
   const live=liveHistoryRow(id);
   if (live && !past.some(function(r){ return r.season===live.season; })) past.unshift(live);
   const hist=past.length?'<table class="tbl stand vi-table"><thead><tr><th>Saison</th><th class="l">Liga</th><th>Platz</th></tr></thead><tbody>'+past.map(function(r){
-    return '<tr><td class="num">'+esc(expandSeason(r.season))+'</td><td class="l">'+esc(displayLiga(r.liga, r.lid, r.ebene!=null?r.ebene:r.sort))+'</td><td class="num">'+r.pl+'</td></tr>';
+    return '<tr><td class="num">'+esc(expandSeason(r.season))+'</td><td class="l">'+esc(seasonLigaLabel(r.liga, r.ebene!=null?r.ebene:r.sort, 'rechner'))+'</td><td class="num">'+r.pl+'</td></tr>';
   }).join('')+'</tbody></table>':'<p class="muted">Noch keine abgeschlossene Saison.</p>';
   const sink=clubModel(id);
   const comps=Object.keys(sink.comps).map(function(k){ return sink.comps[k]; }).sort(function(a,b){
@@ -4299,8 +4320,7 @@ function infoSeasonHTML(id){
     const r=by[s];
     const label=esc(expandSeason(s));
     if (!r) return '<tr class="info-gap"><td>'+label+'</td><td colspan="2">Lücke</td></tr>';
-    const liga=displayLiga(r.liga, '');
-    const shown=liga==='Amateurliga'?liga:ligaLabel(r.liga, r.ebene);
+    const shown=seasonLigaLabel(r.liga, r.ebene, 'echt');
     return '<tr><td>'+label+'</td><td class="liga-name">'+esc(shown)+'</td><td class="num">'+r.pl+'</td></tr>';
   }).join('');
   return '<table class="tbl info-hist"><thead><tr><th>Saison</th><th>Liga</th><th>Platz</th></tr></thead><tbody>'+rows+'</tbody></table>';
@@ -5829,12 +5849,11 @@ function recordFormatProof(){
     const heads=(info.match(/info-league">([^<]+)/g)||[]).join('|');
     if (heads.indexOf('Amateurliga')<0 || /Sachsenliga|Verbandsliga|Bayernliga|Bezirksliga|Oberliga|Landesliga|NOFV|Hessenliga|Realität/.test(heads)) fails.push('Info Liganame');
     const hist244=infoSeasonHTML('t244');
-    if (hist244.indexOf('Sachsenliga')>=0 || hist244.indexOf('NOFV')>=0 || hist244.indexOf('Amateurliga')<0) fails.push('Historie Amateur');
+    if (hist244.indexOf('Sachsenliga (6)')<0 || hist244.indexOf('NOFV-Oberliga Süd (- 07/08) (4)')<0) fails.push('Historie Amateur');
     const hist186=infoSeasonHTML('t186');
-    if (hist186.indexOf('Regionalliga Nord')<0 || hist186.indexOf('Landesliga')>=0 || hist186.indexOf('Oberliga')>=0) fails.push('Historie Regionalliga');
+    if (hist186.indexOf('Regionalliga Nord (4)')<0 || hist186.indexOf('Landesliga Weser-Ems (6)')<0 || hist186.indexOf('Oberliga Niedersachsen')<0) fails.push('Historie Regionalliga');
     const hist75=infoSeasonHTML('t075');
-    if (hist75.indexOf('Regionalliga Bayern')>=0 || hist75.indexOf('Regionalliga Süd')>=0 || hist75.indexOf('Bayernliga')>=0) fails.push('Schweinfurt real');
-    if (hist75.indexOf('Amateurliga')<0 || hist75.indexOf('3. Liga')<0 || hist75.indexOf('2. Bundesliga')<0) fails.push('Schweinfurt Historie');
+    if (hist75.indexOf('Bayernliga Nord (5)')<0 || hist75.indexOf('Regionalliga Bayern (4)')<0 || hist75.indexOf('3. Liga (3)')<0 || hist75.indexOf('2. Bundesliga (2)')<0) fails.push('Schweinfurt Historie');
     function chipLabels(html){
       const out=[];
       const re=/class="title-name">([^<]*)</g;
@@ -6052,27 +6071,45 @@ function clubInfoProof(){
     if (playedPlace(['t001','t002'], [{h:'t001', a:'t002', hg:2, ag:0, md:1}], 't001')!==1) fails.push('Platz nach Tor');
     const amateur=clubOverviewHTML('t244');
     if (amateur.indexOf('data-now="Amateurliga"')<0) fails.push('Amateur jetzt');
-    if (amateur.indexOf('Sachsenliga')>=0 || amateur.indexOf('Verbandsliga')>=0 || amateur.indexOf('NOFV')>=0 || amateur.indexOf('Oberliga')>=0) fails.push('Realname Amateur');
-    ['2000/01','2001/02','2002/03','2025/26'].forEach(function(season){
-      const row=clubRowHTML(amateur, season);
-      if (row.indexOf('Amateurliga')<0) fails.push('Riesa '+season);
-      if (/NOFV|Oberliga|Sachsenliga|07\/08/.test(row)) fails.push('Riesa Name '+season);
-    });
+    if (clubRowHTML(amateur, '2025/26').indexOf('Sachsenliga (6)')<0) fails.push('Riesa 2025');
+    if (clubRowHTML(amateur, '2000/01').indexOf('NOFV-Oberliga Süd (- 07/08) (4)')<0) fails.push('Riesa 2000');
+    if (clubRowHTML(amateur, '2002/03').indexOf('Sachsenliga 2002/03 (5)')<0) fails.push('Riesa 2002');
     const ksc=clubRowHTML(clubOverviewHTML('t025'), '2000/01');
-    if (ksc.indexOf('Amateurliga')<0 || ksc.indexOf('Regionalliga')>=0 || ksc.indexOf('07/08')>=0) fails.push('KSC reale Staffel');
+    if (ksc.indexOf('Regionalliga Süd (94/95 - 07/08) (3)')<0) fails.push('KSC reale Staffel');
     if (displayLiga('NOFV-Oberliga Süd (- 07/08)', '', 4)!=='Amateurliga') fails.push('NOFV Ebene 4');
     if (displayLiga('Regionalliga Süd (94/95 - 07/08)', '', 3)!=='Amateurliga') fails.push('reale Regionalliga');
     if (displayLiga('Regionalliga Nord', '', 6)!=='Regionalliga Nord') fails.push('Regionalliga Nord');
     if (displayLiga('Regionalliga Nordost', '')!=='Regionalliga Nordost') fails.push('Nordost Name');
     if (ligaLabel('Regionalliga Nordost', 4)!=='Regionalliga Nordost (4)') fails.push('Nordost Ebene');
-    const lokRow=clubRowHTML(clubOverviewHTML('t084'), '2019/20');
-    if (lokRow.indexOf('Regionalliga Nordost')<0 || lokRow.indexOf('Amateurliga')>=0) fails.push('Lok Historie');
-    if (infoSeasonHTML('t084').indexOf('Regionalliga Nordost (4)')<0) fails.push('Lok Info');
+    if (seasonLigaLabel('Regionalliga Nordost', 4, 'echt')!=='Regionalliga Nordost (4)') fails.push('Echt Nordost');
+    if (seasonLigaLabel('Bayernliga Nord', 5, 'echt')!=='Bayernliga Nord (5)') fails.push('Echt Bayern');
+    if (seasonLigaLabel('Landesliga Bremen', 7, 'echt')!=='Landesliga Bremen (7)') fails.push('Echt Bremen');
+    if (seasonLigaLabel('4. Liga Nordost', 4, 'rechner')!=='4. Liga Nordost (4)') fails.push('Rechner 4');
+    if (seasonLigaLabel('3. Bundesliga', 3, 'rechner')!=='3. Bundesliga (3)') fails.push('Rechner 3');
+    if (seasonLigaLabel('Regionalliga Nord', 5, 'rechner')!=='Regionalliga Nord (5)') fails.push('Rechner Region');
+    if (seasonLigaLabel('Amateurliga Bayern', 7, 'rechner')!=='Amateurliga (7)') fails.push('Rechner Pool');
+    if (seasonLigaLabel('Sachsenliga', 6, 'rechner')!=='Sachsenliga (6)') fails.push('Rechner Unterbau');
+    if (seasonLigaLabel('', 4, 'echt')!=='') fails.push('Liga fehlt');
+    if (historyNameGaps().length) fails.push('Historie ohne Namen '+historyNameGaps().length);
+    const lokHTML=clubOverviewHTML('t084');
+    const lokRow=clubRowHTML(lokHTML, '2019/20');
+    if (lokRow.indexOf('Regionalliga Nordost (4)')<0) fails.push('Lok Historie');
+    if (clubRowHTML(lokHTML, '2015/16').indexOf('NOFV-Oberliga Süd (5)')<0) fails.push('Lok 2015');
+    if (clubRowHTML(lokHTML, '2014/15').indexOf('NOFV-Oberliga Süd (5)')<0) fails.push('Lok 2014');
+    if (clubRowHTML(lokHTML, '2007/08').indexOf('Sachsenliga (5)')<0) fails.push('Lok 2007');
+    if (clubRowHTML(lokHTML, '2026/27').indexOf('4. Liga Nordost (4)')<0) fails.push('Lok Rechner '+clubRowHTML(lokHTML, '2026/27').replace(/<[^>]+>/g,' ').trim());
+    if (clubRowHTML(clubOverviewHTML('t186'), '2026/27').indexOf('Amateurliga (7)')<0) fails.push('Pool Historie');
+    if (clubRowHTML(clubOverviewHTML('t160'), '2025/26').indexOf('Bayernliga Süd (5)')<0) fails.push('Ismaning Bayern');
+    if (clubRowHTML(clubOverviewHTML('t160'), '2015/16').indexOf('Landesliga Bayern Südost (6)')<0) fails.push('Ismaning Landesliga');
+    const lokInfo=infoSeasonHTML('t084');
+    if (lokInfo.indexOf('Regionalliga Nordost (4)')<0 || lokInfo.indexOf('NOFV-Oberliga Süd (5)')<0 || lokInfo.indexOf('Sachsenliga (5)')<0) fails.push('Lok Info');
+    if (viOver('t084').indexOf('4. Liga Nordost (4)')<0) fails.push('Vereinsinfo Liga');
+    if (viOver('t186').indexOf('Amateurliga (7)')<0) fails.push('Vereinsinfo Pool');
     if (ansehenShownLabel('Regionalliga Nordost 1./18')!=='Regionalliga Nordost 1./18') fails.push('Ansehen Nordost');
     if (shownLeague('Amateurliga Sachsen')!=='Amateurliga' || titleCompShown('Regionalliga Nordost')!=='Amateurliga') fails.push('Rechner Amateur');
     if (displayLiga('2. Bundesliga', 'BL2', 2)!=='2. Bundesliga') fails.push('Zweite Liga');
     const listed=infoSeasonHTML('t244');
-    if (listed.indexOf('NOFV')>=0 || listed.indexOf('Sachsenliga')>=0 || listed.indexOf('Amateurliga')<0) fails.push('Info-Liste Amateur');
+    if (listed.indexOf('Sachsenliga (6)')<0 || listed.indexOf('NOFV-Oberliga Süd (- 07/08) (4)')<0) fails.push('Info-Liste Amateur');
     const posten=ansehenDetailHTML('t244');
     if (posten.indexOf('NOFV')>=0 || posten.indexOf('Sachsenliga')>=0) fails.push('Ansehen Name');
     if (ansehenShownLabel('Bundesliga 1./18')!=='Bundesliga 1./18') fails.push('Ansehen Bundesliga');
