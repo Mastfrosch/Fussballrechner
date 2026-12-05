@@ -29,9 +29,9 @@ const LEAGUES = [
   {id:'BL',  name:'Bundesliga', short:'BL', level:1, size:20, up:0, down:3},
   {id:'BL2', name:'2. Bundesliga', short:'2. BL', level:2, size:20, up:3, down:3, upTo:'BL'},
   {id:'L3', name:'3. Liga', short:'3. Liga', level:3, size:20, up:3, down:4, upTo:'BL2'},
-  {id:'L4SW', name:'4. Liga Südwest', short:'4. Liga SW', level:4, fourth:true, size:20, up:2, down:1, upTo:'L3'},
+  {id:'L4SW', name:'4. Liga Südwest', short:'4. Liga SW', level:4, fourth:true, size:18, up:2, down:2, upTo:'L3'},
   {id:'L4NO', name:'4. Liga Nordost', short:'4. Liga NO', level:4, fourth:true, size:20, up:2, down:1, upTo:'L3'},
-  {id:'RLN', name:'Regionalliga Nord', short:'RL Nord', level:5, size:20, up:1, down:2, upTo:'L4NO'},
+  {id:'RLN', name:'Regionalliga Nord', short:'RL Nord', level:5, size:16, up:1, down:1, upTo:'L4NO'},
   {id:'RLNO', name:'Regionalliga Nordost', short:'RL Nordost', level:5, size:20, up:1, down:1, upTo:'L4NO'},
   {id:'RLW', name:'Regionalliga West', short:'RL West', level:5, size:20, up:1, down:2, upTo:'L4SW'},
   {id:'RLS', name:'Regionalliga Süd', short:'RL Süd', level:5, size:20, up:1, down:2, upTo:'L4SW'},
@@ -52,14 +52,13 @@ const LEVEL_NAME = {1:'Bundesliga',2:'2. Bundesliga',3:'3. Liga',4:'4. Liga',5:'
 function deNum(x, digits){ return (x==null||!isFinite(x)?'–':Number(x).toFixed(digits).replace('.',',')); }
 
 [
-  {id:'BL3', name:'3. Bundesliga', level:3, size:20, up:3, down:3},
-  {id:'BL4', name:'4. Bundesliga', level:4, size:20, up:3, down:4},
-  {id:'L5NO', name:'5. Liga Nordost', level:5, size:16, up:2, down:2},
-  {id:'L5SW', name:'5. Liga Südwest', level:5, size:16, up:2, down:2},
-  {id:'RGN', name:'Regionalliga Nord', level:6, size:18, up:1, down:2},
-  {id:'RGNO', name:'Regionalliga Nordost', level:6, size:18, up:1, down:2},
-  {id:'RGW', name:'Regionalliga West', level:6, size:18, up:1, down:2},
-  {id:'RGS', name:'Regionalliga Süd', level:6, size:18, up:1, down:2}
+  {id:'BL3', name:'3. Bundesliga', level:3, size:20, up:3, down:4},
+  {id:'L4NO', name:'4. Liga Nordost', level:4, size:18, up:2, down:2},
+  {id:'L4SW', name:'4. Liga Südwest', level:4, size:18, up:2, down:2},
+  {id:'RGN', name:'Regionalliga Nord', level:5, size:16, up:1, down:1},
+  {id:'RGNO', name:'Regionalliga Ost', level:5, size:16, up:1, down:1},
+  {id:'RGW', name:'Regionalliga West', level:5, size:16, up:1, down:1},
+  {id:'RGS', name:'Regionalliga Süd', level:5, size:16, up:1, down:1}
 ].forEach(function(l){ LEAGUES.push(l); L[l.id]=l; });
 function dataEndYear(){
   if (endYearGen===ansehenGen && endYearCache) return endYearCache;
@@ -752,7 +751,7 @@ function assembleAnsehenRaw(id){
       const age=end-y;
       const stored=p.ebene||0;
       const rechner=p.src==='rechner';
-      // Import: 5 Regionalliga, 6 Oberliga, 7 Amateur. Dieselben Nummern wie die Ligen.
+      // Import: Ebene 4 historische Regionalliga, 5 Oberliga, 6 Landesliga. Die Zahlen bleiben fest.
       const level=stored;
       const spec=ANSEHEN.levels[level];
       if (!spec || level>=7) return;
@@ -760,9 +759,12 @@ function assembleAnsehenRaw(id){
       let down=null, up=null;
       if (rechner){
         const sea=ensureAnsehenCaches().byName.get(p.season);
-        const lg=LEAGUES.find(l=>l.name===p.liga);
-        if (sea&&sea.endData&&sea.endData.downOf&&lg&&sea.endData.downOf[lg.id]!=null) down=sea.endData.downOf[lg.id];
+        const downOf=sea&&sea.endData&&sea.endData.downOf;
+        const lg=(downOf&&LEAGUES.find(l=>l.name===p.liga&&downOf[l.id]!=null))||LEAGUES.find(l=>l.name===p.liga);
+        if (downOf&&lg&&downOf[lg.id]!=null) down=downOf[lg.id];
         if (sea&&sea.endData&&sea.endData.upOf&&lg&&sea.endData.upOf[lg.id]!=null) up=sea.endData.upOf[lg.id];
+      } else if (stored===4){
+        up=2; down=1;
       } else if (stored===5){
         up=1; down=2;
       } else if (stored===6){
