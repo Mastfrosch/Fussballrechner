@@ -375,6 +375,32 @@ body:has(.club-page),html:has(.club-page){overflow:hidden;height:100%}
 .an-course-track{height:10px;background:#e7edf4}
 .an-course-bar{display:block;height:10px;background:#1d6b45}
 .sheet,.club-link,.face,.vi-opt{cursor:pointer;user-select:none}
+body:has(.term-page),html:has(.term-page){overflow:hidden;height:100%}
+#app:has(.term-page){height:100vh;max-height:100vh;min-height:0;overflow:hidden}
+#main:has(.term-page){flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+#view:has(.term-page){flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+#view:has(.term-page)>.league-head,#view:has(.term-page)>.sheets{flex:0 0 auto}
+.term-page{flex:1 1 0;min-height:0;height:0;display:grid;grid-template-rows:minmax(0,1.15fr) minmax(0,0.85fr);gap:8px;overflow:hidden}
+.term-pane{min-width:0;min-height:0;height:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1px solid var(--line)}
+.term-pane h2{flex:0 0 auto;margin:0;padding:4px 10px;background:#9aaac2;color:#111;font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+.term-note{flex:0 0 auto;margin:0;padding:6px 10px;color:#3d4a5c;font-size:12px;line-height:1.35;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.term-scroll{flex:1 1 0;height:0;min-height:0;overflow:auto;scrollbar-gutter:stable;scrollbar-width:auto;scrollbar-color:#5c6b80 #e7edf4}
+.term-md{position:sticky;top:0;z-index:1;margin:0;padding:3px 10px;background:#111;color:#fff;font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+.term-game{border-bottom:1px solid var(--line);background:#fff}
+.term-game.is-top{box-shadow:inset 4px 0 0 #ff8000}
+.term-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 10px 2px;line-height:22px}
+.term-side{max-width:100%;user-select:none}
+.term-name{white-space:normal;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.term-score{min-width:2.8rem;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.term-kick{font-weight:700;white-space:nowrap}
+.term-why{margin:0;padding:0 10px 8px 28px;color:#1c2733;font-size:12px;line-height:1.35}
+.term-why li{margin:0 0 2px;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.term-open{margin:0;padding:8px 10px;color:#5c6b7a}
+.term-fair .term-table{width:max-content;min-width:100%}
+.term-fair .stand tbody td{height:28px;min-height:0;padding:0 6px;font-size:12px;line-height:28px}
+.term-fair .stand .club-link{font-size:13px;user-select:none;white-space:nowrap}
+.term-fair .stand td.l,.term-fair .term-name{white-space:nowrap;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.term-fair thead th{position:sticky;top:0;z-index:2;user-select:none}
 @media (max-width:1800px){
   .league-board{grid-template-columns:minmax(0,1fr)}
   .league-board>.panel{min-width:0;max-width:100%}
