@@ -4172,6 +4172,13 @@ function seasonPlayed(season){
       cups(season.cups.land[st], 'land:'+st, 'Landespokal '+st);
     });
   }
+  ['L4NO','L4SW'].forEach(function(id){
+    const tie=season.relegation && season.relegation[id];
+    (tie&&tie.legs||[]).forEach(function(m, i){
+      if (!m || m.hg==null || m.ag==null) return;
+      ev.push({comp:'rel:'+id, name:'Relegation', league:false, relegation:true, lid:'', level:null, md:i+1, round:i?'Rückspiel':'Hinspiel', h:m.h, a:m.a, hg:+m.hg, ag:+m.ag, season:season.name});
+    });
+  });
   return ev;
 }
 function sideTally(events, id){
@@ -4211,22 +4218,27 @@ function h2hGroups(id, opp){
   const bag={};
   const order=[];
   events.forEach(function(ev){
-    const label=eventLigaName(ev);
-    const key=(ev.league?'liga:':'pokal:')+label;
+    const label=ev.relegation?'Relegation':eventLigaName(ev);
+    const key=(ev.relegation?'rel:':(ev.league?'liga:':'pokal:'))+label;
     if (!bag[key]){
-      bag[key]={key:key, name:label, league:!!ev.league, sp:0, s:0, u:0, n:0, tg:0, gt:0};
+      bag[key]={key:key, name:label, league:!!ev.league && !ev.relegation, relegation:!!ev.relegation, sp:0, s:0, u:0, n:0, tg:0, gt:0};
       order.push(key);
     }
     addTally(bag[key], sideTally([ev], id));
   });
   const comps=order.map(function(k){ return bag[k]; }).sort(function(a,b){
-    if (a.league!==b.league) return a.league?-1:1;
+    const rank=function(r){ return r.relegation?1:(r.league?0:2); };
+    const d=rank(a)-rank(b);
+    if (d) return d;
     return a.name.localeCompare(b.name, 'de');
   });
   const liga={name:'Liga gesamt', league:true, sp:0, s:0, u:0, n:0, tg:0, gt:0};
   const pokal={name:'Pokal gesamt', league:false, sp:0, s:0, u:0, n:0, tg:0, gt:0};
   const all={name:'Gesamt', sp:0, s:0, u:0, n:0, tg:0, gt:0};
-  comps.forEach(function(r){ addTally(r.league?liga:pokal, r); addTally(all, r); });
+  comps.forEach(function(r){
+    if (!r.relegation) addTally(r.league?liga:pokal, r);
+    addTally(all, r);
+  });
   return {events:events, comps:comps, liga:liga, pokal:pokal, all:all};
 }
 function tallyCells(r){
@@ -4273,11 +4285,12 @@ function clubCompareHTML(id){
       }).join('');
       const games=g.events.map(function(ev){
         const when=ev.league?((ev.md||0)+'. Spieltag'):(ev.round||'Pokal');
+        const comp=ev.relegation?'Relegation':eventLigaName(ev);
         const line='<span class="face-line h2h-line">'+faceHTML(ev.h, true)+'<b class="face-score">'+ev.hg+':'+ev.ag+'</b>'+faceHTML(ev.a, false)+'</span>';
-        return '<tr><td>'+esc(expandSeason(ev.season))+'</td><td>'+esc(when)+'</td><td class="h2h-meet">'+line+'</td></tr>';
+        return '<tr><td>'+esc(expandSeason(ev.season))+'</td><td class="l">'+esc(comp)+'</td><td>'+esc(when)+'</td><td class="h2h-meet">'+line+'</td></tr>';
       }).join('');
       body+='<table class="tbl stand vi-table h2h-bal"><thead>'+head+'</thead><tbody>'+rows+sums+'</tbody></table>';
-      body+='<h3 class="mini-title">Spiele</h3><table class="tbl stand vi-table h2h-games"><thead><tr><th>Saison</th><th>Spieltag / Runde</th><th class="l">Begegnung</th></tr></thead><tbody>'+games+'</tbody></table>';
+      body+='<h3 class="mini-title">Spiele</h3><table class="tbl stand vi-table h2h-games"><thead><tr><th>Saison</th><th class="l">Wettbewerb</th><th>Spieltag / Runde</th><th class="l">Begegnung</th></tr></thead><tbody>'+games+'</tbody></table>';
     }
   }
   return '<div class="club-pad">'+body+'</div>';
@@ -4441,8 +4454,9 @@ function realFinalMatches(id){
       if (!wid || !lid || (wid!==id && lid!==id)) return;
       const season=listSeason(r.y);
       const base=(seasonStartYear(season)||0)*100000+900;
-      out.push({season:season, h:wid, a:lid, hg:+r.h, ag:+r.a, md:0, league:false, round:'Finale', src:'echt', order:base});
-      if (r.rh!=null && r.ra!=null) out.push({season:season, h:wid, a:lid, hg:+r.rh, ag:+r.ra, md:0, league:false, round:'Finale', src:'echt', order:base+1});
+      const compName=key==='fdgb'?'FDGB-Pokal':'DFB-Pokal';
+      out.push({season:season, h:wid, a:lid, hg:+r.h, ag:+r.a, md:0, league:false, round:'Finale', comp:compName, src:'echt', order:base});
+      if (r.rh!=null && r.ra!=null) out.push({season:season, h:wid, a:lid, hg:+r.rh, ag:+r.ra, md:0, league:false, round:'Finale', comp:compName, src:'echt', order:base+1});
     });
   });
   return out;
@@ -4456,8 +4470,9 @@ function clubNotableMatches(id){
       const y=yearOf(season.name)||0;
       out.push({
         season:season.name, h:ev.h, a:ev.a, hg:+ev.hg, ag:+ev.ag, md:md,
-        league:!!ev.league, round:ev.league?'':(ev.round||''), src:'rechner',
-        order:y*100000+(ev.league?md:(500+md))
+        league:!!ev.league, relegation:!!ev.relegation, round:ev.league?'':(ev.round||''),
+        comp:ev.relegation?'Relegation':eventLigaName(ev), src:'rechner',
+        order:y*100000+(ev.relegation?700+md:(ev.league?md:(500+md)))
       });
     });
   });
@@ -4466,7 +4481,8 @@ function clubNotableMatches(id){
 }
 function clubMatchPhrase(m){
   const when=m.league?((m.md||0)+'. Spieltag'):(m.round||'Pokal');
-  const lead=expandSeason(m.season)+', '+when+':';
+  const comp=m.comp||'';
+  const lead=expandSeason(m.season)+(comp?', '+comp:'')+', '+when+',';
   return '<span class="rec-phrase" data-src="'+(m.src==='echt'?'echt':'rechner')+'"><span class="rec-lead">'+esc(lead)+'</span>'+clubBit(m.h, true)+'<b class="rec-score">'+m.hg+':'+m.ag+'</b>'+clubBit(m.a, false)+'</span>';
 }
 function clubRecordsHTML(id){
@@ -7066,7 +7082,10 @@ function clubInfoProof(){
     if (g.pokal.sp!==1||g.pokal.s!==0||g.pokal.n!==1||g.pokal.tg!==0||g.pokal.gt!==2) fails.push('Vergleich Pokal');
     if (cmp.indexOf('data-h2h="liga"')<0||cmp.indexOf('data-h2h="pokal"')<0||cmp.indexOf('data-h2h="gesamt"')<0) fails.push('Vergleich Summen');
     if (cmp.indexOf('2090/2091')<0||cmp.indexOf('DFB-Pokal')<0||cmp.indexOf('>4:0<')<0||cmp.indexOf('>2:0<')<0) fails.push('Vergleich Liste');
+    const gamesHead=(cmp.split('h2h-games')[1]||'').split('</thead>')[0];
     if (cmp.indexOf('h2h-line')<0||cmp.indexOf('1. Spieltag')<0||cmp.indexOf('Finale')<0) fails.push('Vergleich Spalte');
+    if (gamesHead.indexOf('>Saison<')<0 || gamesHead.indexOf('>Wettbewerb<')<gamesHead.indexOf('>Saison<') || gamesHead.indexOf('Spieltag / Runde')<gamesHead.indexOf('>Wettbewerb<')) fails.push('Vergleich Wettbewerb');
+    if (cmp.indexOf('>Bundesliga<')<0 || cmp.indexOf('>DFB-Pokal<')<0) fails.push('Vergleich Namen');
     const home=cmp.split('face-line').filter(function(s){ return s.indexOf('>4:0<')>=0; })[0]||'';
     if (home.indexOf('FC Bayern München')<0||home.indexOf('FC Bayern München')>home.indexOf('>4:0<')||home.indexOf('Borussia Dortmund')<home.indexOf('>4:0<')) fails.push('Heim links');
     const away=cmp.split('face-line').filter(function(s){ return s.indexOf('>2:0<')>=0; })[0]||'';
@@ -7081,8 +7100,10 @@ function clubInfoProof(){
     if (serie.indexOf('2090/2091 (3 Spiele), Spieltag 3 → 2091/2092, Spieltag 2')<0) fails.push('Siegesserie '+serie.replace(/<[^>]+>/g,'').slice(0,120));
     if (serie.indexOf('2092/2093')>=0) fails.push('Serie über Ligawechsel');
     const clubRec=clubRecordsHTML('t001');
-    const phrase=clubMatchPhrase({season:'2090/91', league:true, md:1, h:'t001', a:'t002', hg:4, ag:0, src:'rechner'});
-    if (phrase.indexOf('2090/2091, 1. Spieltag:')<0 || phrase.indexOf('>4:0<')<0) fails.push('Vereinsrekord Format');
+    const phrase=clubMatchPhrase({season:'2090/91', league:true, md:1, comp:'Bundesliga', h:'t001', a:'t002', hg:4, ag:0, src:'rechner'});
+    if (phrase.indexOf('2090/2091, Bundesliga, 1. Spieltag,')<0 || phrase.indexOf('>4:0<')<0) fails.push('Vereinsrekord Format');
+    const echtPhrase=clubMatchPhrase({season:'1966/67', league:false, round:'Finale', comp:'DFB-Pokal', src:'echt', h:'t001', a:'t002', hg:4, ag:0});
+    if (echtPhrase.indexOf('1966/1967, DFB-Pokal, Finale,')<0) fails.push('echter Wettbewerbsname');
     if (clubRec.indexOf('rec-phrase')<0 || clubRec.indexOf('Höchste Niederlage')<0) fails.push('Vereinsrekord Format');
     if (clubRec.indexOf('2090/91')>=0 || clubRec.indexOf('2091/92')>=0 || clubRec.indexOf('2092/93')>=0) fails.push('Vereinsrekord kurz');
     const winBlock=(clubRec.split('Höchster Sieg')[1]||'').split('rec-label')[0];
@@ -7747,13 +7768,13 @@ function recordTieProof(){
   if (!best || best.hg!==5 || best.ag!==3) fails.push('5:3 vor 4:4');
   best=pickMatchRecord([row('2092/93', 5, 3, 3), row('2090/91', 9, 3, 3)], 't001', 'goals');
   if (!best || best.season!=='2090/91' || best.md!==9) fails.push('frühestes Torfest');
-  const cup=row('2090/91', 3, 9, 0, {league:false, round:'Achtelfinale', order:2090*100000+503});
+  const cup=row('2090/91', 3, 9, 0, {league:false, round:'Achtelfinale', comp:'DFB-Pokal', order:2090*100000+503});
   const old=row('1971/72', 1, 5, 0, {league:false, round:'Finale', src:'echt', order:1971*100000+900});
   best=pickMatchRecord([old, cup], 't001', 'win');
   if (!best || best.src!=='rechner' || best.round!=='Achtelfinale') fails.push('Rechner schlägt echt');
   const phrase=clubMatchPhrase(best);
   const home=showName(TEAMS.t001.name), away=showName(TEAMS.t002.name);
-  if (phrase.indexOf('2090/2091, Achtelfinale:')<0 || phrase.indexOf('>9:0<')<0) fails.push('Runde');
+  if (phrase.indexOf('2090/2091, DFB-Pokal, Achtelfinale,')<0 || phrase.indexOf('>9:0<')<0) fails.push('Runde');
   if (!(phrase.indexOf(home)>=0 && phrase.indexOf(home)<phrase.indexOf('>9:0<') && phrase.indexOf(away)>phrase.indexOf('>9:0<'))) fails.push('Heim links');
   best=pickMatchRecord([cup, old], 't001', 'win');
   if (!best || best.hg!==9) fails.push('Rang vor Herkunft');
@@ -7764,13 +7785,20 @@ function recordTieProof(){
   try{
     S.seasons=[{name:'2090/91', status:'done', leagues:{BL:{teams:['t001','t002'], matches:[
       {h:'t001', a:'t002', hg:1, ag:0, md:1}
-    ]}}, unter:[], cups:{dfb:{rounds:[{name:'Finale', played:[{h:'t002', a:'t001', hg:3, ag:1}]}]}, land:{}}, tables:{}}];
+    ]}}, unter:[], cups:{dfb:{rounds:[{name:'Finale', played:[{h:'t002', a:'t001', hg:3, ag:1}]}]}, land:{}}, relegation:{L4NO:{legs:[
+      {h:'t002', a:'t001', hg:1, ag:2},
+      {h:'t001', a:'t002', hg:0, ag:0}
+    ], winner:'t001'}}, tables:{}}];
     S.view=0;
     view.seen=null;
     const all=clubNotableMatches('t001');
     if (!all.some(function(m){ return m.src==='rechner' && m.league; })) fails.push('Rechner-Liga fehlt');
     if (!all.some(function(m){ return m.src==='rechner' && m.round==='Finale'; })) fails.push('Rechner-Pokal fehlt');
-    if (!all.some(function(m){ return m.src==='echt'; })) fails.push('echtes Endspiel fehlt');
+    if (!all.some(function(m){ return m.src==='echt' && m.comp==='DFB-Pokal'; })) fails.push('echtes Endspiel fehlt');
+    const rel=all.filter(function(m){ return m.comp==='Relegation'; });
+    if (rel.length!==2 || rel[0].round!=='Hinspiel' || rel[1].round!=='Rückspiel') fails.push('Relegation '+rel.map(function(m){ return m.round; }).join('/'));
+    const relPhrase=clubMatchPhrase(rel[0]||{});
+    if (relPhrase.indexOf('2090/2091, Relegation, Hinspiel,')<0) fails.push('Relegation Name');
     const html=clubRecordsHTML('t001');
     ['Höchster Sieg','Höchste Niederlage','Torreichstes Spiel'].forEach(function(label){
       const block=(html.split(label)[1]||'').split('rec-label')[0];
