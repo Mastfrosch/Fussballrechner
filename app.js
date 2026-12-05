@@ -2655,8 +2655,33 @@ function titleIcon(cup){
   if (cup) return '<svg class="title-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.5h6v3.2a3 3 0 0 1-6 0V1.5z" fill="none" stroke="#111" stroke-width="1.2"/><path d="M5 3H3.2a2.2 2.2 0 0 0 1.8 3.2M11 3h1.8A2.2 2.2 0 0 1 11 6.2" fill="none" stroke="#c6a43a" stroke-width="1.2"/><path d="M8 7.6v2.2M5.2 13.2h5.6" fill="none" stroke="#111" stroke-width="1.2"/></svg>';
   return '<svg class="title-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 1.6h9.6v2.2a4.8 4.8 0 0 1-9.6 0V1.6z" fill="#c6a43a" stroke="#111" stroke-width="1"/><path d="M8 8.6v2.1M5 13.4h6" fill="none" stroke="#111" stroke-width="1.2"/></svg>';
 }
+function titleCompShown(comp, keepPlayed){
+  const n=String(comp||'');
+  if (!n || /pokal|meisterschaft|supercup/i.test(n)) return n;
+  if (n.indexOf('Rechner · ')===0) return n;
+  if (n==='Bundesliga'||n==='2. Bundesliga'||n==='3. Liga'||n==='3. Bundesliga'||n==='4. Bundesliga') return n;
+  if (keepPlayed && shownLeague(n)===n) return n;
+  return 'Amateurliga';
+}
 function titleBagHTML(id){
-  const items=titleSummary(id);
+  const merged={};
+  const order=[];
+  titleSummary(id).forEach(function(item){
+    const label=titleCompShown(item.label, false);
+    let dest=merged[label];
+    if (!dest){
+      dest={label:label, n:0, seasons:[], seen:{}, cup:/Pokal|Meisterschaft|Supercup/i.test(label)};
+      merged[label]=dest;
+      order.push(label);
+    }
+    item.seasons.forEach(function(s){
+      if (dest.seen[s.mark]) return;
+      dest.seen[s.mark]=1;
+      dest.seasons.push(s);
+      dest.n++;
+    });
+  });
+  const items=order.map(function(k){ return merged[k]; }).filter(function(item){ return item.n; });
   if (!items.length) return '<p class="muted">Keine Titel.</p>';
   return '<div class="title-bag">'+items.map(function(item){
     const years=item.seasons.slice().sort(function(a,b){ return a.sort-b.sort || String(a.season).localeCompare(String(b.season)); }).map(function(s){ return s.season; });
@@ -2666,8 +2691,8 @@ function titleBagHTML(id){
 function titleBoardHTML(id){
   const live=rechnerTitleRows(id);
   const real=clubTitleRows(id);
-  return '<section class="title-sec"><h3>Rechner-Titel</h3>'+(live.length?titleYearHTML(live):'<p class="muted">Noch kein Titel im Rechner.</p>')+'</section>'
-    +'<section class="title-sec"><h3>Echte Titel</h3>'+titleYearHTML(real)+'</section>'
+  return '<section class="title-sec"><h3>Rechner-Titel</h3>'+(live.length?titleYearHTML(live, true):'<p class="muted">Noch kein Titel im Rechner.</p>')+'</section>'
+    +'<section class="title-sec"><h3>Echte Titel</h3>'+titleYearHTML(real, false)+'</section>'
     +'<section class="title-sec title-bag-sec"><h3>Titelsammlung</h3>'+titleBagHTML(id)+'</section>';
 }
 function promotedIds(season, lid){
@@ -3067,7 +3092,7 @@ function expandSeason(s){
   }
   return start+'/'+end;
 }
-function titleYearHTML(titles){
+function titleYearHTML(titles, keepPlayed){
   if (!titles.length) return '<p class="muted">Keine gespeicherten Titel.</p>';
   const groups=[];
   const index={};
@@ -3082,8 +3107,14 @@ function titleYearHTML(titles){
   });
   groups.sort(function(a,b){ return b.sort-a.sort || String(b.season).localeCompare(String(a.season),'de'); });
   return '<ul class="title-years">'+groups.map(function(g){
-    const bits=g.items.map(function(r){
-      return '<span class="title-comp">'+esc(r.comp)+(r.then?' ('+esc(r.then)+')':'')+'</span>';
+    const seen={};
+    const bits=g.items.filter(function(r){
+      const key=titleCompShown(r.comp, keepPlayed)+(r.then?'|'+r.then:'');
+      if (seen[key]) return false;
+      seen[key]=1;
+      return true;
+    }).map(function(r){
+      return '<span class="title-comp">'+esc(titleCompShown(r.comp, keepPlayed))+(r.then?' ('+esc(r.then)+')':'')+'</span>';
     }).join('<span class="title-dot"> · </span>');
     return '<li class="title-year"><span class="title-season">'+esc(g.season)+'</span><span class="title-dot"> · </span>'+bits+'</li>';
   }).join('')+'</ul>';
@@ -5136,6 +5167,28 @@ function recordFormatProof(){
     const hist75=infoSeasonHTML('t075');
     if (hist75.indexOf('Regionalliga Bayern')>=0 || hist75.indexOf('Regionalliga Süd')>=0 || hist75.indexOf('Bayernliga')>=0) fails.push('Schweinfurt real');
     if (hist75.indexOf('Amateurliga')<0 || hist75.indexOf('3. Liga')<0 || hist75.indexOf('2. Bundesliga')<0) fails.push('Schweinfurt Historie');
+    function chipLabels(html){
+      const out=[];
+      const re=/class="title-name">([^<]*)</g;
+      let m;
+      while ((m=re.exec(html))) out.push(m[1]);
+      return out;
+    }
+    const badChip=/Bayernliga|Sachsenliga|Oberliga|Verbandsliga|NOFV|Hessenliga|Landesliga|Bezirksliga|Regionalliga Bayern|Regionalliga Südwest|Regionalliga Süd \(|^Regionalliga Süd$|^Regionalliga Nord$|^Regionalliga West$|^Regionalliga Nordost$/;
+    Object.keys(TEAMS).forEach(function(id){
+      if (hidden(TEAMS[id])) return;
+      chipLabels(titleBagHTML(id)).forEach(function(label){
+        if (badChip.test(label)) fails.push('Chip '+id+' '+label);
+      });
+    });
+    const schweiz=titleBagHTML('t075');
+    const schAm=(schweiz.match(/class="title-n">(\d+)×<\/span><span class="title-name">Amateurliga/)||[])[1];
+    if (chipLabels(schweiz).indexOf('Landespokal Bayern')<0 || schAm!=='5') fails.push('Schweinfurt Chip '+schAm);
+    if (schweiz.indexOf('1965/1966')<0 || schweiz.indexOf('2024/2025')<0 || schweiz.indexOf('2012/2013')<0) fails.push('Schweinfurt Jahre');
+    const schList=titleYearHTML(clubTitleRows('t075'), false);
+    if (/Bayernliga|Regionalliga/.test(schList) || schList.indexOf('Amateurliga')<0 || schList.indexOf('Landespokal Bayern')<0) fails.push('Schweinfurt Liste');
+    const jedBag=titleBagHTML('t095');
+    if (jedBag.indexOf('Oberliga')>=0 || jedBag.indexOf('Amateurliga')<0 || jedBag.indexOf('Landespokal')<0) fails.push('Jeddeloh Chip');
     const riesa=ansehenDetailHTML('t244');
     if (riesa.indexOf('Sachsenliga')>=0 || riesa.indexOf('NOFV')>=0 || !/Amateurliga \d+\./.test(riesa)) fails.push('Riesa Ansehen');
     const raw=window.FR_AN.info('t244').lines.filter(function(l){ return String(l.label).indexOf('Sachsenliga')===0; })[0];
