@@ -149,12 +149,19 @@ thead th,.sort-th{cursor:pointer;user-select:none}
 .stand td.pl.z-rel-open{background:#f8d3b8}
 .rel-page{background:#fff;border:1px solid var(--line)}
 .rel-board{display:flex;flex-direction:column}
-.ko-decide{display:flex;align-items:center;justify-content:center;gap:4px;min-height:16px}
-.ko-check{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none;font-size:11px;font-weight:700;letter-spacing:.04em}
-.ko-check input{cursor:pointer}
-.ko-nv-mark,.ko-ie{font-size:11px;font-weight:700;letter-spacing:.04em}
-.ko-pen-in{width:28px;height:18px;border:1px solid var(--line);background:#fff;text-align:center;font:inherit;font-weight:700;padding:0;user-select:text}
-.ko-colon{font-weight:700;font-size:12px}
+.ko-decide{display:flex;align-items:center;justify-content:center;min-height:16px}
+.ko-flag{display:inline-block;min-width:28px;margin:0;padding:0 4px;border:0;background:transparent;font:inherit;font-size:11px;line-height:14px;letter-spacing:.04em;font-weight:400;color:#8b95a1;cursor:pointer;user-select:none}
+.ko-flag.is-on,.ko-flag.is-ie,.ko-flag.is-pen{font-weight:700;color:#111;background:#ffe4cc}
+.ko-modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(17,17,17,.28)}
+.ko-dialog{width:min(420px,calc(100vw - 32px));background:#fff;border:1px solid var(--line);padding:12px 14px}
+.ko-pop-title{margin:0 0 8px;font-weight:700}
+.ko-pen-row{display:flex;align-items:center;justify-content:center;gap:8px}
+.ko-pen-name{flex:1 1 0;min-width:0;font-weight:700;line-height:16px;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.ko-pen-in{width:42px;height:28px;border:1px solid var(--line);background:#fff;text-align:center;font:inherit;font-weight:700;padding:0;user-select:text}
+.ko-colon{font-weight:700}
+.ko-err{margin:8px 0 0;color:#8c2f2f;font-size:12px}
+.ko-pop-acts{display:flex;gap:8px;margin-top:10px}
+.ko-pop-acts button{height:28px;padding:0 10px;border:1px solid var(--line);background:#fff;cursor:pointer;user-select:none;font-weight:700}
 .py{display:flex;flex-direction:column;gap:12px}
 .py-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .py-card{background:#fff;border:1px solid var(--line);padding:10px 12px;min-height:120px}

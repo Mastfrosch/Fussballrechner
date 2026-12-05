@@ -1004,16 +1004,11 @@ function playoffMark(season, lid){
   const kids=childIds(lg.upTo);
   if (!parent||kids.length<2) return {rank:0, solid:false};
   const above=intakeBound(season, parent.id);
-  const rankOf=function(A){
-    const need=(parent.up||0)+Math.max(parent.down||0, A)-A;
-    return playoffRankOf(need, kids.length);
-  };
-  const now=rankOf(arrivalsNow(season, parent.id));
+  const nowA=arrivalsNow(season, parent.id);
+  const now=playoffRankOf(parentNeed(season, parent.id, true), kids.length);
   if (!now) return {rank:0, solid:false};
-  let solid=true;
-  for (let A=above.min; A<=above.max; A++){
-    if (rankOf(A)!==now) solid=false;
-  }
+  // Satt nur, wenn A in der 3. Bundesliga fest bei 1 liegt. Vorher bleibt der Platz hell.
+  const solid=above.min===1 && above.max===1 && nowA===1;
   return {rank:now, solid:solid};
 }
 function playoffRows(season, parentId, live){
@@ -1067,8 +1062,8 @@ function tieNormalize(tie){
     tie.winner=g.gf>g.ga?tie.home:tie.away;
     return tie;
   }
-  if (!tie.nv){ tie.ph=null; tie.pa=null; tie.winner=null; return tie; }
-  if (tie.ph==null||tie.pa==null||tie.ph===tie.pa){ tie.winner=null; return tie; }
+  if (tie.ph!=null && tie.pa!=null && tie.ph===tie.pa){ tie.ph=null; tie.pa=null; }
+  if (tie.ph==null||tie.pa==null){ tie.winner=null; return tie; }
   const home=tie.legs[1].h, away=tie.legs[1].a;
   tie.winner=tie.ph>tie.pa?home:away;
   return tie;
@@ -1077,7 +1072,6 @@ function tiePhase(tie){
   const g=tieGoals(tie);
   if (!g) return 'open';
   if (g.gf!==g.ga) return tie.nv?'nv':'agg';
-  if (!tie.nv) return 'level';
   if (tie.ph==null||tie.pa==null||tie.ph===tie.pa) return 'ie';
   return 'ie-won';
 }
@@ -1143,23 +1137,42 @@ function loadSeason(raw){
   if (season.relegation!=null && typeof season.relegation!=='object') season.relegation={};
   return season;
 }
+let decOpen=null, decErr='';
+function decisionKind(opt){
+  const level=!!(opt && opt.played && opt.level);
+  const pens=opt && opt.ph!=null && opt.pa!=null && opt.ph!==opt.pa;
+  if (level && pens) return {kind:'pen', label:opt.ph+':'+opt.pa, on:true};
+  if (level) return {kind:'ie', label:'i.E.', on:true};
+  return {kind:opt&&opt.nv?'nv-on':'nv-off', label:'n.V.', on:!!(opt&&opt.nv)};
+}
+function decisionApply(tie, rawH, rawA){
+  const h=penValue(rawH), a=penValue(rawA);
+  if (!tie || h==null || a==null || h===a) return false;
+  const g=tieGoals(tie);
+  if (!g || g.gf!==g.ga) return false;
+  tie.ph=h; tie.pa=a;
+  tieNormalize(tie);
+  return tie.winner!=null;
+}
 function decisionHTML(opt){
-  if (!opt || !opt.played) return '';
+  if (!opt) return '';
+  const k=decisionKind(opt);
   const key=esc(opt.key||'');
-  if (!opt.level){
-    return opt.nv?'<span class="ko-decide ko-nv-mark">n.V.</span>':'';
-  }
-  if (!opt.nv){
-    if (!opt.live) return '';
-    return '<span class="ko-decide"><label class="ko-check"><input type="checkbox" data-dec="nv" data-key="'+key+'">n.V.</label></span>';
-  }
-  const dis=opt.live?'':' disabled';
+  const cls='ko-flag'+(k.on?' is-on':' is-off')+(k.kind==='ie'?' is-ie':'')+(k.kind==='pen'?' is-pen':'');
+  const face=opt.live
+    ? '<button type="button" class="'+cls+'" data-dec="label" data-key="'+key+'">'+esc(k.label)+'</button>'
+    : '<span class="'+cls+'">'+esc(k.label)+'</span>';
+  let pop='';
+  if (opt.live && opt.open && (k.kind==='ie' || k.kind==='pen')) pop=decisionPopup(opt);
+  return '<span class="ko-decide">'+face+'</span>'+pop;
+}
+function decisionPopup(opt){
   const ph=opt.ph==null?'':String(opt.ph);
   const pa=opt.pa==null?'':String(opt.pa);
-  const mark=opt.live
-    ? '<label class="ko-check"><input type="checkbox" data-dec="nv" data-key="'+key+'" checked>i.E.</label>'
-    : '<span class="ko-ie">i.E.</span>';
-  return '<span class="ko-decide">'+mark+'<input class="ko-pen-in" inputmode="numeric" maxlength="2" aria-label="Elfmeter Heim" data-dec="pen" data-key="'+key+'" data-side="h" value="'+esc(ph)+'"'+dis+'><span class="ko-colon">:</span><input class="ko-pen-in" inputmode="numeric" maxlength="2" aria-label="Elfmeter Gast" data-dec="pen" data-key="'+key+'" data-side="a" value="'+esc(pa)+'"'+dis+'></span>';
+  const err=opt.error?'<p class="ko-err">'+esc(opt.error)+'</p>':'';
+  const home=opt.homeName||'Heim';
+  const away=opt.awayName||'Gast';
+  return '<div class="ko-modal" data-dec="backdrop"><div class="ko-dialog" data-dec="dialog" role="dialog" aria-label="Elfmeterschießen"><p class="ko-pop-title">Elfmeterschießen</p><div class="ko-pen-row"><span class="ko-pen-name">'+esc(home)+'</span><input class="ko-pen-in" data-dec="ph" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Elfmeter '+esc(home)+'" value="'+esc(ph)+'"><span class="ko-colon">:</span><input class="ko-pen-in" data-dec="pa" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Elfmeter '+esc(away)+'" value="'+esc(pa)+'"><span class="ko-pen-name">'+esc(away)+'</span></div>'+err+'<div class="ko-pop-acts"><button type="button" data-dec="apply">Übernehmen</button><button type="button" data-dec="cancel">Abbrechen</button></div></div></div>';
 }
 function penValue(raw){
   const s=String(raw==null?'':raw).replace(/\s/g, '');
@@ -2301,6 +2314,46 @@ function changeRel(parentId, leg, side, dir){
   m[key]=v;
   if (m[other]==null) m[other]=0;
   tieNormalize(tie);
+  const g=tieGoals(tie);
+  if (decOpen===parentId && (!g || g.gf!==g.ga)){ decOpen=null; decErr=''; }
+}
+function handleDecision(el){
+  if (!liveHere() || cur().status==='done') return false;
+  const act=el.getAttribute('data-dec');
+  if (act==='dialog' || act==='ph' || act==='pa') return true;
+  const key=el.getAttribute('data-key')||decOpen;
+  const tie=cur().relegation && cur().relegation[key];
+  if (act==='cancel' || act==='backdrop'){ decOpen=null; decErr=''; render(); return true; }
+  if (!tie) return false;
+  if (act==='label'){
+    const g=tieGoals(tie);
+    const level=!!(g && g.gf===g.ga);
+    if (!level){
+      tie.nv=!tie.nv;
+      if (!tie.nv){ tie.ph=null; tie.pa=null; }
+      tieNormalize(tie);
+      decOpen=null; decErr='';
+    } else {
+      decOpen=key; decErr='';
+    }
+    render();
+    return true;
+  }
+  if (act==='apply'){
+    const h=document.querySelector('.ko-dialog [data-dec="ph"]');
+    const a=document.querySelector('.ko-dialog [data-dec="pa"]');
+    if (!decisionApply(tie, h?h.value:'', a?a.value:'')){
+      decErr='Unentschieden gilt nicht.';
+      render();
+      const again=document.querySelector('.ko-dialog [data-dec="ph"]');
+      if (again) again.focus();
+      return true;
+    }
+    decOpen=null; decErr='';
+    render();
+    return true;
+  }
+  return false;
 }
 function changeGoal(index, side, dir){
   if (!liveHere()) return;
@@ -2684,18 +2737,18 @@ function relSide(id, home){
 function relRowHTML(tie, leg, parentId, live){
   const m=tie.legs[leg];
   const score=m.hg==null||m.ag==null?'–:–':(m.hg+':'+m.ag);
-  const hin=leg===1?tie.legs[0]:null;
-  const hinText=hin?'<span class="md-hin">'+(hin.hg==null||hin.ag==null?'–:–':(hin.hg+':'+hin.ag))+'</span>':'';
   const g=tieGoals(tie);
-  const dec=decisionHTML({
+  const dec=leg===1?decisionHTML({
     key:parentId, live:live, played:!!g, level:!!(g && g.gf===g.ga),
-    nv:!!tie.nv, ph:tie.ph, pa:tie.pa
-  });
+    nv:!!tie.nv, ph:tie.ph, pa:tie.pa, open:decOpen===parentId, error:decOpen===parentId?decErr:'',
+    homeName:TEAMS[m.h]?showName(TEAMS[m.h].name):'',
+    awayName:TEAMS[m.a]?showName(TEAMS[m.a].name):''
+  }):'';
   const bump=function(side, dir, label){
     return '<button type="button" class="goal" data-rel-parent="'+parentId+'" data-rel-leg="'+leg+'" data-rel-side="'+side+'" data-rel-dir="'+dir+'" aria-label="'+label+'">'+(dir>0?'+':'−')+'</button>';
   };
   const stack=function(side, more, less){ return '<span class="goal-col">'+bump(side,1,more)+bump(side,-1,less)+'</span>'; };
-  const above=leg===1?(hinText+(dec||'')):'';
+  const above=leg===1?(dec||''):'';
   const result='<span class="md-stack">'+above+'<span class="md-score">'+score+'</span></span>';
   const mid=live
     ? stack('h','Heimtor mehr','Heimtor weniger')+'<span class="md-rule"></span>'+result+'<span class="md-rule"></span>'+stack('a','Gasttor mehr','Gasttor weniger')
@@ -2713,29 +2766,17 @@ function relegationHTML(lid){
   const open=!leagueDone(season, kids[0]) || !leagueDone(season, kids[1]);
   const spec=playoffRows(season, parentId, open);
   if (!spec){
-    const need=parentNeed(season, parentId, open);
-    const each=Math.floor(Math.max(0, need)/kids.length);
-    return '<div class="rel-page"><p class="note">Die '+esc(L[parentId].name)+' vergibt '+need+' Aufstiegsplätze, '+each+' je Regionalliga. Die Zahl ist gerade. Beide Plätze werden direkt vergeben. Es gibt keine Relegation.</p></div>';
+    return '<div class="rel-page"><p class="note">Gerade Aufsteigerzahl. Keine Relegation.</p></div>';
   }
-  if (!spec.rows) return '<div class="rel-page"><p class="note">Die Relegation ist fällig. Die Paarung steht, sobald beide Regionalligen besetzt sind.</p></div>';
+  if (!spec.rows) return '<div class="rel-page"><p class="note">Die Paarung steht noch nicht.</p></div>';
   if (!Object.prototype.hasOwnProperty.call(season, 'relegation')){
-    return '<div class="rel-page"><p class="note">Dieser Speicherstand hat keine Relegationsdaten. Der Wechsel benutzt dafür den früheren Vergleich der beiden Zweitplatzierten.</p></div>';
+    return '<div class="rel-page"><p class="note">Dieser Speicherstand hat keine Relegationsdaten.</p></div>';
   }
   const tie=live?ensureTie(season, parentId, false):(season.relegation&&season.relegation[parentId]);
   if (!tie) return '<div class="rel-page"><p class="note">Die Paarung steht noch nicht.</p></div>';
-  const names=kids.map(function(id){ return L[id].name; }).join(' und ');
-  const provisional=open?' <span class="muted">Vorläufig, solange die Tabellen nicht feststehen.</span>':'';
   const phase=tiePhase(tie);
-  let end='';
-  if (tie.winner && TEAMS[tie.winner]){
-    const how=phase==='nv'?' n.V.':(phase==='ie-won'?' i.E.':'');
-    end='<p class="note">Sieger '+esc(showName(TEAMS[tie.winner].name))+how+'.</p>';
-  } else if (phase==='level'){
-    end='<p class="note">Gleichstand. n.V. steht über dem Rückspiel. Bleibt es danach unentschieden, wird daraus i.E.</p>';
-  } else if (phase==='ie'){
-    end='<p class="note">Nach der Verlängerung unentschieden. Das Elfmeterschießen entscheidet.</p>';
-  }
-  return '<div class="rel-page"><p class="note">Relegation '+esc(names)+'. Das Hinspiel bestreitet der Verein mit dem niedrigeren Ansehen, das Rückspiel der mit dem höheren. Bei gleichem Ansehen entscheiden die Saisontore, dann der Name. Kein Auswärtstor. Die Tore der Verlängerung zählen im Rückspiel.'+provisional+'</p>'+
+  const end=tie.winner&&TEAMS[tie.winner]?'<p class="note">Sieger '+esc(showName(TEAMS[tie.winner].name))+(phase==='nv'?' n.V.':phase==='ie-won'?' i.E.':'')+'.</p>':'';
+  return '<div class="rel-page"><p class="note">Hinspiel beim niedrigeren Ansehen. Kein Auswärtstor.</p>'+
     '<div class="rel-board">'+relRowHTML(tie, 0, parentId, live)+relRowHTML(tie, 1, parentId, live)+'</div>'+end+'</div>';
 }
 function movesHTML(){
@@ -5150,7 +5191,7 @@ function regelnAufstieg(){
     +'<p>Jede 4. Liga steigt mit den zwei Plätzen aus dem Gerüst auf. Sie steigt mit D Vereinen ab. D ist mindestens 2 und sonst die Zahl A der Absteiger aus der 3. Bundesliga, die in diese Hälfte fallen. D = max(2, A). Die Absteiger gehen in die Regionalliga ihres Bundeslandes.</p>'
     +'<p>Damit die 4. Liga bei 18 Vereinen bleibt, müssen die beiden Regionalligen der Hälfte zusammen so viele Vereine nachrücken, wie die 4. Liga nach oben abgibt plus D minus A. Das ist der Aufstieg 2 plus der Überschuss, wenn A unter 2 liegt. Die zwei Regionalligen teilen diese Zahl. Jede bekommt den ganzzahligen Anteil direkt. Ist die Zahl gerade, gibt es keinen Rest: bei 4 Plätzen steigen beide Meister und beide Zweitplatzierten direkt auf, bei 2 Plätzen nur die Meister. Ist die Zahl ungerade, in der Praxis bei A gleich 1 also 3 Plätze, steigen beide Meister direkt auf. Die beiden Vereine auf dem ersten Platz hinter diesem Anteil spielen die Relegation über Hin- und Rückspiel um den letzten Platz.</p>'
     +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['A Nordost zu Südwest','Abstieg Nordost','Abstieg Südwest','Nachrücker der Hälfte mit A links','Grundanteil je Regionalliga','Restplätze'])+needs+'</tbody></table>'
-    +'<p>Ein Restplatz von 1 ist die Relegation, kein direkter Vergleich. Das Hinspiel bestreitet der Verein mit dem niedrigeren Ansehen, das Rückspiel der mit dem höheren. Bei gleichem Ansehen entscheiden die erzielten Saisontore, dann der angezeigte Name. Auswärtstore zählen nicht. Steht es nach beiden Spielen unentschieden, erscheint über dem Rückspiel ein Kästchen n.V. Die Tore der Verlängerung werden ins Rückspiel gezählt. Bleibt das Gesamtergebnis danach unentschieden, wird aus dem Kästchen i.E. und ein Elfmeterschießen entscheidet. Die Saison ist erst abgeschlossen, wenn diese Relegation einen Sieger hat. Ein älterer Speicherstand ohne Relegationsdaten bleibt lesbar. Sein Wechsel benutzt dann noch den früheren Vergleich: Punktschnitt, erzielte Tore, Ansehen, Name.</p>'
+    +'<p>Ein Restplatz von 1 ist die Relegation, kein direkter Vergleich. Das Hinspiel bestreitet der Verein mit dem niedrigeren Ansehen, das Rückspiel der mit dem höheren. Bei gleichem Ansehen entscheiden die erzielten Saisontore, dann der angezeigte Name. Auswärtstore zählen nicht. Über dem Rückspiel steht n.V. Ein Klick schaltet die Verlängerung an oder aus. Ist das Gesamtergebnis unentschieden, steht dort i.E. Ein Klick öffnet das Elfmeterschießen, ein Gleichstand wird abgelehnt. Die Tore der Verlängerung zählen im Rückspiel.  Die Saison ist erst abgeschlossen, wenn diese Relegation einen Sieger hat. Ein älterer Speicherstand ohne Relegationsdaten bleibt lesbar. Sein Wechsel benutzt dann noch den früheren Vergleich: Punktschnitt, erzielte Tore, Ansehen, Name.</p>'
     +'<p>Jede Regionalliga gibt mindestens einen Verein ab. Kommen aus der 4. Liga darüber K Vereine in ihr Gebiet, gibt sie max(1, K) ab. Die Letzten dieser Zahl steigen in den Unterbau: zuerst in die echte Herkunftsliga, wenn die noch geführt wird, sonst in die Amateurliga des Bundeslandes, sonst in eine Unterbau-Gruppe derselben Region. Die festen letzten Plätze sind rot. Ein Zusatzplatz bleibt hellrot, solange die Punktespanne ihn noch kippen kann, und wird rot, sobald er rechnerisch feststeht.</p>'
     +'<p>Die frei werdenden Plätze der Regionalliga füllen Aufsteiger aus dem Unterbau, im Kern einer je Regionalliga. Ihre Zahl ist der eigene Aufstieg plus der eigene Abstieg minus K. Bekommt eine Regionalliga viele Absteiger aus der 4. Liga, steigt sie mit ebenso vielen ab. Bekommt die andere keine, rückt dort zusätzlich aus der Amateurliga nach, weil sie ihren einen Absteiger und ihren Aufstieg sonst nicht ersetzt. Die Unterbau-Gruppen dieser Region geben die Plätze gleichmäßig ab: jede Gruppe dieselbe Zahl von oben, den Rest Platz für Platz an den jeweils besten Vergleich. Beim Saisonwechsel steht die Zahl je Regionalliga im Reiter Wechsel, mit den Vereinsnamen.</p>'
     +'<p>Ein Unterbau mit nur einem Verein wird beim Wechsel in die nächste Saison aufgelöst. Liegt er nicht schon in der Amateurliga seines Landes, geht er dorthin. Sonst in eine andere Gruppe desselben Landes, zuerst in die nächsthöhere vorhandene Ebene. Findet sich keine, in eine Gruppe derselben Region, höhere Ebene zuerst und bei Gleichstand die größere Gruppe. Bleibt er allein, bildet er mit einem anderen Einzelverein derselben Region eine neue Gruppe oder geht in die größte Gruppe derselben Region mit mindestens zwei Vereinen. Gruppen unter zwei Vereinen entfallen.</p>';
@@ -5307,7 +5348,7 @@ function regelnMarken(){
     return '<tr><td>'+esc(l.name)+'</td>'+cells+'</tr>';
   }).join('');
   return '<h2>Tabellenmarkierung</h2>'
-    +'<p>Gefärbt wird nur die Platzziffer. In der Bundesliga sind die letzten drei Plätze Abstieg, Platz 1 Meister, Platz 2 bis 4 Champions League, Platz 5 und 6 Europa League, Platz 7 Conference League. Die 2. und die 3. Bundesliga färben die Aufstiegsplätze aus dem Gerüst grün und die Abstiegsplätze aus dem Gerüst rot. Die 3. Bundesliga färbt vier Abstiegsplätze. In der 4. Liga sind zwei Aufstiegsplätze fest grün und zwei Abstiegsplätze fest rot. Weitere Abstiegsplätze sind hellrot, solange noch offen ist, wie viele Absteiger der 3. Bundesliga in die Hälfte fallen. In der Regionalliga ist ein Aufstiegsplatz fest grün. Der Platz dahinter ist bei gerader, noch offener Aufsteigerzahl hellgrün und wird grün, sobald die Zahl fest bei 4 liegt. Liegt die Zahl fest bei 3, ist derselbe Platz orange, die Relegation. Solange A noch kippen kann und der Platz nach dem aktuellen Stand in die Relegation führt, ist das Orange heller. Ein Abstiegsplatz ist fest rot, weitere sind hellrot, bis die Punktespanne der 4. Liga sie festmacht. Steht die Zahl fest, verschwindet die hellere Farbe.</p>'
+    +'<p>Gefärbt wird nur die Platzziffer. In der Bundesliga sind die letzten drei Plätze Abstieg, Platz 1 Meister, Platz 2 bis 4 Champions League, Platz 5 und 6 Europa League, Platz 7 Conference League. Die 2. und die 3. Bundesliga färben die Aufstiegsplätze aus dem Gerüst grün und die Abstiegsplätze aus dem Gerüst rot. Die 3. Bundesliga färbt vier Abstiegsplätze. In der 4. Liga sind zwei Aufstiegsplätze fest grün und zwei Abstiegsplätze fest rot. Weitere Abstiegsplätze sind hellrot, solange noch offen ist, wie viele Absteiger der 3. Bundesliga in die Hälfte fallen. In der Regionalliga ist ein Aufstiegsplatz fest grün. Der Platz dahinter ist bei gerader, noch offener Aufsteigerzahl hellgrün und wird grün, sobald die Zahl fest bei 4 liegt. Liegt die Zahl nach dem aktuellen Stand bei 3, ist derselbe Platz hellorange, die Relegation. Satt orange wird er erst, wenn A in der 3. Bundesliga fest bei 1 liegt. Ein Abstiegsplatz ist fest rot, weitere sind hellrot, bis die Punktespanne der 4. Liga sie festmacht. Steht die Zahl fest, verschwindet die hellere Farbe.</p>'
     +'<div class="regeln-swatches"><span><i class="sw-meister"></i>Meister</span><span><i class="sw-cl"></i>Champions League</span><span><i class="sw-el"></i>Europa League</span><span><i class="sw-ecl"></i>Conference League</span><span><i class="sw-auf"></i>Aufstieg</span><span><i class="sw-auf-extra"></i>Zusatzaufstieg</span><span><i class="sw-rel-open"></i><i class="sw-rel"></i>Relegation</span><span><i class="sw-ab"></i>Abstieg</span><span><i class="sw-ab-extra"></i>Zusatzabstieg</span></div>'
     +'<p>So färbt die angezeigte Saison '+esc(expandSeason(shown().name))+' eine volle Tabelle. Die Zahlen sind die Plätze.</p>'
     +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Liga'].concat(order.map(function(k){ return names[k]; })))+body+'</tbody></table>'
@@ -5787,6 +5828,8 @@ document.addEventListener('click', function(ev){
     render();
     return;
   }
+  const decEl=ev.target.closest('[data-dec]');
+  if (decEl && handleDecision(decEl)) return;
   const rel=ev.target.closest('[data-rel-leg]');
   if (rel){
     changeRel(rel.getAttribute('data-rel-parent'), +rel.getAttribute('data-rel-leg'), rel.getAttribute('data-rel-side'), +rel.getAttribute('data-rel-dir'));
@@ -5863,28 +5906,12 @@ document.addEventListener('mousedown', function(ev){
   if (ev.target.closest('[data-vi-pick]') || ev.target.closest('[data-h2h-pick]')) ev.preventDefault();
 });
 document.addEventListener('input', function(ev){
-  if (ev.target.matches && ev.target.matches('[data-dec="pen"]')){
-    const season=cur();
-    const tie=season.relegation && season.relegation[ev.target.getAttribute('data-key')];
-    if (!tie || !liveHere() || season.status==='done') return;
-    const side=ev.target.getAttribute('data-side')==='h'?'ph':'pa';
-    tie[side]=penValue(ev.target.value);
-    tieNormalize(tie);
-    return;
-  }
   if (ev.target.id==='h2hSearch') h2hFilter(ev.target.value);
   if (ev.target.id!=='viSearch') return;
   viFilter(ev.target.value);
 });
-document.addEventListener('focusout', function(ev){
-  if (!ev.target.matches || !ev.target.matches('[data-dec="pen"]')) return;
-  setTimeout(function(){
-    const next=document.activeElement;
-    if (next && next.matches && next.matches('[data-dec="pen"]')) return;
-    render();
-  }, 0);
-});
 document.addEventListener('keydown', function(ev){
+  if (decOpen && ev.key==='Escape'){ decOpen=null; decErr=''; render(); return; }
   const h2h=document.getElementById('h2hSearch');
   if (h2h && document.activeElement===h2h){
     if (ev.key==='Escape'){ h2hClose(); return; }
@@ -5931,17 +5958,6 @@ document.addEventListener('focusin', function(ev){
   viFilter('');
 });
 document.addEventListener('change', function(ev){
-  if (ev.target.matches && ev.target.matches('[data-dec="nv"]')){
-    const season=cur();
-    const tie=season.relegation && season.relegation[ev.target.getAttribute('data-key')];
-    if (tie && liveHere() && season.status!=='done'){
-      tie.nv=!!ev.target.checked;
-      if (!tie.nv){ tie.ph=null; tie.pa=null; }
-      tieNormalize(tie);
-    }
-    render();
-    return;
-  }
   if (ev.target.id==='seasonSelect'){
     const i=+ev.target.value;
     const last=(S.seasons||[]).length-1;
@@ -7457,28 +7473,38 @@ function relegationProof(){
       if (up.length!==2) fails.push('gerade Auf '+id+' '+up.length);
     });
     if (relegationPending(even)) fails.push('gerade offen');
+    const offKind=decisionKind({played:true, level:false, nv:false, ph:null, pa:null});
+    const onKind=decisionKind({played:true, level:false, nv:true, ph:null, pa:null});
+    const ieKind=decisionKind({played:true, level:true, nv:false, ph:null, pa:null});
+    const penKind=decisionKind({played:true, level:true, nv:false, ph:5, pa:4});
+    if (offKind.label!=='n.V.' || offKind.kind!=='nv-off' || offKind.on) fails.push('n.V. aus');
+    if (onKind.label!=='n.V.' || onKind.kind!=='nv-on' || !onKind.on) fails.push('n.V. an');
+    if (ieKind.label!=='i.E.' || ieKind.kind!=='ie') fails.push('i.E. Label');
+    if (penKind.label!=='5:4' || penKind.kind!=='pen') fails.push('5:4 Label');
     const nv=blankTie(worse, better);
-    nv.legs[0].hg=1; nv.legs[0].ag=1; nv.legs[1].hg=0; nv.legs[1].ag=0;
-    tieNormalize(nv);
-    if (tiePhase(nv)!=='level') fails.push('n.V. Stand '+tiePhase(nv));
-    const levelHtml=decisionHTML({key:'L4NO', live:true, played:true, level:true, nv:false, ph:null, pa:null});
-    if (levelHtml.indexOf('n.V.')<0 || levelHtml.indexOf('i.E.')>=0 || levelHtml.indexOf('checkbox')<0) fails.push('n.V. Kästchen');
-    nv.nv=true; nv.legs[1].hg=0; nv.legs[1].ag=1;
+    nv.legs[0].hg=1; nv.legs[0].ag=0; nv.legs[1].hg=0; nv.legs[1].ag=0;
+    nv.nv=true;
     tieNormalize(nv);
     if (tiePhase(nv)!=='nv' || nv.winner!==worse) fails.push('n.V. Sieger '+nv.winner);
-    const nvHtml=decisionHTML({key:'L4NO', live:true, played:true, level:false, nv:true, ph:null, pa:null});
-    if (nvHtml.indexOf('n.V.')<0 || nvHtml.indexOf('i.E.')>=0 || nvHtml.indexOf('checkbox')>=0) fails.push('n.V. Text');
-    const ie=blankTie(worse, better);
-    ie.legs[0].hg=1; ie.legs[0].ag=1; ie.legs[1].hg=0; ie.legs[1].ag=0; ie.nv=true; ie.ph=4; ie.pa=5;
-    tieNormalize(ie);
-    if (tiePhase(ie)!=='ie-won' || ie.winner!==worse) fails.push('i.E. Sieger '+ie.winner+' '+tiePhase(ie));
-    const ieHtml=decisionHTML({key:'L4NO', live:true, played:true, level:true, nv:true, ph:4, pa:5});
-    if (ieHtml.indexOf('i.E.')<0 || ieHtml.indexOf('value="4"')<0 || ieHtml.indexOf('value="5"')<0 || ieHtml.indexOf('n.V.')>=0) fails.push('i.E. Eingabe');
+    const offHtml=decisionHTML({key:'L4NO', live:true, played:true, level:false, nv:false});
+    const onHtml=decisionHTML({key:'L4NO', live:true, played:true, level:false, nv:true});
+    if (offHtml.indexOf('is-off')<0 || offHtml.indexOf('>n.V.<')<0 || onHtml.indexOf('is-on')<0) fails.push('n.V. Zustand');
+    const ieHtml=decisionHTML({key:'L4NO', live:true, played:true, level:true, nv:false, ph:null, pa:null, open:true, homeName:'Heim', awayName:'Gast'});
+    if (ieHtml.indexOf('>i.E.<')<0 || ieHtml.indexOf('n.V.')>=0 || ieHtml.indexOf('ko-dialog')<0 || ieHtml.indexOf('Abbrechen')<0) fails.push('i.E. Fenster');
+    const scored=decisionHTML({key:'L4NO', live:true, played:true, level:true, ph:5, pa:4});
+    if (scored.indexOf('>5:4<')<0 || scored.indexOf('i.E.')>=0) fails.push('5:4 Anzeige');
+    const draw=blankTie(worse, better);
+    draw.legs[0].hg=0; draw.legs[0].ag=0; draw.legs[1].hg=0; draw.legs[1].ag=0;
+    if (decisionApply(draw, '4', '4') || decisionApply(draw, '', '') || draw.ph!=null) fails.push('Elfmetergleichstand');
+    if (!decisionApply(draw, '5', '4') || draw.winner!==draw.legs[1].h || draw.ph!==5 || draw.pa!==4) fails.push('Elfmeter 5:4');
+    draw.legs[1].hg=1;
+    tieNormalize(draw);
+    if (draw.ph!=null || draw.pa!=null || decisionKind({played:true, level:false, nv:draw.nv, ph:draw.ph, pa:draw.pa}).label!=='n.V.') fails.push('Elfmeter gelöscht');
     const row=relRowHTML(tie, 1, 'L4NO', true);
     const home=showName(TEAMS[better].name), away=showName(TEAMS[worse].name);
     const iHome=row.indexOf(home), iCrest=row.indexOf('md-crest'), iScore=row.indexOf('md-score');
     if (!(iHome>=0 && iHome<iCrest && iCrest<iScore)) fails.push('Name Wappen Ergebnis');
-    if (row.indexOf('md-hin')<0 || row.indexOf('2:0')<0) fails.push('Hinspiel klein');
+    if (row.indexOf('md-hin')>=0) fails.push('Hinspiel über Rückspiel');
     const legacy=loadSeason(JSON.parse(JSON.stringify(odd)));
     delete legacy.relegation;
     const loaded=loadSeason(legacy);
@@ -7492,15 +7518,52 @@ function relegationProof(){
     S.seasons=[blocked]; S.view=0; view.seen=null;
     applyTransition();
     if (S.seasons.length!==1) fails.push('Saison vor Entscheidung');
+    (function(){
+      const noTen=take(no, 10), swTen=take(sw, 10);
+      const squad=noTen.concat(swTen);
+      const oneMs=[];
+      for (let i=0;i<10;i++) oneMs.push({h:squad[i], a:squad[i+10], hg:1, ag:0, md:1});
+      squad.forEach(function(id, i){ oneMs.push({h:id, a:squad[(i+1)%20], hg:null, ag:null, md:2}); });
+      const one={relegation:{}, leagues:{
+        BL3:{teams:squad, matches:oneMs},
+        L4NO:{teams:[], matches:[]},
+        RGN:{teams:rgn, matches:[]},
+        RGNO:{teams:rgno, matches:[]}
+      }, tables:{}};
+      const early=playoffMark(one, 'RGN');
+      if (early.solid) fails.push('ein Spieltag fest');
+      if (early.rank && zone('RGN', 2, 16, one)==='rel') fails.push('ein Spieltag satt');
+      if (arrivalsNow(one, 'L4NO')===1 && zone('RGN', 2, 16, one)!=='rel-open') fails.push('ein Spieltag hell');
+      const noOne=take(no, 1), swThree=take(sw, 3, noOne);
+      const rest=take(no.concat(sw), 16, noOne.concat(swThree));
+      const list=rest.concat(noOne, swThree);
+      const top=list.slice(0, 16), bottom=list.slice(16);
+      const openMs=[];
+      top.forEach(function(id, i){ openMs.push({h:id, a:bottom[i%4], hg:2, ag:0, md:1}); });
+      bottom.forEach(function(id){ openMs.push({h:id, a:top[0], hg:null, ag:null, md:2}); });
+      const openSeason={relegation:{}, leagues:{BL3:{teams:list, matches:openMs}, L4NO:{teams:[], matches:[]}, RGN:{teams:rgn, matches:[]}, RGNO:{teams:rgno, matches:[]}}, tables:{}};
+      if (arrivalsNow(openSeason, 'L4NO')!==1) fails.push('offen A '+arrivalsNow(openSeason, 'L4NO'));
+      if (playoffMark(openSeason, 'RGN').solid || zone('RGN', 2, 16, openSeason)!=='rel-open') fails.push('offen hell '+zone('RGN', 2, 16, openSeason));
+      const gap=[];
+      top.forEach(function(h){ bottom.forEach(function(a){ gap.push({h:h, a:a, hg:1, ag:0, md:1}); }); });
+      gap.push({h:top[0], a:top[1], hg:null, ag:null, md:2});
+      const fixedSeason={relegation:{}, leagues:{BL3:{teams:list, matches:gap}, L4NO:{teams:[], matches:[]}, RGN:{teams:rgn, matches:[]}, RGNO:{teams:rgno, matches:[]}}, tables:{}};
+      if (!playoffMark(fixedSeason, 'RGN').solid || zone('RGN', 2, 16, fixedSeason)!=='rel') fails.push('fest satt '+zone('RGN', 2, 16, fixedSeason));
+    })();
     const probe=document.createElement('div');
-    probe.innerHTML=levelHtml;
+    probe.innerHTML=offHtml+onHtml;
     document.body.appendChild(probe);
     try{
-      const lab=probe.querySelector('.ko-check');
-      const cs=lab?getComputedStyle(lab):null;
-      if (!cs || cs.cursor!=='pointer') fails.push('n.V. Hand');
-      const sel=cs?cs.userSelect||cs.webkitUserSelect:'';
-      if (sel!=='none') fails.push('n.V. Text '+sel);
+      const off=probe.querySelector('.is-off');
+      const on=probe.querySelector('.is-on');
+      if (!off || !on) fails.push('n.V. Klassen');
+      else {
+        const a=getComputedStyle(off), b=getComputedStyle(on);
+        if (a.cursor!=='pointer' || b.cursor!=='pointer') fails.push('n.V. Hand');
+        const asel=a.userSelect||a.webkitUserSelect, bsel=b.userSelect||b.webkitUserSelect;
+        if (asel!=='none' || bsel!=='none') fails.push('n.V. Text');
+        if (a.color===b.color && a.fontWeight===b.fontWeight && a.backgroundColor===b.backgroundColor) fails.push('n.V. gleich');
+      }
     }finally{ probe.remove(); }
   }catch(e){ fails.push('Relegation '+(e&&e.message||e)); }
   S.seasons=keep.seasons; S.view=keep.view; view.seen=keep.seen; view.mode=keep.mode; view.sub=keep.sub; view.sheet=keep.sheet;
