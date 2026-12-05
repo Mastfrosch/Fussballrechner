@@ -1494,6 +1494,8 @@ function termNoteRepair(row, from, club, need){
   if (row.term&&row.term.slot){
     const line=termRepairLine(from, to, club, need);
     row.term.fix=row.term.fix?row.term.fix+'\n'+line:line;
+    if (!row.term.repairs) row.term.repairs=[];
+    row.term.repairs.push({from:{dow:from.dow, time:from.time, kind:from.kind||''}, to:to, club:club, need:need});
     return;
   }
   if (!row.term) row.term={how:'kosten', repairs:[], swaps:[]};
@@ -1989,11 +1991,9 @@ function simulateCurrent(){
   if (relegationPending(season)) return;
   season.status='done';
   foldSeason(season);
-  (season.unter||[]).forEach(function(u){
-    if (u.matches&&u.matches.length) u.pack=u.matches.map(function(m){ return [m.h, m.a, m.hg, m.ag, m.md||0]; });
-    delete u.matches;
-  });
   publishAnsehen();
+  sealSeason(season);
+  noteChange();
 }
 function kernCup(cup){
   if (!cup) return null;
@@ -2024,37 +2024,52 @@ function cupRuns(season, comp, cup, bl){
     return {season:season.name, id:id, comp:comp, bl:bl||'', round:best[id], won:id===cup.winner};
   });
 }
+let pubCache=[];
+function publishOne(season){
+  if (!season || season.status!=='done') return {pack:{name:season?season.name:'', status:'running', leagues:{}, cups:{}}, chronicle:[], runs:[]};
+  const leagues={}, downOf={}, upOf={}, tables={};
+  const chronicle=[], runs=[];
+  const plan=transition(season);
+  PY.forEach(function(l){
+    const rows=(season.tables[l.id]||[]).map(function(r){ return {id:r.id, pl:r.pl}; });
+    leagues[l.id]={teams:season.leagues[l.id].teams.slice(), tables:{all:rows}};
+    tables[l.id]=rows;
+    downOf[l.id]=downCount(season, l.id);
+    upOf[l.id]=l.share?promoShare(season, l.id):(l.up||0);
+    rows.forEach(function(r){ chronicle.push({season:season.name, id:r.id, liga:l.name, ebene:l.level, n:rows.length, pl:r.pl, pts:0}); });
+  });
+  const moves=plan.moves.filter(function(m){ return m.type==='auf' && !m.unter; });
+  const picks={};
+  plan.moves.forEach(function(m){ if (m.unter) (picks[m.to]||(picks[m.to]=[])).push(m.id); });
+  if (season.cups&&season.cups.dfb) cupRuns(season, 'dfb', season.cups.dfb, '').forEach(function(r){ runs.push(r); });
+  const land={};
+  Object.keys((season.cups&&season.cups.land)||{}).forEach(function(bl){
+    land[bl]=kernCup(season.cups.land[bl]);
+    cupRuns(season, 'land', season.cups.land[bl], bl).forEach(function(r){ runs.push(r); });
+  });
+  return {pack:{name:season.name, status:'done', leagues:leagues, cups:{dfb:kernCup(season.cups&&season.cups.dfb), land:land}, endData:{tables:tables, downOf:downOf, upOf:upOf, moves:moves, picks:picks}}, chronicle:chronicle, runs:runs};
+}
 function publishAnsehen(){
   const kern=window.FR_AN;
-  const chronicle=[], runs=[];
-  const seasons=S.seasons.map(function(season){
-    if (season.status!=='done') return {name:season.name, status:'running', leagues:{}, cups:{}};
-    const leagues={}, downOf={}, upOf={}, tables={};
-    const plan=transition(season);
-    PY.forEach(function(l){
-      const rows=(season.tables[l.id]||[]).map(function(r){ return {id:r.id, pl:r.pl}; });
-      leagues[l.id]={teams:season.leagues[l.id].teams.slice(), tables:{all:rows}};
-      tables[l.id]=rows;
-      downOf[l.id]=downCount(season, l.id);
-      upOf[l.id]=l.share?promoShare(season, l.id):(l.up||0);
-      rows.forEach(function(r){ chronicle.push({season:season.name, id:r.id, liga:l.name, ebene:l.level, n:rows.length, pl:r.pl, pts:0}); });
-    });
-    const moves=plan.moves.filter(function(m){ return m.type==='auf' && !m.unter; });
-    const picks={};
-    plan.moves.forEach(function(m){ if (m.unter) (picks[m.to]||(picks[m.to]=[])).push(m.id); });
-    if (season.cups&&season.cups.dfb) cupRuns(season, 'dfb', season.cups.dfb, '').forEach(function(r){ runs.push(r); });
-    const land={};
-    Object.keys((season.cups&&season.cups.land)||{}).forEach(function(bl){
-      land[bl]=kernCup(season.cups.land[bl]);
-      cupRuns(season, 'land', season.cups.land[bl], bl).forEach(function(r){ runs.push(r); });
-    });
-    return {name:season.name, status:'done', leagues:leagues, cups:{dfb:kernCup(season.cups&&season.cups.dfb), land:land}, endData:{tables:tables, downOf:downOf, upOf:upOf, moves:moves, picks:picks}};
+  const snap=kern.snapshotRaw?kern.snapshotRaw():null;
+  const seasons=[], chronicle=[], runs=[], next=[];
+  (S.seasons||[]).forEach(function(season, i){
+    const prev=pubCache[i];
+    let one;
+    if (prev && prev.name===season.name && prev.status==='done' && season.status==='done') one=prev.one;
+    else one=publishOne(season);
+    seasons.push(one.pack);
+    one.chronicle.forEach(function(c){ chronicle.push(c); });
+    one.runs.forEach(function(r){ runs.push(r); });
+    next.push({name:season.name, status:season.status, one:one});
   });
+  pubCache=next;
   kern.S.seasons=seasons;
   kern.S.view=S.view;
   kern.S.chronicle=chronicle;
   kern.S.pokalRuns=runs;
   kern.touch();
+  if (snap && kern.restoreRaw) kern.restoreRaw(snap, null);
 }
 function absorbUnter(list){
   function ensureAmateur(bl, parent){
@@ -2124,6 +2139,7 @@ function applyTransition(){
   S.seasons.push(freshSeason(nextName(season.name), leagues, unter));
   S.view=S.seasons.length-1;
   publishAnsehen();
+  noteChange();
 }
 
 const view={mode:'BL', sub:0, club:null, md:1, sheet:'all', vi:null, tab:'info', seen:null, anClub:null, anGuide:'1', clubTab:'ueb', opp:null};
@@ -2331,6 +2347,7 @@ function changeRel(parentId, leg, side, dir){
   tieNormalize(tie);
   const g=tieGoals(tie);
   if (decOpen===parentId && (!g || g.gf!==g.ga)){ decOpen=null; decErr=''; }
+  noteChange();
 }
 function handleDecision(el){
   if (!liveHere() || cur().status==='done') return false;
@@ -2354,6 +2371,7 @@ function handleDecision(el){
       if (!tie.nv){ tie.ph=null; tie.pa=null; }
       tieNormalize(tie);
       decOpen=null; decErr='';
+      noteChange();
     } else {
       decOpen=key; decErr='';
     }
@@ -2371,6 +2389,7 @@ function handleDecision(el){
       return true;
     }
     decOpen=null; decErr='';
+    noteChange();
     render();
     return true;
   }
@@ -2391,6 +2410,7 @@ function changeGoal(index, side, dir){
   if (m[other]==null) m[other]=0;
   season.tables[lid]=tableOf(pack.teams, playedMatches(pack.matches));
   maybeAdvance(season, lid);
+  noteChange();
 }
 function tableHTML(lid){
   const season=shown();
@@ -5819,6 +5839,10 @@ document.addEventListener('focusout', function(ev){
 });
 document.addEventListener('scroll', function(){ closeSiegerTip(); }, true);
 document.addEventListener('click', function(ev){
+  if (ev.target.id==='exportBtn'){ exportFile(); return; }
+  if (ev.target.id==='importBtn'){ const input=document.getElementById('importFile'); if (input) input.click(); return; }
+  if (ev.target.id==='standYes'){ confirmImport(); return; }
+  if (ev.target.id==='standNo'){ importPending=null; closeDialog(); return; }
   const jump=ev.target.closest('[data-regel]');
   if (jump && jump.closest('.regeln-nav')){
     const pane=document.querySelector('.regeln-body');
@@ -5924,6 +5948,8 @@ document.addEventListener('input', function(ev){
   viFilter(ev.target.value);
 });
 document.addEventListener('keydown', function(ev){
+  const dialog=document.getElementById('standDialog');
+  if (dialog && !dialog.hidden && ev.key==='Escape'){ importPending=null; closeDialog(); return; }
   if (decOpen && ev.key==='Escape'){ decOpen=null; decErr=''; render(); return; }
   const h2h=document.getElementById('h2hSearch');
   if (h2h && document.activeElement===h2h){
@@ -5971,6 +5997,12 @@ document.addEventListener('focusin', function(ev){
   viFilter('');
 });
 document.addEventListener('change', function(ev){
+  if (ev.target.id==='importFile'){
+    const file=ev.target.files&&ev.target.files[0];
+    ev.target.value='';
+    readImport(file);
+    return;
+  }
   if (ev.target.id==='seasonSelect'){
     const i=+ev.target.value;
     const last=(S.seasons||[]).length-1;
@@ -7595,6 +7627,15 @@ function relegationProof(){
 function selfTest(){
   const fails=[];
   const backup={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen};
+  if (saveTimer){ clearTimeout(saveTimer); saveTimer=0; }
+  saveMuted++;
+  pubCache=[];
+  const simTimes=[];
+  function timedSim(){
+    const t0=performance.now();
+    simulateCurrent();
+    simTimes.push(performance.now()-t0);
+  }
   view.seen=null;
   const kern0=window.FR_AN;
   const ansehenKeep={seasons:kern0.S.seasons, chronicle:kern0.S.chronicle, pokalRuns:kern0.S.pokalRuns, view:kern0.S.view};
@@ -7763,7 +7804,7 @@ function selfTest(){
     fx.forEach(function(m){ m.hg=null; m.ag=null; m.when=null; });
     Object.keys(TEAMS).forEach(function(id){ if (blocked(TEAMS[id].name) && seen[id]) fails.push('RB'); });
     termProof().forEach(function(msg){ fails.push(msg); });
-    simulateCurrent();
+    timedSim();
     const niSim=(season.unter||[]).filter(function(u){ return u.name==='Amateurliga Niedersachsen'; })[0];
     const bySim=(season.unter||[]).filter(function(u){ return u.name==='Amateurliga Bayern'; })[0];
     if (!niSim||!niSim.table||niSim.table.length!==niSim.teams.length||niSim.table[0].sp<1) fails.push('Niedersachsen spielt');
@@ -7888,7 +7929,7 @@ function selfTest(){
       ['RGN','RGNO','RGW','RGS'].forEach(function(id){
         if (now.leagues[id].teams.length!==16) fails.push(now.name+' '+id+' '+now.leagues[id].teams.length);
       });
-      if (now.status!=='done') simulateCurrent();
+      if (now.status!=='done') timedSim();
       if (yearOf(now.name)>=2034){
         const y=yearOf(now.name);
         const first=now.leagues.BL.matches.filter(function(m){ return m.md===1 && m.when; })[0];
@@ -7939,8 +7980,11 @@ function selfTest(){
       applyTransition();
     }
     if (yearOf(cur().name)<2125) fails.push('zu kurz '+cur().name);
+    standProof(simTimes).forEach(function(msg){ fails.push(msg); });
   }catch(e){ fails.push(String(e&&e.message||e)); }
   S.seasons=backup.seasons; S.view=backup.view; S.book=backup.book; view.seen=backup.seen;
+  pubCache=[];
+  saveMuted--;
   const kern=window.FR_AN;
   kern.S.seasons=ansehenKeep.seasons; kern.S.chronicle=ansehenKeep.chronicle; kern.S.pokalRuns=ansehenKeep.pokalRuns; kern.S.view=ansehenKeep.view;
   kern.touch();
@@ -8047,6 +8091,8 @@ function ansehenProof(){
 }
 function seasonAudit(n){
   const rows=[];
+  saveMuted++;
+  pubCache=[];
   S={seasons:[], view:0};
   ensureSeason();
   for (let i=0;i<(n||6);i++){
@@ -8061,6 +8107,7 @@ function seasonAudit(n){
     rows.push(row);
     applyTransition();
   }
+  saveMuted--;
   return rows;
 }
 function termFixedMatches(ids){
@@ -8247,7 +8294,816 @@ function termProof(){
   }finally{ lock.remove(); }
   return fails;
 }
+let saveMuted=0, saveTimer=0, standReady=false, importPending=null;
+const WHEN_LIST=[], WHEN_KEY=Object.create(null);
+let whenReady=false;
+function initWhenCodes(){
+  if (whenReady) return;
+  whenReady=true;
+  function add(dow, time, kind, sim){
+    const w={dow:dow, time:time, kind:kind||'', simultaneous:!!sim};
+    const key=w.dow+'|'+w.time+'|'+w.kind+'|'+(w.simultaneous?1:0);
+    if (WHEN_KEY[key]!=null) return;
+    WHEN_KEY[key]=WHEN_LIST.length+1;
+    WHEN_LIST.push(w);
+  }
+  function take(list){
+    expandSlots(list).forEach(function(s){
+      add(s.dow, s.time, s.kind||'', false);
+      add(s.dow, s.time, s.kind||'', true);
+    });
+  }
+  Object.keys(TERM_SLOTS).forEach(function(key){ take(TERM_SLOTS[key]); });
+  Object.keys(DFB_SLOT_PLANS).forEach(function(name){ take(DFB_SLOT_PLANS[name]); });
+  add('Sa','14:30','',false); add('So','14:30','',false); add('Sa','15:30','',false); add('Sa','20:45','top',false);
+}
+function whenCode(w){
+  initWhenCodes();
+  if (!w) return 0;
+  const key=w.dow+'|'+w.time+'|'+(w.kind||'')+'|'+(w.simultaneous?1:0);
+  return WHEN_KEY[key]||0;
+}
+function whenFrom(code, seasonName, md, total){
+  if (!code) return null;
+  const spec=WHEN_LIST[code-1];
+  if (!spec) return null;
+  const half=total/2;
+  const off={Fr:0, Sa:1, So:2, Mi:3, Do:4};
+  const fri=fridayOf(md, half, seasonFriday(seasonName));
+  return {dow:spec.dow, time:spec.time, kind:spec.kind, simultaneous:spec.simultaneous, date:addDays(fri, off[spec.dow]||0)};
+}
+function b64e(bytes){
+  let s='';
+  for (let i=0;i<bytes.length;i+=0x8000){
+    const end=Math.min(bytes.length, i+0x8000);
+    const slice=[];
+    for (let j=i;j<end;j++) slice.push(bytes[j]);
+    s+=String.fromCharCode.apply(null, slice);
+  }
+  return btoa(s);
+}
+function b64d(text){
+  if (!text) return new Uint8Array(0);
+  const s=atob(text);
+  const out=new Uint8Array(s.length);
+  for (let i=0;i<s.length;i++) out[i]=s.charCodeAt(i)&255;
+  return out;
+}
+function idNum(id){
+  const n=parseInt(String(id||'').replace(/^t/,''),10);
+  if (!n || n<0 || n>65535) throw new Error('Vereinsnummer '+id);
+  return n;
+}
+function numId(n){ return 't'+String(n).padStart(3,'0'); }
+function u16(buf, o, n){ buf[o]=n&255; buf[o+1]=(n>>8)&255; }
+function r16(buf, o){ return buf[o]|(buf[o+1]<<8); }
+function encodeIds(ids){
+  const buf=new Uint8Array((ids||[]).length*2);
+  (ids||[]).forEach(function(id, i){ u16(buf, i*2, id?idNum(id):0); });
+  return b64e(buf);
+}
+function decodeIds(text){
+  const buf=b64d(text);
+  const out=[];
+  for (let i=0;i+1<buf.length;i+=2){
+    const n=r16(buf, i);
+    if (n) out.push(numId(n));
+  }
+  return out;
+}
+function encodeLeague(list, seasonName){
+  const total=maxMd(list);
+  const buf=new Uint8Array(list.length*8);
+  list.forEach(function(m, i){
+    const o=i*8;
+    const code=whenCode(m.when);
+    if (m.when && !code) throw new Error('Anstoß '+seasonName+' '+(m.when.dow||'')+' '+(m.when.time||'')+' '+(m.when.kind||''));
+    u16(buf, o, idNum(m.h));
+    u16(buf, o+2, idNum(m.a));
+    buf[o+4]=m.hg==null?255:m.hg;
+    buf[o+5]=m.ag==null?255:m.ag;
+    buf[o+6]=m.md||0;
+    buf[o+7]=code;
+    if (m.when){
+      const back=whenFrom(code, seasonName, m.md||0, total);
+      if (!back || back.date!==m.when.date || back.dow!==m.when.dow || back.time!==m.when.time || back.kind!==(m.when.kind||'') || !!back.simultaneous!==!!m.when.simultaneous){
+        throw new Error('Termin '+seasonName+' Spieltag '+(m.md||0));
+      }
+    }
+  });
+  return {mx:b64e(buf), mt:total};
+}
+function slotCodeOf(text){
+  if (!text) return 0;
+  const w=termParse(text);
+  if (!w) return 0;
+  const code=whenCode({dow:w.dow, time:w.time, kind:w.kind||'', simultaneous:false});
+  if (!code) throw new Error('Grundplatz '+text);
+  return code;
+}
+function slotText(code){
+  if (!code) return '';
+  const s=WHEN_LIST[code-1];
+  return s?termCode(s):'';
+}
+function encodeTerms(list){
+  const total=maxMd(list);
+  const buf=new Uint8Array(list.length*2);
+  const bits=new Uint8Array(Math.ceil(list.length/8));
+  let missing=false;
+  const was=[], fixes=[], loose=[], bad=[], slots=[];
+  list.forEach(function(m, i){
+    const t=m.term;
+    if (!t){ missing=true; return; }
+    bits[i>>3]|=1<<(i&7);
+    const ph=t.ph==null?0:(t.ph|0);
+    const pa=t.pa==null?0:(t.pa|0);
+    if (t.ph!=null && (ph<1||ph>254)) throw new Error('Platzgrund '+t.ph);
+    if (t.pa!=null && (pa<1||pa>254)) throw new Error('Platzgrund '+t.pa);
+    buf[i*2]=ph;
+    buf[i*2+1]=pa;
+    const how=isClosingMd(total, m.md||0)?'schluss':'kosten';
+    if ((t.how||'')!==how) throw new Error('Terminart '+(t.how||''));
+    if (!t.ok) bad.push(i);
+    const whenSlot=m.when?termCode(m.when):'';
+    let slot=whenSlot;
+    if (t.repairs&&t.repairs.length){
+      t.repairs.forEach(function(r){
+        fixes.push([i, slotCodeOf(termCode(r.from)), slotCodeOf(termCode(r.to)), idNum(r.club), r.need||'']);
+      });
+      slot=termCode(t.repairs[0].from);
+    } else if (t.fix) loose.push([i, t.fix]);
+    if ((t.slot||'')!==slot) slots.push([i, slotCodeOf(t.slot)]);
+    if (t.was) was.push([i, slotCodeOf(t.was)]);
+  });
+  return {tt:b64e(buf), tu:missing?b64e(bits):null, tw:was.length?was:null, tf:fixes.length?fixes:null, tb:bad.length?bad:null, ts:slots.length?slots:null, tx:loose.length?loose:null};
+}
+function applyTerms(matches, pack){
+  const tt=pack&&pack.tt;
+  const total=maxMd(matches);
+  if (!tt){
+    matches.forEach(function(m){
+      if (!m.when) return;
+      m.term={ok:1, how:m.when.simultaneous?'schluss':'kosten', ph:null, pa:null, slot:termCode(m.when), was:''};
+    });
+    return;
+  }
+  const buf=b64d(tt);
+  const bits=pack.tu?b64d(pack.tu):null;
+  const was={}, slots={}, loose={}, reps={}, bad={};
+  (pack.tw||[]).forEach(function(r){ was[r[0]]=r[1]; });
+  (pack.ts||[]).forEach(function(r){ slots[r[0]]=r[1]; });
+  (pack.tx||[]).forEach(function(r){ loose[r[0]]=r[1]; });
+  (pack.tb||[]).forEach(function(i){ bad[i]=1; });
+  (pack.tf||[]).forEach(function(r){
+    if (typeof r[1]==='string'){ loose[r[0]]=loose[r[0]]?loose[r[0]]+'\n'+r[1]:r[1]; return; }
+    (reps[r[0]]=reps[r[0]]||[]).push(r);
+  });
+  matches.forEach(function(m, i){
+    const present=!bits || (bits[i>>3]&(1<<(i&7)));
+    if (!present) return;
+    const o=i*2;
+    if (o+1>=buf.length) return;
+    const whenSlot=m.when?termCode(m.when):'';
+    let slot=whenSlot;
+    let fix='';
+    const list=reps[i];
+    if (list&&list.length){
+      slot=slotText(list[0][1]);
+      fix=list.map(function(r){
+        return termRepairLine(termParse(slotText(r[1])), termParse(slotText(r[2])), numId(r[3]), r[4]);
+      }).join('\n');
+    }
+    if (loose[i]) fix=loose[i];
+    if (slots[i]!=null) slot=slotText(slots[i]);
+    m.term={
+      ok:bad[i]?0:1,
+      how:isClosingMd(total, m.md||0)?'schluss':'kosten',
+      ph:buf[o]?buf[o]:null,
+      pa:buf[o+1]?buf[o+1]:null,
+      slot:slot,
+      was:was[i]?slotText(was[i]):''
+    };
+    if (fix) m.term.fix=fix;
+  });
+}
+function sameTerm(a, b){
+  if (!a&&!b) return true;
+  if (!a||!b) return false;
+  return (a.ok?1:0)===(b.ok?1:0) && (a.how||'')===(b.how||'') && a.ph===b.ph && a.pa===b.pa && (a.slot||'')===(b.slot||'') && (a.was||'')===(b.was||'') && (a.fix||'')===(b.fix||'');
+}
+function decodeLeague(mx, seasonName, total){
+  const buf=b64d(mx);
+  const out=[];
+  for (let i=0;i+7<buf.length;i+=8){
+    const md=buf[i+6];
+    const code=buf[i+7];
+    out.push({
+      h:numId(r16(buf, i)),
+      a:numId(r16(buf, i+2)),
+      hg:buf[i+4]===255?null:buf[i+4],
+      ag:buf[i+5]===255?null:buf[i+5],
+      md:md,
+      when:whenFrom(code, seasonName, md, total)
+    });
+  }
+  return out;
+}
+function encodeGoals(list){
+  const buf=new Uint8Array(list.length);
+  list.forEach(function(m, i){
+    if (m.hg==null || m.ag==null || m.hg>8 || m.ag>8) throw new Error('Torzahl');
+    buf[i]=m.hg*9+m.ag;
+  });
+  return b64e(buf);
+}
+function goalsToPack(teams, gs){
+  const fx=buildFixtures(teams);
+  const buf=b64d(gs);
+  if (fx.length!==buf.length) throw new Error('Amateurspiele '+fx.length+'/'+buf.length);
+  return fx.map(function(m, i){
+    const g=buf[i];
+    return [m.h, m.a, (g/9)|0, g%9, m.md];
+  });
+}
+function encodeTable(rows){
+  const buf=new Uint8Array(rows.length*16);
+  rows.forEach(function(r, i){
+    const o=i*16;
+    if ((r.pl||0)!==i+1) throw new Error('Platz '+(r.pl)+'/'+(i+1));
+    u16(buf, o, idNum(r.id));
+    u16(buf, o+2, r.sp||0);
+    u16(buf, o+4, r.s||0);
+    u16(buf, o+6, r.u||0);
+    u16(buf, o+8, r.n||0);
+    u16(buf, o+10, r.tg||0);
+    u16(buf, o+12, r.gt||0);
+    u16(buf, o+14, r.pkt||0);
+  });
+  return b64e(buf);
+}
+function decodeTable(text){
+  const buf=b64d(text);
+  const rows=[];
+  for (let i=0;i+15<buf.length;i+=16){
+    const sp=r16(buf, i+2);
+    const pkt=r16(buf, i+14);
+    rows.push({id:numId(r16(buf, i)), sp:sp, s:r16(buf, i+4), u:r16(buf, i+6), n:r16(buf, i+8), tg:r16(buf, i+10), gt:r16(buf, i+12), pkt:pkt, pl:rows.length+1, ppg:sp?pkt/sp:0});
+  }
+  return rows;
+}
+function sameSide(a, b){
+  return !!a===!!b && (!a || (a.dow===b.dow && a.time===b.time && (a.kind||'')===(b.kind||'')));
+}
+function encodePlayed(list){
+  const buf=new Uint8Array(list.length*9);
+  list.forEach(function(m, i){
+    const o=i*9;
+    const code=whenCode(m.slot?{dow:m.slot.dow, time:m.slot.time, kind:m.slot.kind||'', simultaneous:false}:null);
+    if (m.slot && !code) throw new Error('Pokalstoß '+(m.slot.dow||'')+' '+(m.slot.time||'')+' '+(m.slot.kind||''));
+    u16(buf, o, idNum(m.h));
+    u16(buf, o+2, idNum(m.a));
+    buf[o+4]=m.hg==null?255:m.hg;
+    buf[o+5]=m.ag==null?255:m.ag;
+    buf[o+6]=m.ph==null?255:m.ph;
+    buf[o+7]=m.pa==null?255:m.pa;
+    buf[o+8]=code;
+    const back=decodeOnePlayed(buf, o);
+    if (back.h!==m.h || back.a!==m.a || back.hg!==m.hg || back.ag!==m.ag || back.ph!==(m.ph==null?null:m.ph) || back.pa!==(m.pa==null?null:m.pa) || back.winner!==m.winner || !sameSide(back.slot, m.slot)){
+      throw new Error('Pokalpaar '+m.h+' '+m.a);
+    }
+  });
+  return b64e(buf);
+}
+function decodeOnePlayed(buf, o){
+  const h=numId(r16(buf, o)), a=numId(r16(buf, o+2));
+  const hg=buf[o+4]===255?null:buf[o+4], ag=buf[o+5]===255?null:buf[o+5];
+  const ph=buf[o+6]===255?null:buf[o+6], pa=buf[o+7]===255?null:buf[o+7];
+  let winner='';
+  if (hg!=null && ag!=null){
+    if (hg>ag) winner=h;
+    else if (ag>hg) winner=a;
+    else if (ph!=null && pa!=null && ph!==pa) winner=ph>pa?h:a;
+  }
+  const code=buf[o+8];
+  const spec=code?WHEN_LIST[code-1]:null;
+  const slot=spec?{dow:spec.dow, time:spec.time, kind:spec.kind}:null;
+  return {h:h, a:a, hg:hg, ag:ag, ph:ph, pa:pa, winner:winner, slot:slot};
+}
+function decodePlayed(text){
+  initWhenCodes();
+  const buf=b64d(text);
+  const out=[];
+  for (let i=0;i+8<buf.length;i+=9) out.push(decodeOnePlayed(buf, i));
+  return out;
+}
+function encodeCup(cup){
+  if (!cup) return null;
+  const out={w:cup.winner?idNum(cup.winner):0, entrants:encodeIds(cup.entrants||[]), rounds:(cup.rounds||[]).map(function(r){ return {n:r.name, p:encodePlayed(r.played||[])}; })};
+  if (cup.byes!=null) out.byes=cup.byes;
+  if (cup.fill) out.fill=JSON.parse(JSON.stringify(cup.fill));
+  if (cup.pots) out.pots={pro:encodeIds(cup.pots.pro||[]), amateur:encodeIds(cup.pots.amateur||[])};
+  if (cup.slots) out.slots=(cup.slots||[]).map(function(s){ return [s.bl||'', s.id?idNum(s.id):0, s.how||'']; });
+  return out;
+}
+function decodeCup(raw){
+  if (!raw) return null;
+  initWhenCodes();
+  const cup={winner:raw.w?numId(raw.w):'', rounds:(raw.rounds||[]).map(function(r){ return {name:r.n, played:decodePlayed(r.p)}; }), entrants:decodeIds(raw.entrants||'')};
+  if (raw.byes!=null) cup.byes=raw.byes;
+  if (raw.fill) cup.fill=JSON.parse(JSON.stringify(raw.fill));
+  if (raw.pots) cup.pots={pro:decodeIds(raw.pots.pro||''), amateur:decodeIds(raw.pots.amateur||'')};
+  if (raw.slots) cup.slots=raw.slots.map(function(s){ return {bl:s[0], id:s[1]?numId(s[1]):'', how:s[2]||''}; });
+  return cup;
+}
+function defineLeague(pack, seasonName){
+  if (!pack || !pack.mx || (Object.getOwnPropertyDescriptor(pack, 'matches')||{}).get) return;
+  const mx=pack.mx, mt=pack.mt||0;
+  const terms={tt:pack.tt||'', tu:pack.tu||null, tw:pack.tw||null, tf:pack.tf||null, tb:pack.tb||null, ts:pack.ts||null, tx:pack.tx||null};
+  Object.defineProperty(pack, 'matches', {configurable:true, enumerable:false, get:function(){
+    const list=decodeLeague(mx, seasonName, mt);
+    applyTerms(list, terms);
+    return list;
+  }});
+}
+function defineUnter(u){
+  if (!u) return;
+  if (u.tb && !(Object.getOwnPropertyDescriptor(u, 'teams')||{}).get){
+    const tb=u.tb;
+    Object.defineProperty(u, 'teams', {configurable:true, enumerable:false, get:function(){ return decodeIds(tb); }});
+  }
+  if (u.tr && !(Object.getOwnPropertyDescriptor(u, 'table')||{}).get){
+    const tr=u.tr;
+    Object.defineProperty(u, 'table', {configurable:true, enumerable:false, get:function(){ return decodeTable(tr); }});
+  }
+  if (u.gs && !(Object.getOwnPropertyDescriptor(u, 'pack')||{}).get){
+    const gs=u.gs;
+    Object.defineProperty(u, 'pack', {configurable:true, enumerable:false, get:function(){ return goalsToPack(decodeIds(u.tb), gs); }});
+  }
+}
+function defineCups(season){
+  const holder=season.cups;
+  if (!holder || !holder.cx || (Object.getOwnPropertyDescriptor(holder, 'dfb')||{}).get) return;
+  const cx=holder.cx;
+  let cache=null;
+  function all(){
+    if (!cache) cache={dfb:decodeCup(cx.dfb), land:{}};
+    if (cx.land) Object.keys(cx.land).forEach(function(bl){ if (!cache.land[bl]) cache.land[bl]=decodeCup(cx.land[bl]); });
+    return cache;
+  }
+  Object.defineProperty(holder, 'dfb', {configurable:true, enumerable:false, get:function(){ return all().dfb; }});
+  Object.defineProperty(holder, 'land', {configurable:true, enumerable:false, get:function(){ return all().land; }});
+}
+function sealSeason(season){
+  if (!season || season.status!=='done') return;
+  initWhenCodes();
+  PY.forEach(function(l){
+    const pack=season.leagues&&season.leagues[l.id];
+    if (!pack || pack.mx) return;
+    const enc=encodeLeague(pack.matches||[], season.name);
+    const terms=encodeTerms(pack.matches||[]);
+    const back=decodeLeague(enc.mx, season.name, enc.mt);
+    applyTerms(back, terms);
+    const src=pack.matches||[];
+    if (back.length!==src.length) throw new Error('Liga '+l.id);
+    for (let i=0;i<src.length;i++){
+      const a=src[i], b=back[i];
+      if (a.h!==b.h || a.a!==b.a || a.hg!==b.hg || a.ag!==b.ag || (a.md||0)!==(b.md||0)) throw new Error('Paarung '+season.name+' '+l.id);
+      if (!!a.when!==!!b.when || (a.when && (a.when.date!==b.when.date || a.when.dow!==b.when.dow || a.when.time!==b.when.time || (a.when.kind||'')!==b.when.kind || !!a.when.simultaneous!==!!b.when.simultaneous))) throw new Error('Ansetzung '+season.name+' '+l.id);
+      if (!sameTerm(a.term, b.term)) throw new Error('Terminierung '+season.name+' '+l.id);
+    }
+    pack.mx=enc.mx; pack.mt=enc.mt; pack.tt=terms.tt;
+    ['tu','tw','tf','tb','ts','tx'].forEach(function(k){ if (terms[k]) pack[k]=terms[k]; else delete pack[k]; });
+    delete pack.matches;
+    defineLeague(pack, season.name);
+  });
+  (season.unter||[]).forEach(function(u){
+    if (u.gs) return;
+    const matches=u.matches||[];
+    const teams=(u.teams||[]).slice();
+    const table=(u.table||[]).slice();
+    const gs=encodeGoals(matches);
+    const pack=goalsToPack(teams, gs);
+    if (pack.length!==matches.length) throw new Error('Amateur '+u.name);
+    for (let i=0;i<matches.length;i++){
+      const m=matches[i];
+      if (pack[i][0]!==m.h || pack[i][1]!==m.a || pack[i][2]!==m.hg || pack[i][3]!==m.ag || pack[i][4]!==(m.md||0)) throw new Error('Amateurpaar '+u.name);
+    }
+    const tr=encodeTable(table);
+    const back=decodeTable(tr);
+    if (back.length!==table.length) throw new Error('Tabelle '+u.name);
+    for (let i=0;i<table.length;i++){
+      const a=table[i], b=back[i];
+      if (a.id!==b.id || a.sp!==b.sp || a.s!==b.s || a.u!==b.u || a.n!==b.n || a.tg!==b.tg || a.gt!==b.gt || a.pkt!==b.pkt || a.pl!==b.pl || a.ppg!==b.ppg) throw new Error('Tabellenzeile '+u.name);
+    }
+    u.gs=gs; u.tr=tr; u.tb=encodeIds(teams);
+    delete u.matches; delete u.pack; delete u.table; delete u.teams;
+    defineUnter(u);
+  });
+  if (season.cups && !season.cups.cx){
+    const src=season.cups;
+    const cx={dfb:encodeCup(src.dfb), land:{}};
+    Object.keys(src.land||{}).forEach(function(bl){ cx.land[bl]=encodeCup(src.land[bl]); });
+    season.cups={cx:cx};
+    defineCups(season);
+    const dfb=season.cups.dfb, land=season.cups.land;
+    if ((src.dfb&&src.dfb.winner)!==(dfb&&dfb.winner)) throw new Error('DFB-Sieger');
+    if (src.dfb && dfb.entrants.join()!==src.dfb.entrants.join()) throw new Error('DFB-Feld');
+    Object.keys(src.land||{}).forEach(function(bl){
+      if (!land[bl] || land[bl].winner!==src.land[bl].winner || land[bl].entrants.join()!==src.land[bl].entrants.join()) throw new Error('Land '+bl);
+    });
+  }
+}
+function hydrateSeason(season){
+  if (!season) return season;
+  initWhenCodes();
+  PY.forEach(function(l){
+    const pack=season.leagues&&season.leagues[l.id];
+    if (pack) defineLeague(pack, season.name);
+  });
+  (season.unter||[]).forEach(defineUnter);
+  defineCups(season);
+  return season;
+}
+function packEntry(e, intern){
+  if (!e) return null;
+  if (e.len!=null) return [e.len|0, e.order|0, e.from|0, e.to|0, intern(e.season), intern(e.comp), intern(e.when||'')];
+  return [e.gf|0, e.ga|0, intern(e.opp), intern(e.res), e.md|0, e.order|0, intern(e.season), intern(e.comp), intern(e.when||'')];
+}
+function unpackEntry(e, str){
+  if (!e) return null;
+  if (e.length===7) return {len:e[0], order:e[1], from:e[2], to:e[3], season:str(e[4]), comp:str(e[5]), when:str(e[6])};
+  return {gf:e[0], ga:e[1], opp:str(e[2]), res:str(e[3]), md:e[4], order:e[5], season:str(e[6]), comp:str(e[7]), when:str(e[8])};
+}
+function packSink(s, intern){
+  const rec=['win','loss','goals','sw','sd','sn'].map(function(k){ return packEntry(s.rec&&s.rec[k], intern); });
+  const arch=['win','loss','goals','sw','sd','sn'].map(function(k){ return ((s.arch&&s.arch[k])||[]).map(function(e){ return packEntry(e, intern); }); });
+  return [
+    Object.keys(s.comps||{}).map(function(k){
+      const c=s.comps[k];
+      return [intern(k), intern(c.name), c.sort|0, c.sp|0, c.s|0, c.u|0, c.n|0, c.tg|0, c.gt|0, c.pkt|0];
+    }),
+    Object.keys(s.opps||{}).map(function(k){
+      const o=s.opps[k];
+      return [intern(k), o.sp|0, o.s|0, o.u|0, o.n|0, o.tg|0, o.gt|0, o.pkt|0];
+    }),
+    rec, arch
+  ];
+}
+function unpackSink(row, str){
+  const comps={}, opps={};
+  (row[0]||[]).forEach(function(c){
+    comps[str(c[0])]={name:str(c[1]), sort:c[2], sp:c[3], s:c[4], u:c[5], n:c[6], tg:c[7], gt:c[8], pkt:c[9]};
+  });
+  (row[1]||[]).forEach(function(o){
+    opps[str(o[0])]={sp:o[1], s:o[2], u:o[3], n:o[4], tg:o[5], gt:o[6], pkt:o[7]};
+  });
+  const keys=['win','loss','goals','sw','sd','sn'];
+  const rec={}, arch={};
+  keys.forEach(function(k, i){ rec[k]=unpackEntry((row[2]||[])[i], str); arch[k]=((row[3]||[])[i]||[]).map(function(e){ return unpackEntry(e, str); }); });
+  return {comps:comps, opps:opps, rec:rec, arch:arch};
+}
+function packStoredBook(book){
+  const dict=[], map=Object.create(null);
+  function intern(v){
+    const s=v==null?'':String(v);
+    if (map[s]==null){ map[s]=dict.length; dict.push(s); }
+    return map[s];
+  }
+  const z={};
+  Object.keys((book&&book.clubs)||{}).forEach(function(id){ z[id]=packSink(book.clubs[id], intern); });
+  const folded={};
+  Object.keys((book&&book.folded)||{}).forEach(function(k){ folded[k]=1; });
+  return {folded:folded, d:dict, z:z};
+}
+function unpackStoredBook(raw){
+  const dict=(raw&&raw.d)||[];
+  function str(n){ return dict[n]!=null?dict[n]:''; }
+  const clubs={};
+  if (raw && raw.z) Object.keys(raw.z).forEach(function(id){ clubs[id]=unpackSink(raw.z[id], str); });
+  else if (raw && raw.clubs) Object.keys(raw.clubs).forEach(function(id){ clubs[id]=raw.clubs[id]; });
+  const folded={};
+  Object.keys((raw&&raw.folded)||{}).forEach(function(k){ folded[k]=1; });
+  return {folded:folded, clubs:clubs};
+}
+function exportStand(){
+  const book=ensureBook();
+  return {kind:'fussballrechner-stand', version:1, seasons:JSON.parse(JSON.stringify(S.seasons||[])), view:S.view||0, book:packStoredBook(book), seen:view.seen==null?null:view.seen, hash:location.hash||''};
+}
+function validStand(data){
+  if (!data || typeof data!=='object') return 'Die Datei ist kein Spielstand.';
+  if (data.kind!=='fussballrechner-stand' || data.version!==1) return 'Die Datei ist kein Spielstand des Fußballrechners.';
+  if (!Array.isArray(data.seasons) || !data.seasons.length || data.seasons.length>2000) return 'Der Spielstand enthält keine gültige Saisonliste.';
+  for (let i=0;i<data.seasons.length;i++){
+    const s=data.seasons[i];
+    if (!s || !/^\d{4}\/\d{2}$/.test(String(s.name||''))) return 'Eine Saison hat einen ungültigen Namen.';
+    if (!s.leagues || typeof s.leagues!=='object') return 'Einer Saison fehlen die Ligen.';
+    if (s.status!=='running' && s.status!=='done') return 'Eine Saison hat einen ungültigen Status.';
+  }
+  if (data.view!=null && (!isFinite(data.view) || data.view<0 || data.view>=data.seasons.length)) return 'Die angezeigte Saison liegt außerhalb des Spielstands.';
+  if (data.book!=null && typeof data.book!=='object') return 'Das Vereinsbuch ist ungültig.';
+  if (data.hash!=null && typeof data.hash!=='string') return 'Die Ansicht ist ungültig.';
+  return '';
+}
+function adoptStand(data, quiet){
+  const err=validStand(data);
+  if (err) throw new Error(err);
+  const seasons=data.seasons.map(function(s){ return hydrateSeason(JSON.parse(JSON.stringify(s))); });
+  const book=unpackStoredBook(data.book||{});
+  S={seasons:seasons, view:data.view|0, book:book};
+  view.seen=data.seen==null?null:data.seen;
+  pubCache=[];
+  publishAnsehen();
+  if (!quiet){
+    if (data.hash && location.hash!==data.hash) location.hash=data.hash;
+    else render();
+    noteChange();
+  }
+}
+function setSaveStatus(text, bad){
+  const el=document.getElementById('saveState');
+  if (!el) return;
+  el.textContent=text;
+  el.className='save-state'+(bad?' bad':'');
+  el.title=text;
+}
+function openDialog(text, yesLabel){
+  const box=document.getElementById('standDialog');
+  const node=document.getElementById('standText');
+  const yes=document.getElementById('standYes');
+  if (!box || !node || !yes) return;
+  node.textContent=text;
+  yes.hidden=!yesLabel;
+  if (yesLabel) yes.textContent=yesLabel;
+  const no=document.getElementById('standNo');
+  if (no) no.textContent=yesLabel?'Abbrechen':'Schließen';
+  box.hidden=false;
+}
+function closeDialog(){
+  const box=document.getElementById('standDialog');
+  if (box) box.hidden=true;
+}
+function noteChange(){
+  if (saveMuted || !standReady || typeof indexedDB==='undefined') return;
+  if (saveTimer) clearTimeout(saveTimer);
+  setSaveStatus('Speichere…', false);
+  saveTimer=setTimeout(function(){ saveTimer=0; saveNow(); }, 200);
+}
+function standDB(){
+  return new Promise(function(resolve, reject){
+    const req=indexedDB.open('fussballrechner', 1);
+    req.onupgradeneeded=function(){
+      if (!req.result.objectStoreNames.contains('stand')) req.result.createObjectStore('stand');
+    };
+    req.onsuccess=function(){ resolve(req.result); };
+    req.onerror=function(){ reject(req.error||new Error('IndexedDB')); };
+  });
+}
+function idbPut(data){
+  return standDB().then(function(db){
+    return new Promise(function(resolve, reject){
+      const tx=db.transaction('stand', 'readwrite');
+      tx.objectStore('stand').put(data, 'aktuell');
+      tx.oncomplete=function(){ resolve(); };
+      tx.onerror=function(){ reject(tx.error||new Error('Schreiben')); };
+      tx.onabort=function(){ reject(tx.error||new Error('Schreiben')); };
+    });
+  });
+}
+function idbGet(){
+  return standDB().then(function(db){
+    return new Promise(function(resolve, reject){
+      const tx=db.transaction('stand', 'readonly');
+      const req=tx.objectStore('stand').get('aktuell');
+      req.onsuccess=function(){ resolve(req.result||null); };
+      req.onerror=function(){ reject(req.error||new Error('Lesen')); };
+    });
+  });
+}
+function gzipText(text){
+  if (typeof CompressionStream==='undefined') return Promise.resolve(null);
+  const stream=new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Response(stream).arrayBuffer().then(function(buf){ return new Uint8Array(buf); });
+}
+function ungzipBytes(bytes){
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).text();
+}
+function parseSaved(raw){
+  if (!raw) return Promise.resolve(null);
+  if (raw.kind) return Promise.resolve(raw);
+  const bytes=raw instanceof Uint8Array?raw:(raw instanceof ArrayBuffer?new Uint8Array(raw):null);
+  if (bytes && bytes.length>2 && bytes[0]===0x1f && bytes[1]===0x8b) return ungzipBytes(bytes).then(function(text){ return JSON.parse(text); });
+  return Promise.reject(new Error('Der gespeicherte Spielstand hat ein unbekanntes Format.'));
+}
+function saveFail(err){
+  setSaveStatus('Speichern fehlgeschlagen', true);
+  openDialog('Der Spielstand konnte nicht gespeichert werden. '+String(err&&err.message||err)+' Exportiert die Datei, damit nichts verloren geht.', '');
+}
+function saveNow(){
+  if (saveMuted || typeof indexedDB==='undefined') return;
+  let text;
+  try{ text=JSON.stringify(exportStand()); }
+  catch(e){ saveFail(e); return; }
+  gzipText(text).then(function(bytes){ return idbPut(bytes||JSON.parse(text)); }).then(function(){ setSaveStatus('Gespeichert', false); }, saveFail);
+}
+function downloadBlob(blob, name){
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(blob);
+  a.href=url;
+  a.download=name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+}
+function exportFile(){
+  let text;
+  try{ text=JSON.stringify(exportStand()); }
+  catch(e){ setSaveStatus('Export fehlgeschlagen', true); openDialog('Der Spielstand konnte nicht exportiert werden. '+String(e&&e.message||e), ''); return; }
+  gzipText(text).then(function(bytes){
+    if (bytes) downloadBlob(new Blob([bytes], {type:'application/gzip'}), 'fussballrechner-spielstand.json.gz');
+    else downloadBlob(new Blob([text], {type:'application/json'}), 'fussballrechner-spielstand.json');
+  }, function(err){
+    setSaveStatus('Export fehlgeschlagen', true);
+    openDialog('Der Spielstand konnte nicht exportiert werden. '+String(err&&err.message||err), '');
+  });
+}
+function offerImport(data){
+  const err=validStand(data);
+  if (err){ setSaveStatus('Import fehlgeschlagen', true); openDialog(err, ''); return; }
+  importPending=data;
+  const last=data.seasons[data.seasons.length-1];
+  openDialog('Dieser Spielstand hat '+data.seasons.length+' '+(data.seasons.length===1?'Saison':'Saisons')+', zuletzt '+expandSeason(last.name)+'. Er ersetzt den aktuellen Spielstand.', 'Ersetzen');
+}
+function readImport(file){
+  if (!file) return;
+  const reader=new FileReader();
+  reader.onload=function(){
+    const buf=new Uint8Array(reader.result);
+    const done=function(data){ offerImport(data); };
+    const fail=function(){ setSaveStatus('Import fehlgeschlagen', true); openDialog('Die Datei ist kein lesbarer Spielstand.', ''); };
+    if (buf.length>2 && buf[0]===0x1f && buf[1]===0x8b){
+      ungzipBytes(buf).then(function(text){ done(JSON.parse(text)); }).catch(fail);
+      return;
+    }
+    try{ done(JSON.parse(new TextDecoder().decode(buf))); }
+    catch(e){ fail(); }
+  };
+  reader.onerror=function(){ setSaveStatus('Import fehlgeschlagen', true); openDialog('Die Datei konnte nicht gelesen werden.', ''); };
+  reader.readAsArrayBuffer(file);
+}
+function confirmImport(){
+  const data=importPending;
+  importPending=null;
+  closeDialog();
+  if (!data) return;
+  try{ adoptStand(data, false); }
+  catch(e){ setSaveStatus('Import fehlgeschlagen', true); openDialog(String(e&&e.message||e), ''); }
+}
+function standProof(simTimes){
+  const fails=[];
+  const keep={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen, opp:view.opp};
+  try{
+    const probeBook=packStoredBook(ensureBook());
+    const backBook=unpackStoredBook(probeBook);
+    if (JSON.stringify(ensureBook().clubs)!==JSON.stringify(backBook.clubs) || JSON.stringify(ensureBook().folded)!==JSON.stringify(backBook.folded)) fails.push('Buchform');
+    const exp=exportStand();
+    const text=JSON.stringify(exp);
+    if (text.length>S.seasons.length*700*1024) fails.push('Speicher '+text.length);
+    if (validStand(exp)) fails.push('gültig '+validStand(exp));
+    const badKind=JSON.parse(text); badKind.kind='x';
+    if (!validStand(badKind)) fails.push('Art');
+    const badName=JSON.parse(text); badName.seasons[0].name='nein';
+    if (!validStand(badName)) fails.push('Name');
+    const copy=JSON.parse(text);
+    function sample(){
+      const lid=PY[0].id;
+      const ids=cur().leagues[lid].teams;
+      const id=ids[0], opp=ids[1];
+      const state=(amateurStates()[0]||{}).name||'';
+      const prev=view.opp;
+      view.opp=opp;
+      const html=[tableHTML(lid), ewigHTML(lid), leagueRecordsHTML(lid), state?amateurRecordsHTML(state):'', clubCompareHTML(id), String(ansehenValue(id)), JSON.stringify(clubModel(id).rec)].join('\n');
+      view.opp=prev;
+      return html;
+    }
+    function termBits(season){
+      const bits=[];
+      PY.forEach(function(l){
+        const pack=season.leagues&&season.leagues[l.id];
+        (pack&&pack.matches||[]).forEach(function(m){
+          const t=m.term||{};
+          bits.push([l.id, m.md, m.h, m.a, t.ok?1:0, t.how||'', t.slot||'', t.was||'', t.ph==null?'':t.ph, t.pa==null?'':t.pa, t.fix||''].join(' '));
+        });
+      });
+      return bits.join('\n');
+    }
+    function carry(){
+      return (S.seasons||[]).map(function(s){
+        return s.name+'\n'+JSON.stringify(s.relegation==null?null:s.relegation)+'\n'+termBits(s);
+      }).join('\n');
+    }
+    const carried=carry();
+    const lid=(PY.filter(function(l){ return l.share; })[0]||PY[0]).id;
+    const termBefore=terminHTML(lid, cur());
+    const before=sample();
+    adoptStand(copy, true);
+    if (sample()!==before) fails.push('Ansicht');
+    if (carry()!==carried) fails.push('Relegation');
+    if (terminHTML(lid, cur())!==termBefore) fails.push('Terminierung');
+    const aged=JSON.parse(text);
+    delete aged.seasons[0].relegation;
+    PY.forEach(function(l){ if (aged.seasons[0].leagues[l.id]) delete aged.seasons[0].leagues[l.id].tt; });
+    if (validStand(aged)) fails.push('Altstand');
+    hydrateSeason(aged.seasons[0]);
+    const exp2=exportStand();
+    if (JSON.stringify(exp2.seasons)!==JSON.stringify(exp.seasons) || JSON.stringify(exp2.book)!==JSON.stringify(exp.book) || exp2.view!==exp.view) fails.push('Rundlauf');
+    if (simTimes && simTimes.length>=8){
+      function avg(list){ return list.reduce(function(s, n){ return s+n; }, 0)/list.length; }
+      const early=avg(simTimes.slice(0, 3)), late=avg(simTimes.slice(-3));
+      if (late>early*3+250) fails.push('Zeit '+Math.round(early)+'/'+Math.round(late));
+    }
+    let planted=null;
+    (S.seasons||[]).forEach(function(season){
+      if (planted) return;
+      ['L4NO','L4SW'].forEach(function(id){
+        if (planted || !L[id]) return;
+        const spec=playoffRows(season, id, false);
+        if (spec&&spec.rows) planted={season:season, id:id, spec:spec};
+      });
+    });
+    if (!planted) fails.push('Relegation Paar');
+    else {
+      const ends=orderPlayoff(planted.spec.rows);
+      const home=ends.home, away=ends.away;
+      const clone=JSON.parse(JSON.stringify(planted.season));
+      clone.relegation=clone.relegation||{};
+      clone.relegation[planted.id]={
+        home:home, away:away,
+        legs:[{h:home, a:away, hg:1, ag:1},{h:away, a:home, hg:1, ag:1}],
+        nv:true, ph:5, pa:4, winner:null
+      };
+      tieNormalize(clone.relegation[planted.id]);
+      const hold={seasons:S.seasons, view:S.view, seen:view.seen};
+      S.seasons=[hydrateSeason(clone)];
+      S.view=0;
+      view.seen=0;
+      const relLid=childIds(planted.id)[0];
+      const face=relegationHTML(relLid);
+      if (face.indexOf('5:4')<0 || face.indexOf('i.E.')<0) fails.push('Elfmeteranzeige');
+      adoptStand(JSON.parse(JSON.stringify(exportStand())), true);
+      if (relegationHTML(relLid)!==face) fails.push('Relegation i.E.');
+      const back=cur().relegation&&cur().relegation[planted.id];
+      if (!back || back.nv!==true || back.ph!==5 || back.pa!==4 || back.legs[0].hg!==1 || back.legs[1].ag!==1 || !back.winner) fails.push('Relegation Zahlen');
+      S.seasons=hold.seasons; S.view=hold.view; view.seen=hold.seen;
+      pubCache=[];
+    }
+  }catch(e){ fails.push('Stand '+String(e&&e.message||e)); }
+  S.seasons=keep.seasons; S.view=keep.view; S.book=keep.book; view.seen=keep.seen; view.opp=keep.opp;
+  pubCache=[];
+  return fails;
+}
+function boot(){
+  if (!location.hash) location.replace('#m/BL/0');
+  ensureSeason();
+  render();
+  if (/[?&]selftest=1/.test(location.search||'')){
+    const run=function(){
+      const r=selfTest();
+      document.title=r.ok?'TEST_OK':'TEST_FAIL';
+      const pre=document.createElement('pre');
+      pre.id='testOut';
+      pre.textContent=JSON.stringify(r);
+      document.body.appendChild(pre);
+    };
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then==='function'){
+      let ran=false;
+      const go=function(){ if (ran) return; ran=true; run(); };
+      document.fonts.ready.then(go);
+      setTimeout(go, 4000);
+    } else run();
+    return;
+  }
+  setSaveStatus('Lade Spielstand…', false);
+  if (typeof indexedDB==='undefined'){ setSaveStatus('Bereit', false); standReady=true; return; }
+  idbGet().then(function(raw){ return parseSaved(raw); }).then(function(data){
+    if (data){
+      try{ adoptStand(data, true); render(); setSaveStatus('Gespeichert', false); }
+      catch(e){ setSaveStatus('Laden fehlgeschlagen', true); openDialog('Der gespeicherte Spielstand konnte nicht geladen werden. '+String(e&&e.message||e), ''); }
+    } else setSaveStatus('Bereit', false);
+    standReady=true;
+  }, function(err){
+    setSaveStatus('Laden fehlgeschlagen', true);
+    openDialog('Der Spielstand konnte nicht gelesen werden. '+String(err&&err.message||err), '');
+    standReady=true;
+  });
+}
+
 window.FR={teams:TEAMS, leagues:PY, selfTest:selfTest, ansehenValue:ansehenValue, seasonAudit:seasonAudit};
-if (!location.hash) location.replace('#m/BL/0');
-render();
+window.FR.exportStand=exportStand;
+window.FR.validStand=validStand;
+window.FR.adoptStand=adoptStand;
+
+boot();
 })();
