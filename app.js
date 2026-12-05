@@ -6027,7 +6027,8 @@ function clubInfoProof(){
       {season:'2094/95', h:'t002', a:'t001', hg:0, ag:2, md:2}
     ], [{id:'t001', season:'2094/95', tg:2, gt:8, pkt:3}], {S:[], U:[], N:[]}, '', 't001');
     const lossWin=(lossRec.split('Höchster Sieg')[1]||'').split('rec-label')[0];
-    if (lossWin.indexOf('>2:0<')<0 || lossWin.indexOf('>0:8<')>=0 || lossWin.indexOf('2094/2095, 2. Spieltag:')<0) fails.push('Höchster Sieg nur eigener');
+    const dHome=lossWin.indexOf('Borussia Dortmund'), dScore=lossWin.indexOf('>0:2<'), dAway=lossWin.indexOf('FC Bayern München');
+    if (!(dHome>=0 && dScore>dHome && dAway>dScore) || lossWin.indexOf('>2:0<')>=0 || lossWin.indexOf('>0:8<')>=0 || lossWin.indexOf('2094/2095, 2. Spieltag:')<0) fails.push('Höchster Sieg nur eigener');
     if (lossRec.indexOf('2094/95')>=0) fails.push('Niederlage Saison kurz');
     const richBlock=(lossRec.split('Torreichstes Spiel')[1]||'').split('rec-label')[0];
     const richHome=richBlock.indexOf('FC Bayern München'), richScore=richBlock.indexOf('>0:8<');
@@ -6038,10 +6039,20 @@ function clubInfoProof(){
     S.view=S.seasons.length-1;
     const blank=clubRowHTML(clubOverviewHTML('t001'), '2093/94');
     if (blank.indexOf('>–<')<0 || blank.indexOf('z-meister')>=0 || />1</.test(blank)) fails.push('neue Saison '+blank.replace(/<[^>]+>/g,' ').trim());
-    const keptDone=clubRowHTML(clubOverviewHTML('t001'), '2090/91');
-    if (keptDone.indexOf('>1<')<0 || keptDone.indexOf('z-meister')<0) fails.push('Platz nach Saison');
-    S.seasons[S.seasons.length-1].leagues.BL.matches[0].hg=1;
-    S.seasons[S.seasons.length-1].leagues.BL.matches[0].ag=0;
+    const big=['t001','t002'];
+    Object.keys(TEAMS).forEach(function(id){
+      if (big.length>=20 || id==='t001' || id==='t002' || !TEAMS[id] || hidden(TEAMS[id])) return;
+      big.push(id);
+    });
+    S.seasons.push({name:'2095/96', status:'done', leagues:{BL:{teams:big, matches:[
+      {h:'t001', a:'t002', hg:3, ag:0, md:1}
+    ]}}, unter:[], cups:{}, tables:{}});
+    S.view=S.seasons.length-1;
+    const keptDone=clubRowHTML(clubOverviewHTML('t001'), '2095/96');
+    if (big.length!==20 || keptDone.indexOf('>1<')<0 || keptDone.indexOf('z-meister')<0 || keptDone.indexOf('z-ab')>=0) fails.push('Platz nach Saison '+(keptDone.replace(/<[^>]+>/g,' ').trim()));
+    const fresh=S.seasons.filter(function(s){ return s.name==='2093/94'; })[0];
+    fresh.leagues.BL.matches[0].hg=1;
+    fresh.leagues.BL.matches[0].ag=0;
     const playedRow=clubRowHTML(clubOverviewHTML('t001'), '2093/94');
     if (playedRow.indexOf('>1<')<0 || playedRow.indexOf('>–<')>=0) fails.push('Platz nach Spieltag '+playedRow.replace(/<[^>]+>/g,' ').trim());
     const host=document.createElement('div');
