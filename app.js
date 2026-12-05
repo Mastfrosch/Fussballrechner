@@ -4061,10 +4061,10 @@ function recText(kind, r){
   if (!r) return '–';
   if (kind==='sw'||kind==='sd'||kind==='sn'){
     const word=kind==='sw'?'Siege':kind==='sd'?'Unentschieden':'Niederlagen';
-    return r.len+' '+word+' · '+esc(r.comp)+' · '+esc(r.season)+' · '+esc(recWhen(r));
+    return r.len+' '+word+' · '+esc(displayLiga(r.comp,''))+' · '+esc(r.season)+' · '+esc(recWhen(r));
   }
   const opp=r.opp&&TEAMS[r.opp]?showName(TEAMS[r.opp].name):'';
-  return r.gf+':'+r.ga+(opp?' gegen '+esc(opp):'')+' · '+esc(r.comp)+' · '+esc(r.season)+' · '+esc(recWhen(r));
+  return r.gf+':'+r.ga+(opp?' gegen '+esc(opp):'')+' · '+esc(displayLiga(r.comp,''))+' · '+esc(r.season)+' · '+esc(recWhen(r));
 }
 function viRec(id){
   const sink=clubModel(id);
@@ -4166,7 +4166,9 @@ function infoSeasonHTML(id){
     const r=by[s];
     const label=esc(expandSeason(s));
     if (!r) return '<tr class="info-gap"><td>'+label+'</td><td colspan="2">Lücke</td></tr>';
-    return '<tr><td>'+label+'</td><td class="liga-name">'+esc(ligaLabel(r.liga, r.ebene))+'</td><td class="num">'+r.pl+'</td></tr>';
+    const liga=displayLiga(r.liga, '');
+    const shown=liga==='Amateurliga'?liga:ligaLabel(r.liga, r.ebene);
+    return '<tr><td>'+label+'</td><td class="liga-name">'+esc(shown)+'</td><td class="num">'+r.pl+'</td></tr>';
   }).join('');
   return '<table class="tbl info-hist"><thead><tr><th>Saison</th><th>Liga</th><th>Platz</th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
@@ -5901,10 +5903,30 @@ function clubInfoProof(){
     if (bay.indexOf('z-meister')<0) fails.push('Meister Farbe');
     const amateur=clubOverviewHTML('t244');
     if (amateur.indexOf('data-now="Amateurliga"')<0) fails.push('Amateur jetzt');
-    if (amateur.indexOf('Sachsenliga')>=0 || amateur.indexOf('Verbandsliga')>=0) fails.push('Realname Amateur');
-    clubHistory('t244').forEach(function(r){
-      if (r.level!=null && +r.level>=5 && displayLiga(r.liga, r.lid, r.level)!=='Amateurliga') fails.push('Amateur Historie '+r.liga);
+    if (amateur.indexOf('Sachsenliga')>=0 || amateur.indexOf('Verbandsliga')>=0 || amateur.indexOf('NOFV')>=0 || amateur.indexOf('Oberliga')>=0) fails.push('Realname Amateur');
+    ['2000/01','2001/02','2002/03','2025/26'].forEach(function(season){
+      const row=clubRowHTML(amateur, season);
+      if (row.indexOf('Amateurliga')<0) fails.push('Riesa '+season);
+      if (/NOFV|Oberliga|Sachsenliga|07\/08/.test(row)) fails.push('Riesa Name '+season);
     });
+    const ksc=clubRowHTML(clubOverviewHTML('t025'), '2000/01');
+    if (ksc.indexOf('Amateurliga')<0 || ksc.indexOf('Regionalliga')>=0 || ksc.indexOf('07/08')>=0) fails.push('KSC reale Staffel');
+    if (displayLiga('NOFV-Oberliga Süd (- 07/08)', '', 4)!=='Amateurliga') fails.push('NOFV Ebene 4');
+    if (displayLiga('Regionalliga Süd (94/95 - 07/08)', '', 3)!=='Amateurliga') fails.push('reale Regionalliga');
+    if (displayLiga('Regionalliga Nord', '', 6)!=='Regionalliga Nord') fails.push('Regionalliga Nord');
+    if (displayLiga('2. Bundesliga', 'BL2', 2)!=='2. Bundesliga') fails.push('Zweite Liga');
+    const listed=infoSeasonHTML('t244');
+    if (listed.indexOf('NOFV')>=0 || listed.indexOf('Sachsenliga')>=0 || listed.indexOf('Amateurliga')<0) fails.push('Info-Liste Amateur');
+    const posten=ansehenDetailHTML('t244');
+    if (posten.indexOf('NOFV')>=0 || posten.indexOf('Sachsenliga')>=0) fails.push('Ansehen Name');
+    if (ansehenShownLabel('Bundesliga 1./18')!=='Bundesliga 1./18') fails.push('Ansehen Bundesliga');
+    if (ansehenShownLabel('NOFV-Oberliga Süd (- 07/08) 7./16')!=='Amateurliga 7./16') fails.push('Ansehen NOFV');
+    const jedTitles=titleBoardHTML('t095');
+    if (/Oberliga|NOFV|Bayernliga|Sachsenliga/.test(jedTitles)) fails.push('Titel Amateurname');
+    if (jedTitles.indexOf('Landespokal')<0) fails.push('Titel Pokal bleibt');
+    if (titleCompShown('Rechner · Regionalliga Nord')!=='Rechner · Regionalliga Nord') fails.push('Titel Regionalliga');
+    if (titleCompShown('Regionalliga Süd (94/95 - 07/08)')!=='Amateurliga') fails.push('Titel reale Staffel');
+    if (titleCompShown('Regionalliga Nord', true)!=='Regionalliga Nord') fails.push('Titel gespielt');
     if (recordEntryHTML({kind:'count', season:'2090/91', n:8}).indexOf('2090/2091: (8)')<0) fails.push('Rekord Zahl');
     if (recordEntryHTML({kind:'streak', fromSeason:'2090/91', fromMd:4, toSeason:'2090/91', toMd:9}).indexOf('2090/2091, Spieltag 4 → Spieltag 9')<0) fails.push('Serie eine Saison');
     const cross=recordEntryHTML({kind:'streak', fromSeason:'2090/91', fromMd:30, toSeason:'2091/92', toMd:3});
