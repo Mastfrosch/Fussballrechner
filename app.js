@@ -4348,6 +4348,39 @@ function sortListHeader(btn){
   items.forEach(function(item){ list.appendChild(item.el); });
   paintSort([...block.querySelectorAll('.sort-th')], btn, dir);
 }
+let openSiegerTipEl=null;
+function closeSiegerTip(){
+  if (!openSiegerTipEl) return;
+  const tip=openSiegerTipEl;
+  const btn=tip._btn;
+  tip.classList.remove('is-open');
+  tip.style.left='';
+  tip.style.top='';
+  if (btn && tip.parentNode!==btn) btn.appendChild(tip);
+  openSiegerTipEl=null;
+}
+function openSiegerTip(btn){
+  const tip=btn&&btn.querySelector&&btn.querySelector('.sieger-tip');
+  if (!tip) return;
+  if (openSiegerTipEl && openSiegerTipEl!==tip) closeSiegerTip();
+  tip._btn=btn;
+  if (tip.parentNode!==document.body) document.body.appendChild(tip);
+  tip.classList.add('is-open');
+  tip.style.left='0px';
+  tip.style.top='0px';
+  const margin=4;
+  const tw=tip.offsetWidth;
+  const th=tip.offsetHeight;
+  const r=btn.getBoundingClientRect();
+  let top=r.bottom+4;
+  if (top+th>window.innerHeight-margin) top=r.top-th-4;
+  if (top<margin) top=Math.min(r.bottom+4, Math.max(margin, window.innerHeight-th-margin));
+  let left=r.left+r.width/2-tw/2;
+  left=Math.max(margin, Math.min(left, window.innerWidth-tw-margin));
+  tip.style.left=Math.round(left)+'px';
+  tip.style.top=Math.round(top)+'px';
+  openSiegerTipEl=tip;
+}
 let openTitleTipEl=null;
 function closeTitleTip(){
   if (!openTitleTipEl) return;
@@ -4387,24 +4420,36 @@ function openTitleTip(chip){
 document.addEventListener('mouseover', function(ev){
   const chip=ev.target.closest && ev.target.closest('.title-chip');
   if (chip) openTitleTip(chip);
+  const crest=ev.target.closest && ev.target.closest('.sieger-crest');
+  if (crest) openSiegerTip(crest);
 });
 document.addEventListener('mouseout', function(ev){
   const chip=ev.target.closest && ev.target.closest('.title-chip');
-  if (!chip) return;
+  if (chip){
+    const to=ev.relatedTarget;
+    if (!(to && chip.contains(to))) closeTitleTip();
+  }
+  const crest=ev.target.closest && ev.target.closest('.sieger-crest');
+  if (!crest) return;
   const to=ev.relatedTarget;
-  if (to && chip.contains(to)) return;
-  closeTitleTip();
+  if (to && crest.contains(to)) return;
+  closeSiegerTip();
 });
 document.addEventListener('focusin', function(ev){
   const chip=ev.target.closest && ev.target.closest('.title-chip');
   if (chip) openTitleTip(chip);
+  const crest=ev.target.closest && ev.target.closest('.sieger-crest');
+  if (crest) openSiegerTip(crest);
 });
 document.addEventListener('focusout', function(ev){
   const chip=ev.target.closest && ev.target.closest('.title-chip');
-  if (!chip) return;
-  if (ev.relatedTarget && chip.contains(ev.relatedTarget)) return;
-  closeTitleTip();
+  if (chip && !(ev.relatedTarget && chip.contains(ev.relatedTarget))) closeTitleTip();
+  const crest=ev.target.closest && ev.target.closest('.sieger-crest');
+  if (!crest) return;
+  if (ev.relatedTarget && crest.contains(ev.relatedTarget)) return;
+  closeSiegerTip();
 });
+document.addEventListener('scroll', function(){ closeSiegerTip(); }, true);
 document.addEventListener('click', function(ev){
   const jump=ev.target.closest('[data-regel]');
   if (jump && jump.closest('.regeln-nav')){
@@ -5281,6 +5326,84 @@ function recordFormatProof(){
   view.mode=keep.mode; view.sub=keep.sub; view.sheet=keep.sheet;
   return fails;
 }
+function siegerTipClip(tip){
+  const r=tip.getBoundingClientRect();
+  if (r.height<8 || r.width<8) return 'leer';
+  let top=0, bottom=window.innerHeight, left=0, right=window.innerWidth;
+  let node=tip.parentElement;
+  while (node){
+    const style=getComputedStyle(node);
+    if (/auto|scroll|hidden|clip/.test(style.overflow+' '+style.overflowX+' '+style.overflowY)){
+      const box=node.getBoundingClientRect();
+      top=Math.max(top, box.top);
+      bottom=Math.min(bottom, box.bottom);
+      left=Math.max(left, box.left);
+      right=Math.min(right, box.right);
+    }
+    node=node.parentElement;
+  }
+  if (r.top<top-0.5 || r.bottom>bottom+0.5 || r.left<left-0.5 || r.right>right+0.5) return 'abgeschnitten '+Math.round(r.top)+'–'+Math.round(r.bottom)+' / '+Math.round(top)+'–'+Math.round(bottom);
+  if (tip.scrollWidth>tip.clientWidth+1 || tip.scrollHeight>tip.clientHeight+1) return 'Text';
+  return '';
+}
+function siegerTipProof(){
+  const fails=[];
+  const fonts=document.fonts;
+  if (fonts && fonts.ready && fonts.status==='loading'){
+    fails.push('Sieger-Tooltip Schriften');
+    return fails;
+  }
+  const host=document.createElement('div');
+  host.className='tab-scroll';
+  host.style.cssText='position:fixed;left:0;bottom:0;width:1400px;height:420px;z-index:70;overflow:auto';
+  host.innerHTML=leagueWinnersHTML('BL');
+  document.body.appendChild(host);
+  function pinBottom(el){
+    const top=el.getBoundingClientRect().top-host.getBoundingClientRect().top+host.scrollTop;
+    host.scrollTop=top-host.clientHeight+el.offsetHeight+1;
+  }
+  function open(btn){
+    btn.dispatchEvent(new MouseEvent('mouseover', {bubbles:true}));
+    return document.body.querySelector('.sieger-tip.is-open');
+  }
+  function check(btn, label){
+    if (!btn){ fails.push(label+' fehlt'); return; }
+    const tip=open(btn);
+    if (!tip || tip.parentNode!==document.body) fails.push(label+' im Scrollbereich');
+    else {
+      const msg=siegerTipClip(tip);
+      if (msg) fails.push(label+' '+msg);
+      if ((tip.textContent||'')==='') fails.push(label+' ohne Name');
+    }
+    closeSiegerTip();
+  }
+  try{
+    const row=host.querySelector('[data-season="1963/1964"]');
+    const koeln=row&&[...row.querySelectorAll('.sieger-crest')].find(function(btn){
+      return (btn.querySelector('.sieger-tip')||{}).textContent==='1. FC Köln';
+    });
+    if (!koeln) fails.push('Köln Wappen');
+    else { pinBottom(koeln); check(koeln, 'Köln 1963'); }
+    host.scrollTop=0;
+    const edge=host.getBoundingClientRect().bottom;
+    const near=[...host.querySelectorAll('.sieger-crest')].filter(function(btn){
+      const box=btn.getBoundingClientRect();
+      return box.top<edge && box.bottom<=edge+1 && box.bottom>edge-40;
+    });
+    if (!near.length) fails.push('unterer Rand');
+    near.forEach(function(btn){
+      check(btn, 'Rand '+((btn.querySelector('.sieger-tip')||{}).textContent||''));
+    });
+    const hertha=[...host.querySelectorAll('.sieger-crest')].find(function(btn){
+      return (btn.querySelector('.sieger-tip')||{}).textContent==='Hertha BSC';
+    });
+    if (!hertha) fails.push('Hertha fehlt');
+    else { pinBottom(hertha); check(hertha, 'Hertha'); }
+  }catch(e){ fails.push('Sieger-Tooltip '+(e&&e.message||e)); }
+  closeSiegerTip();
+  host.remove();
+  return fails;
+}
 function selfTest(){
   const fails=[];
   const backup={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen};
@@ -5292,6 +5415,7 @@ function selfTest(){
     streakGapProof().forEach(function(msg){ fails.push(msg); });
     titleProof().forEach(function(msg){ fails.push(msg); });
     mapProof().forEach(function(msg){ fails.push(msg); });
+    siegerTipProof().forEach(function(msg){ fails.push(msg); });
     S={seasons:[], view:0, book:{folded:{}, clubs:{}}};
     ensureSeason();
     const season=cur();
