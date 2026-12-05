@@ -156,6 +156,7 @@ thead th,.sort-th{cursor:pointer;user-select:none}
 .ko-dialog{width:min(420px,calc(100vw - 32px));background:#fff;border:1px solid var(--line);padding:12px 14px}
 .ko-pop-title{margin:0 0 8px;font-weight:700}
 .ko-pen-row{display:flex;align-items:center;justify-content:center;gap:8px}
+.ko-dialog .goal{cursor:pointer;user-select:none}
 .ko-pen-name{flex:1 1 0;min-width:0;font-weight:700;line-height:16px;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .ko-pen-in{width:42px;height:28px;border:1px solid var(--line);background:#fff;text-align:center;font:inherit;font-weight:700;padding:0;user-select:text}
 .ko-colon{font-weight:700}

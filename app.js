@@ -1166,19 +1166,31 @@ function decisionHTML(opt){
   if (opt.live && opt.open && (k.kind==='ie' || k.kind==='pen')) pop=decisionPopup(opt);
   return '<span class="ko-decide">'+face+'</span>'+pop;
 }
+function penBump(side, dir, label){
+  return '<button type="button" class="goal" data-dec="bump" data-side="'+side+'" data-dir="'+dir+'" aria-label="'+label+'">'+(dir>0?'+':'−')+'</button>';
+}
+function penCol(side, more, less){
+  return '<span class="goal-col">'+penBump(side, 1, more)+penBump(side, -1, less)+'</span>';
+}
 function decisionPopup(opt){
   const ph=opt.ph==null?'':String(opt.ph);
   const pa=opt.pa==null?'':String(opt.pa);
   const err=opt.error?'<p class="ko-err">'+esc(opt.error)+'</p>':'';
   const home=opt.homeName||'Heim';
   const away=opt.awayName||'Gast';
-  return '<div class="ko-modal" data-dec="backdrop"><div class="ko-dialog" data-dec="dialog" role="dialog" aria-label="Elfmeterschießen"><p class="ko-pop-title">Elfmeterschießen</p><div class="ko-pen-row"><span class="ko-pen-name">'+esc(home)+'</span><input class="ko-pen-in" data-dec="ph" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Elfmeter '+esc(home)+'" value="'+esc(ph)+'"><span class="ko-colon">:</span><input class="ko-pen-in" data-dec="pa" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Elfmeter '+esc(away)+'" value="'+esc(pa)+'"><span class="ko-pen-name">'+esc(away)+'</span></div>'+err+'<div class="ko-pop-acts"><button type="button" data-dec="apply">Übernehmen</button><button type="button" data-dec="cancel">Abbrechen</button></div></div></div>';
+  return '<div class="ko-modal" data-dec="backdrop"><div class="ko-dialog" data-dec="dialog" role="dialog" aria-label="Elfmeterschießen"><p class="ko-pop-title">Elfmeterschießen</p><div class="ko-pen-row"><span class="ko-pen-name">'+esc(home)+'</span>'+penCol('h','Heimelfmeter mehr','Heimelfmeter weniger')+'<input class="ko-pen-in" data-dec="ph" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Elfmeter '+esc(home)+'" value="'+esc(ph)+'"><span class="ko-colon">:</span><input class="ko-pen-in" data-dec="pa" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Elfmeter '+esc(away)+'" value="'+esc(pa)+'">'+penCol('a','Gastelfmeter mehr','Gastelfmeter weniger')+'<span class="ko-pen-name">'+esc(away)+'</span></div>'+err+'<div class="ko-pop-acts"><button type="button" data-dec="apply">Übernehmen</button><button type="button" data-dec="cancel">Abbrechen</button></div></div></div>';
 }
 function penValue(raw){
   const s=String(raw==null?'':raw).replace(/\s/g, '');
   if (!s) return null;
   if (!/^\d{1,2}$/.test(s)) return null;
   return +s;
+}
+function penStep(raw, dir){
+  const cur=penValue(raw);
+  const base=cur==null?0:cur;
+  const step=dir>0?1:dir<0?-1:0;
+  return Math.max(0, Math.min(99, base+step));
 }
 function unterPicks(season){
   const by={};
@@ -2320,6 +2332,12 @@ function changeRel(parentId, leg, side, dir){
 function handleDecision(el){
   if (!liveHere() || cur().status==='done') return false;
   const act=el.getAttribute('data-dec');
+  if (act==='bump'){
+    const side=el.getAttribute('data-side')==='h'?'ph':'pa';
+    const input=document.querySelector('.ko-dialog [data-dec="'+side+'"]');
+    if (input) input.value=String(penStep(input.value, +el.getAttribute('data-dir')||0));
+    return true;
+  }
   if (act==='dialog' || act==='ph' || act==='pa') return true;
   const key=el.getAttribute('data-key')||decOpen;
   const tie=cur().relegation && cur().relegation[key];
@@ -7491,6 +7509,8 @@ function relegationProof(){
     if (offHtml.indexOf('is-off')<0 || offHtml.indexOf('>n.V.<')<0 || onHtml.indexOf('is-on')<0) fails.push('n.V. Zustand');
     const ieHtml=decisionHTML({key:'L4NO', live:true, played:true, level:true, nv:false, ph:null, pa:null, open:true, homeName:'Heim', awayName:'Gast'});
     if (ieHtml.indexOf('>i.E.<')<0 || ieHtml.indexOf('n.V.')>=0 || ieHtml.indexOf('ko-dialog')<0 || ieHtml.indexOf('Abbrechen')<0) fails.push('i.E. Fenster');
+    if ((ieHtml.match(/class="goal"/g)||[]).length!==4) fails.push('Elfmeter Knöpfe');
+    if (penStep('', 1)!==1 || penStep('0', -1)!==0 || penStep('3', -1)!==2 || penStep('5', 1)!==6 || penStep('99', 1)!==99) fails.push('Elfmeter Schritt');
     const scored=decisionHTML({key:'L4NO', live:true, played:true, level:true, ph:5, pa:4});
     if (scored.indexOf('>5:4<')<0 || scored.indexOf('i.E.')>=0) fails.push('5:4 Anzeige');
     const draw=blankTie(worse, better);
@@ -7551,7 +7571,7 @@ function relegationProof(){
       if (!playoffMark(fixedSeason, 'RGN').solid || zone('RGN', 2, 16, fixedSeason)!=='rel') fails.push('fest satt '+zone('RGN', 2, 16, fixedSeason));
     })();
     const probe=document.createElement('div');
-    probe.innerHTML=offHtml+onHtml;
+    probe.innerHTML=offHtml+onHtml+ieHtml;
     document.body.appendChild(probe);
     try{
       const off=probe.querySelector('.is-off');
@@ -7563,6 +7583,14 @@ function relegationProof(){
         const asel=a.userSelect||a.webkitUserSelect, bsel=b.userSelect||b.webkitUserSelect;
         if (asel!=='none' || bsel!=='none') fails.push('n.V. Text');
         if (a.color===b.color && a.fontWeight===b.fontWeight && a.backgroundColor===b.backgroundColor) fails.push('n.V. gleich');
+      }
+      const bump=probe.querySelector('.ko-dialog .goal');
+      if (!bump) fails.push('Elfmeter Knopf');
+      else {
+        const g=getComputedStyle(bump);
+        if (g.cursor!=='pointer') fails.push('Elfmeter Hand');
+        const gsel=g.userSelect||g.webkitUserSelect;
+        if (gsel!=='none') fails.push('Elfmeter Text '+gsel);
       }
     }finally{ probe.remove(); }
   }catch(e){ fails.push('Relegation '+(e&&e.message||e)); }
