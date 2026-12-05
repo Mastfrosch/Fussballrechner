@@ -5213,6 +5213,39 @@ function render(){
   }
   fitTitleLists();
   refitTitleListsAfterFonts();
+  fitTermScrolls();
+}
+function fitTermScrolls(){
+  [].slice.call(document.querySelectorAll('.term-scroll')).forEach(function(sc){
+    sc.style.flex='';
+    sc.style.height='';
+    sc.style.maxHeight='';
+    const max=sc.clientHeight;
+    if (max<40) return;
+    const table=sc.querySelector('table');
+    const nodes=[];
+    if (table&&table.tBodies[0]){
+      const head=table.querySelector('thead');
+      if (head) nodes.push(head);
+      [].slice.call(table.tBodies[0].rows).forEach(function(tr){ nodes.push(tr); });
+    } else {
+      [].slice.call(sc.children).forEach(function(el){ nodes.push(el); });
+    }
+    let used=0, all=true;
+    for (let i=0;i<nodes.length;i++){
+      const h=nodes[i].getBoundingClientRect().height;
+      if (!h) continue;
+      if (used+h>max+0.5){ all=false; break; }
+      used+=h;
+    }
+    if (!all && used>=24 && used<max-0.5){
+      const chrome=sc.offsetHeight-sc.clientHeight;
+      const px=Math.ceil(used+chrome);
+      sc.style.flex='0 0 auto';
+      sc.style.height=px+'px';
+      sc.style.maxHeight=px+'px';
+    }
+  });
 }
 function fitTitleLists(){
   const cap=360;
@@ -6784,6 +6817,36 @@ function layoutProof(){
       if (el.classList.contains('nav-link') && (r.right>window.innerWidth+1 || r.left<0)) fails.push('Leiste '+el.textContent);
     });
     if (/RB Leipzig|Rasenballsport|Red Bull/i.test(document.getElementById('app').innerText)) fails.push('RB '+hash);
+    if (hash.indexOf('/termin')>=0){
+      const panes=[].slice.call(document.querySelectorAll('.term-pane .term-scroll'));
+      if (panes.length!==2) fails.push('Termin Kästen '+hash+' '+panes.length);
+      const fair=document.querySelector('.term-fair .term-scroll');
+      const rows=fair?[].slice.call(fair.querySelectorAll('tbody tr')):[];
+      if (fair && rows.length>4){
+        const port=fair.getBoundingClientRect();
+        if (fair.scrollHeight<=fair.clientHeight+2) fails.push('Termin Verteilung scrollt nicht '+hash);
+        rows.forEach(function(row){
+          const b=row.getBoundingClientRect();
+          const hits=b.bottom>port.top+1 && b.top<port.bottom-1;
+          if (!hits) return;
+          if (b.top<port.top-1 || b.bottom>port.bottom+1) fails.push('Termin angeschnitten '+hash+' '+(row.querySelector('.term-name')||{}).textContent);
+        });
+        fair.scrollTop=fair.scrollHeight;
+        const last=rows[rows.length-1];
+        const b=last.getBoundingClientRect();
+        const box=fair.getBoundingClientRect();
+        if (b.top<box.top-1 || b.bottom>box.bottom+1) fails.push('Termin letzte Zeile '+hash);
+        const name=last.querySelector('.term-name');
+        const id=last.getAttribute('data-team');
+        if (!name || !id || name.textContent!==showName(TEAMS[id].name)) fails.push('Termin letzter Name '+hash);
+        if (name && name.scrollWidth>name.clientWidth+1) fails.push('Termin Name schmal '+name.textContent);
+        fair.scrollTop=0;
+      }
+      if (panes[0]){
+        const oy=getComputedStyle(panes[0]).overflowY;
+        if (oy!=='auto' && oy!=='scroll') fails.push('Termin Spieltage scrollen nicht '+hash+' '+oy);
+      }
+    }
   });
   location.hash=keep||'#m/BL/0';
   render();
