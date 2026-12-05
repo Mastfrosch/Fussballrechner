@@ -1530,10 +1530,13 @@ function termStory(season, lid){
   function speak(m, rich){
     const saved=m.term;
     m.term=rich;
-    const lines=termWhy(m);
+    const glance=termGlance(m);
     m.term=saved;
-    if (saved&&saved.fix) saved.fix.split('\n').forEach(function(line){ if (line) lines.push(line); });
-    story[m.md+'|'+m.h+'|'+m.a]=lines;
+    if (saved&&saved.fix){
+      glance.tag='Reparatur';
+      glance.tip=(saved.fix.split('\n')[0]||'').replace(/\s+/g,' ').trim();
+    }
+    story[m.md+'|'+m.h+'|'+m.a]=glance;
   }
   termBlocks(total).forEach(function(block){
     const snap=termSnap(season, lid, block[0]);
@@ -1542,7 +1545,7 @@ function termStory(season, lid){
       if (!day.length) continue;
       if (isClosingMd(total, md)){
         day.forEach(function(m){
-          if (!m.term){ story[m.md+'|'+m.h+'|'+m.a]=['Noch nicht terminiert.']; return; }
+          if (!m.term){ story[m.md+'|'+m.h+'|'+m.a]={tag:'offen', tip:''}; return; }
           speak(m, {how:'schluss', value:termValue(m.h, m.a, snap, md-1), km:kmBetween(m.h, m.a), block:[block[0], block[1]],
             pick:{dow:close.dow, time:close.time, kind:close.kind||''}, swaps:[], repairs:[]});
         });
@@ -1554,7 +1557,7 @@ function termStory(season, lid){
       }
       const use=slots.slice();
       if (use.length!==day.length){
-        day.forEach(function(m){ story[m.md+'|'+m.h+'|'+m.a]=['Noch nicht terminiert.']; });
+        day.forEach(function(m){ story[m.md+'|'+m.h+'|'+m.a]={tag:'offen', tip:''}; });
         continue;
       }
       const regularLeft=(total-2)-md+1;
@@ -1565,7 +1568,7 @@ function termStory(season, lid){
       const km=day.map(function(m){ return kmBetween(m.h, m.a); });
       const values=day.map(function(m){ return termValue(m.h, m.a, snap, md-1); });
       day.forEach(function(m, i){
-        if (!m.term||!m.term.slot){ story[m.md+'|'+m.h+'|'+m.a]=['Noch nicht terminiert.']; return; }
+        if (!m.term||!m.term.slot){ story[m.md+'|'+m.h+'|'+m.a]={tag:'offen', tip:''}; return; }
         const value=values[i];
         const pick=termParse(m.term.was||m.term.slot);
         const landed=termParse(m.term.slot);
@@ -2444,58 +2447,49 @@ function termSlotLabel(s){
 }
 function termWho(id){ return TEAMS[id]?showName(TEAMS[id].name):String(id||''); }
 function termKmText(km){ return knownKm(km)?km+' km':'unbekannt'; }
-function termWhy(m){
+function termDowShort(dow){
+  return {Fr:'Fr',Sa:'Sa',So:'So',Mi:'Mi',Do:'Do'}[dow]||dow||'';
+}
+function termGlance(m){
   const t=m.term;
-  if (!t) return ['Noch nicht terminiert.'];
+  const w=m.when;
+  if (!t||!w) return {tag:'offen', tip:''};
   const v=t.value||{};
-  const lines=[];
-  if (t.how==='schluss') lines.push('Schlusskonferenz. Die beiden letzten Spieltage laufen gleichzeitig als '+termSlotLabel(t.pick)+'. Der Spielwert vergibt diesen Platz nicht.');
-  if (t.block) lines.push('Block Spieltag '+t.block[0]+' bis '+t.block[1]+'. Der Spielwert steht am ersten Spieltag des Blocks fest.');
-  lines.push('Spielwert '+de1(v.total)+' von 100. Historie '+de1(v.hist)+' aus dem Ansehen in der Liga, Heim '+de1(v.hv)+' und Gast '+de1(v.av)+'. Im Band Spieltag '+v.from+'–'+v.to+' zählen '+Math.round((v.wh||0)*100)+' Prozent Historie und '+Math.round((v.ws||0)*100)+' Prozent Sport.');
-  if (!(v.spH>0)||!(v.spA>0)) lines.push('Sportwert 0. '+(v.note||'noch keine Tabelle')+'.');
-  else {
-    lines.push('Sportwert '+de1(v.sport)+'. '+(v.note||'')+'. Platz zu Beginn des Blocks: Heim '+(v.ph==null?'–':v.ph)+' mit '+v.pktH+' Punkten aus '+v.spH+' Spielen, Gast '+(v.pa==null?'–':v.pa)+' mit '+v.pktA+' Punkten aus '+v.spA+' Spielen.');
-    if (v.same) lines.push('Gemeinsamer Zielkampf. Hitze Heim '+de2(v.heatH)+', Gast '+de2(v.heatA)+'. Enge des Punkteabstands '+de2(v.duel)+'. Form bis zum Block: Heim '+de2(v.formH)+', Gast '+de2(v.formA)+'.');
-  }
-  if (v.inPlay){
-    lines.push('Rückrunde. Spitze Heim '+de2(v.rH)+', Gast '+de2(v.rA)+', Spitzenanteil '+de1(v.topPart)+'. Der Mix aus Historie und Sport ist '+de1(v.base)+', danach '+de1(v.mix)+' aus 22 Prozent dieses Mix und 78 Prozent des größeren von Spitzenanteil und einem Viertel des Mix.');
-    if (v.lifted) lines.push('In den letzten acht Spieltagen hebt der gemeinsame Abstiegskampf den Wert mindestens auf 68 plus 0,12 mal den Sportwert.');
-  } else lines.push('Vor der Rückrunde ist der Spielwert der Mix '+de1(v.base)+'. Die Spitze zählt noch nicht.');
-  lines.push('Strecke '+termKmText(t.km)+'. Sie geht in die Kosten nur bei einem Regionalplatz ein, in die 300-Kilometer-Regel nur beim späten Sonntag.');
-  if (t.how!=='kosten'||!t.pick) return lines;
-  lines.push('Die Kostenrechnung setzt zuerst '+termSlotLabel(t.pick)+', Kosten '+deInt(t.pick.cost)+'.');
-  (t.pick.parts||[]).forEach(function(p){
-    if (!p.add && p.t!=='spaet') return;
-    if (p.t==='top') lines.push('Topspiel-Platz: Spielwert '+de1(p.worth)+' mal 800, das sind '+deInt(p.add)+'.');
-    else if (p.t==='km') lines.push('Regionalplatz: '+(p.known?p.km+' km':'unbekannte Strecke, gerechnet wie 400 km')+' mal 8, das sind '+deInt(p.add)+'.');
-    else if (p.t==='spaet'){
-      if (p.add) lines.push('Später Sonntag: '+termKmText(p.km)+' ist nicht erlaubt'+(p.limit!=null?', Grenze '+p.limit+' km':'')+'. Aufschlag '+deInt(p.add)+'.');
-      else lines.push('Später Sonntag ist für '+termKmText(p.km)+' erlaubt'+(p.limit!=null?', Grenze '+p.limit+' km':'')+'.');
-    } else if (p.t==='reg') lines.push(termWho(p.id)+' hat '+deNum(p.regional)+' Regionalspiele, der Schnitt liegt bei '+de1(p.avg)+'. Aufschlag '+deInt(p.add)+'.');
-    else if (p.t==='zeit'){
-      const who=termWho(p.id);
-      const soFar='Bisher '+p.have+(p.ahead?', dazu '+p.ahead+' an den letzten Spieltagen':'')+'.';
-      if (p.deficit>p.left-1) lines.push(who+': '+p.key+' wäre sonst nicht mehr zweimal erreichbar. '+soFar+' Noch '+p.left+' normale Spieltage. Abzug '+deInt(p.add)+'.');
-      else if (p.deficit>0) lines.push(who+': '+p.key+' fehlt noch '+deNum(p.deficit)+' bis zwei. '+soFar+' Abzug '+deInt(p.add)+'.');
-      else lines.push(who+': '+p.key+' liegt über zwei. '+soFar+' Aufschlag '+deInt(p.add)+'.');
-    } else if (p.t==='konf'){
-      const who=termWho(p.id);
-      if (p.kind==='konferenz' && p.def>p.left-1) lines.push(who+': die Konferenzquote '+deNum(p.quota)+' ist ohne diesen Platz nicht mehr erreichbar. Bisher '+deNum(p.conf)+', die zwei Schluss-Spieltage sind eingerechnet. Abzug '+deInt(p.add)+'.');
-      else if (p.kind==='konferenz') lines.push(who+': Konferenzdefizit '+deNum(p.def)+' liegt über 45 Prozent der restlichen '+deNum(p.left)+' normalen Spieltage. Bisher '+deNum(p.conf)+' von '+deNum(p.quota)+'. Abzug '+deInt(p.add)+'.');
-      else lines.push(who+': die Konferenzquote '+deNum(p.quota)+' ist ohne einen Konferenzplatz nicht mehr erreichbar. Bisher '+deNum(p.conf)+'. Dieser Platz kostet '+deInt(p.add)+'.');
-    }
-  });
-  if (t.best) lines.push('Für dieses Spiel allein wäre '+termSlotLabel(t.best)+' günstiger, Kosten '+deInt(t.best.cost)+'. Die Summe über den Spieltag vergibt den anderen Platz.');
-  else lines.push('Das ist ein günstigster Platz für dieses Spiel allein. Die Summe über den Spieltag bestätigt ihn.');
+  const kind=w.kind||'';
+  const places=v.ph!=null&&v.pa!=null?'Platz '+v.ph+' gg. '+v.pa:'';
+  if (t.how==='schluss'||w.simultaneous) return {tag:'Schlusskonferenz', tip:''};
   if (t.swaps&&t.swaps.length){
-    t.swaps.forEach(function(sw){
-      const give=sw.giveH===m.h&&sw.giveA===m.a;
-      if (give) lines.push('Tausch '+sw.pass+': dieses Topspiel gibt '+termSlotLabel(sw.from)+' an '+termWho(sw.takeH)+' gegen '+termWho(sw.takeA)+' ab. Deren Wert '+de1(sw.takeV)+' liegt mehr als 2 über '+de1(sw.giveV)+', und das Spiel war weder Topspiel noch Konferenz. Der späte Sonntag bleibt erlaubt. Danach steht '+termSlotLabel(sw.to)+'.');
-      else lines.push('Tausch '+sw.pass+': '+termWho(sw.giveH)+' gegen '+termWho(sw.giveA)+' gibt '+termSlotLabel(sw.from)+' ab. Dieses Spiel übernimmt den Platz, Wert '+de1(sw.takeV)+' gegen '+de1(sw.giveV)+'. Es war weder Topspiel noch Konferenz. Der späte Sonntag bleibt erlaubt. Vorher stand '+termSlotLabel(sw.to)+'.');
-    });
-  } else if (t.pick.kind==='top'||(m.when&&m.when.kind==='top')) lines.push('Kein Topspiel-Tausch. Abgegeben wird nur an ein Spiel ohne Topspiel und ohne Konferenz, dessen Wert um mehr als 2 höher liegt.');
-  (t.repairs||[]).forEach(function(r){ lines.push(termRepairLine(r.from, r.to, r.club, r.need)); });
-  return lines;
+    const sw=t.swaps[0];
+    const give=sw.giveH===m.h&&sw.giveA===m.a;
+    if (!give&&kind==='top') return {tag:'Topspiel-Tausch', tip:'Wert '+de1(sw.takeV)};
+    return {tag:'Tausch', tip:''};
+  }
+  if (kind==='top'){
+    if (v.lifted||(v.same&&v.zone==='Abstieg')) return {tag:'Abstiegskampf', tip:places};
+    if (v.same&&v.zone==='Meisterschaft') return {tag:'Meisterschaft', tip:places};
+    if (v.same&&v.zone==='Aufstieg') return {tag:'Aufstiegskampf', tip:places};
+    if (places){
+      const tip=v.note&&v.note!=='kein gemeinsamer Zielkampf'?v.note:'';
+      return {tag:'Topspiel: '+places, tip:tip};
+    }
+    return {tag:'höchstes Ansehen', tip:''};
+  }
+  if (kind==='regional'){
+    if (knownKm(t.km)&&t.km<=100) return {tag:'Derby', tip:t.km+' km'};
+    if (knownKm(t.km)) return {tag:t.km+' km', tip:''};
+    return {tag:'Regional', tip:''};
+  }
+  const parts=(t.pick&&t.pick.parts)||[];
+  let forced='';
+  parts.forEach(function(part){
+    if (forced) return;
+    if (part.t==='zeit'&&part.add<0&&part.deficit>0) forced=(part.key||'Uhrzeit')+' fehlt';
+    else if (part.t==='konf'&&part.add<0&&part.kind==='konferenz') forced='Konferenzquote';
+  });
+  if (forced) return {tag:forced, tip:''};
+  if (kind==='konferenz') return {tag:'Konferenz', tip:''};
+  if (!kind) return {tag:'ohne Art', tip:''};
+  return {tag:regelnKind(kind), tip:''};
 }
 function termSide(id, home){
   const t=TEAMS[id];
@@ -2506,15 +2500,16 @@ function termSide(id, home){
 }
 function termKickText(m){
   const w=m.when;
-  if (!w) return 'Noch nicht terminiert';
-  const date=w.date?w.date.slice(8,10)+'.'+w.date.slice(5,7)+'.'+w.date.slice(0,4):'';
-  return regelnDow(w.dow)+', '+date+', '+w.time+' · '+regelnKind(w.kind||'')+(w.simultaneous?' · alle gleichzeitig':'');
+  if (!w) return 'offen';
+  return termDowShort(w.dow)+' '+w.time;
 }
-function termGameHTML(m, lines){
+function termGameHTML(m, info){
   const top=!!(m.when&&m.when.kind==='top');
-  const why=(lines&&lines.length?lines:['Noch nicht terminiert.']).map(function(line){ return '<li>'+esc(line)+'</li>'; }).join('');
+  const tag=info&&info.tag?info.tag:'offen';
+  const tip=info&&info.tip?info.tip:'';
   const score=m.hg==null||m.ag==null?'–:–':(m.hg+':'+m.ag);
-  return '<article class="term-game'+(top?' is-top':'')+'"'+(top?' data-term-top="1"':'')+'><div class="term-line">'+termSide(m.h, true)+'<span class="term-score">'+score+'</span>'+termSide(m.a, false)+'<span class="term-kick">'+esc(termKickText(m))+'</span></div><ul class="term-why">'+why+'</ul></article>';
+  const mark='<span class="term-tag'+(top?' is-top':'')+'"'+(tip?' title="'+esc(tip)+'"':'')+'>'+esc(tag)+'</span>';
+  return '<article class="term-game'+(top?' is-top':'')+'"'+(top?' data-term-top="1"':'')+'><div class="term-line">'+termSide(m.h, true)+'<span class="term-score">'+score+'</span>'+termSide(m.a, false)+'<span class="term-kick">'+esc(termKickText(m))+'</span>'+mark+'</div></article>';
 }
 function terminMatchesHTML(lid, season, story){
   const matches=(season.leagues[lid]&&season.leagues[lid].matches)||[];
@@ -2620,7 +2615,7 @@ function terminHTML(lid, season){
   season=season||shown();
   if (!season.leagues||!season.leagues[lid]) return '<p class="empty">Keine Terminierung.</p>';
   const story=termStory(season, lid);
-  return '<div class="term-page" data-termin="1"><section class="term-pane"><h2>Spieltage</h2><p class="term-note">Je Spiel der Anstoß und die Werte, mit denen Kostenrechnung, Topspiel-Tausch und Reparatur entschieden haben.</p><div class="term-scroll">'+terminMatchesHTML(lid, season, story)+'</div></section><section class="term-pane term-fair"><h2>Verteilung</h2>'+terminFairHTML(lid, season)+'</section></div>';
+  return '<div class="term-page" data-termin="1"><section class="term-pane"><h2>Spieltage</h2><p class="term-note">Je Spiel Wochentag, Anstoß und ein kurzer Grund. Die Maus zeigt den Zusatz.</p><div class="term-scroll">'+terminMatchesHTML(lid, season, story)+'</div></section><section class="term-pane term-fair"><h2>Verteilung</h2>'+terminFairHTML(lid, season)+'</section></div>';
 }
 function splitMatches(matches, half){
   const days=matches.reduce(function(n,m){ return Math.max(n, m.md||0); }, 0);
@@ -8135,10 +8130,11 @@ function termProof(){
       season.leagues[lid].matches.forEach(function(m){
         if (!m.when||!m.term){ fails.push('ohne Grund '+lid+' '+m.md); return; }
         if (m.term.ok===0) fails.push('Kosten '+lid+' '+m.md+' '+m.h);
-        const text=(story[m.md+'|'+m.h+'|'+m.a]||[]).join('\n');
-        if (text.indexOf('Spielwert')<0) fails.push('Text '+lid+' '+m.md);
-        if (m.term.how==='schluss'&&text.indexOf('Schlusskonferenz')<0) fails.push('Schluss '+lid+' '+m.md);
-        if (m.term.how==='kosten'&&text.indexOf('Kostenrechnung')<0) fails.push('Kostenrechnung '+lid+' '+m.md);
+        const glance=story[m.md+'|'+m.h+'|'+m.a]||{};
+        const text=glance.tag||'';
+        if (!text||text.length>42) fails.push('Text '+lid+' '+m.md+' '+text);
+        if (m.term.how==='schluss'&&text!=='Schlusskonferenz') fails.push('Schluss '+lid+' '+m.md+' '+text);
+        if (m.term.how==='kosten'&&(text==='Schlusskonferenz'||text.indexOf('Spielwert')>=0)) fails.push('Kostenrechnung '+lid+' '+m.md);
       });
     });
     [[100,400,250],[100,500,450],[9999,120],[80,90,400]].forEach(function(kms){
@@ -8160,7 +8156,12 @@ function termProof(){
       });
       if (/\d{4}\/\d{2}(?!\d)/.test(text)) fails.push('Termin Kurzsaison');
       if (text.indexOf('2026/2027')<0) fails.push('Termin Saison');
-      if (text.indexOf('Spielwert')<0||text.indexOf('mal 800')<0||text.indexOf('Topspiel')<0) fails.push('Termin Gründe');
+      if (text.indexOf('höchstes Ansehen')<0||(text.indexOf('Topspiel: Platz')<0&&text.indexOf('Abstiegskampf')<0&&text.indexOf('Meisterschaft')<0)) fails.push('Termin Gründe');
+      if (host.querySelector('.term-why')) fails.push('Termin Fließtext');
+      [].slice.call(host.querySelectorAll('.term-kick')).forEach(function(el){
+        if (!/^(offen|(Fr|Sa|So) \d{2}:\d{2})$/.test(el.textContent||'')) fails.push('Termin Anstoß '+(el.textContent||''));
+      });
+      if (/\d{2}\.\d{2}\.\d{4}/.test([].slice.call(host.querySelectorAll('.term-line')).map(function(el){ return el.textContent||''; }).join(' '))) fails.push('Termin Datum');
       if (!host.querySelector('.term-game.is-top')) fails.push('Termin Topspiel');
       const line=host.querySelector('.term-line');
       if (!line) fails.push('Termin Zeile');

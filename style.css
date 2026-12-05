@@ -410,9 +410,9 @@ body:has(.term-page),html:has(.term-page){overflow:hidden;height:100%}
 .term-side{max-width:100%;user-select:none}
 .term-name{white-space:normal;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .term-score{min-width:2.8rem;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
-.term-kick{font-weight:700;white-space:nowrap}
-.term-why{margin:0;padding:0 10px 8px 28px;color:#1c2733;font-size:12px;line-height:1.35}
-.term-why li{margin:0 0 2px;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.term-kick{margin-left:auto;font-weight:700;white-space:nowrap}
+.term-tag{display:inline-block;max-width:100%;padding:0 6px;background:#e7edf4;font-size:12px;font-weight:700;line-height:20px;white-space:nowrap;overflow:visible;text-overflow:clip;user-select:none}
+.term-tag.is-top{background:#ffe2bf}
 .term-open{margin:0;padding:8px 10px;color:#5c6b7a}
 .term-fair .term-table{width:max-content;min-width:100%}
 .term-fair .stand tbody td{height:28px;min-height:0;padding:0 6px;font-size:12px;line-height:28px}
