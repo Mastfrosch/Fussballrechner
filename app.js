@@ -96,8 +96,6 @@ function shownLeague(name){
   if (!text) return '';
   if (PY.some(function(l){ return l.name===text; })) return text;
   if (text==='Bundesliga'||text==='2. Bundesliga'||text==='3. Liga'||text==='3. Bundesliga'||text==='4. Bundesliga') return text;
-  if (/^Regionalliga\b/.test(text)) return text;
-  if (/^5\. Liga\b/.test(text)) return text;
   return 'Amateurliga';
 }
 function ligaLabel(name, ebene){
@@ -878,9 +876,13 @@ function pickEven(groups, n){
 function betterPick(a, b){
   if (b.ppg!==a.ppg) return b.ppg-a.ppg;
   if ((b.tg||0)!==(a.tg||0)) return (b.tg||0)-(a.tg||0);
-  const an=ansehenValue(b.id)-ansehenValue(a.id);
-  if (an) return an;
-  return showName(TEAMS[a.id].name).localeCompare(showName(TEAMS[b.id].name), 'de');
+  const ta=TEAMS[a.id], tb=TEAMS[b.id];
+  if (ta && tb){
+    const an=ansehenValue(b.id)-ansehenValue(a.id);
+    if (an) return an;
+    return showName(ta.name).localeCompare(showName(tb.name), 'de');
+  }
+  return String(a.id||'').localeCompare(String(b.id||''), 'de');
 }
 function unterPicks(season){
   const by={};
@@ -2100,6 +2102,12 @@ function ansehenClosedLines(lines){
 function ansehenSeasonLabel(name){
   return /^\d{4}\/\d{2,4}$/.test(String(name||''))?expandSeason(name):String(name||'');
 }
+function ansehenShownLabel(label){
+  const text=String(label||'');
+  const m=text.match(/^(.*?)(\s+\d+\.(?:\/\d+)?)$/);
+  if (!m || !m[1]) return text;
+  return shownLeague(m[1])+m[2];
+}
 function ansehenDetailHTML(id){
   const info=window.FR_AN.info(id);
   const t=TEAMS[id];
@@ -2133,7 +2141,7 @@ function ansehenDetailHTML(id){
     return '<tr><td class="l">'+esc(ansehenSeasonLabel(r.season))+' <span class="w-mark">'+esc(mark)+'</span></td><td class="num">'+de2(r.liga)+'</td><td class="num">'+de2(r.dfb)+'</td><td class="num">'+de2(r.land)+'</td><td class="num">'+de2(r.titel)+'</td><td class="num">'+de2(r.euro)+'</td><td class="num"><b>'+de2(r.sum)+'</b></td></tr>';
   }).join('');
   const lines=kept.map(function(l){
-    return '<tr><td class="l">'+esc(ansehenSeasonLabel(l.season))+'</td><td class="l">'+(l.src==='rechner'?'Rechner':'Import')+'</td><td class="l liga-name">'+esc(l.label)+'</td><td class="num">'+de2(l.original)+'</td><td class="num">'+l.age+'</td><td class="num">'+esc(window.FR_AN.look.formatFactor(l.factor))+'</td><td class="num">'+de2(l.today)+'</td></tr>';
+    return '<tr><td class="l">'+esc(ansehenSeasonLabel(l.season))+'</td><td class="l">'+(l.src==='rechner'?'Rechner':'Import')+'</td><td class="l liga-name">'+esc(ansehenShownLabel(l.label))+'</td><td class="num">'+de2(l.original)+'</td><td class="num">'+l.age+'</td><td class="num">'+esc(window.FR_AN.look.formatFactor(l.factor))+'</td><td class="num">'+de2(l.today)+'</td></tr>';
   }).join('');
   return '<button type="button" class="bfv-back" data-anback="1">Zurück zur Rangliste</button><div class="an-hero"><div><div class="bfv-kicker">'+esc(showName(t.name))+'</div><div class="an-total">'+de2(info.value)+'</div><p class="note">Eine Zeile ist eine abgeschlossene Saison. Liga, DFB-Pokal und Landespokal sind die Platz- und Rundenpunkte. Titel stehen extra. Der Faktor steht hinter der Saison und in der Einzelposten-Tabelle.</p></div>'+chart+'</div>'+ansehenStageHTML()+'<h3>Saisons</h3><table class="tbl"><thead><tr><th class="l">Saison</th><th>Liga</th><th>DFB</th><th>Land</th><th>Titel</th><th>Europa</th><th>Summe</th></tr></thead><tbody>'+(seasons||'<tr><td class="l" colspan="7">Keine gespeicherten Erfolge.</td></tr>')+'</tbody></table><h3>Einzelposten</h3><table class="tbl"><thead><tr><th class="l">Saison</th><th class="l">Quelle</th><th class="l">Erfolg</th><th>Ursprung</th><th>Alter</th><th>Faktor</th><th>Beitrag</th></tr></thead><tbody>'+(lines||'<tr><td colspan="7">Keine Posten.</td></tr>')+'</tbody></table>';
 }
@@ -5076,6 +5084,32 @@ function titleFitProof(){
   }
   return fails;
 }
+function promoTieProof(){
+  const fails=[];
+  const season={tables:{
+    BL4:[
+      {id:'t001', pl:17},{id:'t007', pl:18},{id:'t022', pl:19},{id:'t005', pl:20}
+    ],
+    RGN:[
+      {id:'t095', pl:1, ppg:2.2, tg:40, sp:30},
+      {id:'t186', pl:2, ppg:1.4, tg:22, sp:30}
+    ],
+    RGNO:[
+      {id:'t084', pl:1, ppg:2.2, tg:40, sp:30},
+      {id:'t244', pl:2, ppg:1.4, tg:22, sp:30}
+    ]
+  }};
+  try{
+    const direct=betterPick({id:'RGN', ppg:1.4, tg:22, pl:2},{id:'RGNO', ppg:1.4, tg:22, pl:2});
+    if (typeof direct!=='number' || !isFinite(direct) || direct===0) fails.push('Gleichstand Liga');
+    const teams=betterPick({id:'t001', ppg:1, tg:1, pl:1},{id:'t002', ppg:1, tg:1, pl:2});
+    if (typeof teams!=='number' || !isFinite(teams)) fails.push('Gleichstand Verein');
+    const nord=promoShare(season, 'RGN');
+    const ost=promoShare(season, 'RGNO');
+    if (nord+ost!==3 || nord===ost) fails.push('Gleichstand Anteil '+nord+'/'+ost);
+  }catch(e){ fails.push('Gleichstand '+(e&&e.message||e)); }
+  return fails;
+}
 function recordFormatProof(){
   const fails=[];
   const keep={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen, mode:view.mode, sub:view.sub, sheet:view.sheet};
@@ -5085,6 +5119,9 @@ function recordFormatProof(){
     const pyramid=cur().leagues.BL.teams[0];
     if (!pyramid || clubLeagueNow(pyramid)===('Amateurliga') || shownLeague(L.BL.name)!=='Bundesliga') fails.push('Profiliga');
     if (shownLeague('Regionalliga Nord')!=='Regionalliga Nord' || shownLeague('Sachsenliga')!=='Amateurliga' || shownLeague('Amateurliga Bayern')!=='Amateurliga') fails.push('Liganame');
+    ['Regionalliga Bayern','Regionalliga Südwest','Regionalliga Nord, Gruppe Nord','Regionalliga Nord (- 11/12)','Regionalliga Süd (94/95 - 07/08)'].forEach(function(name){
+      if (shownLeague(name)!=='Amateurliga') fails.push('reale Staffel '+name);
+    });
     if (navHTML().indexOf('Realität')>=0) fails.push('Realität');
     const rank=ansehenRankHTML();
     const row244=(rank.split('data-anclub="t244"')[1]||'').split('</tr>')[0];
@@ -5096,6 +5133,14 @@ function recordFormatProof(){
     if (hist244.indexOf('Sachsenliga')>=0 || hist244.indexOf('NOFV')>=0 || hist244.indexOf('Amateurliga')<0) fails.push('Historie Amateur');
     const hist186=infoSeasonHTML('t186');
     if (hist186.indexOf('Regionalliga Nord')<0 || hist186.indexOf('Landesliga')>=0 || hist186.indexOf('Oberliga')>=0) fails.push('Historie Regionalliga');
+    const hist75=infoSeasonHTML('t075');
+    if (hist75.indexOf('Regionalliga Bayern')>=0 || hist75.indexOf('Regionalliga Süd')>=0 || hist75.indexOf('Bayernliga')>=0) fails.push('Schweinfurt real');
+    if (hist75.indexOf('Amateurliga')<0 || hist75.indexOf('3. Liga')<0 || hist75.indexOf('2. Bundesliga')<0) fails.push('Schweinfurt Historie');
+    const riesa=ansehenDetailHTML('t244');
+    if (riesa.indexOf('Sachsenliga')>=0 || riesa.indexOf('NOFV')>=0 || !/Amateurliga \d+\./.test(riesa)) fails.push('Riesa Ansehen');
+    const raw=window.FR_AN.info('t244').lines.filter(function(l){ return String(l.label).indexOf('Sachsenliga')===0; })[0];
+    const shown=raw?ansehenShownLabel(raw.label):'';
+    if (!raw || shown.indexOf('Amateurliga')!==0 || shown===raw.label) fails.push('Riesa Formel');
     if (winnerDepth(null,'BL')!==4 || winnerDepth(null,'BL2')!==3 || winnerDepth(null,'BL3')!==3 || winnerDepth(null,'L5NO')!==2 || winnerDepth(null,'RGN')!==1) fails.push('Aufstiegsplätze');
     function winnerLine(html, season){
       return (html.split('data-season="'+season+'"')[1]||'').split('sieger-line')[0];
@@ -5281,6 +5326,7 @@ function selfTest(){
     [['t244','Sachsenliga'],['t143','Verbandsliga Thüringen'],['t278','Verbandsliga Südbaden']].forEach(function(pair){
       if (!inLeague(pair[0], pair[1])) fails.push(pair[1]+' '+pair[0]);
     });
+    promoTieProof().forEach(function(msg){ fails.push(msg); });
     recordFormatProof().forEach(function(msg){ fails.push(msg); });
     const ranked=ansehenRank(Object.keys(TEAMS).filter(function(id){ return id!=='t697' && !hidden(TEAMS[id]); }));
     [['BL',0],['BL2',20],['BL3',40],['BL4',60]].forEach(function(pair){
