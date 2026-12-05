@@ -3169,25 +3169,24 @@ function countPhrase(r, n){
 function streakPhrase(r){
   return '<span class="rec-phrase"><span class="rec-lead">'+esc(streakLabel(r))+'</span>'+clubBit(r.id, false)+'</span>';
 }
-function leagueRecordHTML(matches, stats, streaks, note, clubId){
+function leagueRecordHTML(matches, stats, streaks, note, clubId, partsOnly){
   function block(label, html){
     if (!html) return '';
     return '<section class="rec-item"><h3 class="rec-label">'+esc(label)+'</h3><div class="rec-body">'+html+'</div></section>';
   }
-  const win=clubId
+  const win=partsOnly?[]:(clubId
     ? takeExtreme(matches, function(m){
         const gf=m.h===clubId?m.hg:m.ag, ga=m.h===clubId?m.ag:m.hg;
         if (gf<=ga) return null;
         return (gf-ga)*1000+gf;
       }, true)
-    : takeExtreme(matches.filter(function(m){ return m.hg!==m.ag; }), function(m){ return Math.abs(m.hg-m.ag)*1000+Math.max(m.hg, m.ag); }, true);
-  const rich=takeExtreme(matches, function(m){ return m.hg+m.ag; }, true);
+    : takeExtreme(matches.filter(function(m){ return m.hg!==m.ag; }), function(m){ return Math.abs(m.hg-m.ag)*1000+Math.max(m.hg, m.ag); }, true));
+  const rich=partsOnly?[]:takeExtreme(matches, function(m){ return m.hg+m.ag; }, true);
   function teamBlock(label, list, render){
     return block(label, list.map(render).join(''));
   }
   const html=''
-    +block('Höchster Sieg', win.map(matchPhrase).join(''))
-    +block('Torreichstes Spiel', rich.map(matchPhrase).join(''))
+    +(partsOnly?'':block('Höchster Sieg', win.map(matchPhrase).join(''))+block('Torreichstes Spiel', rich.map(matchPhrase).join('')))
     +teamBlock('Meiste Tore', takeExtreme(stats, function(r){ return r.tg; }, true), function(r){ return countPhrase(r, r.tg); })
     +teamBlock('Wenigste Tore', takeExtreme(stats, function(r){ return r.tg; }, false), function(r){ return countPhrase(r, r.tg); })
     +teamBlock('Meiste Gegentore', takeExtreme(stats, function(r){ return r.gt; }, true), function(r){ return countPhrase(r, r.gt); })
@@ -3197,6 +3196,7 @@ function leagueRecordHTML(matches, stats, streaks, note, clubId){
     +teamBlock('Längste Siegesserie', streaks.S||[], streakPhrase)
     +teamBlock('Längste Unentschieden-Serie', streaks.U||[], streakPhrase)
     +teamBlock('Längste Niederlagenserie', streaks.N||[], streakPhrase);
+  if (partsOnly) return html;
   if (!html) return '<p class="muted rec-empty">Noch keine Spiele.</p>';
   return '<div class="rec-list">'+html+'</div>'+(note?'<p class="rec-note">'+esc(note)+'</p>':'');
 }
@@ -3242,18 +3242,18 @@ function cupChampionRows(key, liveOnly){
   if (key==='dfb'){
     ((window.FR_TITEL&&window.FR_TITEL.rows)||[]).forEach(function(r){
       if (!r||r.comp!=='dfb'||!r.id||!TEAMS[r.id]||hidden(TEAMS[r.id])) return;
-      rows.push({season:titleSeasonLabel(r), id:r.id, sort:r.year||0});
+      rows.push({season:titleSeasonLabel(r), id:r.id, sort:r.year||0, src:'echt'});
     });
   } else if (!liveOnly){
     ((window.FR_SCHAU&&window.FR_SCHAU.rows)||[]).forEach(function(r){
       if (!r||r.land!==key||r.assign===false||!r.id||!TEAMS[r.id]||hidden(TEAMS[r.id])) return;
-      rows.push({season:r.season?expandSeason(r.season):titleSeasonLabel(r), id:r.id, sort:r.year||0});
+      rows.push({season:r.season?expandSeason(r.season):titleSeasonLabel(r), id:r.id, sort:r.year||0, src:'echt'});
     });
   }
   seasonsThrough().forEach(function(season){
     if (!season.cups) return;
     const cup=key==='dfb'?season.cups.dfb:season.cups.land&&season.cups.land[key];
-    if (cup&&cup.winner&&TEAMS[cup.winner]&&!hidden(TEAMS[cup.winner])) rows.push({season:expandSeason(season.name), id:cup.winner, sort:yearOf(season.name)+1});
+    if (cup&&cup.winner&&TEAMS[cup.winner]&&!hidden(TEAMS[cup.winner])) rows.push({season:expandSeason(season.name), id:cup.winner, sort:yearOf(season.name)+1, src:'rechner'});
   });
   rows.sort(function(a,b){ return b.sort-a.sort || String(b.season).localeCompare(String(a.season)); });
   return rows;
@@ -3597,8 +3597,8 @@ function promotedIds(season, lid){
     return m.type==='auf' && m.from===lid && !m.unter && TEAMS[m.id] && !hidden(TEAMS[m.id]);
   }).map(function(m){ return m.id; });
 }
-function winnerBlock(season, sort, places){
-  return {season:season, sort:sort, places:places};
+function winnerBlock(season, sort, places, src){
+  return {season:season, sort:sort, places:places, src:src||''};
 }
 function winnerDepth(season, lid){
   if (lid==='BL') return 4;
@@ -3634,18 +3634,18 @@ function leagueWinnersHTML(lid){
       });
     }
     Object.keys(by).sort().forEach(function(season){
-      blocks.push(winnerBlock(expandSeason(season), yearOf(season), by[season].sort(function(a,b){ return a.pl-b.pl; })));
+      blocks.push(winnerBlock(expandSeason(season), yearOf(season), by[season].sort(function(a,b){ return a.pl-b.pl; }), 'echt'));
     });
     ((window.FR_LISTEN&&window.FR_LISTEN.bl4)||[]).forEach(function(row){
       const places=(row.places||[]).filter(function(p){ return p && p.team && !blocked(p.team); }).map(function(p){
         return {name:p.team, pl:p.pl};
       });
-      if (places.length) blocks.push(winnerBlock(expandSeason(row.season), yearOf(row.season), places));
+      if (places.length) blocks.push(winnerBlock(expandSeason(row.season), yearOf(row.season), places, 'echt'));
     });
   } else if (lid==='BL2'){
     ((window.FR_LISTEN&&window.FR_LISTEN.auf2)||[]).forEach(function(row){
       const places=row.teams.map(function(name, i){ return {name:name, pl:i+1}; }).filter(function(p){ return p.name && !blocked(p.name); });
-      if (places.length) blocks.push(winnerBlock(expandSeason(row.season), yearOf(row.season), places));
+      if (places.length) blocks.push(winnerBlock(expandSeason(row.season), yearOf(row.season), places, 'echt'));
     });
   }
   seasonsThrough().forEach(function(season){
@@ -3665,7 +3665,7 @@ function leagueWinnersHTML(lid){
       }
     }
     if (!places.length) return;
-    blocks.push(winnerBlock(expandSeason(season.name), yearOf(season.name), places));
+    blocks.push(winnerBlock(expandSeason(season.name), yearOf(season.name), places, 'rechner'));
   });
   blocks.sort(function(a,b){ return b.sort-a.sort; });
   const hint=lid==='BL'?'':'Ältere Meister stehen hier, sobald sie vorliegen.';
@@ -3697,7 +3697,8 @@ function winnerLines(blocks){
       return '<span class="sieger-bit">'+(pl?'<span class="sieger-pl">'+esc(pl)+'</span>':'')+who+'</span>';
     }).filter(Boolean);
     if (!bits.length) return;
-    rows.push('<li class="sieger-line" data-season="'+esc(b.season)+'"><span class="sieger-season">'+esc(b.season)+':</span>'+bits.join('<span class="sieger-gap">, </span>')+'</li>');
+    const real=b.src==='echt'?' hist-real':'';
+    rows.push('<li class="sieger-line'+real+'" data-season="'+esc(b.season)+'" data-src="'+(b.src||'')+'"><span class="sieger-season">'+esc(b.season)+':</span>'+bits.join('<span class="sieger-gap">, </span>')+'</li>');
   });
   if (!rows.length) return '<p class="muted rec-empty">Noch keine Einträge.</p>';
   return '<ol class="sieger-list">'+rows.join('')+'</ol>';
@@ -3709,7 +3710,7 @@ function winnerTable(blocks){
       const pl=p.mark||(p.pl?String(p.pl):((p.id||p.name)?'Aufstieg':''));
       const who=p.id?clubBit(p.id):personHTML(p.name);
       if (!who && !pl) return;
-      rows.push('<tr><td data-sort="'+b.sort+'">'+esc(b.season)+'</td><td data-sort="'+(p.pl||(p.mark?0:99))+'">'+esc(pl)+'</td><td class="l">'+who+'</td></tr>');
+      rows.push('<tr'+(b.src==='echt'?' class="hist-real"':'')+'><td data-sort="'+b.sort+'">'+esc(b.season)+'</td><td data-sort="'+(p.pl||(p.mark?0:99))+'">'+esc(pl)+'</td><td class="l">'+who+'</td></tr>');
     });
   });
   if (!rows.length) return '<p class="muted rec-empty">Noch keine Einträge.</p>';
@@ -3743,7 +3744,8 @@ function finalLi(r, winnerId){
   const away=played?finalSide(r.s, false):'';
   const season=listSeason(r.y);
   const year=parseInt(String(season).slice(0,4),10)||0;
-  return '<li class="final-row" data-sort0="'+year+'" data-sort1="'+esc(r.w||'')+'"><span class="top4-pl">'+esc(season)+'</span>'+home+'<span class="final-score'+(score?'':' is-empty')+'">'+score+'</span>'+away+'</li>';
+  const real=r.src==='rechner'?'':' hist-real';
+  return '<li class="final-row'+real+'" data-sort0="'+year+'" data-sort1="'+esc(r.w||'')+'"><span class="top4-pl">'+esc(season)+'</span>'+home+'<span class="final-score'+(score?'':' is-empty')+'">'+score+'</span>'+away+'</li>';
 }
 function sortBlock(heads, listHtml){
   const bar='<div class="sortbar">'+heads.map(function(h,i){
@@ -3771,7 +3773,7 @@ function cupSiegerHTML(key){
       let fin=null;
       rounds.forEach(function(r){ if (r&&r.name==='Finale') fin=r; });
       const m=fin&&fin.played&&fin.played[0];
-      const rec={y:season.name, w:showName(TEAMS[cup.winner].name), s:ends.finalist&&TEAMS[ends.finalist]?showName(TEAMS[ends.finalist].name):''};
+      const rec={y:season.name, w:showName(TEAMS[cup.winner].name), s:ends.finalist&&TEAMS[ends.finalist]?showName(TEAMS[ends.finalist].name):'', src:'rechner'};
       if (m && m.hg!=null){
         rec.h=m.hg; rec.a=m.ag;
         if (m.ph!=null && m.pa!=null) rec.pen=m.ph+':'+m.pa;
@@ -3782,7 +3784,7 @@ function cupSiegerHTML(key){
     body=lis?sortBlock(['Saison','Sieger'], '<ol class="top4">'+lis+'</ol>'):'';
   } else {
     const rows=cupChampionRows(key, true);
-    body=rows.length?winnerTable(rows.map(function(r){ return {season:r.season, sort:r.sort, places:[{id:r.id, mark:'Sieger'}]}; })):'';
+    body=rows.length?winnerTable(rows.map(function(r){ return {season:r.season, sort:r.sort, src:r.src, places:[{id:r.id, mark:'Sieger'}]}; })):'';
   }
   let extra='';
   if (key==='dfb'){
@@ -4072,6 +4074,11 @@ function unterFixtures(u){
     return {h:m[0], a:m[1], hg:m[2], ag:m[3], md:+m[4]||0};
   }).filter(Boolean);
 }
+function clubShownZone(z){
+  if (z==='auf-extra') return 'auf';
+  if (z==='ab-extra') return 'ab';
+  return z||'';
+}
 function historyZone(row, next){
   if (row.pl==null) return '';
   let z='';
@@ -4155,7 +4162,7 @@ function seasonPlayed(season){
     (cup&&cup.rounds||[]).forEach(function(r, ri){
       (r.played||[]).forEach(function(m){
         if (m.hg==null||m.ag==null) return;
-        ev.push({comp:comp, name:name, league:false, lid:'', level:null, md:ri+1, h:m.h, a:m.a, hg:+m.hg, ag:+m.ag, season:season.name});
+        ev.push({comp:comp, name:name, league:false, lid:'', level:null, md:ri+1, round:r.name||'', h:m.h, a:m.a, hg:+m.hg, ag:+m.ag, season:season.name});
       });
     });
   }
@@ -4165,6 +4172,13 @@ function seasonPlayed(season){
       cups(season.cups.land[st], 'land:'+st, 'Landespokal '+st);
     });
   }
+  ['L4NO','L4SW'].forEach(function(id){
+    const tie=season.relegation && season.relegation[id];
+    (tie&&tie.legs||[]).forEach(function(m, i){
+      if (!m || m.hg==null || m.ag==null) return;
+      ev.push({comp:'rel:'+id, name:'Relegation', league:false, relegation:true, lid:'', level:null, md:i+1, round:i?'Rückspiel':'Hinspiel', h:m.h, a:m.a, hg:+m.hg, ag:+m.ag, season:season.name});
+    });
+  });
   return ev;
 }
 function sideTally(events, id){
@@ -4204,22 +4218,27 @@ function h2hGroups(id, opp){
   const bag={};
   const order=[];
   events.forEach(function(ev){
-    const label=eventLigaName(ev);
-    const key=(ev.league?'liga:':'pokal:')+label;
+    const label=ev.relegation?'Relegation':eventLigaName(ev);
+    const key=(ev.relegation?'rel:':(ev.league?'liga:':'pokal:'))+label;
     if (!bag[key]){
-      bag[key]={key:key, name:label, league:!!ev.league, sp:0, s:0, u:0, n:0, tg:0, gt:0};
+      bag[key]={key:key, name:label, league:!!ev.league && !ev.relegation, relegation:!!ev.relegation, sp:0, s:0, u:0, n:0, tg:0, gt:0};
       order.push(key);
     }
     addTally(bag[key], sideTally([ev], id));
   });
   const comps=order.map(function(k){ return bag[k]; }).sort(function(a,b){
-    if (a.league!==b.league) return a.league?-1:1;
+    const rank=function(r){ return r.relegation?1:(r.league?0:2); };
+    const d=rank(a)-rank(b);
+    if (d) return d;
     return a.name.localeCompare(b.name, 'de');
   });
   const liga={name:'Liga gesamt', league:true, sp:0, s:0, u:0, n:0, tg:0, gt:0};
   const pokal={name:'Pokal gesamt', league:false, sp:0, s:0, u:0, n:0, tg:0, gt:0};
   const all={name:'Gesamt', sp:0, s:0, u:0, n:0, tg:0, gt:0};
-  comps.forEach(function(r){ addTally(r.league?liga:pokal, r); addTally(all, r); });
+  comps.forEach(function(r){
+    if (!r.relegation) addTally(r.league?liga:pokal, r);
+    addTally(all, r);
+  });
   return {events:events, comps:comps, liga:liga, pokal:pokal, all:all};
 }
 function tallyCells(r){
@@ -4265,10 +4284,13 @@ function clubCompareHTML(id){
         return '<tr class="h2h-sum" data-h2h="'+key+'"><td class="l">'+esc(r.name)+'</td>'+tallyCells(r)+'</tr>';
       }).join('');
       const games=g.events.map(function(ev){
-        return '<tr><td>'+esc(expandSeason(ev.season))+'</td><td class="l">'+esc(eventLigaName(ev))+'</td><td class="l">'+faceLine(ev)+'</td></tr>';
+        const when=ev.league?((ev.md||0)+'. Spieltag'):(ev.round||'Pokal');
+        const comp=ev.relegation?'Relegation':eventLigaName(ev);
+        const line='<span class="face-line h2h-line">'+faceHTML(ev.h, true)+'<b class="face-score">'+ev.hg+':'+ev.ag+'</b>'+faceHTML(ev.a, false)+'</span>';
+        return '<tr><td>'+esc(expandSeason(ev.season))+'</td><td class="l">'+esc(comp)+'</td><td>'+esc(when)+'</td><td class="h2h-meet">'+line+'</td></tr>';
       }).join('');
       body+='<table class="tbl stand vi-table h2h-bal"><thead>'+head+'</thead><tbody>'+rows+sums+'</tbody></table>';
-      body+='<h3 class="mini-title">Spiele</h3><table class="tbl stand vi-table h2h-games"><thead><tr><th>Saison</th><th class="l">Wettbewerb</th><th class="l">Begegnung</th></tr></thead><tbody>'+games+'</tbody></table>';
+      body+='<h3 class="mini-title">Spiele</h3><table class="tbl stand vi-table h2h-games"><thead><tr><th>Saison</th><th class="l">Wettbewerb</th><th>Spieltag / Runde</th><th class="l">Begegnung</th></tr></thead><tbody>'+games+'</tbody></table>';
     }
   }
   return '<div class="club-pad">'+body+'</div>';
@@ -4399,15 +4421,90 @@ function clubStreakList(st, id){
   if (!st) return [];
   return [{id:id, len:st.n, season:st.fromSeason, endSeason:st.toSeason, fromMd:st.fromMd, toMd:st.toMd}];
 }
+function pickMatchRecord(list, id, kind){
+  let best=null, bestKey=null;
+  (list||[]).forEach(function(m){
+    if (!m || m.hg==null || m.ag==null || (m.h!==id && m.a!==id)) return;
+    const gf=m.h===id?+m.hg:+m.ag, ga=m.h===id?+m.ag:+m.hg;
+    let primary, secondary;
+    if (kind==='win'){
+      if (gf<=ga) return;
+      primary=gf-ga; secondary=gf;
+    } else if (kind==='loss'){
+      if (ga<=gf) return;
+      primary=ga-gf; secondary=ga;
+    } else {
+      primary=gf+ga; secondary=Math.max(+m.hg, +m.ag);
+    }
+    const order=m.order!=null?m.order:0;
+    const key=[primary, secondary, -order];
+    if (!bestKey || key[0]>bestKey[0] || (key[0]===bestKey[0] && (key[1]>bestKey[1] || (key[1]===bestKey[1] && key[2]>bestKey[2])))){
+      best=m; bestKey=key;
+    }
+  });
+  return best;
+}
+function realFinalMatches(id){
+  const out=[];
+  const listen=window.FR_LISTEN||{};
+  ['dfb','fdgb'].forEach(function(key){
+    (listen[key]||[]).forEach(function(r){
+      if (!r || r.h==null || r.a==null || !r.w || !r.s) return;
+      const wid=resolveClub(r.w), lid=resolveClub(r.s);
+      if (!wid || !lid || (wid!==id && lid!==id)) return;
+      const season=listSeason(r.y);
+      const base=(seasonStartYear(season)||0)*100000+900;
+      const compName=key==='fdgb'?'FDGB-Pokal':'DFB-Pokal';
+      out.push({season:season, h:wid, a:lid, hg:+r.h, ag:+r.a, md:0, league:false, round:'Finale', comp:compName, src:'echt', order:base});
+      if (r.rh!=null && r.ra!=null) out.push({season:season, h:wid, a:lid, hg:+r.rh, ag:+r.ra, md:0, league:false, round:'Finale', comp:compName, src:'echt', order:base+1});
+    });
+  });
+  return out;
+}
+function clubNotableMatches(id){
+  const out=[];
+  seasonsThrough().forEach(function(season){
+    seasonPlayed(season).forEach(function(ev){
+      if (ev.h!==id && ev.a!==id) return;
+      const md=+ev.md||0;
+      const y=yearOf(season.name)||0;
+      out.push({
+        season:season.name, h:ev.h, a:ev.a, hg:+ev.hg, ag:+ev.ag, md:md,
+        league:!!ev.league, relegation:!!ev.relegation, round:ev.league?'':(ev.round||''),
+        comp:ev.relegation?'Relegation':eventLigaName(ev), src:'rechner',
+        order:y*100000+(ev.relegation?700+md:(ev.league?md:(500+md)))
+      });
+    });
+  });
+  realFinalMatches(id).forEach(function(m){ out.push(m); });
+  return out;
+}
+function clubMatchPhrase(m){
+  const when=m.league?((m.md||0)+'. Spieltag'):(m.round||'Pokal');
+  const comp=m.comp||'';
+  const lead=expandSeason(m.season)+(comp?', '+comp:'')+', '+when+',';
+  return '<span class="rec-phrase" data-src="'+(m.src==='echt'?'echt':'rechner')+'"><span class="rec-lead">'+esc(lead)+'</span>'+clubBit(m.h, true)+'<b class="rec-score">'+m.hg+':'+m.ag+'</b>'+clubBit(m.a, false)+'</span>';
+}
 function clubRecordsHTML(id){
-  const note='Punkte sind die Ligapunkte dieses Vereins, drei pro Sieg. Serien zählen die Spieltage seiner Liga und können über die Saison gehen. Ein Ligawechsel beendet die Serie. Pokale zählen nicht.';
+  const note='Punkte sind die Ligapunkte dieses Vereins, drei pro Sieg. Serien zählen die Spieltage seiner Liga und können über die Saison gehen. Ein Ligawechsel beendet die Serie. Höchster Sieg, Höchste Niederlage und Torreichstes Spiel zählen jedes Liga- und Pokalspiel, auch echte Endspiele mit Ergebnis, und nennen nur das eine Spiel. Punkte und Serien zählen Pokale nicht.';
   const seasons=clubLeagueSeasons(id);
   const matches=[];
   seasons.forEach(function(s){ s.matches.forEach(function(m){ matches.push(m); }); });
   const stats=seasons.map(function(s){ return {id:id, season:s.season, tg:s.tg, gt:s.gt, pkt:s.pkt}; });
   const best=clubStreakBest(seasons, id);
   const streaks={S:clubStreakList(best.S, id), U:clubStreakList(best.U, id), N:clubStreakList(best.N, id)};
-  return '<div class="club-pad">'+panelHead('Rekorde')+leagueRecordHTML(matches, stats, streaks, note, id)+'</div>';
+  const notable=clubNotableMatches(id);
+  function one(label, m){
+    if (!m) return '';
+    return '<section class="rec-item"><h3 class="rec-label">'+esc(label)+'</h3><div class="rec-body">'+clubMatchPhrase(m)+'</div></section>';
+  }
+  const top=one('Höchster Sieg', pickMatchRecord(notable, id, 'win'))
+    +one('Höchste Niederlage', pickMatchRecord(notable, id, 'loss'))
+    +one('Torreichstes Spiel', pickMatchRecord(notable, id, 'goals'));
+  const tail=leagueRecordHTML(matches, stats, streaks, '', id, true);
+  const html=top+tail;
+  const body=html?'<div class="rec-list">'+html+'</div><p class="rec-note">'+esc(note)+'</p>':'<p class="muted rec-empty">Noch keine Spiele.</p>';
+  return '<div class="club-pad">'+panelHead('Rekorde')+body+'</div>';
 }
 function ansehenSeasonParts(id){
   const info=window.FR_AN.info(id);
@@ -4465,12 +4562,14 @@ function clubOverviewHTML(id){
   const liga=now?displayLiga(now.name, now.lid, now.level):'keine Liga';
   const hist=clubHistory(id);
   const rows=hist.map(function(r){
-    const z=r.pl!=null&&r.zone?' z-'+r.zone:'';
+    const shown=r.pl!=null?clubShownZone(r.zone):'';
+    const z=shown?' z-'+shown:'';
     const place=r.pl==null?'–':String(r.pl);
-    return '<tr data-season="'+esc(r.season)+'"><td data-sort="'+yearOf(r.season)+'">'+esc(expandSeason(r.season))+'</td><td class="l">'+esc(seasonLigaLabel(r.liga, r.level, r.src))+'</td><td class="pl num'+z+'" data-sort="'+(r.pl==null?'':r.pl)+'">'+place+'</td></tr>';
+    const src=r.src==='rechner'?'rechner':'echt';
+    return '<tr'+(src==='echt'?' class="hist-real"':'')+' data-season="'+esc(r.season)+'" data-src="'+src+'"><td data-sort="'+yearOf(r.season)+'">'+esc(expandSeason(r.season))+'</td><td class="l">'+esc(seasonLigaLabel(r.liga, r.level, r.src))+'</td><td class="pl num'+z+'" data-sort="'+(r.pl==null?'':r.pl)+'">'+place+'</td></tr>';
   }).join('');
   const table=rows?'<table class="tbl stand vi-table club-hist"><thead><tr><th>Saison</th><th class="l">Liga</th><th>Platz</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p class="muted">Keine Ligahistorie gespeichert.</p>';
-  const legend='<p class="legend club-legend"><span><i class="sw-meister"></i>Meister</span><span><i class="sw-cl"></i>Champions League</span><span><i class="sw-el"></i>Europa League</span><span><i class="sw-ecl"></i>Conference League</span><span><i class="sw-auf"></i>Aufstieg</span><span><i class="sw-auf-extra"></i>Zusatzaufstieg</span><span><i class="sw-rel-open"></i><i class="sw-rel"></i>Relegation</span><span><i class="sw-ab"></i>Abstieg</span><span><i class="sw-ab-extra"></i>Zusatzabstieg</span></p>';
+  const legend='<p class="legend club-legend"><span><i class="sw-meister"></i>Meister</span><span><i class="sw-cl"></i>Champions League</span><span><i class="sw-el"></i>Europa League</span><span><i class="sw-ecl"></i>Conference League</span><span><i class="sw-auf"></i>Aufstieg</span><span><i class="sw-rel-open"></i><i class="sw-rel"></i>Relegation</span><span><i class="sw-ab"></i>Abstieg</span></p>';
   return '<div class="club-pad club-fill"><dl class="club-facts"><div><dt>Bundesland</dt><dd>'+esc(t.bl||'–')+'</dd></div><div><dt>Stadion</dt><dd>'+esc(c&&c.stadion||'–')+'</dd></div><div><dt>Aktuelle Liga</dt><dd data-now="'+esc(liga)+'">'+esc(liga)+'</dd></div></dl><section class="hist-pane"><h3 class="mini-title">Historie</h3>'+legend+'<div class="hist-scroll">'+table+'</div></section></div>';
 }
 function clubShell(id, body){
@@ -5841,8 +5940,13 @@ document.addEventListener('scroll', function(){ closeSiegerTip(); }, true);
 document.addEventListener('click', function(ev){
   if (ev.target.id==='exportBtn'){ exportFile(); return; }
   if (ev.target.id==='importBtn'){ const input=document.getElementById('importFile'); if (input) input.click(); return; }
-  if (ev.target.id==='standYes'){ confirmImport(); return; }
-  if (ev.target.id==='standNo'){ importPending=null; closeDialog(); return; }
+  if (ev.target.id==='resetBtn'){
+    importPending=null;
+    openDialog('Das setzt alles auf die erste Saison zurück und löscht den gespeicherten Spielstand. Das lässt sich nicht rückgängig machen. Exportiere den Spielstand vorher, wenn du ihn behalten willst.', 'Zurücksetzen', 'reset');
+    return;
+  }
+  if (ev.target.id==='standYes'){ confirmDialog(); return; }
+  if (ev.target.id==='standNo'){ importPending=null; dialogMode=''; closeDialog(); return; }
   const jump=ev.target.closest('[data-regel]');
   if (jump && jump.closest('.regeln-nav')){
     const pane=document.querySelector('.regeln-body');
@@ -5949,7 +6053,7 @@ document.addEventListener('input', function(ev){
 });
 document.addEventListener('keydown', function(ev){
   const dialog=document.getElementById('standDialog');
-  if (dialog && !dialog.hidden && ev.key==='Escape'){ importPending=null; closeDialog(); return; }
+  if (dialog && !dialog.hidden && ev.key==='Escape'){ importPending=null; dialogMode=''; closeDialog(); return; }
   if (decOpen && ev.key==='Escape'){ decOpen=null; decErr=''; render(); return; }
   const h2h=document.getElementById('h2hSearch');
   if (h2h && document.activeElement===h2h){
@@ -6873,8 +6977,15 @@ function clubInfoProof(){
     if (ecl.indexOf('z-ecl')<0 || ecl.indexOf('>7<')<0) fails.push('Platz 7');
     const heiden=clubRowHTML(clubOverviewHTML('t036'), '2022/23');
     if (heiden.indexOf('z-auf')<0 || heiden.indexOf('>1<')<0) fails.push('Aufstieg Farbe');
-    const bay=clubRowHTML(clubOverviewHTML('t001'), '2025/26');
+    const ueb=clubOverviewHTML('t001');
+    const bay=clubRowHTML(ueb, '2025/26');
     if (bay.indexOf('z-meister')<0) fails.push('Meister Farbe');
+    if (/Zusatzaufstieg|Zusatzabstieg/.test(ueb)) fails.push('Zusatz Vereinsinfo');
+    if (ueb.indexOf('Aufstieg')<0 || ueb.indexOf('Abstieg')<0) fails.push('Aufstieg Abstieg');
+    if (legend('RGN').indexOf('Zusatzaufstieg')<0 || legend('RGN').indexOf('Zusatzabstieg')<0) fails.push('Ligalegende');
+    if (bay.indexOf('data-src="echt"')<0) fails.push('echte Historie');
+    if (clubRowHTML(ueb, cur().name).indexOf('data-src="rechner"')<0 || clubRowHTML(ueb, cur().name).indexOf('data-src="echt"')>=0) fails.push('Rechner-Historie');
+    if (clubShownZone('auf-extra')!=='auf' || clubShownZone('ab-extra')!=='ab' || clubShownZone('meister')!=='meister') fails.push('Vereinsfarbe');
     const openPack=cur().leagues&&cur().leagues.BL;
     if (openPack && (openPack.teams||[]).indexOf('t001')>=0 && !playedMatches(openPack.matches||[]).length){
       const openRow=clubRowHTML(clubOverviewHTML('t001'), cur().name);
@@ -6971,6 +7082,10 @@ function clubInfoProof(){
     if (g.pokal.sp!==1||g.pokal.s!==0||g.pokal.n!==1||g.pokal.tg!==0||g.pokal.gt!==2) fails.push('Vergleich Pokal');
     if (cmp.indexOf('data-h2h="liga"')<0||cmp.indexOf('data-h2h="pokal"')<0||cmp.indexOf('data-h2h="gesamt"')<0) fails.push('Vergleich Summen');
     if (cmp.indexOf('2090/2091')<0||cmp.indexOf('DFB-Pokal')<0||cmp.indexOf('>4:0<')<0||cmp.indexOf('>2:0<')<0) fails.push('Vergleich Liste');
+    const gamesHead=(cmp.split('h2h-games')[1]||'').split('</thead>')[0];
+    if (cmp.indexOf('h2h-line')<0||cmp.indexOf('1. Spieltag')<0||cmp.indexOf('Finale')<0) fails.push('Vergleich Spalte');
+    if (gamesHead.indexOf('>Saison<')<0 || gamesHead.indexOf('>Wettbewerb<')<gamesHead.indexOf('>Saison<') || gamesHead.indexOf('Spieltag / Runde')<gamesHead.indexOf('>Wettbewerb<')) fails.push('Vergleich Wettbewerb');
+    if (cmp.indexOf('>Bundesliga<')<0 || cmp.indexOf('>DFB-Pokal<')<0) fails.push('Vergleich Namen');
     const home=cmp.split('face-line').filter(function(s){ return s.indexOf('>4:0<')>=0; })[0]||'';
     if (home.indexOf('FC Bayern München')<0||home.indexOf('FC Bayern München')>home.indexOf('>4:0<')||home.indexOf('Borussia Dortmund')<home.indexOf('>4:0<')) fails.push('Heim links');
     const away=cmp.split('face-line').filter(function(s){ return s.indexOf('>2:0<')>=0; })[0]||'';
@@ -6985,11 +7100,20 @@ function clubInfoProof(){
     if (serie.indexOf('2090/2091 (3 Spiele), Spieltag 3 → 2091/2092, Spieltag 2')<0) fails.push('Siegesserie '+serie.replace(/<[^>]+>/g,'').slice(0,120));
     if (serie.indexOf('2092/2093')>=0) fails.push('Serie über Ligawechsel');
     const clubRec=clubRecordsHTML('t001');
-    if (clubRec.indexOf('rec-phrase')<0 || clubRec.indexOf('2090/2091, 1. Spieltag:')<0 || clubRec.indexOf('>4:0<')<0) fails.push('Vereinsrekord Format');
+    const phrase=clubMatchPhrase({season:'2090/91', league:true, md:1, comp:'Bundesliga', h:'t001', a:'t002', hg:4, ag:0, src:'rechner'});
+    if (phrase.indexOf('2090/2091, Bundesliga, 1. Spieltag,')<0 || phrase.indexOf('>4:0<')<0) fails.push('Vereinsrekord Format');
+    const echtPhrase=clubMatchPhrase({season:'1966/67', league:false, round:'Finale', comp:'DFB-Pokal', src:'echt', h:'t001', a:'t002', hg:4, ag:0});
+    if (echtPhrase.indexOf('1966/1967, DFB-Pokal, Finale,')<0) fails.push('echter Wettbewerbsname');
+    if (clubRec.indexOf('rec-phrase')<0 || clubRec.indexOf('Höchste Niederlage')<0) fails.push('Vereinsrekord Format');
     if (clubRec.indexOf('2090/91')>=0 || clubRec.indexOf('2091/92')>=0 || clubRec.indexOf('2092/93')>=0) fails.push('Vereinsrekord kurz');
     const winBlock=(clubRec.split('Höchster Sieg')[1]||'').split('rec-label')[0];
-    const iHome=winBlock.indexOf('FC Bayern München'), iScore=winBlock.indexOf('>4:0<'), iAway=winBlock.indexOf('Borussia Dortmund');
-    if (!(iHome>=0 && iScore>iHome && iAway>iScore) || winBlock.indexOf('rec-crest')<0) fails.push('Vereinsrekord Wappen');
+    const nameAt=winBlock.indexOf('rec-name'), scoreAt=winBlock.indexOf('rec-score');
+    if ((winBlock.match(/rec-phrase/g)||[]).length!==1 || nameAt<0 || scoreAt<nameAt || winBlock.indexOf('rec-crest')<0) fails.push('Vereinsrekord Wappen');
+    const winList=leagueWinnersHTML('BL');
+    const oldAt=winList.indexOf('data-season="1963/1964"');
+    const newAt=winList.indexOf('data-season="2090/2091"');
+    if (oldAt<0 || winList.slice(Math.max(0, oldAt-40), oldAt).indexOf('hist-real')<0) fails.push('Sieger echt');
+    if (newAt<0 || winList.slice(Math.max(0, newAt-40), newAt).indexOf('hist-real')>=0) fails.push('Sieger Rechner');
     if (clubRec.indexOf('2090/2091: (8)')<0 || clubRec.indexOf('2092/2093: (2)')<0) fails.push('Vereinsrekord Zahl');
     const clubSerie=(clubRec.split('Längste Siegesserie')[1]||'').split('rec-label')[0];
     if (clubSerie.indexOf('2090/2091 (3 Spiele), Spieltag 3 → 2091/2092, Spieltag 2')<0) fails.push('Vereinsrekord Serie '+clubSerie.replace(/<[^>]+>/g,'').slice(0,140));
@@ -7624,9 +7748,146 @@ function relegationProof(){
   S.seasons=keep.seasons; S.view=keep.view; view.seen=keep.seen; view.mode=keep.mode; view.sub=keep.sub; view.sheet=keep.sheet;
   return fails;
 }
+function recordTieProof(){
+  const fails=[];
+  function row(season, md, hg, ag, extra){
+    const y=yearOf(season)||0;
+    return Object.assign({season:season, md:md, h:'t001', a:'t002', hg:hg, ag:ag, league:true, round:'', src:'rechner', order:y*100000+(md||0)}, extra||{});
+  }
+  let best=pickMatchRecord([row('2091/92', 2, 5, 0), row('2090/91', 1, 6, 1)], 't001', 'win');
+  if (!best || best.hg!==6 || best.ag!==1) fails.push('6:1 vor 5:0');
+  best=pickMatchRecord([row('2090/91', 1, 6, 0), row('2091/92', 4, 5, 0)], 't001', 'win');
+  if (!best || best.hg!==6) fails.push('6:0 vor 5:0');
+  best=pickMatchRecord([row('2092/93', 1, 4, 0), row('2090/91', 3, 4, 0), row('2090/91', 8, 4, 0)], 't001', 'win');
+  if (!best || best.season!=='2090/91' || best.md!==3) fails.push('frühester Sieg');
+  best=pickMatchRecord([row('2091/92', 1, 0, 5), row('2090/91', 2, 1, 6)], 't001', 'loss');
+  if (!best || best.hg!==1 || best.ag!==6) fails.push('Niederlage 1:6 vor 0:5');
+  best=pickMatchRecord([row('2092/93', 1, 0, 4), row('2090/91', 4, 0, 4)], 't001', 'loss');
+  if (!best || best.season!=='2090/91') fails.push('früheste Niederlage');
+  best=pickMatchRecord([row('2091/92', 1, 4, 4), row('2090/91', 2, 5, 3)], 't001', 'goals');
+  if (!best || best.hg!==5 || best.ag!==3) fails.push('5:3 vor 4:4');
+  best=pickMatchRecord([row('2092/93', 5, 3, 3), row('2090/91', 9, 3, 3)], 't001', 'goals');
+  if (!best || best.season!=='2090/91' || best.md!==9) fails.push('frühestes Torfest');
+  const cup=row('2090/91', 3, 9, 0, {league:false, round:'Achtelfinale', comp:'DFB-Pokal', order:2090*100000+503});
+  const old=row('1971/72', 1, 5, 0, {league:false, round:'Finale', src:'echt', order:1971*100000+900});
+  best=pickMatchRecord([old, cup], 't001', 'win');
+  if (!best || best.src!=='rechner' || best.round!=='Achtelfinale') fails.push('Rechner schlägt echt');
+  const phrase=clubMatchPhrase(best);
+  const home=showName(TEAMS.t001.name), away=showName(TEAMS.t002.name);
+  if (phrase.indexOf('2090/2091, DFB-Pokal, Achtelfinale,')<0 || phrase.indexOf('>9:0<')<0) fails.push('Runde');
+  if (!(phrase.indexOf(home)>=0 && phrase.indexOf(home)<phrase.indexOf('>9:0<') && phrase.indexOf(away)>phrase.indexOf('>9:0<'))) fails.push('Heim links');
+  best=pickMatchRecord([cup, old], 't001', 'win');
+  if (!best || best.hg!==9) fails.push('Rang vor Herkunft');
+  const earlyCup=row('1971/72', 1, 9, 0, {league:false, round:'Finale', src:'echt', order:1971*100000+900});
+  best=pickMatchRecord([cup, earlyCup], 't001', 'win');
+  if (!best || best.src!=='echt') fails.push('Gleichstand früheres echtes Spiel');
+  const keep={seasons:S.seasons, view:S.view, seen:view.seen, opp:view.opp};
+  try{
+    S.seasons=[{name:'2090/91', status:'done', leagues:{BL:{teams:['t001','t002'], matches:[
+      {h:'t001', a:'t002', hg:1, ag:0, md:1}
+    ]}}, unter:[], cups:{dfb:{rounds:[{name:'Finale', played:[{h:'t002', a:'t001', hg:3, ag:1}]}]}, land:{}}, relegation:{L4NO:{legs:[
+      {h:'t002', a:'t001', hg:1, ag:2},
+      {h:'t001', a:'t002', hg:0, ag:0}
+    ], winner:'t001'}}, tables:{}}];
+    S.view=0;
+    view.seen=null;
+    const all=clubNotableMatches('t001');
+    if (!all.some(function(m){ return m.src==='rechner' && m.league; })) fails.push('Rechner-Liga fehlt');
+    if (!all.some(function(m){ return m.src==='rechner' && m.round==='Finale'; })) fails.push('Rechner-Pokal fehlt');
+    if (!all.some(function(m){ return m.src==='echt' && m.comp==='DFB-Pokal'; })) fails.push('echtes Endspiel fehlt');
+    const rel=all.filter(function(m){ return m.comp==='Relegation'; });
+    if (rel.length!==2 || rel[0].round!=='Hinspiel' || rel[1].round!=='Rückspiel') fails.push('Relegation '+rel.map(function(m){ return m.round; }).join('/'));
+    const relPhrase=clubMatchPhrase(rel[0]||{});
+    if (relPhrase.indexOf('2090/2091, Relegation, Hinspiel,')<0) fails.push('Relegation Name');
+    const html=clubRecordsHTML('t001');
+    ['Höchster Sieg','Höchste Niederlage','Torreichstes Spiel'].forEach(function(label){
+      const block=(html.split(label)[1]||'').split('rec-label')[0];
+      if ((block.match(/rec-phrase/g)||[]).length!==1) fails.push('ein '+label);
+    });
+    const awayWin=clubMatchPhrase({season:'2094/95', league:true, md:2, h:'t002', a:'t001', hg:0, ag:2, src:'rechner'});
+    if (awayWin.indexOf(away)<0 || awayWin.indexOf(away)>awayWin.indexOf('>0:2<') || awayWin.indexOf(home)<awayWin.indexOf('>0:2<')) fails.push('Auswärtssieg Heim links');
+  }catch(e){ fails.push('Rekorde '+String(e&&e.message||e)); }
+  S.seasons=keep.seasons; S.view=keep.view; view.seen=keep.seen; view.opp=keep.opp;
+  return fails;
+}
+function resetProof(){
+  const fails=[];
+  const btn=document.getElementById('resetBtn');
+  const sim=document.getElementById('simBtn');
+  if (!btn || btn.textContent!=='Reset') fails.push('Reset Knopf');
+  else {
+    const css=getComputedStyle(btn);
+    if (css.cursor!=='pointer') fails.push('Reset Hand');
+    const sel=css.userSelect||css.webkitUserSelect;
+    if (sel!=='none') fails.push('Reset markierbar '+sel);
+  }
+  if (!sim || !btn || sim.nextElementSibling!==btn) fails.push('Reset daneben');
+  const keep={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen, hash:location.hash, mode:view.mode, sub:view.sub, sheet:view.sheet, club:view.club, opp:view.opp};
+  try{
+    S.seasons=[{name:'2090/91', status:'done', leagues:{BL:{teams:['t001'], matches:[]}}, unter:[], cups:{}, tables:{}}];
+    S.view=0;
+    S.book={folded:{'2090/91':1}, clubs:{t001:{comps:{}}}};
+    view.seen=0;
+    btn.click();
+    const text=(document.getElementById('standText')||{}).textContent||'';
+    const box=document.getElementById('standDialog');
+    if (!box || box.hidden) fails.push('Reset Dialog');
+    if (text.indexOf('Export')<0 || text.indexOf('nicht rückgängig')<0) fails.push('Reset Hinweis');
+    importPending={kind:'offen'};
+    document.getElementById('standNo').click();
+    if (!S.seasons.length || S.seasons[0].name!=='2090/91') fails.push('Reset Abbruch');
+    if (importPending) fails.push('Reset Abbruch Import');
+    if (!box.hidden) fails.push('Dialog bleibt');
+    btn.click();
+    document.getElementById('standYes').click();
+    if (S.seasons.length!==1 || S.seasons[0].name!=='2026/27' || S.seasons[0].status!=='running') fails.push('Reset Saison '+(S.seasons[0]&&S.seasons[0].name));
+    if (playedMatches((S.seasons[0].leagues.BL||{}).matches||[]).length) fails.push('Reset schon gespielt');
+    if (S.book && ((S.book.clubs && Object.keys(S.book.clubs).length) || (S.book.folded && Object.keys(S.book.folded).length))) fails.push('Reset Buch');
+    PY.forEach(function(l){
+      const got=(S.seasons[0].leagues[l.id].teams||[]).join();
+      if (got!==bootLeague[l.id]){
+        const a=got.split(','), b=bootLeague[l.id].split(',');
+        const gone=b.filter(function(id){ return a.indexOf(id)<0; }).slice(0, 3).join('/');
+        const extra=a.filter(function(id){ return b.indexOf(id)<0; }).slice(0, 3).join('/');
+        fails.push('Reset Kader '+l.id+(gone||extra?(' fehlt '+gone+' extra '+extra):' Reihenfolge'));
+      }
+    });
+    const unterNow=(S.seasons[0].unter||[]).map(function(u){ return u.id+'='+(u.teams||[]).join(','); }).sort().join('|');
+    if (unterNow!==bootUnter) fails.push('Reset Unterbau');
+    const fresh=exportStand();
+    if (validStand(fresh) || fresh.seasons.length!==1 || fresh.seasons[0].name!=='2026/27') fails.push('Reset Export '+(validStand(fresh)||fresh.seasons.length));
+    const planted=JSON.parse(JSON.stringify(fresh));
+    const extra=JSON.parse(JSON.stringify(planted.seasons[0]));
+    extra.name='2027/28';
+    extra.status='done';
+    planted.seasons.push(extra);
+    planted.view=1;
+    adoptStand(planted, true);
+    if (S.seasons.length!==2 || S.seasons[1].name!=='2027/28') fails.push('Import nach Reset');
+    const back=exportStand();
+    if (validStand(back) || back.seasons.length!==2) fails.push('Export nach Import');
+    resetToFirst();
+    if (S.seasons.length!==1 || S.seasons[0].name!=='2026/27' || S.seasons[0].status!=='running') fails.push('zweiter Reset');
+  }catch(e){ fails.push('Reset '+String(e&&e.message||e)); }
+  S.seasons=keep.seasons; S.view=keep.view; S.book=keep.book; view.seen=keep.seen;
+  view.mode=keep.mode; view.sub=keep.sub; view.sheet=keep.sheet; view.club=keep.club; view.opp=keep.opp;
+  pubCache=[];
+  publishAnsehen();
+  closeDialog();
+  dialogMode='';
+  importPending=null;
+  if (location.hash!==keep.hash) location.hash=keep.hash;
+  else render();
+  return fails;
+}
 function selfTest(){
   const fails=[];
   const backup={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen};
+  if (!bootLeague && S.seasons[0]){
+    bootLeague={};
+    PY.forEach(function(l){ bootLeague[l.id]=((S.seasons[0].leagues[l.id]||{}).teams||[]).join(); });
+    bootUnter=(S.seasons[0].unter||[]).map(function(u){ return u.id+'='+(u.teams||[]).join(','); }).sort().join('|');
+  }
   if (saveTimer){ clearTimeout(saveTimer); saveTimer=0; }
   saveMuted++;
   pubCache=[];
@@ -7644,6 +7905,7 @@ function selfTest(){
     streakGapProof().forEach(function(msg){ fails.push(msg); });
     titleProof().forEach(function(msg){ fails.push(msg); });
     clubInfoProof().forEach(function(msg){ fails.push(msg); });
+    recordTieProof().forEach(function(msg){ fails.push(msg); });
     mapProof().forEach(function(msg){ fails.push(msg); });
     siegerTipProof().forEach(function(msg){ fails.push(msg); });
     S={seasons:[], view:0, book:{folded:{}, clubs:{}}};
@@ -7981,6 +8243,7 @@ function selfTest(){
     }
     if (yearOf(cur().name)<2125) fails.push('zu kurz '+cur().name);
     standProof(simTimes).forEach(function(msg){ fails.push(msg); });
+    resetProof().forEach(function(msg){ fails.push(msg); });
   }catch(e){ fails.push(String(e&&e.message||e)); }
   S.seasons=backup.seasons; S.view=backup.view; S.book=backup.book; view.seen=backup.seen;
   pubCache=[];
@@ -8294,7 +8557,7 @@ function termProof(){
   }finally{ lock.remove(); }
   return fails;
 }
-let saveMuted=0, saveTimer=0, standReady=false, importPending=null;
+let saveMuted=0, saveTimer=0, standReady=false, importPending=null, dialogMode='', saveGen=0, bootLeague=null, bootUnter='';
 const WHEN_LIST=[], WHEN_KEY=Object.create(null);
 let whenReady=false;
 function initWhenCodes(){
@@ -8827,11 +9090,12 @@ function setSaveStatus(text, bad){
   el.className='save-state'+(bad?' bad':'');
   el.title=text;
 }
-function openDialog(text, yesLabel){
+function openDialog(text, yesLabel, mode){
   const box=document.getElementById('standDialog');
   const node=document.getElementById('standText');
   const yes=document.getElementById('standYes');
   if (!box || !node || !yes) return;
+  dialogMode=mode||'';
   node.textContent=text;
   yes.hidden=!yesLabel;
   if (yesLabel) yes.textContent=yesLabel;
@@ -8842,6 +9106,48 @@ function openDialog(text, yesLabel){
 function closeDialog(){
   const box=document.getElementById('standDialog');
   if (box) box.hidden=true;
+}
+function resetToFirst(){
+  if (saveTimer){ clearTimeout(saveTimer); saveTimer=0; }
+  S={seasons:[], view:0, book:{folded:{}, clubs:{}}};
+  view.seen=null;
+  view.md=1;
+  view.club=null;
+  view.opp=null;
+  view.sheet='all';
+  view.vi=null;
+  view.clubTab='ueb';
+  view.anClub=null;
+  view.anGuide='1';
+  view.mode='BL';
+  view.sub=0;
+  pubCache=[];
+  const kern=window.FR_AN;
+  kern.S.seasons=[{name:'2026/27', status:'running', leagues:{}, cups:{}}];
+  kern.S.view=0;
+  kern.S.chronicle=[];
+  kern.S.pokalRuns=[];
+  if (kern.S.pokalHistory) kern.S.pokalHistory=[];
+  kern.touch();
+  ensureSeason();
+  publishAnsehen();
+  const hash='#m/BL/0';
+  if (location.hash!==hash) location.hash=hash;
+  else render();
+  if (!saveMuted && typeof indexedDB!=='undefined' && standReady){
+    setSaveStatus('Speichere…', false);
+    saveNow();
+  }
+}
+function confirmDialog(){
+  const mode=dialogMode;
+  dialogMode='';
+  if (mode==='reset'){
+    closeDialog();
+    resetToFirst();
+    return;
+  }
+  confirmImport();
 }
 function noteChange(){
   if (saveMuted || !standReady || typeof indexedDB==='undefined') return;
@@ -8902,10 +9208,20 @@ function saveFail(err){
 }
 function saveNow(){
   if (saveMuted || typeof indexedDB==='undefined') return;
+  const gen=++saveGen;
   let text;
   try{ text=JSON.stringify(exportStand()); }
   catch(e){ saveFail(e); return; }
-  gzipText(text).then(function(bytes){ return idbPut(bytes||JSON.parse(text)); }).then(function(){ setSaveStatus('Gespeichert', false); }, saveFail);
+  gzipText(text).then(function(bytes){
+    if (gen!==saveGen) return null;
+    return idbPut(bytes||JSON.parse(text));
+  }).then(function(wrote){
+    if (gen!==saveGen || wrote===null) return;
+    setSaveStatus('Gespeichert', false);
+  }, function(err){
+    if (gen!==saveGen) return;
+    saveFail(err);
+  });
 }
 function downloadBlob(blob, name){
   const a=document.createElement('a');

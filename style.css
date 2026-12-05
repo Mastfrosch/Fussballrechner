@@ -13,7 +13,7 @@ button:disabled{cursor:default}
 .nav-link{flex:0 0 auto;border:0;border-bottom:3px solid transparent;background:transparent;padding:0 7px;cursor:pointer;color:#111;white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
 .nav-link:hover{background:rgba(0,0,0,.08);color:#111}
 .nav-link.active{color:#111;border-bottom-color:#111}
-.sim-btn{margin:6px 10px 6px 0;border:0;background:#111;color:#fff;padding:0 10px;cursor:pointer;white-space:nowrap;font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.sim-btn{margin:6px 10px 6px 0;border:0;background:#111;color:#fff;padding:0 10px;cursor:pointer;user-select:none;white-space:nowrap;font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .save-box{display:flex;align-items:center;gap:6px;margin-right:4px;flex:0 0 auto}
 .save-state{font-size:11px;font-weight:700;white-space:nowrap;letter-spacing:.02em}
 .save-state.bad{color:#7a1008}
@@ -284,6 +284,8 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .rec-name{white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .sieger-list{list-style:none;margin:0;padding:0}
 .sieger-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;padding:7px 10px;border-bottom:1px solid var(--line);line-height:24px;background:#fff;user-select:none}
+.sieger-line.hist-real,.top4 li.final-row.hist-real,.sieger-tbl tr.hist-real td{background:#e4e8ee}
+.stand.vi-table.club-hist tr.hist-real td:not(.z-meister):not(.z-cl):not(.z-el):not(.z-ecl):not(.z-auf):not(.z-ab):not(.z-auf-extra):not(.z-ab-extra):not(.z-rel):not(.z-rel-open):not(.z-ab-aus){background:#e4e8ee}
 .sieger-season{font-weight:700;margin-right:6px}
 .sieger-bit{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0}
 .sieger-pl{font-weight:700;white-space:nowrap}
@@ -374,6 +376,14 @@ body:has(.club-page),html:has(.club-page){overflow:hidden;height:100%}
 .club-legend{padding:4px 0 8px}
 .club-hist td.l,.h2h-games td.l,.h2h-bal td.l,.club-rec td{white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .face-line{display:inline-flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;max-width:100%}
+.h2h-games{width:100%}
+.h2h-games td.h2h-meet{width:100%}
+.h2h-games .h2h-line{display:grid;grid-template-columns:minmax(0,1fr) 4.5rem minmax(0,1fr);align-items:center;column-gap:8px;width:100%}
+.h2h-games .h2h-line .face{display:flex;width:100%;max-width:none;min-width:0}
+.h2h-games .h2h-line .face-home{justify-content:flex-end}
+.h2h-games .h2h-line .face-away{justify-content:flex-start}
+.h2h-games .h2h-line .face-score{display:block;width:100%;text-align:center;font-weight:700}
+.h2h-games .face-name{white-space:normal;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .face{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:0;background:transparent;padding:0;cursor:pointer;user-select:none;font-weight:700;color:#111}
 .face-home{text-align:right}
 .face-name{white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
