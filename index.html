@@ -12,12 +12,27 @@
   <header id="topbar">
     <div class="brand">Fussballrechner</div>
     <nav id="leagueNav" class="topnav"></nav>
+    <div class="save-box">
+      <span id="saveState" class="save-state">Lade Spielstand…</span>
+      <button type="button" id="exportBtn">Export</button>
+      <button type="button" id="importBtn">Import</button>
+    </div>
     <button type="button" id="simBtn" class="sim-btn">Saison simulieren</button>
   </header>
   <nav id="staffelBar" class="staffel-bar"></nav>
   <main id="main">
     <section id="view"></section>
   </main>
+</div>
+<input id="importFile" type="file" accept="application/json,application/gzip,.json,.gz" hidden>
+<div id="standDialog" class="stand-dialog" hidden>
+  <div class="stand-card" role="dialog" aria-modal="true" aria-labelledby="standText">
+    <p id="standText"></p>
+    <div>
+      <button type="button" id="standNo" class="stand-no">Abbrechen</button>
+      <button type="button" id="standYes">Ersetzen</button>
+    </div>
+  </div>
 </div>
 <script src="data.js"></script>
 <script src="koordinaten.js"></script>

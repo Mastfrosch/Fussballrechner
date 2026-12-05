@@ -74,7 +74,43 @@ const infoMemo=new Map();
 let infoMemoGen=0;
 let orderCacheIds=null, chronSeen=null, runSeasons=null;
 let ansehenCaches=null;
-function touchAnsehen(){ ansehenGen++; ansehenMemo.clear(); infoMemo.clear(); endYearCache=0; orderCacheIds=null; ansehenCaches=null; chronIndex=null; chronBuilt=-1; runIndex=null; runBuilt=-1; chronSeen=null; runSeasons=null; }
+let rawPersist=new Map();
+let titelById=null, schauById=null;
+function touchAnsehen(){ ansehenGen++; ansehenMemo.clear(); infoMemo.clear(); endYearCache=0; orderCacheIds=null; ansehenCaches=null; chronIndex=null; chronBuilt=-1; runIndex=null; runBuilt=-1; chronSeen=null; runSeasons=null; rawPersist=new Map(); }
+function snapshotRaw(){
+  const copy=new Map();
+  rawPersist.forEach(function(lines, id){ copy.set(id, lines); });
+  return copy;
+}
+function restoreRaw(map, drop){
+  rawPersist=new Map();
+  if (!map) return;
+  map.forEach(function(lines, id){ if (!drop || !drop[id]) rawPersist.set(id, lines); });
+}
+function titelFor(id){
+  if (!titelById){
+    titelById=new Map();
+    historicalTitleRows().forEach(function(r){
+      if (!r || !r.id || !ANSEHEN_HIST_COMP[r.comp]) return;
+      let list=titelById.get(r.id);
+      if (!list){ list=[]; titelById.set(r.id, list); }
+      list.push(r);
+    });
+  }
+  return titelById.get(id)||[];
+}
+function schauFor(id){
+  if (!schauById){
+    schauById=new Map();
+    schauRows().forEach(function(r){
+      if (!r || !r.id || r.ansehen!==true || (r.comp!=='land' && r.comp!=='verband')) return;
+      let list=schauById.get(r.id);
+      if (!list){ list=[]; schauById.set(r.id, list); }
+      list.push(r);
+    });
+  }
+  return schauById.get(id)||[];
+}
 function ensureAnsehenCaches(){
   const seasons=S.seasons||[];
   const runs=S.pokalRuns||[];
@@ -197,7 +233,7 @@ function runsById(id){
     a.push(raw);
   }
   runBuilt=all.length;
-  return (runIndex.get(id)||[]).map(asRun);
+  return runIndex.get(id)||[];
 }
 function historyEntries(id, fromYear){
   const H=window.FR_HISTORY, out=[];
@@ -677,7 +713,7 @@ function histLandScale(){
 function applySchauLandTitles(id, end, lines, push){
   const scale=histLandScale();
   const original=landTitleOf(scale);
-  schauRows().forEach(r=>{
+  schauFor(id).forEach(r=>{
     if (!r || r.id!==id || r.ansehen!==true || (r.comp!=='land' && r.comp!=='verband')) return;
     const season=String(r.season||r.year||'');
     const y=seasonYear(season)||r.year||0;
@@ -689,7 +725,7 @@ function applySchauLandTitles(id, end, lines, push){
   });
 }
 function applyHistoricalTitles(id, end, lines, push){
-  historicalTitleRows().forEach(r=>{
+  titelFor(id).forEach(r=>{
     if (!r || r.id!==id || !ANSEHEN_HIST_COMP[r.comp]) return;
     const season=titelSeason(r.comp, r.year);
     const y=seasonYear(season);
@@ -706,11 +742,8 @@ function applyHistoricalTitles(id, end, lines, push){
 function ansehenLedger(id, endYear){
   const end=endYear||ansehenEndYear();
   if (!TEAMS[id]) return {end, lines:[], value:0};
-  const caches=ensureAnsehenCaches();
-  if (!caches.raw) caches.raw=new Map();
-  let raw=caches.raw.get(id);
-  if (!raw){ raw=assembleAnsehenRaw(id); caches.raw.set(id, raw); }
-  return projectAnsehen(raw, end);
+  ensureAnsehenCaches();
+  return projectAnsehen(rawLines(id), end);
 }
 function projectAnsehen(raw, end){
   const lines=[];
@@ -736,9 +769,27 @@ function projectAnsehen(raw, end){
   const value=ansehenRound2(lines.reduce((s,l)=>s+(l.today||0),0));
   return {end, lines, value};
 }
-function assembleAnsehenRaw(id){
-  const end=1000000;
+function rawLines(id){
+  const done=[];
+  (S.seasons||[]).forEach(function(season){ if (season&&season.status==='done') done.push(season); });
+  const n=done.length;
+  let slot=rawPersist.get(id);
+  if (slot && slot.n===n && slot.lines) return slot.lines;
+  if (slot && slot.lines && n===slot.n+1){
+    assembleAnsehenRaw(id, seasonYear(done[n-1].name), slot.lines);
+    slot.n=n;
+    return slot.lines;
+  }
   const lines=[];
+  assembleAnsehenRaw(id, 0, lines);
+  slot={n:n, lines:lines};
+  rawPersist.set(id, slot);
+  return lines;
+}
+function assembleAnsehenRaw(id, minYear, lines){
+  const end=1000000;
+  if (!lines) lines=[];
+  const keep=function(y){ return !minYear || y>=minYear; };
   const push=line=>{
     const year=seasonYear(line.season);
     lines.push({year, gate:line.gate||year, factorKind:line.factorKind||'season', rechner:line.src!=='historie', origin:line.src, kind:line.kind, season:line.season, label:line.label, original:line.original, note:line.note, noteKind:line.noteKind||'', durable:line.durable, histKey:line.histKey});
@@ -747,7 +798,7 @@ function assembleAnsehenRaw(id){
     collectPlacements(id).forEach(p=>{
       if (!p || p.live || p.pl==null) return;
       const y=seasonYear(p.season);
-      if (!y||y>end) return;
+      if (!y||y>end||!keep(y)) return;
       const age=end-y;
       const stored=p.ebene||0;
       const rechner=p.src==='rechner';
@@ -782,12 +833,23 @@ function assembleAnsehenRaw(id){
     });
     let runs=[];
     try{ runs=runsById(id)||[]; }catch(e){ runs=[]; }
+    let from=0;
+    if (minYear){
+      from=runs.length;
+      while (from>0){
+        const prev=asRun(runs[from-1]);
+        const y=prev?seasonYear(prev.season):0;
+        if (y && y<minYear) break;
+        from--;
+      }
+    }
     const dfbBest={}, landBest={};
-    runs.forEach(r=>{
-      if (!r||!r.season||seasonYear(r.season)>end) return;
+    for (let ri=from; ri<runs.length; ri++){
+      const r=asRun(runs[ri]);
+      if (!r||!r.season||seasonYear(r.season)>end||!keep(seasonYear(r.season))) continue;
       if (r.comp==='dfb'){
         const pts=ANSEHEN.dfb[r.round];
-        if (pts==null) return;
+        if (pts==null) continue;
         const prev=dfbBest[r.season];
         if (!prev||pts>prev.pts||(pts===prev.pts&&r.won&&!prev.won)) dfbBest[r.season]={round:r.round, pts, won:!!r.won};
       } else if (r.comp==='land'){
@@ -796,7 +858,7 @@ function assembleAnsehenRaw(id){
         const prev=landBest[key];
         if (!prev||rank>prev.rank||(rank===prev.rank&&r.won&&!prev.won)) landBest[key]={season:r.season, bl:r.bl||'', round:r.round||'', won:!!r.won, rank};
       }
-    });
+    }
     Object.keys(dfbBest).forEach(season=>{
       const r=dfbBest[season];
       const age=end-seasonYear(season);
@@ -821,11 +883,12 @@ function assembleAnsehenRaw(id){
       if (r.won&&!scale.missing) push({season:r.season, src:'rechner', kind:'titel', durable:true, label:'Landespokal-Titel '+(r.bl||''), original:title, age, factor:titleFactor(age, true), note:titleNote(true, true), factorKind:'title'});
     });
     (ensureAnsehenCaches().supercup.get(id)||[]).forEach(season=>{
-      if (seasonYear(season.name)>end) return;
+      if (seasonYear(season.name)>end || !keep(seasonYear(season.name))) return;
       const age=end-seasonYear(season.name);
       push({season:season.name, src:'rechner', kind:'titel', durable:true, label:'Supercup-Titel', original:ANSEHEN.supercup.title, age, factor:titleFactor(age, true), note:titleNote(true, true), factorKind:'title'});
     });
     promotionsOf(id, end).forEach(p=>{
+      if (!keep(seasonYear(p.season))) return;
       if (lines.some(l=>l.season===p.season && l.kind==='liga')) return;
       const age=end-seasonYear(p.season);
       const rechner=p.src==='rechner';
@@ -840,8 +903,10 @@ function assembleAnsehenRaw(id){
         push({season:p.season, src:'rechner', kind:'liga', label:(names[p.from]||'Liga')+' '+p.pl+'.'+(nn?'/'+nn:''), original:placePoints(p.from, nn, p.pl), age, factor, note:'Ligaplatz der abgeschlossenen Saison. Ein Aufstiegsplatz enthält die 15 Prozent. Keine zweite Aufstiegszeile.', factorKind:'season', gate:p.gate||seasonYear(p.season)});
       }
     });
-    applyHistoricalTitles(id, end, lines, (line)=>{ line.factorKind='title'; push(line); });
-    applySchauLandTitles(id, end, lines, push);
+    if (!minYear){
+      applyHistoricalTitles(id, end, lines, (line)=>{ line.factorKind='title'; push(line); });
+      applySchauLandTitles(id, end, lines, push);
+    }
   }
   return lines;
 }
@@ -853,6 +918,40 @@ function ansehenInfo(id, endYear){
   if (!v){ v=ansehenLedger(id, end); infoMemo.set(key, v); }
   return v;
 }
+let factorKey='', fSeasonR=[], fSeasonH=[], fTitleD=[], fTitleS=[];
+function factorTables(end){
+  const base=ansehenAgeBase(end);
+  const key=end+'|'+base;
+  if (factorKey===key) return base;
+  factorKey=key;
+  for (let age=0; age<600; age++){
+    fSeasonR[age]=seasonFactor(age, true, end);
+    fSeasonH[age]=seasonFactor(age, false, end);
+    fTitleD[age]=titleFactor(age, true);
+    fTitleS[age]=titleFactor(age, false);
+  }
+  return base;
+}
+function projectValue(raw, end){
+  const base=factorTables(end);
+  let sum=0;
+  const list=raw||[];
+  for (let i=0;i<list.length;i++){
+    const src=list[i];
+    if (!src || !(src.year>0) || src.year>end || (src.gate>end)) continue;
+    const age=end-src.year;
+    if (age<base) continue;
+    const rechner=src.rechner!==false;
+    let factor=0;
+    if (age<600){
+      if (src.factorKind==='title') factor=src.durable===false?fTitleS[age]:fTitleD[age];
+      else if (src.factorKind==='season') factor=rechner?fSeasonR[age]:fSeasonH[age];
+    } else if (src.factorKind==='title') factor=titleFactor(age, src.durable!==false);
+    else if (src.factorKind==='season') factor=seasonFactor(age, rechner, end);
+    sum+=Math.round((src.original||0)*factor*100)/100;
+  }
+  return Math.round(sum*100)/100;
+}
 function ansehenValue(id){
   const tr=window.FR_TIMING;
   const t0=tr?performance.now():0;
@@ -861,12 +960,12 @@ function ansehenValue(id){
   const end=ansehenEndYear();
   const key=id+'|'+end;
   let v=ansehenMemo.get(key);
-  if (v==null){ v=ansehenInfo(id, end).value; ansehenMemo.set(key, v); infoMemo.delete(key); }
+  if (v==null){ v=projectValue(rawLines(id), end); ansehenMemo.set(key, v); }
   if (tr){ tr.ansehenMs+=performance.now()-t0; tr.ansehenN++; }
   return v;
 }
 
-window.FR_AN={S:S, value:ansehenValue, info:ansehenInfo, touch:touchAnsehen, end:ansehenEndYear, base:ansehenAgeBase, look:{
+window.FR_AN={S:S, value:ansehenValue, info:ansehenInfo, touch:touchAnsehen, snapshotRaw:snapshotRaw, restoreRaw:restoreRaw, end:ansehenEndYear, base:ansehenAgeBase, look:{
   names:LEVEL_NAME,
   A:ANSEHEN,
   place:placePoints,

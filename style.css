@@ -14,6 +14,16 @@ button:disabled{cursor:default}
 .nav-link:hover{background:rgba(0,0,0,.08);color:#111}
 .nav-link.active{color:#111;border-bottom-color:#111}
 .sim-btn{margin:6px 10px 6px 0;border:0;background:#111;color:#fff;padding:0 10px;cursor:pointer;white-space:nowrap;font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.save-box{display:flex;align-items:center;gap:6px;margin-right:4px;flex:0 0 auto}
+.save-state{font-size:11px;font-weight:700;white-space:nowrap;letter-spacing:.02em}
+.save-state.bad{color:#7a1008}
+.save-box button{height:26px;margin:7px 0;border:0;background:#111;color:#fff;padding:0 8px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;user-select:none}
+.stand-dialog{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(17,17,17,.28)}
+.stand-dialog[hidden]{display:none}
+.stand-card{width:min(28rem,calc(100vw - 32px));background:#fff;border:1px solid #111;padding:16px 16px 12px}
+.stand-card p{margin:0 0 14px}
+.stand-card button{height:28px;margin:0 8px 0 0;border:0;background:#111;color:#fff;padding:0 12px;font-weight:700;cursor:pointer;user-select:none}
+.stand-card button.stand-no{background:#fff;color:#111;border:1px solid #111}
 .staffel-bar{display:flex;align-items:center;gap:10px;height:28px;padding:0 12px;background:transparent;border-bottom:0}
 .staffel-bar select{height:30px;min-width:28rem;max-width:40rem;border:1px solid var(--line);background:#fff;padding:0 8px}
 .staffel-count{color:#3d4a5c;white-space:nowrap;font-weight:700}
