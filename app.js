@@ -3441,9 +3441,9 @@ function recordEntryHTML(entry){
   if (entry.kind==='match') return '<span class="rec-bit">'+esc(expandSeason(entry.season))+', Spieltag '+entry.md+': '+faceLine(entry)+'</span>';
   if (entry.kind==='count') return '<span class="rec-bit">'+esc(expandSeason(entry.season))+': ('+entry.n+')</span>';
   const from=expandSeason(entry.fromSeason), to=expandSeason(entry.toSeason);
-  const text=from===to
-    ? from+', Spieltag '+entry.fromMd+' → Spieltag '+entry.toMd
-    : from+', Spieltag '+entry.fromMd+' → '+to+', Spieltag '+entry.toMd;
+  const n=entry.n||0;
+  const head=from+' ('+n+' '+(n===1?'Spiel':'Spiele')+'), Spieltag '+entry.fromMd;
+  const text=from===to?head+' → Spieltag '+entry.toMd:head+' → '+to+', Spieltag '+entry.toMd;
   return '<span class="rec-bit">'+esc(text)+'</span>';
 }
 function recordSheetHTML(rows, note){
@@ -3480,7 +3480,7 @@ function clubRecordRows(id){
   }
   function streakRow(key, label, st){
     if (!st) return null;
-    return {key:key, label:label, entries:[{kind:'streak', fromSeason:st.fromSeason, fromMd:st.fromMd, toSeason:st.toSeason, toMd:st.toMd}]};
+    return {key:key, label:label, entries:[{kind:'streak', n:st.n, fromSeason:st.fromSeason, fromMd:st.fromMd, toSeason:st.toSeason, toMd:st.toMd}]};
   }
   return []
     .concat(matchRow('sieg', 'Höchster Sieg', wins)||[])
@@ -3536,7 +3536,7 @@ function clubAnsehenHTML(id){
   const info=parts.info;
   const course=ansehenCourse(id, parts.rows);
   const max=course.reduce(function(m,r){ return Math.max(m, r.value); }, 0)||1;
-  const bars=course.map(function(r){
+  const bars=course.slice().sort(function(a,b){ return b.year-a.year; }).map(function(r){
     const w=Math.max(0, Math.round(r.value/max*1000)/10);
     return '<div class="an-course-row"><span class="an-course-y">'+esc(expandSeason(r.season))+'</span><span class="an-course-track"><span class="an-course-bar" style="width:'+w+'%"></span></span><span class="an-course-n">'+de2(r.value)+'</span></div>';
   }).join('');
@@ -3560,7 +3560,7 @@ function clubOverviewHTML(id){
   }).join('');
   const table=rows?'<table class="tbl stand vi-table club-hist"><thead><tr><th>Saison</th><th class="l">Liga</th><th>Platz</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p class="muted">Keine Ligahistorie gespeichert.</p>';
   const legend='<p class="legend club-legend"><span><i class="sw-meister"></i>Meister</span><span><i class="sw-cl"></i>Champions League</span><span><i class="sw-el"></i>Europa League</span><span><i class="sw-ecl"></i>Conference League</span><span><i class="sw-auf"></i>Aufstieg</span><span><i class="sw-auf-extra"></i>Zusatzaufstieg</span><span><i class="sw-ab"></i>Abstieg</span><span><i class="sw-ab-extra"></i>Zusatzabstieg</span></p>';
-  return '<div class="club-pad"><dl class="club-facts"><div><dt>Bundesland</dt><dd>'+esc(t.bl||'–')+'</dd></div><div><dt>Stadion</dt><dd>'+esc(c&&c.stadion||'–')+'</dd></div><div><dt>Aktuelle Liga</dt><dd data-now="'+esc(liga)+'">'+esc(liga)+'</dd></div></dl><h3 class="mini-title">Historie</h3>'+legend+table+'</div>';
+  return '<div class="club-pad club-fill"><dl class="club-facts"><div><dt>Bundesland</dt><dd>'+esc(t.bl||'–')+'</dd></div><div><dt>Stadion</dt><dd>'+esc(c&&c.stadion||'–')+'</dd></div><div><dt>Aktuelle Liga</dt><dd data-now="'+esc(liga)+'">'+esc(liga)+'</dd></div></dl><section class="hist-pane"><h3 class="mini-title">Historie</h3>'+legend+'<div class="hist-scroll">'+table+'</div></section></div>';
 }
 function clubShell(id, body){
   const t=TEAMS[id];
@@ -5890,7 +5890,7 @@ function clubInfoProof(){
     if (anHTML.indexOf('data-ansehen="20684.2"')<0 || anHTML.indexOf('20684,20')<0) fails.push('Ansehen Zahl');
     const sample=parts.rows.filter(function(r){ return r.season==='2019/20'; })[0];
     if (!sample || anHTML.indexOf('2019/2020')<0 || anHTML.indexOf(de2(sample.sum))<0) fails.push('Ansehen Saison');
-    if (anHTML.indexOf('an-course')<0) fails.push('Ansehen Verlauf');
+    if (anHTML.indexOf('an-course')<0 || anHTML.indexOf('2025/2026')<0) fails.push('Ansehen Verlauf');
     view.clubTab='ueb';
     const lautern=clubOverviewHTML('t021');
     const ab=clubRowHTML(lautern, '2005/06');
@@ -5928,9 +5928,9 @@ function clubInfoProof(){
     if (titleCompShown('Regionalliga Süd (94/95 - 07/08)')!=='Amateurliga') fails.push('Titel reale Staffel');
     if (titleCompShown('Regionalliga Nord', true)!=='Regionalliga Nord') fails.push('Titel gespielt');
     if (recordEntryHTML({kind:'count', season:'2090/91', n:8}).indexOf('2090/2091: (8)')<0) fails.push('Rekord Zahl');
-    if (recordEntryHTML({kind:'streak', fromSeason:'2090/91', fromMd:4, toSeason:'2090/91', toMd:9}).indexOf('2090/2091, Spieltag 4 → Spieltag 9')<0) fails.push('Serie eine Saison');
-    const cross=recordEntryHTML({kind:'streak', fromSeason:'2090/91', fromMd:30, toSeason:'2091/92', toMd:3});
-    if (cross.indexOf('2090/2091, Spieltag 30 → 2091/2092, Spieltag 3')<0) fails.push('Serie zwei Saisons');
+    if (recordEntryHTML({kind:'streak', n:6, fromSeason:'2090/91', fromMd:4, toSeason:'2090/91', toMd:9}).indexOf('2090/2091 (6 Spiele), Spieltag 4 → Spieltag 9')<0) fails.push('Serie eine Saison');
+    const cross=recordEntryHTML({kind:'streak', n:4, fromSeason:'2090/91', fromMd:30, toSeason:'2091/92', toMd:3});
+    if (cross.indexOf('2090/2091 (4 Spiele), Spieltag 30 → 2091/2092, Spieltag 3')<0) fails.push('Serie zwei Saisons');
     if (cross.indexOf('Spieltag 30 → Spieltag 3')>=0) fails.push('Serie ohne zweite Saison');
     S.seasons=[
       {name:'2090/91', status:'done', leagues:{BL:{teams:['t001','t002'], matches:[
@@ -5976,7 +5976,7 @@ function clubInfoProof(){
     if (recHTML.indexOf('2090/2091: (8)')<0) fails.push('Meiste Tore');
     if (recHTML.indexOf('2092/2093: (2)')<0) fails.push('Wenigste Tore');
     const serie=(recHTML.split('data-rec="serie-s"')[1]||'').split('</tr>')[0];
-    if (serie.indexOf('2090/2091, Spieltag 3 → 2091/2092, Spieltag 2')<0) fails.push('Siegesserie '+serie.replace(/<[^>]+>/g,'').slice(0,80));
+    if (serie.indexOf('2090/2091 (3 Spiele), Spieltag 3 → 2091/2092, Spieltag 2')<0) fails.push('Siegesserie '+serie.replace(/<[^>]+>/g,'').slice(0,120));
     if (serie.indexOf('2092/2093')>=0) fails.push('Serie über Ligawechsel');
     const host=document.createElement('div');
     view.clubTab='ueb';
@@ -5991,8 +5991,11 @@ function clubInfoProof(){
       const bodyCss=getComputedStyle(document.body);
       const paneCss=getComputedStyle(pane);
       const tabCss=getComputedStyle(tab);
+      const hist=host.querySelector('.hist-scroll');
+      const histCss=hist?getComputedStyle(hist):null;
       if (bodyCss.overflowY!=='hidden' && bodyCss.overflow!=='hidden') fails.push('Seite scrollt '+bodyCss.overflow);
-      if (paneCss.overflowY!=='auto' && paneCss.overflowY!=='scroll') fails.push('Inhalt '+paneCss.overflowY);
+      if (!histCss || (histCss.overflowY!=='scroll' && histCss.overflowY!=='auto')) fails.push('Historie '+(histCss&&histCss.overflowY));
+      if (paneCss.overflowY==='visible') fails.push('Inhalt '+paneCss.overflowY);
       if (tabCss.cursor!=='pointer') fails.push('Reiter Hand');
       const sel=tabCss.userSelect||tabCss.webkitUserSelect;
       if (sel!=='none') fails.push('Reiter markierbar '+sel);
