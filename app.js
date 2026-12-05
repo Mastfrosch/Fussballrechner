@@ -25,8 +25,12 @@ const NAV=[
   {id:'BL', label:'Bundesliga'},
   {id:'BL2', label:'2. Bundesliga'},
   {id:'BL3', label:'3. Bundesliga'},
-  {id:'L4', label:'4. Liga', ids:['L4NO','L4SW']},
-  {id:'RG', label:'Regionalliga', ids:['RGN','RGNO','RGW','RGS']},
+  {id:'L4NO', label:'4. Liga NO'},
+  {id:'L4SW', label:'4. Liga SW'},
+  {id:'RGN', label:'Regionalliga N'},
+  {id:'RGNO', label:'Regionalliga O'},
+  {id:'RGW', label:'Regionalliga W'},
+  {id:'RGS', label:'Regionalliga S'},
   {id:'AM', label:'Amateurliga'},
   {id:'AN', label:'Ansehen'},
   {id:'VI', label:'Vereinsinfo'},
@@ -1745,6 +1749,11 @@ function spieltagHTML(lid, matches){
     const i=matches.indexOf(m);
     const ht=TEAMS[m.h], at=TEAMS[m.a];
     const score=m.hg==null||m.ag==null?'–:–':(m.hg+':'+m.ag);
+    const half=maxMd(matches)/2;
+    const leg=m.md>half?matches.filter(function(x){ return x.md<=half && x.h===m.a && x.a===m.h; })[0]:null;
+    const hin=leg?'<span class="md-hin">'+(leg.hg==null||leg.ag==null?'–:–':(leg.hg+':'+leg.ag))+'</span>':'';
+    const km=kmBetween(m.h, m.a);
+    const dist='<span class="md-km" title="Luftlinie">'+(knownKm(km)?km+' km':'–')+'</span>';
     const side=function(id, team, home){
       return '<button type="button" class="club-link '+(home?'md-home':'md-away')+'" data-club="'+id+'"><span class="md-name">'+esc(showName(team.name))+'</span><span class="md-bl">'+esc(team.bl||'')+'</span></button>';
     };
@@ -1753,9 +1762,10 @@ function spieltagHTML(lid, matches){
       return '<button type="button" class="goal" data-goal="'+i+'" data-side="'+sideKey+'" data-dir="'+dir+'" aria-label="'+label+'">'+(dir>0?'+':'−')+'</button>';
     };
     const stack=function(sideKey, more, less){ return '<span class="goal-col">'+bump(sideKey,1,more)+bump(sideKey,-1,less)+'</span>'; };
+    const result='<span class="md-stack">'+hin+'<span class="md-score">'+score+'</span>'+dist+'</span>';
     const mid=liveHere()
-      ? stack('h','Heimtor mehr','Heimtor weniger')+'<span class="md-rule"></span><span class="md-score">'+score+'</span><span class="md-rule"></span>'+stack('a','Gasttor mehr','Gasttor weniger')
-      : '<span></span><span class="md-rule"></span><span class="md-score">'+score+'</span><span class="md-rule"></span><span></span>';
+      ? stack('h','Heimtor mehr','Heimtor weniger')+'<span class="md-rule"></span>'+result+'<span class="md-rule"></span>'+stack('a','Gasttor mehr','Gasttor weniger')
+      : '<span></span><span class="md-rule"></span>'+result+'<span class="md-rule"></span><span></span>';
     return '<div class="md-row"><div class="md-side md-left">'+side(m.h, ht, true)+crest(ht)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+crest(at)+side(m.a, at, false)+'</div></div>';
   };
   const groups=[];
@@ -4677,6 +4687,12 @@ function render(){
     const n=pokalList().length;
     if (view.sub<0||view.sub>=n) view.sub=0;
   }
+  if (view.mode==='L4'){ view.mode=(view.sub===1?'L4SW':'L4NO'); view.sub=0; }
+  if (view.mode==='RG'){
+    const ids=['RGN','RGNO','RGW','RGS'];
+    view.mode=ids[view.sub]||ids[0];
+    view.sub=0;
+  }
   let item=NAV.find(function(n){ return n.id===view.mode; });
   if (!item && !L[view.mode]){ view.mode='BL'; view.sub=0; view.sheet='all'; item=NAV.find(function(n){ return n.id==='BL'; }); }
   if (item&&item.ids && (view.sub<0||view.sub>=item.ids.length)) view.sub=0;
@@ -6184,6 +6200,77 @@ function flowProof(){
   });
   return fails;
 }
+function planProof(season){
+  const fails=[];
+  const nav=navHTML();
+  ['4. Liga NO','4. Liga SW','Regionalliga N','Regionalliga O','Regionalliga W','Regionalliga S'].forEach(function(label){
+    if (nav.indexOf('>'+label+'<')<0) fails.push('Kurzname '+label);
+  });
+  if (nav.indexOf('Regionalliga NO')>=0 || nav.indexOf('4. Bundesliga')>=0) fails.push('alte Liga');
+  if (/RB Leipzig|Rasenballsport|Red Bull/i.test(nav)) fails.push('RB Navigation');
+  const sample=kmBetween('t001','t002');
+  if (!(sample>50 && sample<700)) fails.push('Luftlinie '+sample);
+  const matches=season.leagues.BL.matches;
+  const half=maxMd(matches)/2;
+  const rueck=matches.filter(function(m){ return m.md===half+1; })[0];
+  const hin=rueck&&matches.filter(function(m){ return m.h===rueck.a && m.a===rueck.h && m.md<=half; })[0];
+  if (!rueck||!hin) fails.push('Hinspiel fehlt');
+  else {
+    const keepHg=hin.hg, keepAg=hin.ag, keepMd=view.md;
+    hin.hg=3; hin.ag=1; view.md=rueck.md;
+    const html=spieltagHTML('BL', matches);
+    hin.hg=keepHg; hin.ag=keepAg; view.md=keepMd;
+    if (html.indexOf('class="md-hin">3:1<')<0) fails.push('Hinspiel');
+    const want=kmBetween(rueck.h, rueck.a);
+    const kmText=knownKm(want)?want+' km':'–';
+    if (html.indexOf('title="Luftlinie">'+kmText+'<')<0) fails.push('Luftlinie Zeile '+kmText);
+    const home=html.indexOf('md-home'), crest=html.indexOf('md-crest'), score=html.indexOf('md-score');
+    const tail=html.slice(Math.max(0, score));
+    if (!(home>=0 && home<crest && crest<score && tail.indexOf('md-crest')>=0 && tail.indexOf('md-crest')<tail.indexOf('md-away'))) fails.push('Name Wappen Ergebnis');
+    if (/RB Leipzig|Rasenballsport|Red Bull/i.test(html)) fails.push('RB Spielplan');
+  }
+  const keepMd=view.md;
+  view.md=1;
+  const hinHtml=spieltagHTML('BL', matches);
+  view.md=keepMd;
+  if (hinHtml.indexOf('md-hin')>=0) fails.push('Hinspiel in der Hinrunde');
+  if (hinHtml.indexOf('md-km')<0) fails.push('Luftlinie Hinrunde');
+  const l4=spieltagHTML('L4NO', season.leagues.L4NO.matches);
+  const rg=spieltagHTML('RGNO', season.leagues.RGNO.matches);
+  if (l4.indexOf('md-km')<0) fails.push('Luftlinie 4. Liga');
+  if (rg.indexOf('md-km')<0 || rg.indexOf('Regionalliga Nordost')>=0) fails.push('Luftlinie Regionalliga Ost');
+  const probe=document.createElement('div');
+  probe.innerHTML='<button type="button" class="nav-link">4. Liga NO</button><button type="button" class="club-link"><span class="md-name">Borussia Mönchengladbach</span></button><button type="button" class="goal">+</button>';
+  document.body.appendChild(probe);
+  try{
+    ['.nav-link','.club-link','.goal'].forEach(function(sel){
+      if (getComputedStyle(probe.querySelector(sel)).cursor!=='pointer') fails.push('Klick-Hand '+sel);
+    });
+    const cs=getComputedStyle(probe.querySelector('.md-name'));
+    if (cs.textOverflow==='ellipsis' || cs.overflowX==='hidden') fails.push('Name abgeschnitten');
+  }finally{ probe.remove(); }
+  return fails;
+}
+function layoutProof(){
+  const fails=[];
+  if (window.innerWidth<2030 || window.innerHeight<1100) return fails;
+  const keep=location.hash;
+  ['#m/BL/0','#m/BL/0/hin','#m/BL/0/heim','#m/BL/0/ewig','#m/BL/0/karte','#m/L4NO/0','#m/L4SW/0','#m/RGN/0','#m/RGNO/0','#m/RGW/0','#m/RGS/0'].forEach(function(hash){
+    location.hash=hash;
+    render();
+    const doc=document.documentElement;
+    if (doc.scrollWidth>window.innerWidth+2 || doc.scrollHeight>window.innerHeight+2) fails.push('Seite '+hash+' '+doc.scrollWidth+'x'+doc.scrollHeight);
+    document.querySelectorAll('.nav-link,.md-name').forEach(function(el){
+      const r=el.getBoundingClientRect();
+      if (r.width+1<el.scrollWidth) fails.push('Name '+hash+' '+el.textContent);
+      if (el.classList.contains('nav-link') && (r.right>window.innerWidth+1 || r.left<0)) fails.push('Leiste '+el.textContent);
+    });
+    if (/RB Leipzig|Rasenballsport|Red Bull/i.test(document.getElementById('app').innerText)) fails.push('RB '+hash);
+  });
+  location.hash=keep||'#m/BL/0';
+  render();
+  return fails;
+}
 function selfTest(){
   const fails=[];
   const backup={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen};
@@ -6200,6 +6287,7 @@ function selfTest(){
     S={seasons:[], view:0, book:{folded:{}, clubs:{}}};
     ensureSeason();
     const season=cur();
+    planProof(season).forEach(function(msg){ fails.push(msg); });
     regelnProof().forEach(function(msg){ fails.push(msg); });
     if (zone('L4SW', 15, 18)!=='ab-extra'||zone('L4SW', 16, 18)!=='ab-extra') fails.push('Zusatz hell');
     if (zone('L4SW', 17, 18)!=='ab'||zone('L4SW', 18, 18)!=='ab'||zone('L4SW', 1, 18)!=='auf'||zone('L4SW', 2, 18)!=='auf') fails.push('fest');
@@ -6589,6 +6677,7 @@ function selfTest(){
   kern.S.seasons=ansehenKeep.seasons; kern.S.chronicle=ansehenKeep.chronicle; kern.S.pokalRuns=ansehenKeep.pokalRuns; kern.S.view=ansehenKeep.view;
   kern.touch();
   if (!S.seasons.length) ensureSeason();
+  layoutProof().forEach(function(msg){ fails.push(msg); });
   return {ok:!fails.length, fails:fails};
 }
 function infoProof(){
