@@ -732,6 +732,40 @@ function promoNow(season, lid){
   });
   return base+(extra[lid]||0);
 }
+function gamesQuiet(season, lid){
+  const left=matchesLeft(season, lid);
+  const pack=season.leagues&&season.leagues[lid];
+  if (!pack) return true;
+  return (pack.teams||[]).every(function(id){ return !(left[id]); });
+}
+function downSure(season, lid){
+  const lg=L[lid];
+  const now=downNow(season, lid);
+  if (!lg||!lg.flex) return {now:now, sure:now};
+  const b=intakeBound(season, lid);
+  return {now:now, sure:Math.max(lg.down||0, b.min)};
+}
+function upSure(season, lid){
+  const lg=L[lid];
+  const now=lg&&lg.share?promoNow(season, lid):(lg&&lg.up||0);
+  if (!lg||!lg.share) return {now:now, sure:now};
+  const parent=L[lg.upTo];
+  const kids=childIds(lg.upTo);
+  if (!parent||!kids.length) return {now:now, sure:Math.max(lg.up||0, now)};
+  const above=intakeBound(season, parent.id);
+  const needOf=function(A){ return (parent.up||0)+Math.max(parent.down||0, A)-A; };
+  const needFloor=needOf(above.max);
+  let sure=Math.floor(needFloor/kids.length);
+  if (above.min===above.max){
+    const need=needOf(above.min);
+    const base=Math.floor(need/kids.length);
+    const rem=need-base*kids.length;
+    if (!rem) sure=base;
+    else if (kids.every(function(id){ return gamesQuiet(season, id); })) sure=now;
+    else sure=base;
+  }
+  return {now:now, sure:Math.max(lg.up||0, sure)};
+}
 function relegatedBound(season, lid, down, pred){
   if (leagueDone(season, lid)){
     const rows=liveRows(season, lid);
@@ -1715,22 +1749,19 @@ function zone(lid, pl, n, season){
     if (lg.down && pl>n-lg.down) return 'ab';
     return '';
   }
-  // Feste Plätze bleiben voll. Der aktuelle Zusatz ist hell, solange die entscheidende Liga spielt, und voll, sobald sie durch ist.
+  // Feste Plätze bleiben voll. Ein Zusatzplatz wird voll, sobald die Punktespanne ihn nicht mehr kippen kann.
   let upMin=lg.up||0, upMax=lg.up||0;
   if (lg.share){
-    const ups=promoNow(season, lid);
-    const done=leagueDone(season, 'BL3');
-    upMin=done?ups:Math.min(lg.up||0, ups);
-    upMax=Math.max(upMin, ups);
+    const up=upSure(season, lid);
+    upMin=Math.min(up.now, up.sure);
+    upMax=Math.max(upMin, up.now);
   }
   if (pl<=upMin) return 'auf';
   if (pl<=upMax) return 'auf-extra';
-  const d=downNow(season, lid);
-  const parentDone=leagueDone(season, lg.upTo);
-  const dMin=parentDone?d:(lg.down||0);
-  const dMax=Math.max(dMin, d);
-  if (pl>n-dMin) return 'ab';
-  if (pl>n-dMax) return 'ab-extra';
+  const d=downSure(season, lid);
+  const dSolid=Math.min(d.now, d.sure), dReach=Math.max(dSolid, d.now);
+  if (pl>n-dSolid) return 'ab';
+  if (pl>n-dReach) return 'ab-extra';
   return '';
 }
 function legend(lid){
@@ -4411,7 +4442,7 @@ function regelnAufstieg(){
     +'<p>Damit die 4. Liga bei 18 Vereinen bleibt, müssen die beiden Regionalligen der Hälfte zusammen so viele Vereine nachrücken, wie die 4. Liga nach oben abgibt plus D minus A. Das ist der Aufstieg 2 plus der Überschuss, wenn A unter 2 liegt. Die zwei Regionalligen teilen diese Zahl. Jede bekommt den ganzzahligen Anteil. Den Rest bekommt, wer auf dem ersten Platz hinter diesem Anteil den besseren Vergleich hat.</p>'
     +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['A Nordost zu Südwest','Abstieg Nordost','Abstieg Südwest','Nachrücker der Hälfte mit A links','Grundanteil je Regionalliga','Restplätze'])+needs+'</tbody></table>'
     +'<p>Der Vergleich für einen Restplatz liest den Punktschnitt des Vereins auf dem ersten Platz hinter dem Grundanteil, also Punkte durch Spiele. Danach entscheiden die erzielten Tore, dann das Ansehen, dann der angezeigte Name aufsteigend.</p>'
-    +'<p>Jede Regionalliga gibt mindestens einen Verein ab. Kommen aus der 4. Liga darüber K Vereine in ihr Gebiet, gibt sie max(1, K) ab. Die Letzten dieser Zahl steigen in den Unterbau: zuerst in die echte Herkunftsliga, wenn die noch geführt wird, sonst in die Amateurliga des Bundeslandes, sonst in eine Unterbau-Gruppe derselben Region. Solange die Liga darüber noch nicht fertig ist, sind die festen letzten Plätze rot und die noch offenen Zusatzplätze hellrot.</p>'
+    +'<p>Jede Regionalliga gibt mindestens einen Verein ab. Kommen aus der 4. Liga darüber K Vereine in ihr Gebiet, gibt sie max(1, K) ab. Die Letzten dieser Zahl steigen in den Unterbau: zuerst in die echte Herkunftsliga, wenn die noch geführt wird, sonst in die Amateurliga des Bundeslandes, sonst in eine Unterbau-Gruppe derselben Region. Die festen letzten Plätze sind rot. Ein Zusatzplatz bleibt hellrot, solange die Punktespanne ihn noch kippen kann, und wird rot, sobald er rechnerisch feststeht.</p>'
     +'<p>Die frei werdenden Plätze der Regionalliga füllen Aufsteiger aus dem Unterbau, im Kern einer je Regionalliga. Ihre Zahl ist der eigene Aufstieg plus der eigene Abstieg minus K. Bekommt eine Regionalliga viele Absteiger aus der 4. Liga, steigt sie mit ebenso vielen ab. Bekommt die andere keine, rückt dort zusätzlich aus der Amateurliga nach, weil sie ihren einen Absteiger und ihren Aufstieg sonst nicht ersetzt. Die Unterbau-Gruppen dieser Region geben die Plätze gleichmäßig ab: jede Gruppe dieselbe Zahl von oben, den Rest Platz für Platz an den jeweils besten Vergleich. Beim Saisonwechsel steht die Zahl je Regionalliga im Reiter Wechsel, mit den Vereinsnamen.</p>'
     +'<p>Ein Unterbau mit nur einem Verein wird beim Wechsel in die nächste Saison aufgelöst. Liegt er nicht schon in der Amateurliga seines Landes, geht er dorthin. Sonst in eine andere Gruppe desselben Landes, zuerst in die nächsthöhere vorhandene Ebene. Findet sich keine, in eine Gruppe derselben Region, höhere Ebene zuerst und bei Gleichstand die größere Gruppe. Bleibt er allein, bildet er mit einem anderen Einzelverein derselben Region eine neue Gruppe oder geht in die größte Gruppe derselben Region mit mindestens zwei Vereinen. Gruppen unter zwei Vereinen entfallen.</p>';
 }
@@ -4567,7 +4598,7 @@ function regelnMarken(){
     return '<tr><td>'+esc(l.name)+'</td>'+cells+'</tr>';
   }).join('');
   return '<h2>Tabellenmarkierung</h2>'
-    +'<p>Gefärbt wird nur die Platzziffer. In der Bundesliga sind die letzten drei Plätze Abstieg, Platz 1 Meister, Platz 2 bis 4 Champions League, Platz 5 und 6 Europa League, Platz 7 Conference League. Die 2. und die 3. Bundesliga färben die Aufstiegsplätze aus dem Gerüst grün und die Abstiegsplätze aus dem Gerüst rot. Die 3. Bundesliga färbt vier Abstiegsplätze. In der 4. Liga sind zwei Aufstiegsplätze fest grün und zwei Abstiegsplätze fest rot. Weitere Abstiegsplätze sind hellrot, solange noch offen ist, wie viele Absteiger der 3. Bundesliga in die Hälfte fallen. In der Regionalliga ist ein Aufstiegsplatz fest grün. Der Platz dahinter kann Zusatzaufstieg sein. Ein Abstiegsplatz ist fest rot, weitere sind hellrot, bis die 4. Liga darüber fertig ist. Nach der Saison fällt die Spanne auf eine Zahl, die helleren Farben verschwinden.</p>'
+    +'<p>Gefärbt wird nur die Platzziffer. In der Bundesliga sind die letzten drei Plätze Abstieg, Platz 1 Meister, Platz 2 bis 4 Champions League, Platz 5 und 6 Europa League, Platz 7 Conference League. Die 2. und die 3. Bundesliga färben die Aufstiegsplätze aus dem Gerüst grün und die Abstiegsplätze aus dem Gerüst rot. Die 3. Bundesliga färbt vier Abstiegsplätze. In der 4. Liga sind zwei Aufstiegsplätze fest grün und zwei Abstiegsplätze fest rot. Weitere Abstiegsplätze sind hellrot, solange noch offen ist, wie viele Absteiger der 3. Bundesliga in die Hälfte fallen. In der Regionalliga ist ein Aufstiegsplatz fest grün. Der Platz dahinter kann Zusatzaufstieg sein und wird grün, sobald die 3. Bundesliga die Zahl festmacht und kein offener Vergleich der Regionalligen mehr dazwischenliegt. Ein Abstiegsplatz ist fest rot, weitere sind hellrot, bis die Punktespanne der 4. Liga sie festmacht. Steht die Zahl fest, verschwindet die hellere Farbe.</p>'
     +'<div class="regeln-swatches"><span><i class="sw-meister"></i>Meister</span><span><i class="sw-cl"></i>Champions League</span><span><i class="sw-el"></i>Europa League</span><span><i class="sw-ecl"></i>Conference League</span><span><i class="sw-auf"></i>Aufstieg</span><span><i class="sw-auf-extra"></i>Zusatzaufstieg</span><span><i class="sw-ab"></i>Abstieg</span><span><i class="sw-ab-extra"></i>Zusatzabstieg</span></div>'
     +'<p>So färbt die angezeigte Saison '+esc(expandSeason(shown().name))+' eine volle Tabelle. Die Zahlen sind die Plätze.</p>'
     +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Liga'].concat(order.map(function(k){ return names[k]; })))+body+'</tbody></table>'
@@ -6341,10 +6372,23 @@ function liveMarkProof(){
   function mid(list, bottomN){
     const matches=[];
     const top=list.slice(0, list.length-bottomN);
+    const bottom=list.slice(list.length-bottomN);
     top.forEach(function(id, i){
-      matches.push({h:id, a:list[list.length-bottomN+(i%bottomN)], hg:2, ag:0, md:1});
+      matches.push({h:id, a:bottom[i%bottomN], hg:2, ag:0, md:1});
     });
-    matches.push({h:list[0], a:list[1], hg:null, ag:null, md:2});
+    bottom.forEach(function(id, i){
+      matches.push({h:id, a:top[i%top.length], hg:null, ag:null, md:2});
+    });
+    return matches;
+  }
+  function gap(list, bottomN){
+    const top=list.slice(0, list.length-bottomN);
+    const bottom=list.slice(list.length-bottomN);
+    const matches=[];
+    top.forEach(function(h){
+      bottom.forEach(function(a){ matches.push({h:h, a:a, hg:1, ag:0, md:1}); });
+    });
+    if (top.length>1) matches.push({h:top[0], a:top[1], hg:null, ag:null, md:2});
     return matches;
   }
   function pack(spec){
@@ -6354,11 +6398,15 @@ function liveMarkProof(){
   }
   function bl3Teams(aNO){
     const bottom=byHalf.NO.slice(0, aNO).concat(byHalf.SW.slice(0, 4-aNO));
-    return take(byHalf.NO.concat(byHalf.SW), 16, bottom).concat(bottom);
+    const rest=take(byHalf.NO, 8, bottom).concat(take(byHalf.SW, 8, bottom));
+    return rest.concat(take(byHalf.NO.concat(byHalf.SW), 16-rest.length, bottom.concat(rest))).concat(bottom);
   }
   function sideTeams(a, b, k, d){
     const bottom=byRg[a].slice(0, k).concat(byRg[b].slice(0, d-k));
-    return take(byRg[a].concat(byRg[b]), L.L4NO.size-bottom.length, bottom).concat(bottom);
+    const need=L.L4NO.size-bottom.length;
+    const left=Math.ceil(need/2);
+    const rest=take(byRg[a], left, bottom).concat(take(byRg[b], need-left, bottom));
+    return rest.concat(take(byRg[a].concat(byRg[b]), need-rest.length, bottom.concat(rest))).concat(bottom);
   }
   function assertDown(season, lid, d, open, tag){
     const n=L[lid].size, floor=L[lid].down||0, solid=open?floor:d, reach=Math.max(d, floor);
@@ -6490,6 +6538,36 @@ function liveMarkProof(){
     if (promoNow(west, 'RGW')!==1||promoNow(west, 'RGS')!==1) fails.push('West Quote');
     assertPromo(west, 'RGW', 1, true, 'Südwest');
     assertPromo(west, 'RGS', 1, true, 'Südwest');
+  })();
+  (function(){
+    const openTeams=bl3Teams(4);
+    const open=pack({
+      BL3:{teams:openTeams, matches:mid(openTeams, 4)},
+      L4NO:{teams:take(byRg.RGN.concat(byRg.RGNO), 18), matches:[]},
+      L4SW:{teams:take(byRg.RGW.concat(byRg.RGS), 18), matches:[]}
+    });
+    if (leagueDone(open, 'BL3')) fails.push('offen fertig');
+    if (arrivalsNow(open, 'L4NO')!==4) fails.push('offen A '+arrivalsNow(open, 'L4NO'));
+    if (zone('L4NO', 15, 18, open)!=='ab-extra'||zone('L4NO', 16, 18, open)!=='ab-extra') fails.push('offen hell '+zone('L4NO', 15, 18, open)+'/'+zone('L4NO', 16, 18, open));
+    if (zone('L4NO', 17, 18, open)!=='ab'||zone('L4NO', 18, 18, open)!=='ab') fails.push('offen fest');
+    const fixedTeams=bl3Teams(0);
+    const l4=sideTeams('RGN', 'RGNO', 2, 2);
+    const fixed=pack({
+      BL3:{teams:fixedTeams, matches:gap(fixedTeams, 4)},
+      L4NO:{teams:l4, matches:gap(l4, 2)},
+      L4SW:{teams:take(byRg.RGW.concat(byRg.RGS), 18), matches:[]},
+      RGN:{teams:take(byRg.RGN, 16), matches:[]},
+      RGNO:{teams:take(byRg.RGNO, 16), matches:[]}
+    });
+    if (leagueDone(fixed, 'BL3')||leagueDone(fixed, 'L4NO')) fails.push('fest schon zu');
+    if (arrivalsNow(fixed, 'L4SW')!==4||arrivalsNow(fixed, 'L4NO')!==0) fails.push('fest A '+arrivalsNow(fixed, 'L4SW')+'/'+arrivalsNow(fixed, 'L4NO'));
+    if (zone('L4SW', 15, 18, fixed)!=='ab'||zone('L4SW', 16, 18, fixed)!=='ab'||zone('L4SW', 17, 18, fixed)!=='ab') fails.push('fest Südwest '+zone('L4SW', 15, 18, fixed)+'/'+zone('L4SW', 16, 18, fixed));
+    if (zone('L4NO', 17, 18, fixed)!=='ab'||zone('L4NO', 16, 18, fixed)!=='') fails.push('fest Nordost ohne Zusatz');
+    if (arrivalsNow(fixed, 'RGN')!==2) fails.push('fest K '+arrivalsNow(fixed, 'RGN'));
+    if (zone('RGN', 2, 16, fixed)!=='auf'||zone('RGN', 1, 16, fixed)!=='auf') fails.push('fest Aufstieg '+zone('RGN', 1, 16, fixed)+'/'+zone('RGN', 2, 16, fixed));
+    if (zone('RGN', 15, 16, fixed)!=='ab'||zone('RGN', 16, 16, fixed)!=='ab') fails.push('fest Abstieg '+zone('RGN', 15, 16, fixed)+'/'+zone('RGN', 16, 16, fixed));
+    if (zone('RGNO', 2, 16, fixed)!=='auf') fails.push('fest Ost '+zone('RGNO', 2, 16, fixed));
+    if (zone('RGNO', 15, 16, fixed)==='ab'||zone('RGNO', 15, 16, fixed)==='ab-extra') fails.push('fest Ost zu weit');
   })();
   return fails;
 }
