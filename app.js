@@ -2154,9 +2154,9 @@ function ansehenHTML(){
 function pokalList(){
   return [{key:'dfb', name:'DFB-Pokal'}].concat(stateNames().map(function(st){ return {key:st, name:'Landespokal '+st}; }));
 }
-function crestTag(team){
+function crestTag(team, title){
   if (!team||!team.crest||team.crest.indexOf('undefined')>=0||!/\.\w+$/.test(team.crest)) return '';
-  return '<img class="rec-crest" src="'+esc(team.crest)+'" alt="" onerror="this.remove()">';
+  return '<img class="rec-crest" src="'+esc(team.crest)+'" alt=""'+(title?' title="'+esc(title)+'"':'')+' onerror="this.remove()">';
 }
 function clubBit(id, crestAfter){
   const t=TEAMS[id];
@@ -2263,11 +2263,12 @@ function matchValue(m){
   return expandSeason(m.season)+' · '+m.hg+':'+m.ag+(d?(' · '+d+' Tore Unterschied'):'');
 }
 function streakLabel(r){
+  const n=r.len||0;
   const a=expandSeason(r.season);
   const b=expandSeason(r.endSeason||r.season);
-  const left=a+', '+(r.fromMd||0)+'. Spieltag';
-  const right=(a!==b?b+', ':'')+(r.toMd||0)+'. Spieltag';
-  return left+' → '+right;
+  const head=a+' ('+n+' '+(n===1?'Spiel':'Spiele')+'), Spieltag '+(r.fromMd||0);
+  if (a===b) return head+' → Spieltag '+(r.toMd||0);
+  return head+' → '+b+', Spieltag '+(r.toMd||0);
 }
 function matchPhrase(m){
   const md=(m.md||0)+'. Spieltag';
@@ -2775,11 +2776,27 @@ function leagueWinnersHTML(lid){
   const hint=lid==='BL'?'':'Ältere Meister stehen hier, sobald sie vorliegen.';
   return panelHead('Siegerliste')+(blocks.length?winnerLines(blocks):'<p class="muted rec-empty">Noch keine Einträge.</p>')+(lid==='BL'?'':(hint&&!blocks.length?'<p class="rec-note">'+esc(hint)+'</p>':''));
 }
+function winnerMark(id, name){
+  const t=id&&TEAMS[id];
+  const label=name||(t?showName(t.name):'');
+  if (!label || blocked(label)) return '';
+  const crest=t?crestTag(t, label):'';
+  if (t && crest) return '<button type="button" class="club-link sieger-crest" data-club="'+t.id+'" title="'+esc(label)+'">'+crest+'<span class="sieger-tip">'+esc(label)+'</span></button>';
+  if (t) return '<button type="button" class="club-link rec-link" data-club="'+t.id+'"><span class="rec-name">'+esc(label)+'</span></button>';
+  return '<span class="sieger-name">'+esc(label)+'</span>';
+}
+function winnerWho(p){
+  if (p.id) return winnerMark(p.id);
+  if (!p.name || blocked(p.name)) return '';
+  const id=resolveClub(p.name);
+  if (id) return winnerMark(id);
+  return winnerMark('', p.name);
+}
 function winnerLines(blocks){
   const rows=[];
   blocks.forEach(function(b){
     const bits=(b.places||[]).map(function(p){
-      const who=p.id?clubBit(p.id):personHTML(p.name);
+      const who=winnerWho(p);
       if (!who) return '';
       const pl=p.pl?String(p.pl)+'.':(p.mark||'');
       return '<span class="sieger-bit">'+(pl?'<span class="sieger-pl">'+esc(pl)+'</span>':'')+who+'</span>';
@@ -5200,7 +5217,7 @@ function recordFormatProof(){
     }
     const blWin=leagueWinnersHTML('BL');
     const y64=winnerLine(blWin, '1963/1964');
-    if ((blWin.match(/data-season="1963\/1964"/g)||[]).length!==1 || (y64.match(/sieger-pl/g)||[]).length!==4 || y64.indexOf('1. FC Köln')<0) fails.push('Siegerzeile');
+    if ((blWin.match(/data-season="1963\/1964"/g)||[]).length!==1 || (y64.match(/sieger-pl/g)||[]).length!==4 || y64.indexOf('sieger-tip">1. FC Köln')<0 || y64.indexOf('rec-name')>=0) fails.push('Siegerzeile');
     const bl2Win=leagueWinnersHTML('BL2');
     const y74=winnerLine(bl2Win, '1974/1975');
     if ((y74.match(/sieger-pl/g)||[]).length!==3 || y74.indexOf('sieger-line')>=0) fails.push('Aufsteigerzeile');
@@ -5243,11 +5260,11 @@ function recordFormatProof(){
     if (!(iHome>=0 && iScore>iHome && iAway>iScore)) fails.push('Sieg Reihenfolge');
     if (rec2.indexOf('2027/2028, 1. Spieltag:')<0 || rec2.indexOf('2027/2028: (9)')<0 || rec2.indexOf('2027/2028: (0)')<0) fails.push('Rekordformat');
     const siege=(rec2.split('Längste Siegesserie')[1]||'').split('rec-label')[0];
-    if (siege.indexOf('2027/2028, 1. Spieltag → 3. Spieltag')<0 || siege.indexOf('2028/2029')>=0) fails.push('Serie Zeitraum');
+    if (siege.indexOf('2027/2028 (3 Spiele), Spieltag 1 → Spieltag 3')<0 || siege.indexOf('2028/2029')>=0) fails.push('Serie Zeitraum');
     const rec3=leagueRecordsHTML('BL3');
-    if (rec3.indexOf('2028/2029, 1. Spieltag → 2. Spieltag')<0 || rec3.indexOf('2028/2029, 1. Spieltag → 2028/2029')>=0) fails.push('Serie eine Saison');
+    if (rec3.indexOf('2028/2029 (2 Spiele), Spieltag 1 → Spieltag 2')<0 || rec3.indexOf('2028/2029, Spieltag 1 → 2028/2029')>=0) fails.push('Serie eine Saison');
     const rec=leagueRecordsHTML('BL');
-    if (rec.indexOf('2027/2028, 2. Spieltag → 2028/2029, 1. Spieltag')<0) fails.push('Serie über Saison');
+    if (rec.indexOf('2027/2028 (3 Spiele), Spieltag 2 → 2028/2029, Spieltag 1')<0) fails.push('Serie über Saison');
     const s2=leagueStreaks('BL2'), s3=leagueStreaks('BL3'), s1=leagueStreaks('BL');
     if (!s2.S.length || s2.S[0].len!==3 || s2.S[0].id!=='t001') fails.push('Serie Liga 2');
     if (!s3.S.length || s3.S[0].len!==2 || s3.S[0].id!=='t001') fails.push('Serie Liga 3');
@@ -5256,6 +5273,8 @@ function recordFormatProof(){
     TEAMS.t001.crest='';
     const bare=clubBit('t001');
     if (bare.indexOf('<img')>=0 || bare.indexOf(home)<0) fails.push('ohne Wappen');
+    const miss=winnerLines([winnerBlock('2027/2028', 2027, [{id:'t001', pl:1}])]);
+    if (miss.indexOf('rec-name')<0 || miss.indexOf(home)<0 || miss.indexOf('<img')>=0) fails.push('Sieger ohne Wappen');
   }catch(e){ fails.push(String(e&&e.message||e)); }
   if (TEAMS.t001) TEAMS.t001.crest=crestKeep;
   S.seasons=keep.seasons; S.view=keep.view; S.book=keep.book; view.seen=keep.seen;
