@@ -22,11 +22,11 @@ button:disabled{cursor:default}
 .league-head h1{margin:0;font-size:16px;line-height:22px;font-weight:700;color:#111;text-transform:uppercase;letter-spacing:.03em}
 .league-head p{margin:0;color:#3d4a5c;font-weight:700}
 .club-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 18px}
-.club-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;height:56px;padding:0 8px;background:#fff;border:1px solid var(--line);cursor:pointer;text-align:left}
+.club-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;min-height:56px;height:auto;padding:6px 8px;background:#fff;border:1px solid var(--line);cursor:pointer;text-align:left;user-select:none}
 .club-row:hover{border-color:#111}
 .crest{width:36px;height:36px;object-fit:contain;background:transparent;cursor:pointer}
-.club-name{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.club-meta{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.club-name{display:block;font-weight:700;white-space:normal;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.club-meta{display:block;color:var(--muted);font-size:12px;white-space:normal;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .bfv-page{display:flex;flex-direction:column;height:calc(100vh - 78px);min-height:0;overflow:hidden;background:#fff;border:1px solid var(--line)}
 .bfv-card{flex:1 1 auto;min-height:0;overflow:auto;padding:8px 28px 28px}
 .bfv-stage{background:#fff;color:#111;padding:22px 28px 20px;min-height:116px;border-bottom:4px solid #ff8900}
@@ -242,8 +242,26 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .rec-tbl th,.rec-tbl td:first-child{width:11.5rem;text-align:left;white-space:normal}
 .rec-tbl td:first-child{font-weight:700}
 .rec-tbl td{white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
-.rec-link{align-items:flex-start;white-space:normal}
+.rec-list{margin:0;padding:0}
+.rec-item{background:#fff;border-bottom:1px solid var(--line)}
+.rec-label{margin:0;padding:4px 10px;background:#e7edf4;font-size:12px;line-height:18px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.rec-body{display:flex;flex-direction:column;gap:4px;padding:6px 10px 8px}
+.rec-phrase{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:100%;line-height:24px;user-select:none}
+.rec-lead{font-weight:700}
+.rec-score{min-width:2.4rem;padding:0 2px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rec-link{align-items:center;max-width:100%;min-width:0;white-space:normal;user-select:none}
+.rec-crest{width:22px;height:22px;object-fit:contain;flex:0 0 auto}
 .rec-name{white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.sieger-list{list-style:none;margin:0;padding:0}
+.sieger-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;padding:7px 10px;border-bottom:1px solid var(--line);line-height:24px;background:#fff;user-select:none}
+.sieger-season{font-weight:700;margin-right:6px}
+.sieger-bit{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0}
+.sieger-pl{font-weight:700;white-space:nowrap}
+.sieger-gap{white-space:pre}
+.sieger-crest{position:relative;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;padding:0;cursor:pointer;user-select:none}
+.sieger-crest .rec-crest{width:28px;height:28px}
+.sieger-tip{display:none;position:fixed;z-index:80;box-sizing:border-box;padding:3px 6px;background:#111;color:#fff;font-size:12px;font-weight:700;line-height:16px;white-space:nowrap;pointer-events:none}
+.sieger-tip.is-open{display:block}
 .rec-note,.rec-empty{margin:0;padding:6px 8px;color:#3d4a5c;font-size:12px;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .rec-season{margin:0;padding:4px 8px;background:#e7edf4;font-size:12px;letter-spacing:.03em}
 .top4{list-style:none;margin:0;padding:0}
