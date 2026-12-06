@@ -2445,8 +2445,7 @@ function tableHTML(lid){
     return '<tr><td class="pl num'+(z?' z-'+z:'')+'">'+r.pl+'</td><td class="trend">'+trendHTML(r.id, r.pl, prev)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+diffCls+'">'+(d>0?'+'+d:d)+'</td><td class="formcell">'+formHTML(r.id, matches)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
   }).join('');
   const sheet=view.sheet||'all';
-  const termBtn=sheet==='all'&&liveHere()&&!scheduledMax(matches)?'<button type="button" class="term-btn" data-term="1">Ersten Spieltag terminieren</button>':'';
-  const head='<div class="league-head"><h1>'+esc(lg.name)+'</h1><span class="league-meta">'+termBtn+'<p>'+esc(expandSeason(season.name))+'</p></span></div>'+sheetBar();
+  const head='<div class="league-head"><h1>'+esc(lg.name)+'</h1><p>'+esc(expandSeason(season.name))+'</p></div>'+sheetBar();
   if (sheet==='hin') return head+twinHTML(lid, 'Hinrunde', splitMatches(matches, 'hin'), 'Rückrunde', splitMatches(matches, 'rueck'));
   if (sheet==='heim') return head+twinHTML(lid, 'Heimtabelle', matches, 'Auswärtstabelle', matches, 'home', 'away');
   if (sheet==='ewig') return head+ewigHTML(lid);
@@ -2456,7 +2455,8 @@ function tableHTML(lid){
   if (sheet==='wechsel') return head+'<div class="tab-scroll">'+movesHTML()+'</div>';
   if (sheet==='relegation') return head+relegationHTML(lid);
   if (sheet==='termin') return head+terminHTML(lid);
-  return head+'<div class="league-board"><section class="panel"><table class="tbl stand"><thead><tr><th>Pl.</th><th class="trend"></th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="formcell">Letzte 5</th><th class="pkt-h">Pkt.</th><th class="an-h">Ansehen</th></tr></thead><tbody>'+body+'</tbody></table>'+legend(lid)+'</section><section class="panel md-panel">'+spieltagHTML(lid, matches)+'</section></div>';
+  const termBtn=liveHere()&&!scheduledMax(matches)?'<button type="button" class="term-btn" data-term="1">Ersten Spieltag terminieren</button>':'';
+  return head+'<div class="league-board"><section class="panel"><table class="tbl stand"><thead><tr><th>Pl.</th><th class="trend"></th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="formcell">Letzte 5</th><th class="pkt-h">Pkt.</th><th class="an-h">Ansehen</th></tr></thead><tbody>'+body+'</tbody></table>'+legend(lid)+'</section><div class="md-wrap">'+termBtn+'<section class="panel md-panel">'+spieltagHTML(lid, matches)+'</section></div></div>';
 }
 function sheetBar(){
   const sheets=[['all','Tabelle'],['hin','Hin/Rückrunde'],['heim','Heim/Auswärts'],['ewig','Ewige Tabelle'],['karte','Karte'],['rekorde','Rekorde'],['sieger','Siegerliste']];
@@ -7343,17 +7343,31 @@ function planProof(season){
     const head=termHost.querySelector('.league-head');
     const panel=termHost.querySelector('.md-panel');
     const year=head&&head.querySelector('p');
+    const bar=termHost.querySelector('.md-head');
+    const title=bar&&bar.querySelector('h2');
     if (!termBtn) fails.push('Terminieren Knopf');
     else {
       const cs=getComputedStyle(termBtn);
       if (cs.cursor!=='pointer') fails.push('Terminieren Hand');
       const sel=cs.userSelect||cs.webkitUserSelect;
       if (sel!=='none') fails.push('Terminieren Text');
+      if (cs.position!=='absolute') fails.push('Terminieren verschiebt');
       if (termBtn.getBoundingClientRect().width>240) fails.push('Terminieren Balken '+Math.round(termBtn.getBoundingClientRect().width));
-      if (!head||!head.contains(termBtn)) fails.push('Terminieren nicht über dem Spielplan');
+      if (head&&head.contains(termBtn)) fails.push('Terminieren neben dem Jahr');
       if (panel&&panel.contains(termBtn)) fails.push('Terminieren im Kasten');
-      const bar=termHost.querySelector('.md-head');
-      if (bar && termBtn.getBoundingClientRect().bottom>bar.getBoundingClientRect().top+1) fails.push('Terminieren unter der Leiste');
+      const br=termBtn.getBoundingClientRect();
+      const tr=title&&title.getBoundingClientRect();
+      const kr=bar&&bar.getBoundingClientRect();
+      if (kr && br.bottom>kr.top+1) fails.push('Terminieren unter der Leiste');
+      if (kr && kr.top-br.bottom>6) fails.push('Terminieren zu weit');
+      if (tr){
+        const mid=function(r){ return (r.left+r.right)/2; };
+        if (Math.abs(mid(br)-mid(tr))>2) fails.push('Terminieren nicht mittig '+Math.round(mid(br)-mid(tr)));
+      }
+      const top=kr?kr.top:0;
+      termBtn.remove();
+      const next=bar.getBoundingClientRect().top;
+      if (Math.abs(next-top)>0.5) fails.push('Leiste springt');
     }
     if (!year || year.textContent!==expandSeason(season.name)) fails.push('Jahr '+((year&&year.textContent)||''));
     if (year && year.scrollWidth>year.clientWidth+1) fails.push('Jahr abgeschnitten');

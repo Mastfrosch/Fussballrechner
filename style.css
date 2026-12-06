@@ -27,12 +27,9 @@ button:disabled{cursor:default}
 .staffel-bar select{height:30px;min-width:28rem;max-width:40rem;border:1px solid var(--line);background:#fff;padding:0 8px}
 .staffel-count{color:#3d4a5c;white-space:nowrap;font-weight:700}
 #main{flex:1;padding:2px 16px 8px}
-.league-head{display:flex;align-items:center;justify-content:space-between;height:22px;margin:0}
+.league-head{display:flex;align-items:baseline;justify-content:space-between;height:22px;margin:0}
 .league-head h1{margin:0;font-size:16px;line-height:22px;font-weight:700;color:#111;text-transform:uppercase;letter-spacing:.03em}
-.league-meta{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:12px}
 .league-head p{margin:0;color:#3d4a5c;font-weight:700}
-.league-meta p{white-space:nowrap;overflow:visible;text-overflow:clip}
-.league-head .term-btn{height:22px;margin:0;padding:0 10px;line-height:22px;flex:0 0 auto}
 .club-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 18px}
 .club-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;min-height:56px;height:auto;padding:6px 8px;background:#fff;border:1px solid var(--line);cursor:pointer;text-align:left;user-select:none}
 .club-row:hover{border-color:#111}
@@ -99,7 +96,9 @@ thead th,.sort-th{cursor:pointer;user-select:none}
 .pkt{font-weight:700;text-align:center}
 .md-head{display:flex;align-items:center;justify-content:space-between;height:26px;padding:0 8px;background:#9aaac2;color:#111}
 .slot-head{flex:0 0 auto;height:16px;padding:0 8px;background:#e7edf4;color:#111;font-size:11px;font-weight:700;line-height:16px;white-space:nowrap}
-.term-btn{display:inline-block;width:auto;align-self:flex-start;height:26px;margin:6px 8px;border:0;background:#111;color:#fff;padding:0 10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11px;line-height:26px;cursor:pointer;user-select:none;white-space:nowrap}
+.term-btn{display:inline-block;width:auto;height:22px;margin:0;border:0;background:#111;color:#fff;padding:0 10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11px;line-height:22px;cursor:pointer;user-select:none;white-space:nowrap}
+.md-wrap{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+.md-wrap>.term-btn{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);z-index:2}
 .md-head h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .sq{width:22px;height:22px;border:1px solid #111;background:#fff;padding:0;line-height:20px;font-size:16px;color:#111}
 .md-row{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:stretch;column-gap:6px;flex:1 1 0;height:auto;min-height:44px;padding:0 8px;border-bottom:1px solid var(--line);background:#fff}
