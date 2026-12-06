@@ -1657,6 +1657,7 @@ function termStory(season, lid){
       glance.tag='Reparatur';
       glance.tip=(saved.fix.split('\n')[0]||'').replace(/\s+/g,' ').trim();
     }
+    glance.line=termReasonLine(m, rich, saved, lid);
     story[m.md+'|'+m.h+'|'+m.a]=glance;
   }
   termBlocks(total).forEach(function(block){
@@ -1666,7 +1667,7 @@ function termStory(season, lid){
       if (!day.length) continue;
       if (isClosingMd(total, md)){
         day.forEach(function(m){
-          if (!m.term){ story[m.md+'|'+m.h+'|'+m.a]={tag:'offen', tip:''}; return; }
+          if (!m.term){ story[m.md+'|'+m.h+'|'+m.a]=termOpenInfo(m); return; }
           speak(m, {how:'schluss', value:termValue(m.h, m.a, snap, md-1), km:kmBetween(m.h, m.a), block:[block[0], block[1]],
             pick:{dow:close.dow, time:close.time, kind:close.kind||''}, swaps:[], repairs:[]});
         });
@@ -1678,7 +1679,7 @@ function termStory(season, lid){
       }
       const use=slots.slice();
       if (use.length!==day.length){
-        day.forEach(function(m){ story[m.md+'|'+m.h+'|'+m.a]={tag:'offen', tip:''}; });
+        day.forEach(function(m){ story[m.md+'|'+m.h+'|'+m.a]=termOpenInfo(m); });
         continue;
       }
       const regularLeft=(total-2)-md+1;
@@ -1689,7 +1690,7 @@ function termStory(season, lid){
       const km=day.map(function(m){ return kmBetween(m.h, m.a); });
       const values=day.map(function(m){ return termValue(m.h, m.a, snap, md-1); });
       day.forEach(function(m, i){
-        if (!m.term||!m.term.slot){ story[m.md+'|'+m.h+'|'+m.a]={tag:'offen', tip:''}; return; }
+        if (!m.term||!m.term.slot){ story[m.md+'|'+m.h+'|'+m.a]=termOpenInfo(m); return; }
         const value=values[i];
         const pick=termParse(m.term.was||m.term.slot);
         const landed=termParse(m.term.slot);
@@ -2710,6 +2711,131 @@ function termGlance(m){
   if (!kind) return {tag:'ohne Art', tip:''};
   return {tag:regelnKind(kind), tip:''};
 }
+function termFlat(text){
+  return String(text||'').replace(/\s+/g,' ').trim();
+}
+function termRepairLast(fix){
+  const lines=String(fix||'').split('\n').map(termFlat).filter(Boolean);
+  return lines.length?lines[lines.length-1]:'';
+}
+function termOpenInfo(m){
+  if (m&&m.when) return {tag:'offen', tip:'', line:'Angesetzt auf '+termSlotLabel(m.when)+'.'};
+  return {tag:'offen', tip:'', line:'noch nicht terminiert'};
+}
+function termZeitLine(part, slot){
+  const who=termWho(part.id);
+  const label=termSlotLabel(slot);
+  const have=part.have||0;
+  const ahead=part.ahead?' Die zwei Schlusstermine dieser Uhrzeit sind schon mitgezählt.':'';
+  if (part.add<0){
+    const mal=have===0?'noch nicht hatte':have===1?'erst einmal hatte':'erst '+have+'-mal hatte';
+    return label+', weil '+who+' diese Anstoßzeit '+mal+' und die Mindestzahl zwei noch offen ist.';
+  }
+  const mal=have===1?'schon einmal':'schon '+have+'-mal';
+  return label+', '+who+' hat diese Anstoßzeit '+mal+', jeder weitere Einsatz liegt über der Mindestzahl zwei.'+ahead;
+}
+function termKonfLine(part, slot){
+  const who=termWho(part.id);
+  const conf=part.conf||0;
+  const quota=part.quota||0;
+  if (part.add<0) return 'Konferenz, weil '+who+' erst '+conf+' von '+quota+' Konferenzspielen hat und die Quote noch offen ist.';
+  return termSlotLabel(slot)+', weil '+who+' sonst die Konferenzquote von '+quota+' nicht mehr erreicht (jetzt '+conf+').';
+}
+function termKmLine(part){
+  if (part.known) return 'Regionalplatz, die Strecke beträgt '+part.km+' km und geht mit Faktor 8 in die Kosten.';
+  return 'Regionalplatz, die Strecke ist unbekannt und zählt in der Kostenrechnung wie 400 km.';
+}
+function termTopLine(rich){
+  const v=rich.value||{};
+  let why='Topspiel, Spielwert '+de1(v.total);
+  if (v.lifted||(v.same&&v.zone==='Abstieg')) why+=', gemeinsamer Abstiegskampf';
+  else if (v.same&&v.zone) why+=', gemeinsamer Zielkampf '+v.zone;
+  else if (v.inPlay) why+=', Spitze und Ansehen';
+  else if (!(v.sport>0)) why+=', Ansehen '+de1(v.hist||0);
+  else why+=', Ansehen '+de1(v.hist||0)+' und Sport '+de1(v.sport);
+  if (v.ph!=null&&v.pa!=null) why+=', Platz '+v.ph+' gegen '+v.pa;
+  return why+'.';
+}
+function termFactorLine(m, rich, lid){
+  const slot=rich.pick||(m.when?{dow:m.when.dow, time:m.when.time, kind:m.when.kind||''}:null);
+  const parts=(rich.pick&&rich.pick.parts)||[];
+  const kind=(slot&&slot.kind)||'';
+  if (kind==='top'){
+    const topPart=parts.filter(function(p){ return p.t==='top'; })[0];
+    const zeit=parts.filter(function(p){ return p.t==='zeit'&&p.add<0; }).sort(function(a,b){ return a.add-b.add; })[0];
+    if (zeit&&(!topPart||Math.abs(zeit.add)>Math.abs(topPart.add||0))) return termFlat(termZeitLine(zeit, slot).replace(/\.$/,'')+', zugleich '+termTopLine(rich).replace(/\.$/,'')+'.');
+    return termTopLine(rich);
+  }
+  let best=null;
+  parts.forEach(function(p){
+    if (!p||!p.add) return;
+    if (!best||Math.abs(p.add)>Math.abs(best.add)) best=p;
+  });
+  if (best&&best.add<0&&best.t==='zeit') return termZeitLine(best, slot);
+  if (best&&best.add<0&&best.t==='konf') return termKonfLine(best, slot);
+  if (best&&best.t==='spaet'&&best.add>0){
+    const limit=best.limit!=null?' von '+best.limit+' km':'';
+    return 'Später Sonntag mit Aufschlag 100000, die Strecke liegt über der Grenze'+limit+'.';
+  }
+  if (best&&best.t==='reg') return 'Regionalplatz mit Aufschlag 220, weil '+termWho(best.id)+' schon '+best.regional+' Regionalspiele hat und der Schnitt bei '+de1(best.avg)+' liegt.';
+  if (best&&best.t==='km') return termKmLine(best);
+  if (lateSunday(lid, slot)){
+    const spaet=parts.filter(function(p){ return p.t==='spaet'; })[0];
+    if (spaet&&spaet.allowed){
+      const limit=spaet.limit!=null?' von '+spaet.limit+' km':'';
+      return termSlotLabel(slot)+', der späte Sonntag ist erlaubt, die Strecke hält die Grenze'+limit+'.';
+    }
+  }
+  if (kind==='regional'){
+    const kmPart=parts.filter(function(p){ return p.t==='km'; })[0];
+    if (kmPart) return termKmLine(kmPart);
+    return 'Regionalplatz '+termSlotLabel(slot)+'.';
+  }
+  if (best&&best.add>0&&best.t==='zeit') return termZeitLine(best, slot);
+  if (best&&best.add>0&&best.t==='konf') return termKonfLine(best, slot);
+  return termQuietLine(slot, parts);
+}
+function termQuietLine(slot, parts){
+  const zeit=(parts||[]).filter(function(p){ return p.t==='zeit'; });
+  const covered=zeit.length&&zeit.every(function(p){ return (p.ahead||0)>0 && (p.have||0)+(p.ahead||0)>=2 && !(p.add<0); });
+  if (slot&&slot.kind==='konferenz'&&covered) return termSlotLabel(slot)+', die Mindestzahl zwei ist durch die beiden Schlusstermine schon gedeckt und die Konferenzquote zieht noch keinen Extra-Abzug.';
+  if (slot&&slot.kind==='konferenz') return termSlotLabel(slot)+', Mindestzahl und Konferenzquote ziehen keinen Extra-Abzug.';
+  if (slot) return termSlotLabel(slot)+'.';
+  return 'Angesetzt.';
+}
+function termSwapLine(m, rich){
+  const sw=rich.swaps&&rich.swaps[0];
+  if (!sw) return '';
+  const give=sw.giveH===m.h&&sw.giveA===m.a;
+  const own=give?sw.giveV:sw.takeV;
+  const other=give?sw.takeV:sw.giveV;
+  if (typeof own!=='number'||typeof other!=='number'||!(Math.abs(own-other)>2)) return 'Tausch der Anstoßzeit innerhalb des Spieltags.';
+  if (!give) return 'Topspiel nach Tausch: der Spielwert '+de1(own)+' liegt mehr als 2 über dem ursprünglichen Topspiel ('+de1(other)+').';
+  return 'Der Topspiel-Platz geht an das Paar mit Spielwert '+de1(other)+', mehr als 2 über '+de1(own)+'.';
+}
+function termReasonLine(m, rich, saved, lid){
+  try{
+    if (saved&&saved.fix){
+      const last=termRepairLast(saved.fix);
+      if (last) return last;
+    }
+    if (!m.when&&!(saved&&saved.slot)&&!(rich&&rich.pick)) return 'noch nicht terminiert';
+    if (rich&&rich.how==='schluss'){
+      const p=rich.pick||{};
+      return 'Fester Slot: die beiden letzten Spieltage laufen gleichzeitig, '+termSlotLabel(p)+'.';
+    }
+    if (rich&&rich.swaps&&rich.swaps.length){
+      const line=termSwapLine(m, rich);
+      if (line) return line;
+    }
+    if (rich&&(rich.pick||rich.how==='kosten')) return termFactorLine(m, rich, lid);
+    if (m.when) return 'Angesetzt auf '+termSlotLabel(m.when)+'.';
+    return 'noch nicht terminiert';
+  }catch(e){
+    if (m&&m.when) return 'Angesetzt auf '+termSlotLabel(m.when)+'.';
+    return 'noch nicht terminiert';
+  }
+}
 function termSide(id, home){
   const t=TEAMS[id];
   const name=esc(termWho(id));
@@ -2830,11 +2956,72 @@ function terminFairHTML(lid, season){
   const note='Saison '+expandSeason(season.name)+'. Ansehen ist der heutige Wert. Die Skala streckt ihn in dieser Liga auf 0 bis 100, so liest ihn die Terminierung. Ø Platz ist der Tabellenplatz zu Beginn des Blocks, gemittelt über die terminierten Spiele. Die Konferenzquote ist '+quota+'. Jede Uhrzeit soll mindestens zweimal vorkommen. Die Spalte Regel gilt, sobald alle Spieltage terminiert sind.';
   return '<p class="term-note">'+esc(note)+'</p><div class="term-scroll"><table class="tbl stand term-table"><thead><tr>'+heads.join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
+function termSubBar(){
+  const here=view.termSub==='grund'?'grund':'tabelle';
+  const tabs=[['tabelle','Terminierungstabelle'],['grund','Begründung']];
+  return '<div class="sheets term-subs">'+tabs.map(function(s){
+    return '<button type="button" class="sheet'+(here===s[0]?' on':'')+'" data-termsub="'+s[0]+'">'+s[1]+'</button>';
+  }).join('')+'</div>';
+}
+function termGrundRow(m, line){
+  const ht=TEAMS[m.h], at=TEAMS[m.a];
+  const side=function(id, team, home){
+    if (!team) return '';
+    return '<button type="button" class="club-link '+(home?'md-home':'md-away')+'" data-club="'+id+'"><span class="md-name">'+esc(showName(team.name))+'</span><span class="md-bl">'+esc(team.bl||'')+'</span></button>';
+  };
+  const crest=function(team){
+    if (!team) return '';
+    return '<img class="md-crest" src="'+esc(team.crest)+'" alt="" title="'+esc(showName(team.name))+'">';
+  };
+  const score=m.hg==null||m.ag==null?'':(m.hg+':'+m.ag);
+  const kick=m.when?termDowShort(m.when.dow)+' '+m.when.time:'offen';
+  const main=score||kick;
+  const sub=score&&m.when?kick:'';
+  const mid='<span></span><span class="md-rule"></span><span class="md-stack">'+(sub?'<span class="md-hin">'+esc(sub)+'</span>':'')+'<span class="md-score">'+esc(main)+'</span></span><span class="md-rule"></span><span></span>';
+  const why=line||(m.when?'Angesetzt auf '+termSlotLabel(m.when)+'.':'noch nicht terminiert');
+  return '<div class="term-grund-game"><div class="md-row" data-home="'+m.h+'" data-away="'+m.a+'"><div class="md-side md-left">'+side(m.h, ht, true)+crest(ht)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+crest(at)+side(m.a, at, false)+'</div></div><p class="term-grund-why">'+esc(why)+'</p></div>';
+}
+function terminGrundHTML(lid, season){
+  const matches=(season.leagues[lid]&&season.leagues[lid].matches)||[];
+  const days=maxMd(matches)||1;
+  if (view.md<1||view.md>days) view.md=1;
+  let story={};
+  try{ story=termStory(season, lid); }catch(e){ story={}; }
+  const rows=matches.filter(function(m){ return m.md===view.md; });
+  const groups=[];
+  rows.forEach(function(m){
+    const key=m.when?m.when.date+'|'+m.when.time+'|'+m.when.kind:'offen';
+    let g=null;
+    for (let i=0;i<groups.length;i++) if (groups[i].key===key) g=groups[i];
+    if (!g){ g={key:key, when:m.when, items:[]}; groups.push(g); }
+    g.items.push(m);
+  });
+  groups.sort(function(a,b){
+    if (!a.when) return 1;
+    if (!b.when) return -1;
+    return (a.when.date+a.when.time)<(b.when.date+b.when.time)?-1:1;
+  });
+  const dow={Fr:'Fr', Sa:'Sa', So:'So', Mi:'Mi', Do:'Do'};
+  const body=groups.map(function(g){
+    const w=g.when;
+    const kind=!w||w.simultaneous?'':w.kind==='top'?' · Topspiel':w.kind==='konferenz'?' · Konferenz':w.kind==='regional'?' · Regional':'';
+    const sim=w&&w.simultaneous?' · alle gleichzeitig':'';
+    const label=w?(dow[w.dow]||w.dow)+' '+w.date.slice(8,10)+'.'+w.date.slice(5,7)+'. · '+w.time+kind+sim:'noch nicht terminiert';
+    return '<div class="slot-head">'+esc(label)+'</div>'+g.items.map(function(m){
+      const info=story[m.md+'|'+m.h+'|'+m.a]||{};
+      return termGrundRow(m, info.line);
+    }).join('');
+  }).join('');
+  const head='<div class="md-head"><button type="button" class="sq" data-md="-1"'+(view.md<=1?' disabled':'')+' aria-label="Vorheriger Spieltag">‹</button><h2>'+view.md+'. Spieltag</h2><button type="button" class="sq" data-md="1"'+(view.md>=days?' disabled':'')+' aria-label="Nächster Spieltag">›</button></div>';
+  return '<div class="term-page term-grund" data-termin="1">'+head+'<div class="term-scroll">'+(body||'<p class="term-open">Keine Spiele.</p>')+'</div></div>';
+}
 function terminHTML(lid, season){
   season=season||shown();
   if (!season.leagues||!season.leagues[lid]) return '<p class="empty">Keine Terminierung.</p>';
+  const bar=termSubBar();
+  if (view.termSub==='grund') return bar+terminGrundHTML(lid, season);
   const story=termStory(season, lid);
-  return '<div class="term-page" data-termin="1"><section class="term-pane"><h2>Spieltage</h2><p class="term-note">Je Spiel Wochentag, Anstoß und ein kurzer Grund. Die Maus zeigt den Zusatz.</p><div class="term-scroll">'+terminMatchesHTML(lid, season, story)+'</div></section><section class="term-pane term-fair"><h2>Verteilung</h2>'+terminFairHTML(lid, season)+'</section></div>';
+  return bar+'<div class="term-page" data-termin="1"><section class="term-pane"><h2>Spieltage</h2><p class="term-note">Je Spiel Wochentag, Anstoß und ein kurzer Grund. Die Maus zeigt den Zusatz.</p><div class="term-scroll">'+terminMatchesHTML(lid, season, story)+'</div></section><section class="term-pane term-fair"><h2>Verteilung</h2>'+terminFairHTML(lid, season)+'</section></div>';
 }
 function splitMatches(matches, half){
   const days=matches.reduce(function(n,m){ return Math.max(n, m.md||0); }, 0);
@@ -6296,6 +6483,12 @@ document.addEventListener('click', function(ev){
   if (ev.target.closest('[data-anback]')){ go('#m/AN/liste'); return; }
   const anGuide=ev.target.closest('[data-anguide]');
   if (anGuide){ view.anGuide=anGuide.getAttribute('data-anguide'); render(); return; }
+  const termSubBtn=ev.target.closest('[data-termsub]');
+  if (termSubBtn){
+    view.termSub=termSubBtn.getAttribute('data-termsub')==='grund'?'grund':'tabelle';
+    render();
+    return;
+  }
   const sheet=ev.target.closest('[data-sheet]');
   if (sheet){
     const name=sheet.getAttribute('data-sheet');
@@ -9137,7 +9330,7 @@ function termProof(){
   const fails=[];
   const expect={BL:'1b89cb58', BL2:'461a34cd', BL3:'67e8ed04', L4NO:'4f2a526b', L4SW:'f4f9388d', RGN:'38470333', RGNO:'90581303', RGW:'e3dc8c5f', RGS:'6a8a028b'};
   const built={};
-  const keep={mode:view.mode, sub:view.sub, sheet:view.sheet};
+  const keep={mode:view.mode, sub:view.sub, sheet:view.sheet, termSub:view.termSub, md:view.md};
   try{
     Object.keys(expect).forEach(function(lid){
       const ids=cur().leagues[lid].teams;
@@ -9175,6 +9368,7 @@ function termProof(){
         if (allow!==via) fails.push('Grenze '+km);
       });
     });
+    view.termSub='tabelle';
     const html=terminHTML('BL', built.BL);
     const host=document.createElement('div');
     host.innerHTML=html;
@@ -9235,6 +9429,12 @@ function termProof(){
       if (!club||getComputedStyle(club).cursor!=='pointer') fails.push('Termin Verein Hand');
       const clubSel=club?getComputedStyle(club).userSelect||getComputedStyle(club).webkitUserSelect:'';
       if (clubSel!=='none') fails.push('Termin Verein Text '+clubSel);
+      if (html.indexOf('data-termsub="tabelle"')<0||html.indexOf('>Terminierungstabelle<')<0||html.indexOf('>Begründung<')<0) fails.push('Untertabs');
+      if (html.indexOf('term-grund')>=0) fails.push('Begründung im Standard');
+      const subBtn=host.querySelector('[data-termsub="tabelle"]');
+      if (!subBtn||getComputedStyle(subBtn).cursor!=='pointer') fails.push('Untertab Hand');
+      const subSel=subBtn?getComputedStyle(subBtn).userSelect||getComputedStyle(subBtn).webkitUserSelect:'';
+      if (subSel!=='none') fails.push('Untertab Text '+subSel);
     }finally{ host.remove(); }
     const rg=terminHTML('RGN', built.RGN);
     if (rg.indexOf('So 13:00')<0||rg.indexOf('ohne Art')<0) fails.push('Termin Regionalliga');
@@ -9260,8 +9460,57 @@ function termProof(){
     view.sheet='termin';
     const page=tableHTML('BL');
     if (page.indexOf('data-termin="1"')<0||page.indexOf('class="sheet on" data-sheet="termin"')<0) fails.push('Reiter Terminierung');
+    view.termSub='grund';
+    view.md=1;
+    const grund=terminHTML('BL', built.BL);
+    const gHost=document.createElement('div');
+    gHost.innerHTML=grund;
+    document.body.appendChild(gHost);
+    try{
+      if (!gHost.querySelector('.term-grund')||!gHost.querySelector('.term-grund-why')) fails.push('Begründung Ansicht');
+      if (gHost.querySelector('.term-why')) fails.push('Termin Fließtext');
+      const whys=[].slice.call(gHost.querySelectorAll('.term-grund-why'));
+      if (!whys.length) fails.push('Begründung leer');
+      whys.forEach(function(el){
+        const t=(el.textContent||'').replace(/\s+/g,' ').trim();
+        if (!t||t==='noch nicht terminiert'||/\n/.test(el.textContent||'')) fails.push('Begründung Zeile '+(t||'leer'));
+      });
+      const lower=(gHost.textContent||'').toLowerCase();
+      ['rb leipzig','rasenballsport','red bull','zuschauer','spieler'].forEach(function(needle){
+        if (lower.indexOf(needle)>=0) fails.push('Begründung verboten '+needle);
+      });
+      [].slice.call(gHost.querySelectorAll('.md-name')).forEach(function(el){
+        const cs=getComputedStyle(el);
+        if (cs.textOverflow==='ellipsis'||cs.overflow==='hidden') fails.push('Begründung Name schneidet');
+      });
+      const row=gHost.querySelector('.md-row');
+      if (!row) fails.push('Begründung Zeile fehlt');
+      else {
+        const home=row.querySelector('.md-left .md-name');
+        const away=row.querySelector('.md-right .md-name');
+        const crests=row.querySelectorAll('.md-crest');
+        if (!home||!away||crests.length<2) fails.push('Begründung Format');
+      }
+      const bare={name:built.BL.name, tables:{}, leagues:{BL:{teams:built.BL.leagues.BL.teams.slice(), matches:built.BL.leagues.BL.matches.map(function(m){
+        return {h:m.h, a:m.a, hg:null, ag:null, md:m.md};
+      })}}};
+      const open=terminHTML('BL', bare);
+      if (open.indexOf('noch nicht terminiert')<0) fails.push('Begründung offen');
+      const aged={name:built.BL.name, tables:{}, leagues:{BL:{teams:built.BL.leagues.BL.teams.slice(), matches:built.BL.leagues.BL.matches.map(function(m){
+        const copy={h:m.h, a:m.a, hg:m.hg, ag:m.ag, md:m.md, when:m.when?{dow:m.when.dow, time:m.when.time, kind:m.when.kind||'', simultaneous:!!m.when.simultaneous, date:m.when.date}:null};
+        if (m.term) copy.term={ok:m.term.ok?1:0, how:m.term.how||'', ph:m.term.ph==null?null:m.term.ph, pa:m.term.pa==null?null:m.term.pa, slot:m.term.slot||'', was:m.term.was||''};
+        if (m.term&&m.term.fix) copy.term.fix=m.term.fix;
+        return copy;
+      })}}};
+      let old='';
+      try{ old=terminHTML('BL', aged); }
+      catch(e){ fails.push('Altgrund '+String(e&&e.message||e)); }
+      if (old&&old.indexOf('term-grund-why')<0) fails.push('Altgrund leer');
+      if (old&&old.toLowerCase().indexOf('rb leipzig')>=0) fails.push('Altgrund Name');
+    }finally{ gHost.remove(); }
   }finally{
     view.mode=keep.mode; view.sub=keep.sub; view.sheet=keep.sheet;
+    view.termSub=keep.termSub; view.md=keep.md;
   }
   const lock=document.createElement('div');
   lock.className='term-page';

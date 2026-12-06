@@ -444,6 +444,12 @@ body:has(.term-page),html:has(.term-page){overflow:hidden;height:100%}
 .term-fair .stand .club-link{font-size:13px;user-select:none;white-space:nowrap}
 .term-fair .stand td.l,.term-fair .term-name{white-space:nowrap;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .term-fair thead th{position:sticky;top:0;z-index:2;user-select:none}
+.term-page.term-grund{grid-template-rows:auto minmax(0,1fr);gap:0}
+.term-grund .term-scroll{flex:none;height:auto;min-height:0;overflow:auto}
+.term-grund .md-row{flex:0 0 auto;border-bottom:0}
+.term-grund-game{background:#fff;border-bottom:1px solid var(--line)}
+.term-grund-why{margin:0;padding:0 8px 5px;color:#3d4a5c;font-size:12px;line-height:16px;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
+.term-grund .md-name{white-space:nowrap;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;hyphens:manual}
 @media (max-width:1800px){
   .league-board{grid-template-columns:minmax(0,1fr)}
   .league-board>.panel{min-width:0;max-width:100%}
