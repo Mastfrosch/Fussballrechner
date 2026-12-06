@@ -8,8 +8,7 @@ button,select{font:inherit;color:inherit;border-radius:0;cursor:pointer}
 button:disabled{cursor:default}
 #app{min-height:100vh;display:flex;flex-direction:column;background-color:#e9ecf1;background-image:linear-gradient(118deg,rgba(255,255,255,.7) 0 20%,transparent 20.15%),linear-gradient(300deg,transparent 0 68%,rgba(255,255,255,.5) 68.15% 86%,transparent 86.15%)}
 #topbar{position:sticky;top:0;z-index:20;display:flex;align-items:stretch;height:40px;background:linear-gradient(to bottom,#ffa800,#ff8900);border:0}
-.brand{display:flex;align-items:center;padding:0 12px;font-weight:700;font-size:15px;letter-spacing:.05em;color:#111;white-space:nowrap;text-transform:uppercase}
-.topnav{display:flex;align-items:stretch;flex:1 1 auto;min-width:0;gap:0;padding-right:8px;flex-wrap:nowrap}
+.topnav{display:flex;align-items:stretch;flex:1 1 auto;min-width:0;gap:0;padding:0 8px 0 12px;flex-wrap:nowrap}
 .nav-link{flex:0 0 auto;border:0;border-bottom:3px solid transparent;background:transparent;padding:0 7px;cursor:pointer;color:#111;white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
 .nav-link:hover{background:rgba(0,0,0,.08);color:#111}
 .nav-link.active{color:#111;border-bottom-color:#111}
@@ -97,7 +96,9 @@ thead th,.sort-th{cursor:pointer;user-select:none}
 .pkt{font-weight:700;text-align:center}
 .md-head{display:flex;align-items:center;justify-content:space-between;height:26px;padding:0 8px;background:#9aaac2;color:#111}
 .slot-head{flex:0 0 auto;height:16px;padding:0 8px;background:#e7edf4;color:#111;font-size:11px;font-weight:700;line-height:16px;white-space:nowrap}
-.term-btn{display:block;width:100%;height:28px;border:0;border-bottom:1px solid var(--line);background:#111;color:#fff;font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:11px}
+.term-btn{display:inline-block;width:auto;height:22px;margin:0;border:0;background:#111;color:#fff;padding:0 10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11px;line-height:22px;cursor:pointer;user-select:none;white-space:nowrap}
+.md-wrap{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+.md-wrap>.term-btn{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);z-index:2}
 .md-head h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .sq{width:22px;height:22px;border:1px solid #111;background:#fff;padding:0;line-height:20px;font-size:16px;color:#111}
 .md-row{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:stretch;column-gap:6px;flex:1 1 0;height:auto;min-height:44px;padding:0 8px;border-bottom:1px solid var(--line);background:#fff}
@@ -377,6 +378,7 @@ body:has(.club-page),html:has(.club-page){overflow:hidden;height:100%}
 .club-hist td.l,.h2h-games td.l,.h2h-bal td.l,.club-rec td{white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .face-line{display:inline-flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;max-width:100%}
 .h2h-games{width:100%}
+.stand.vi-table.h2h-games tbody td.h2h-comp{width:1%;font-size:15px;font-weight:700;white-space:nowrap;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .h2h-games td.h2h-meet{width:100%}
 .h2h-games .h2h-line{display:grid;grid-template-columns:minmax(0,1fr) 4.5rem minmax(0,1fr);align-items:center;column-gap:8px;width:100%}
 .h2h-games .h2h-line .face{display:flex;width:100%;max-width:none;min-width:0}
@@ -444,14 +446,12 @@ body:has(.term-page),html:has(.term-page){overflow:hidden;height:100%}
   .league-board>.panel{min-width:0;max-width:100%}
 }
 @media (max-width:1400px){
-  .brand{font-size:15px;letter-spacing:.03em;padding:0 10px}
   .nav-link{padding:0 6px;font-size:11px;letter-spacing:.02em}
   .sim-btn{font-size:11px;letter-spacing:.03em;padding:0 8px;margin:10px 8px 10px 0}
   .topnav{min-width:0}
 }
 @media (max-width:1200px){
   #topbar{height:auto;flex-wrap:wrap;align-items:center}
-  .brand{height:44px}
   .sim-btn{align-self:center;height:32px;margin:6px 8px}
   .topnav{flex:1 1 100%;order:3;flex-wrap:wrap;min-width:0}
   .nav-link{height:36px}
