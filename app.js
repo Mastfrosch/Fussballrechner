@@ -3020,8 +3020,7 @@ function terminHTML(lid, season){
   if (!season.leagues||!season.leagues[lid]) return '<p class="empty">Keine Terminierung.</p>';
   const bar=termSubBar();
   if (view.termSub==='grund') return bar+terminGrundHTML(lid, season);
-  const story=termStory(season, lid);
-  return bar+'<div class="term-page" data-termin="1"><section class="term-pane"><h2>Spieltage</h2><p class="term-note">Je Spiel Wochentag, Anstoß und ein kurzer Grund. Die Maus zeigt den Zusatz.</p><div class="term-scroll">'+terminMatchesHTML(lid, season, story)+'</div></section><section class="term-pane term-fair"><h2>Verteilung</h2>'+terminFairHTML(lid, season)+'</section></div>';
+  return bar+'<div class="term-page" data-termin="1"><section class="term-pane term-fair"><h2>Verteilung</h2>'+terminFairHTML(lid, season)+'</section></div>';
 }
 function splitMatches(matches, half){
   const days=matches.reduce(function(n,m){ return Math.max(n, m.md||0); }, 0);
@@ -7976,12 +7975,11 @@ function layoutProof(){
     if (/RB Leipzig|Rasenballsport|Red Bull/i.test(document.getElementById('app').innerText)) fails.push('RB '+hash);
     if (hash.indexOf('/termin')>=0){
       const panes=[].slice.call(document.querySelectorAll('.term-pane .term-scroll'));
-      if (panes.length!==2) fails.push('Termin Kästen '+hash+' '+panes.length);
+      if (panes.length!==1) fails.push('Termin Kästen '+hash+' '+panes.length);
       const fair=document.querySelector('.term-fair .term-scroll');
       const rows=fair?[].slice.call(fair.querySelectorAll('tbody tr')):[];
-      if (fair && rows.length>4){
+      if (fair && rows.length>4 && fair.scrollHeight>fair.clientHeight+2){
         const port=fair.getBoundingClientRect();
-        if (fair.scrollHeight<=fair.clientHeight+2) fails.push('Termin Verteilung scrollt nicht '+hash);
         rows.forEach(function(row){
           const b=row.getBoundingClientRect();
           const hits=b.bottom>port.top+1 && b.top<port.bottom-1;
@@ -9350,6 +9348,7 @@ function termProof(){
         });
       });
       const story=termStory(season, lid);
+      let sawTop=false, sawZone=false;
       season.leagues[lid].matches.forEach(function(m){
         if (!m.when||!m.term){ fails.push('ohne Grund '+lid+' '+m.md); return; }
         if (m.term.ok===0) fails.push('Kosten '+lid+' '+m.md+' '+m.h);
@@ -9358,7 +9357,10 @@ function termProof(){
         if (!text||text.length>42) fails.push('Text '+lid+' '+m.md+' '+text);
         if (m.term.how==='schluss'&&text!=='Schlusskonferenz') fails.push('Schluss '+lid+' '+m.md+' '+text);
         if (m.term.how==='kosten'&&(text==='Schlusskonferenz'||text.indexOf('Spielwert')>=0)) fails.push('Kostenrechnung '+lid+' '+m.md);
+        if (text.indexOf('höchstes Ansehen')>=0) sawTop=true;
+        if (text.indexOf('Topspiel: Platz')>=0||text.indexOf('Abstiegskampf')>=0||text.indexOf('Meisterschaft')>=0) sawZone=true;
       });
+      if (lid==='BL'&&(!sawTop||!sawZone)) fails.push('Termin Gründe');
     });
     [[100,400,250],[100,500,450],[9999,120],[80,90,400]].forEach(function(kms){
       const limit=lateLimit(kms);
@@ -9380,22 +9382,8 @@ function termProof(){
       });
       if (/\d{4}\/\d{2}(?!\d)/.test(text)) fails.push('Termin Kurzsaison');
       if (text.indexOf('2026/2027')<0) fails.push('Termin Saison');
-      if (text.indexOf('höchstes Ansehen')<0||(text.indexOf('Topspiel: Platz')<0&&text.indexOf('Abstiegskampf')<0&&text.indexOf('Meisterschaft')<0)) fails.push('Termin Gründe');
       if (host.querySelector('.term-why')) fails.push('Termin Fließtext');
-      [].slice.call(host.querySelectorAll('.term-kick')).forEach(function(el){
-        if (!/^(offen|(Fr|Sa|So) \d{2}:\d{2})$/.test(el.textContent||'')) fails.push('Termin Anstoß '+(el.textContent||''));
-      });
-      if (/\d{2}\.\d{2}\.\d{4}/.test([].slice.call(host.querySelectorAll('.term-line')).map(function(el){ return el.textContent||''; }).join(' '))) fails.push('Termin Datum');
-      if (!host.querySelector('.term-game.is-top')) fails.push('Termin Topspiel');
-      const line=host.querySelector('.term-line');
-      if (!line) fails.push('Termin Zeile');
-      else {
-        const kids=[].slice.call(line.children);
-        const score=kids.findIndex(function(el){ return el.classList.contains('term-score'); });
-        const home=kids[score-1], away=kids[score+1];
-        if (!home||!away||!home.firstElementChild||!home.firstElementChild.classList.contains('term-name')) fails.push('Termin Heimname');
-        if (!away.firstElementChild||away.firstElementChild.tagName!=='IMG') fails.push('Termin Gastwappen');
-      }
+      if (host.querySelector('.term-game')||html.indexOf('>Spieltage<')>=0||html.indexOf('Je Spiel Wochentag')>=0) fails.push('Spieltage bleibt');
       [].slice.call(host.querySelectorAll('.term-name')).forEach(function(el){
         const cs=getComputedStyle(el);
         if (cs.textOverflow==='ellipsis'||cs.overflow==='hidden') fails.push('Termin Name schneidet');
@@ -9413,7 +9401,7 @@ function termProof(){
         const topCol=heads.findIndex(function(th){ return th.textContent.indexOf('Topspiel')>=0; });
         let topSum=0;
         [].slice.call(table.tBodies[0].rows).forEach(function(row){ topSum+=+row.cells[topCol].getAttribute('data-sort')||0; });
-        const games=host.querySelectorAll('.term-game.is-top').length;
+        const games=built.BL.leagues.BL.matches.filter(function(m){ return m.when&&m.when.kind==='top'; }).length;
         if (topSum!==games*2) fails.push('Termin Topzahl '+topSum+'/'+games);
         const seen={};
         [].slice.call(table.tBodies[0].rows).forEach(function(row){
@@ -9425,7 +9413,7 @@ function termProof(){
         });
         if (Object.keys(seen).length!==built.BL.leagues.BL.teams.length) fails.push('Termin Kader');
       }
-      const club=host.querySelector('.term-side');
+      const club=host.querySelector('.term-fair .club-link');
       if (!club||getComputedStyle(club).cursor!=='pointer') fails.push('Termin Verein Hand');
       const clubSel=club?getComputedStyle(club).userSelect||getComputedStyle(club).webkitUserSelect:'';
       if (clubSel!=='none') fails.push('Termin Verein Text '+clubSel);
