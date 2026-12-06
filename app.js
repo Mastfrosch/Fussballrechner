@@ -2397,7 +2397,7 @@ function spieltagHTML(lid, matches){
     const mid=liveHere()
       ? stack('h','Heimtor mehr','Heimtor weniger')+'<span class="md-rule"></span>'+result+'<span class="md-rule"></span>'+stack('a','Gasttor mehr','Gasttor weniger')
       : '<span></span><span class="md-rule"></span>'+result+'<span class="md-rule"></span><span></span>';
-    return '<div class="md-row"><div class="md-side md-left">'+side(m.h, ht, true)+crest(ht)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+crest(at)+side(m.a, at, false)+'</div></div>';
+    return '<div class="md-row" data-home="'+m.h+'" data-away="'+m.a+'"><div class="md-side md-left">'+side(m.h, ht, true)+crest(ht)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+crest(at)+side(m.a, at, false)+'</div></div>';
   };
   const groups=[];
   rows.forEach(function(m){
@@ -2593,7 +2593,7 @@ function tableHTML(lid){
     const z=zone(lid, r.pl, rows.length);
     const d=r.tg-r.gt;
     const diffCls=d>0?'diff-pos':d<0?'diff-neg':'';
-    return '<tr><td class="pl num'+(z?' z-'+z:'')+'">'+r.pl+'</td><td class="trend">'+trendHTML(r.id, r.pl, prev)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+diffCls+'">'+(d>0?'+'+d:d)+'</td><td class="formcell">'+formHTML(r.id, matches)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
+    return '<tr data-team="'+r.id+'"><td class="pl num'+(z?' z-'+z:'')+'">'+r.pl+'</td><td class="trend">'+trendHTML(r.id, r.pl, prev)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+diffCls+'">'+(d>0?'+'+d:d)+'</td><td class="formcell">'+formHTML(r.id, matches)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
   }).join('');
   const sheet=view.sheet||'all';
   const head='<div class="league-head"><h1>'+esc(lg.name)+'</h1><p>'+esc(expandSeason(season.name))+'</p></div>'+sheetBar();
@@ -2955,7 +2955,7 @@ function relRowHTML(tie, leg, parentId, live){
     ? stack('h','Heimtor mehr','Heimtor weniger')+'<span class="md-rule"></span>'+result+'<span class="md-rule"></span>'+stack('a','Gasttor mehr','Gasttor weniger')
     : '<span></span><span class="md-rule"></span>'+result+'<span class="md-rule"></span><span></span>';
   const title=leg?'Rückspiel':'Hinspiel';
-  return '<div class="slot-head">'+title+'</div><div class="md-row"><div class="md-side md-left">'+relSide(m.h, true)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+relSide(m.a, false)+'</div></div>';
+  return '<div class="slot-head">'+title+'</div><div class="md-row" data-home="'+m.h+'" data-away="'+m.a+'"><div class="md-side md-left">'+relSide(m.h, true)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+relSide(m.a, false)+'</div></div>';
 }
 function relegationHTML(lid){
   const season=shown();
@@ -5876,7 +5876,10 @@ function render(){
   else if (view.mode==='REG') html=regelnHTML();
   else if (item&&item.ids) html=tableHTML(item.ids[view.sub]||item.ids[0]);
   else html=tableHTML(view.mode);
+  pairRendering=true;
   document.getElementById('view').innerHTML=html;
+  pairRendering=false;
+  remarkPair();
   if (view.mode==='REG'){
     const pane=document.querySelector('.regeln-body');
     if (pane) pane.addEventListener('scroll', regelnSpy);
@@ -6112,6 +6115,62 @@ function openTitleTip(chip){
   tip.style.top=Math.round(top)+'px';
   openTitleTipEl=tip;
 }
+let pairHot=null, pairRendering=false;
+function markClubs(h, a){
+  document.querySelectorAll('#view tr.pair').forEach(function(tr){ tr.classList.remove('pair'); });
+  if (!h||!a) return false;
+  const row=document.querySelector('.md-row[data-home="'+h+'"][data-away="'+a+'"]');
+  const host=row&&(row.closest('.league-board')||row.closest('.rel-page'));
+  const table=host&&host.querySelector('table.stand tbody');
+  if (!table) return false;
+  let n=0;
+  [h, a].forEach(function(id){
+    const tr=table.querySelector('tr[data-team="'+id+'"]');
+    if (tr){ tr.classList.add('pair'); n++; }
+  });
+  return n>0;
+}
+function remarkPair(){
+  if (!pairHot) return;
+  if (!markClubs(pairHot.h, pairHot.a)) pairHot=null;
+}
+document.addEventListener('mouseover', function(ev){
+  const row=ev.target.closest&&ev.target.closest('.md-row[data-home]');
+  if (!row||!row.getAttribute('data-away')) return;
+  const h=row.getAttribute('data-home'), a=row.getAttribute('data-away');
+  if (pairHot&&pairHot.via==='pointer'&&pairHot.h===h&&pairHot.a===a) return;
+  pairHot={h:h, a:a, via:'pointer'};
+  if (!markClubs(h, a)) pairHot=null;
+});
+document.addEventListener('mouseout', function(ev){
+  if (pairRendering) return;
+  const row=ev.target.closest&&ev.target.closest('.md-row[data-home]');
+  if (!row||!row.isConnected||!pairHot||pairHot.via!=='pointer') return;
+  if (pairHot.h!==row.getAttribute('data-home')||pairHot.a!==row.getAttribute('data-away')) return;
+  const to=ev.relatedTarget;
+  if (to&&row.contains(to)) return;
+  pairHot=null;
+  markClubs('','');
+});
+document.addEventListener('focusin', function(ev){
+  const row=ev.target.closest&&ev.target.closest('.md-row[data-home]');
+  if (!row||!row.getAttribute('data-away')) return;
+  const h=row.getAttribute('data-home'), a=row.getAttribute('data-away');
+  if (pairHot&&pairHot.via==='pointer') return;
+  if (pairHot&&pairHot.via==='focus'&&pairHot.h===h&&pairHot.a===a) return;
+  pairHot={h:h, a:a, via:'focus'};
+  if (!markClubs(h, a)) pairHot=null;
+});
+document.addEventListener('focusout', function(ev){
+  if (pairRendering) return;
+  const row=ev.target.closest&&ev.target.closest('.md-row[data-home]');
+  if (!row||!row.isConnected||!pairHot||pairHot.via!=='focus') return;
+  if (pairHot.h!==row.getAttribute('data-home')||pairHot.a!==row.getAttribute('data-away')) return;
+  const to=ev.relatedTarget;
+  if (to&&row.contains(to)) return;
+  pairHot=null;
+  markClubs('','');
+});
 document.addEventListener('mouseover', function(ev){
   const chip=ev.target.closest && ev.target.closest('.title-chip');
   if (chip) openTitleTip(chip);
@@ -6173,8 +6232,13 @@ document.addEventListener('click', function(ev){
   if (term){ if (liveHere()) scheduleFirst(currentLid()); render(); return; }
   const goal=ev.target.closest('[data-goal]');
   if (goal){
-    changeGoal(+goal.getAttribute('data-goal'), goal.getAttribute('data-side'), +goal.getAttribute('data-dir'));
+    const grow=goal.closest('.md-row');
+    const spec={i:goal.getAttribute('data-goal'), side:goal.getAttribute('data-side'), dir:goal.getAttribute('data-dir')};
+    if (grow && grow.hasAttribute('data-home')) pairHot={h:grow.getAttribute('data-home'), a:grow.getAttribute('data-away'), via:(ev.screenX||ev.screenY)?'pointer':'focus'};
+    changeGoal(+spec.i, spec.side, +spec.dir);
     render();
+    const again=document.querySelector('.goal[data-goal="'+spec.i+'"][data-side="'+spec.side+'"][data-dir="'+spec.dir+'"]');
+    if (again) again.focus({preventScroll:true});
     return;
   }
   const decEl=ev.target.closest('[data-dec]');
@@ -8295,6 +8359,121 @@ function penaltyStatProof(){
   S.seasons=keep.seasons; S.view=keep.view; S.book=keep.book; view.seen=keep.seen; view.opp=keep.opp;
   return fails;
 }
+function pairProof(){
+  const fails=[];
+  const keepHash=location.hash, keepMd=view.md;
+  const season=cur();
+  const pack=season.leagues&&season.leagues.BL;
+  const snap=pack?pack.matches.map(function(m){ return {hg:m.hg, ag:m.ag}; }):[];
+  const tableSnap=season.tables?season.tables.BL:null;
+  function show(hash){
+    if (location.hash!==hash) history.replaceState(null, '', hash);
+    render();
+  }
+  try{
+    view.md=1;
+    show('#m/BL/0');
+    const board=document.querySelector('.league-board');
+    const left=board&&board.querySelector(':scope > .panel');
+    const right=board&&board.querySelector('.md-panel');
+    if (!board||!left||!right){ fails.push('Paar Brett'); return fails; }
+    const edge=function(){
+      const lb=left.getBoundingClientRect(), rb=right.getBoundingClientRect();
+      return Math.abs(lb.bottom-rb.bottom);
+    };
+    if (edge()>1) fails.push('Paar Kante');
+    const table=board.querySelector('table.stand');
+    const widths=[].slice.call(table.rows[1].cells).map(function(td){ return td.getBoundingClientRect().width; });
+    const boxH=right.getBoundingClientRect().height;
+    let match=null;
+    [].slice.call(board.querySelectorAll('.md-row[data-home]')).some(function(row){
+      const tr=table.querySelector('tr[data-team="'+row.getAttribute('data-home')+'"]');
+      if (tr&&tr.cells[0].textContent!=='1'){ match=row; return true; }
+      return false;
+    });
+    if (!match){ fails.push('Paar Spiel'); return fails; }
+    const h=match.getAttribute('data-home'), a=match.getAttribute('data-away');
+    const homeTr=table.querySelector('tr[data-team="'+h+'"]');
+    const awayTr=table.querySelector('tr[data-team="'+a+'"]');
+    const plH=+homeTr.cells[0].textContent, plA=+awayTr.cells[0].textContent;
+    const plBg=getComputedStyle(homeTr.querySelector('td.pl')).backgroundColor;
+    pairHot={h:h, a:a, via:'pointer'};
+    if (!markClubs(h, a)) fails.push('Paar Markierung');
+    if (!homeTr.classList.contains('pair')||!awayTr.classList.contains('pair')||table.querySelectorAll('tr.pair').length!==2) fails.push('Paar beide');
+    if (getComputedStyle(homeTr.querySelector('td.pl')).backgroundColor!==plBg) fails.push('Platzfarbe');
+    const wash=getComputedStyle(homeTr.cells[2]).backgroundColor;
+    if (wash===plBg||wash==='rgba(0, 0, 0, 0)'||wash==='transparent') fails.push('Paar unsichtbar');
+    [].slice.call(homeTr.cells).forEach(function(td, i){
+      if (Math.abs(td.getBoundingClientRect().width-widths[i])>0.5) fails.push('Paar Spalte '+i);
+    });
+    if (Math.abs(right.getBoundingClientRect().height-boxH)>0.5) fails.push('Paar Spielplan');
+    if (edge()>1) fails.push('Paar Kante hover');
+    const goal=match.querySelector('.goal[data-side="h"][data-dir="1"]');
+    const mi=goal?+goal.getAttribute('data-goal'):-1;
+    const fixture=pack.matches[mi];
+    if (!fixture||fixture.h!==h){ fails.push('Paar Index'); return fails; }
+    fixture.hg=4; fixture.ag=0;
+    season.tables.BL=tableOf(pack.teams, playedMatches(pack.matches));
+    pairHot={h:h, a:a, via:'pointer'};
+    render();
+    const table2=document.querySelector('.league-board table.stand');
+    const trH=table2.querySelector('tr[data-team="'+h+'"]');
+    const trA=table2.querySelector('tr[data-team="'+a+'"]');
+    if (!trH.classList.contains('pair')||!trA.classList.contains('pair')) fails.push('Paar folgt');
+    if (+trH.cells[0].textContent!==1) fails.push('Paar steigt '+(trH&&trH.cells[0].textContent));
+    if (+trH.cells[0].textContent===plH&&+trA.cells[0].textContent===plA) fails.push('Paar steht');
+    const movedPl=getComputedStyle(trH.querySelector('td.pl')).backgroundColor;
+    pairHot=null;
+    markClubs('','');
+    const btn=document.querySelector('.league-board .goal[data-goal="'+mi+'"][data-side="h"][data-dir="1"]');
+    if (!btn) fails.push('Paar Fokus Knopf');
+    else {
+      btn.focus({preventScroll:true});
+      const again=document.querySelector('.league-board tr[data-team="'+h+'"]');
+      if (!again||!again.classList.contains('pair')||!document.querySelector('.league-board tr[data-team="'+a+'"].pair')) fails.push('Paar Fokus');
+      if (getComputedStyle(again.querySelector('td.pl')).backgroundColor!==movedPl) fails.push('Paar Fokus Farbe');
+    }
+    pairHot=null;
+    markClubs('','');
+    if (document.querySelector('#view tr.pair')) fails.push('Paar bleibt');
+    show('#m/RGN/0');
+    const colored=document.querySelector('.league-board td.pl.z-auf, .league-board td.pl.z-auf-extra, .league-board td.pl.z-rel, .league-board td.pl.z-rel-open, .league-board td.pl.z-ab, .league-board td.pl.z-ab-extra');
+    if (!colored) fails.push('Paar Farbe fehlt');
+    else {
+      const c1=getComputedStyle(colored).backgroundColor;
+      colored.parentNode.classList.add('pair');
+      if (getComputedStyle(colored).backgroundColor!==c1) fails.push('Paar deckt '+colored.className);
+      colored.parentNode.classList.remove('pair');
+    }
+    show('#m/RGN/0/relegation');
+    const relRow=document.querySelector('.rel-page .md-row[data-home]');
+    const relTable=document.querySelector('.rel-page table.stand');
+    if (relRow&&!relTable){
+      pairHot={h:relRow.getAttribute('data-home'), a:relRow.getAttribute('data-away'), via:'pointer'};
+      if (markClubs(pairHot.h, pairHot.a)||document.querySelector('#view tr.pair')) fails.push('Relegation ohne Tabelle');
+      pairHot=null;
+    }
+    if (relRow&&relTable){
+      pairHot={h:relRow.getAttribute('data-home'), a:relRow.getAttribute('data-away'), via:'pointer'};
+      markClubs(pairHot.h, pairHot.a);
+      [pairHot.h, pairHot.a].forEach(function(id){
+        const tr=relTable.querySelector('tr[data-team="'+id+'"]');
+        if (tr&&!tr.classList.contains('pair')) fails.push('Relegation Paar');
+      });
+      pairHot=null;
+      markClubs('','');
+    }
+  }finally{
+    if (pack) pack.matches.forEach(function(m, i){ m.hg=snap[i].hg; m.ag=snap[i].ag; });
+    if (season.tables) season.tables.BL=tableSnap;
+    pairHot=null;
+    view.md=keepMd;
+    window.scrollTo(0, 0);
+    if ((location.hash||'')!==(keepHash||'')) history.replaceState(null, '', keepHash||'#m/BL/0');
+    render();
+  }
+  return fails;
+}
 function selfTest(){
   const fails=[];
   const backup={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen};
@@ -8328,6 +8507,7 @@ function selfTest(){
     ensureSeason();
     const season=cur();
     planProof(season).forEach(function(msg){ fails.push(msg); });
+    pairProof().forEach(function(msg){ fails.push(msg); });
     regelnProof().forEach(function(msg){ fails.push(msg); });
     liveMarkProof().forEach(function(msg){ fails.push(msg); });
     const seen={};

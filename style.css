@@ -159,6 +159,8 @@ thead th,.sort-th{cursor:pointer;user-select:none}
 .stand td.pl.z-ab-extra{background:#f0d0d0}
 .stand td.pl.z-rel{background:#e36b1a}
 .stand td.pl.z-rel-open{background:#f8d3b8}
+.league-board .stand tbody tr.pair td:not(.pl),.rel-page .stand tbody tr.pair td:not(.pl){background-color:#e3ebf5;background-image:none}
+.league-board .stand tbody tr.pair td.pl,.rel-page .stand tbody tr.pair td.pl{box-shadow:inset 3px 0 0 #2a6298}
 .rel-page{background:#fff;border:1px solid var(--line)}
 .rel-board{display:flex;flex-direction:column}
 .ko-decide{display:flex;align-items:center;justify-content:center;min-height:16px}
