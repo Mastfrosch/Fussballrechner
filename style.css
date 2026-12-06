@@ -98,6 +98,7 @@ thead th,.sort-th{cursor:pointer;user-select:none}
 .slot-head{flex:0 0 auto;height:16px;padding:0 8px;background:#e7edf4;color:#111;font-size:11px;font-weight:700;line-height:16px;white-space:nowrap}
 .term-btn{display:inline-block;width:auto;height:22px;margin:0;border:0;background:#111;color:#fff;padding:0 10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11px;line-height:22px;cursor:pointer;user-select:none;white-space:nowrap}
 .md-wrap{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+.md-wrap>.md-panel{flex:1 1 auto}
 .md-wrap>.term-btn{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);z-index:2}
 .md-head h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .sq{width:22px;height:22px;border:1px solid #111;background:#fff;padding:0;line-height:20px;font-size:16px;color:#111}
