@@ -526,9 +526,6 @@ function pyramidRank(season){
   });
   return out;
 }
-function amateurGroup(u){
-  return !!(u && (String(u.id||'').indexOf('AM:')===0 || String(u.name||'').indexOf('Amateurliga')===0));
-}
 function statePools(season, bl){
   const league=[], amateur=[], top=[], seen={};
   function ok(id){
@@ -542,13 +539,12 @@ function statePools(season, bl){
   PY.forEach(function(l){
     const table=season.tables&&season.tables[l.id];
     const ids=table&&table.length?table.map(function(r){ return r.id; }):((season.leagues[l.id]&&season.leagues[l.id].teams)||[]);
-    const bucket=l.level<=2?top:league;
+    const bucket=l.level<=2?top:(l.level<=5?league:amateur);
     ids.forEach(function(id){ take(id, bucket); });
   });
   (season.unter||[]).forEach(function(u){
     const ids=u.table&&u.table.length?u.table.map(function(r){ return r.id; }):(u.teams||[]);
-    const bucket=amateurGroup(u)?amateur:league;
-    ids.forEach(function(id){ take(id, bucket); });
+    ids.forEach(function(id){ take(id, amateur); });
   });
   amateur.sort(function(a,b){ return ansehenValue(b)-ansehenValue(a); });
   return {league:league, amateur:amateur, top:top};
@@ -4090,7 +4086,7 @@ function fillNote(cup){
   const bye=cup.byes||0;
   const los=f.los?(' '+f.los+' Plätze sind das Los, 5 Prozent kaufmännisch gerundet, aus der Amateurliga. 128 Plätze ergeben 6.'):'';
   const vor=bye?(' '+bye+' Freilose für das höchste Ansehen, der Rest spielt die Vorrunde. Danach steht die nächstkleinere Zweierpotenz.'):(pow2(f.field)?' Das Feld ist eine Zweierpotenz.':'');
-  return f.field+' Vereine. Bundesliga und 2. Bundesliga fehlen. Liga ab der 3. Liga '+f.liga+', Ansehen '+f.ansehen+', Los '+f.los+'.'+(f.all?' Alle Kandidaten des Landes sind dabei.':' Höchstens 128.')+los+vor;
+  return f.field+' Vereine. Bundesliga und 2. Bundesliga fehlen. 3. Liga, 4. Liga und Regionalliga '+f.liga+', Ansehen '+f.ansehen+', Los '+f.los+'.'+(f.all?' Alle Kandidaten des Landes sind dabei.':' Höchstens 128.')+los+vor;
 }
 function pow2(n){ return n>0 && (n&(n-1))===0; }
 function dfbNote(cup){
@@ -5548,8 +5544,8 @@ function regelnPokale(){
     +'<p>In der ersten Runde steht jeder Verein des Amateurtopfs zu Hause gegen einen Verein des Profitopfs. Beide Töpfe werden gemischt und dann gepaart. Bis einschließlich des Halbfinales hat in einem gemischten Paar der Amateurtopf Heimrecht. Treffen zwei Vereine desselben Topfes aufeinander, ist das Heimrecht zufällig. Im Finale ist das Heimrecht immer zufällig.</p>'
     +'<p>Die Runde heißt nach der Zahl der noch beteiligten Vereine: mehr als 32 ist die 1. Runde, bis 32 die 2. Runde, bis 16 das Achtelfinale, bis 8 das Viertelfinale, bis 4 das Halbfinale, bis 2 das Finale.</p>'
     +'<h3>Landespokal</h3>'
-    +'<p>Jedes Bundesland spielt seinen Landespokal. Die Vereine stehen im Bundesland ihres Spielorts. Bundesliga und 2. Bundesliga spielen nicht mit. Ab der 3. Liga spielt jeder Verein einer echten Liga mit, auch eine Unterbau-Gruppe, die nicht die Amateurliga ist. Höchstens '+LAND_CAP+' Vereine.</p>'
-    +'<p>Die übrigen Plätze füllt die Amateurliga, die ansehenstärksten zuerst. 5 Prozent der Teilnehmerplätze werden unter den übrigen Amateuren gelost, kaufmännisch gerundet, ab 0,5 aufwärts. Aus 128 Plätzen werden 6. Die Ansehen-Plätze werden um diese Loszahl gekürzt. Reichen die Amateurplätze nicht, wird das Los gekürzt. Stehen mehr Ligisten als '+LAND_CAP+', bleiben die ersten '+LAND_CAP+' in der Pyramidenreihenfolge.</p>'
+    +'<p>Jedes Bundesland spielt seinen Landespokal. Die Vereine stehen im Bundesland ihres Spielorts. Bundesliga und 2. Bundesliga spielen nicht mit. Ligisten sind nur die Vereine der 3. Liga, der 4. Liga und der Regionalliga. Wer im Unterbau steht, zählt zur Amateurliga, auch wenn seine echte Liga Bayernliga, Oberliga oder Landesliga heißt. Höchstens '+LAND_CAP+' Vereine.</p>'
+    +'<p>Zuerst kommen die Ligisten. Die übrigen Plätze füllt die Amateurliga, die ansehenstärksten zuerst. 5 Prozent der Teilnehmerplätze werden unter den übrigen Amateuren gelost, kaufmännisch gerundet, ab 0,5 aufwärts. Aus 128 Plätzen werden 6. Die Ansehen-Plätze werden um diese Loszahl gekürzt. Hat das Land Amateurvereine und die Quote ist mindestens eins, gibt es dieses Los. Reichen die Amateurplätze nicht, wird das Los gekürzt.</p>'
     +'<p>Ist die Teilnehmerzahl keine Zweierpotenz, gibt es eine Vorrunde. Die Freilose gehen an das höchste Ansehen, so viele, dass die nächste Runde die nächstkleinere Zweierpotenz erreicht. Danach heißt eine Runde mit höchstens 2 Vereinen Finale, mit höchstens 4 Halbfinale, mit höchstens 8 Viertelfinale, mit höchstens 16 Achtelfinale, sonst Runde der jeweiligen Vereinszahl. Bei Gleichstand entscheidet das Elfmeterschießen. Die Anzeige i.E. ist anklickbar und öffnet dieselbe Wertung wie die Relegation.</p>';
 }
 function regelnAnsehen(){
@@ -5868,7 +5864,7 @@ function render(){
   document.getElementById('leagueNav').innerHTML=navHTML();
   document.getElementById('staffelBar').innerHTML=staffelHTML();
   const btn=document.getElementById('simBtn');
-  btn.textContent=cur().status==='done'?'Nächste Saison':'Saison simulieren';
+  btn.textContent='Saison simulieren';
   let html='';
   if (view.club) html=infoHTML(view.club);
   else if (view.mode==='VI') html=viHTML();
@@ -6783,6 +6779,12 @@ function cupProof(season){
     const quota=landLosQuota(f.field);
     const spots=(f.ansehen||0)+(f.los||0);
     if (f.los!==Math.min(quota, spots)||f.liga+spots!==f.field) fails.push(st+' Los '+JSON.stringify(f));
+    const ligaSet={};
+    ['BL3','L4NO','L4SW','RGN','RGNO','RGW','RGS'].forEach(function(lid){
+      ((season.leagues[lid]&&season.leagues[lid].teams)||[]).forEach(function(id){ ligaSet[id]=1; });
+    });
+    pools.league.forEach(function(id){ if (!ligaSet[id]) fails.push(st+' kein Ligist '+id); });
+    if (pools.amateur.length && quota>0 && f.los<1) fails.push(st+' Los fehlt');
     if (n<=128){
       if (!f.all||cup.entrants.length!==n) fails.push(st+' alle '+n+'/'+cup.entrants.length);
     } else if (f.all||f.field!==128) fails.push(st+' Deckel '+f.field);
