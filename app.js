@@ -8505,6 +8505,95 @@ function pairProof(){
   }
   return fails;
 }
+function showHash(hash){
+  if ((location.hash||'')!==hash) history.replaceState(null, '', hash);
+  render();
+}
+function spieltagProof(){
+  const fails=[];
+  const keepHash=location.hash, keepMd=view.md, keepSheet=view.sheet, keepSeen=view.seen;
+  try{
+    view.seen=null;
+    view.sheet='all';
+    view.md=1;
+    const season=cur();
+    PY.forEach(function(l){
+      const matches=(season.leagues[l.id]&&season.leagues[l.id].matches)||[];
+      const want=matches.filter(function(m){ return m.md===1; });
+      showHash('#m/'+l.id+'/0');
+      const body=document.querySelector('.league-board .md-body');
+      const rows=document.querySelectorAll('.league-board .md-row');
+      if (!want.length || rows.length!==want.length) fails.push('Spieltag '+l.id+' '+rows.length+'/'+want.length);
+      const slot=document.querySelector('.league-board .slot-head');
+      const open=!want.some(function(m){ return m.when; });
+      if (open && (!slot || slot.textContent!=='Noch nicht terminiert')) fails.push('Offen '+l.id+' '+((slot&&slot.textContent)||''));
+      const text=body?body.textContent:'';
+      want.forEach(function(m){
+        const home=TEAMS[m.h]&&showName(TEAMS[m.h].name);
+        const away=TEAMS[m.a]&&showName(TEAMS[m.a].name);
+        if (!home || text.indexOf(home)<0 || !away || text.indexOf(away)<0) fails.push('Paarung '+l.id+' '+(home||m.h));
+      });
+    });
+  }finally{
+    view.md=keepMd;
+    view.sheet=keepSheet;
+    view.seen=keepSeen;
+    window.scrollTo(0, 0);
+    showHash(keepHash||'#m/BL/0');
+  }
+  return fails;
+}
+function fixtureRepairProof(){
+  const fails=[];
+  const keep={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen, sheet:view.sheet, md:view.md, hash:location.hash};
+  const pending=persistMigrated;
+  try{
+    const kept={h:'t002', a:'t003', hg:3, ag:1, md:1};
+    const small={name:'2026/27', status:'running', leagues:{BL:{teams:['t002','t003'], matches:[kept]}}, tables:{}};
+    hydrateSeason(small);
+    const ms=small.leagues.BL.matches;
+    if (ms[0]!==kept || ms[0].hg!==3 || ms[0].ag!==1 || ms.length!==2) fails.push('Ergebnis bleibt '+(ms[0]&&ms[0].hg));
+    const back=ms.filter(function(m){ return m.h==='t003' && m.a==='t002'; })[0];
+    if (!back || back.hg!=null || back.md===kept.md) fails.push('Rückspiel');
+    const full=leagueFixtures(['t002','t003']);
+    const same={name:'2026/27', status:'running', leagues:{BL:{teams:['t002','t003'], matches:full}}, tables:{}};
+    hydrateSeason(same);
+    if (same.leagues.BL.matches!==full) fails.push('Plan neu');
+    const parked={name:'2024/25', status:'done', leagues:{BL:{teams:['t002','t003'], matches:[]}}, tables:{BL:[
+      {id:'t002', pl:1, sp:34, s:20, u:4, n:10, tg:60, gt:30, pkt:64},
+      {id:'t003', pl:2, sp:34, s:10, u:4, n:20, tg:30, gt:60, pkt:34}
+    ]}};
+    hydrateSeason(parked);
+    if (parked.leagues.BL.matches.length) fails.push('Parken');
+    const ids=cur().leagues.BL.teams.slice();
+    const blank={name:'2026/27', status:'running', leagues:{BL:{teams:ids, matches:[]}}, tables:{}, unter:[]};
+    hydrateSeason(blank);
+    const all=blank.leagues.BL.matches;
+    const day=all.filter(function(m){ return m.md===1; });
+    if (all.length!==ids.length*(ids.length-1) || day.length!==ids.length/2) fails.push('Kader '+(all.length)+'/'+day.length);
+    const scored={h:ids[0], a:ids[1], hg:4, ag:0, md:1};
+    const partial={name:'2026/27', status:'running', leagues:{BL:{teams:ids.slice(), matches:[scored]}}, tables:{}, unter:[]};
+    hydrateSeason(partial);
+    const found=partial.leagues.BL.matches.filter(function(m){ return m.h===scored.h && m.a===scored.a; })[0];
+    if (found!==scored || found.hg!==4 || found.ag!==0) fails.push('Kader Ergebnis');
+    if (partial.leagues.BL.matches.length!==ids.length*(ids.length-1)) fails.push('Kader Rest');
+    S={seasons:[blank], view:0, book:{folded:{}, clubs:{}}};
+    view.seen=null;
+    view.md=1;
+    view.sheet='all';
+    showHash('#m/BL/0');
+    const rows=document.querySelectorAll('.league-board .md-row').length;
+    const slot=(document.querySelector('.league-board .slot-head')||{}).textContent||'';
+    if (rows!==day.length || slot!=='Noch nicht terminiert') fails.push('Kader Spieltag '+rows+' '+slot);
+  }finally{
+    S.seasons=keep.seasons; S.view=keep.view; S.book=keep.book;
+    view.seen=keep.seen; view.sheet=keep.sheet; view.md=keep.md;
+    persistMigrated=pending;
+    window.scrollTo(0, 0);
+    showHash(keep.hash||'#m/BL/0');
+  }
+  return fails;
+}
 function selfTest(){
   const fails=[];
   const backup={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen};
@@ -8538,6 +8627,7 @@ function selfTest(){
     ensureSeason();
     const season=cur();
     planProof(season).forEach(function(msg){ fails.push(msg); });
+    spieltagProof().forEach(function(msg){ fails.push(msg); });
     pairProof().forEach(function(msg){ fails.push(msg); });
     regelnProof().forEach(function(msg){ fails.push(msg); });
     liveMarkProof().forEach(function(msg){ fails.push(msg); });
@@ -8873,6 +8963,7 @@ function selfTest(){
     standProof(simTimes).forEach(function(msg){ fails.push(msg); });
     resetProof().forEach(function(msg){ fails.push(msg); });
     migrateProof().forEach(function(msg){ fails.push(msg); });
+    fixtureRepairProof().forEach(function(msg){ fails.push(msg); });
   }catch(e){ fails.push(String(e&&e.message||e)); }
   S.seasons=backup.seasons; S.view=backup.view; S.book=backup.book; view.seen=backup.seen;
   pubCache=[];
@@ -9612,6 +9703,97 @@ function sealSeason(season){
     });
   }
 }
+function teamGames(season, lid){
+  const rows=season.tables&&season.tables[lid];
+  let sp=0;
+  (rows||[]).forEach(function(r){ if (r&&r.sp>sp) sp=r.sp; });
+  return sp;
+}
+function playedCount(matches){
+  let n=0;
+  (matches||[]).forEach(function(m){ if (m&&m.hg!=null&&m.ag!=null) n++; });
+  return n;
+}
+function fixturesCover(teams, matches){
+  const n=teams.length;
+  const need=n*(n-1);
+  if (!matches||matches.length!==need) return false;
+  const seen={};
+  for (let i=0;i<matches.length;i++){
+    const m=matches[i];
+    if (!m||!m.h||!m.a||!(m.md>0)) return false;
+    const k=m.h+'|'+m.a;
+    if (seen[k]) return false;
+    seen[k]=1;
+  }
+  for (let i=0;i<n;i++){
+    for (let j=0;j<n;j++){
+      if (i!==j && !seen[teams[i]+'|'+teams[j]]) return false;
+    }
+  }
+  return true;
+}
+function placeOpen(existing, fresh, n){
+  const days={};
+  function bucket(d){ return days[d]||(days[d]=[]); }
+  existing.forEach(function(m){
+    if (!m||!(m.md>0)) return;
+    bucket(m.md).push(m.h, m.a);
+  });
+  fresh.forEach(function(m){
+    function free(d){
+      const list=bucket(d);
+      if (list.length>=n) return false;
+      return list.indexOf(m.h)<0 && list.indexOf(m.a)<0;
+    }
+    let md=m.md||0;
+    if (!(md>0) || !free(md)){
+      md=0;
+      for (let d=1;d<=n*2;d++) if (free(d)){ md=d; break; }
+      if (!md) md=n*2+1;
+    }
+    m.md=md;
+    bucket(md).push(m.h, m.a);
+  });
+}
+// Ältere Spielstände lassen den Spielplan leer, solange kein Spieltag terminiert ist.
+// Fehlende Paarungen kommen aus dem Kader. Gespeicherte Ergebnisse bleiben stehen.
+function repairSeasonFixtures(season){
+  if (!season||!season.leagues) return false;
+  let changed=false;
+  PY.forEach(function(l){
+    const pack=season.leagues[l.id];
+    if (!pack||!pack.teams||pack.teams.length<2) return;
+    const desc=Object.getOwnPropertyDescriptor(pack, 'matches');
+    if (desc&&desc.get) return;
+    const teams=pack.teams;
+    const existing=Array.isArray(pack.matches)?pack.matches:[];
+    if (fixturesCover(teams, existing)) return;
+    if (teamGames(season, l.id)>playedCount(existing)) return;
+    const generated=leagueFixtures(teams);
+    if (!existing.length){
+      pack.matches=generated;
+      changed=true;
+      return;
+    }
+    const have={}, byGen={};
+    generated.forEach(function(m){ byGen[m.h+'|'+m.a]=m; });
+    let touched=false;
+    existing.forEach(function(m){
+      if (!m||!m.h||!m.a) return;
+      have[m.h+'|'+m.a]=1;
+      if (!(m.md>0) && byGen[m.h+'|'+m.a]){ m.md=byGen[m.h+'|'+m.a].md; touched=true; }
+    });
+    const fresh=generated.filter(function(m){ return !have[m.h+'|'+m.a]; });
+    if (fresh.length){
+      placeOpen(existing, fresh, teams.length);
+      pack.matches=existing.concat(fresh);
+      touched=true;
+    }
+    if (touched) changed=true;
+  });
+  return changed;
+}
 function hydrateSeason(season){
   if (!season) return season;
   initWhenCodes();
@@ -9621,6 +9803,7 @@ function hydrateSeason(season){
   });
   (season.unter||[]).forEach(defineUnter);
   defineCups(season);
+  if (repairSeasonFixtures(season)) persistMigrated=true;
   return season;
 }
 function packEntry(e, intern){
