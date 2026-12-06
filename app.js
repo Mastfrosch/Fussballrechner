@@ -2347,9 +2347,7 @@ function spieltagHTML(lid, matches){
     const label=w?(dow[w.dow]||w.dow)+' '+w.date.slice(8,10)+'.'+w.date.slice(5,7)+'. · '+w.time+kind+sim:'Noch nicht terminiert';
     return '<div class="slot-head">'+esc(label)+'</div>'+g.items.map(line).join('');
   }).join('');
-  const fresh=!scheduledMax(matches);
-  const btn=liveHere()&&fresh?'<button type="button" class="term-btn" data-term="1">Ersten Spieltag terminieren</button>':'';
-  return '<div class="md-head"><button type="button" class="sq" data-md="-1"'+(view.md<=1?' disabled':'')+' aria-label="Vorheriger Spieltag">‹</button><h2>'+view.md+'. Spieltag</h2><button type="button" class="sq" data-md="1"'+(view.md>=days?' disabled':'')+' aria-label="Nächster Spieltag">›</button></div>'+btn+'<div class="md-body">'+body+'</div>';
+  return '<div class="md-head"><button type="button" class="sq" data-md="-1"'+(view.md<=1?' disabled':'')+' aria-label="Vorheriger Spieltag">‹</button><h2>'+view.md+'. Spieltag</h2><button type="button" class="sq" data-md="1"'+(view.md>=days?' disabled':'')+' aria-label="Nächster Spieltag">›</button></div><div class="md-body">'+body+'</div>';
 }
 function changeRel(parentId, leg, side, dir){
   if (!liveHere() || cur().status==='done') return;
@@ -2447,7 +2445,8 @@ function tableHTML(lid){
     return '<tr><td class="pl num'+(z?' z-'+z:'')+'">'+r.pl+'</td><td class="trend">'+trendHTML(r.id, r.pl, prev)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+diffCls+'">'+(d>0?'+'+d:d)+'</td><td class="formcell">'+formHTML(r.id, matches)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
   }).join('');
   const sheet=view.sheet||'all';
-  const head='<div class="league-head"><h1>'+esc(lg.name)+'</h1><p>'+esc(expandSeason(season.name))+'</p></div>'+sheetBar();
+  const termBtn=sheet==='all'&&liveHere()&&!scheduledMax(matches)?'<button type="button" class="term-btn" data-term="1">Ersten Spieltag terminieren</button>':'';
+  const head='<div class="league-head"><h1>'+esc(lg.name)+'</h1><span class="league-meta">'+termBtn+'<p>'+esc(expandSeason(season.name))+'</p></span></div>'+sheetBar();
   if (sheet==='hin') return head+twinHTML(lid, 'Hinrunde', splitMatches(matches, 'hin'), 'Rückrunde', splitMatches(matches, 'rueck'));
   if (sheet==='heim') return head+twinHTML(lid, 'Heimtabelle', matches, 'Auswärtstabelle', matches, 'home', 'away');
   if (sheet==='ewig') return head+ewigHTML(lid);
@@ -7332,14 +7331,18 @@ function planProof(season){
   view.md=keepMd;
   if (hinHtml.indexOf('md-hin')>=0) fails.push('Hinspiel in der Hinrunde');
   if (hinHtml.indexOf('md-km')<0) fails.push('Luftlinie Hinrunde');
-  if (hinHtml.indexOf('Ersten Spieltag terminieren')<0) fails.push('Terminieren');
+  if (hinHtml.indexOf('Ersten Spieltag terminieren')>=0) fails.push('Terminieren im Spielplan');
+  const keepSheet=view.sheet;
+  view.sheet='all';
   const termHost=document.createElement('div');
-  termHost.className='md-panel';
-  termHost.style.cssText='display:flex;flex-direction:column;width:860px';
-  termHost.innerHTML=hinHtml;
+  termHost.innerHTML=tableHTML('BL');
+  view.sheet=keepSheet;
   document.body.appendChild(termHost);
   try{
     const termBtn=termHost.querySelector('.term-btn');
+    const head=termHost.querySelector('.league-head');
+    const panel=termHost.querySelector('.md-panel');
+    const year=head&&head.querySelector('p');
     if (!termBtn) fails.push('Terminieren Knopf');
     else {
       const cs=getComputedStyle(termBtn);
@@ -7347,7 +7350,13 @@ function planProof(season){
       const sel=cs.userSelect||cs.webkitUserSelect;
       if (sel!=='none') fails.push('Terminieren Text');
       if (termBtn.getBoundingClientRect().width>240) fails.push('Terminieren Balken '+Math.round(termBtn.getBoundingClientRect().width));
+      if (!head||!head.contains(termBtn)) fails.push('Terminieren nicht über dem Spielplan');
+      if (panel&&panel.contains(termBtn)) fails.push('Terminieren im Kasten');
+      const bar=termHost.querySelector('.md-head');
+      if (bar && termBtn.getBoundingClientRect().bottom>bar.getBoundingClientRect().top+1) fails.push('Terminieren unter der Leiste');
     }
+    if (!year || year.textContent!==expandSeason(season.name)) fails.push('Jahr '+((year&&year.textContent)||''));
+    if (year && year.scrollWidth>year.clientWidth+1) fails.push('Jahr abgeschnitten');
   }finally{ termHost.remove(); }
   const l4=spieltagHTML('L4NO', season.leagues.L4NO.matches);
   const rg=spieltagHTML('RGNO', season.leagues.RGNO.matches);
