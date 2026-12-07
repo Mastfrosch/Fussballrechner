@@ -7589,6 +7589,7 @@ function cupProof(season){
       const haupt=rounds[rounds.length-2];
       if (!haupt||haupt.played.length*2!==main||!pow2(main)) fails.push(st+' Hauptrunde');
     } else if (!open||open.name==='Vorrunde'||open.played.length*2!==cup.entrants.length) fails.push(st+' ohne Vorrunde');
+    if ((cup.byes||0)>0 && ((open&&open.byes)||[]).length!==cup.byes) fails.push(st+' Freilos Namen '+((open&&open.byes)||[]).length+'/'+cup.byes);
     pools.top.forEach(function(id){ if (cup.entrants.indexOf(id)>=0) fails.push(st+' oben '+id); });
     if (f.liga===pools.league.length) pools.league.forEach(function(id){ if (cup.entrants.indexOf(id)<0) fails.push(st+' Liga '+id); });
     const amSet={};
@@ -10447,7 +10448,11 @@ function decodePlayed(text){
 }
 function encodeCup(cup){
   if (!cup) return null;
-  const out={w:cup.winner?idNum(cup.winner):0, entrants:encodeIds(cup.entrants||[]), rounds:(cup.rounds||[]).map(function(r){ return {n:r.name, p:encodePlayed(r.played||[])}; })};
+  const out={w:cup.winner?idNum(cup.winner):0, entrants:encodeIds(cup.entrants||[]), rounds:(cup.rounds||[]).map(function(r){
+    const row={n:r.name, p:encodePlayed(r.played||[])};
+    if (r.byes&&r.byes.length) row.b=encodeIds(r.byes);
+    return row;
+  })};
   if (cup.byes!=null) out.byes=cup.byes;
   if (cup.fill) out.fill=JSON.parse(JSON.stringify(cup.fill));
   if (cup.pots) out.pots={pro:encodeIds(cup.pots.pro||[]), amateur:encodeIds(cup.pots.amateur||[])};
@@ -10458,7 +10463,7 @@ function encodeCup(cup){
 function decodeCup(raw){
   if (!raw) return null;
   initWhenCodes();
-  const cup={winner:raw.w?numId(raw.w):'', rounds:(raw.rounds||[]).map(function(r){ return {name:r.n, played:decodePlayed(r.p)}; }), entrants:decodeIds(raw.entrants||'')};
+  const cup={winner:raw.w?numId(raw.w):'', rounds:(raw.rounds||[]).map(function(r){ return {name:r.n, played:decodePlayed(r.p), byes:r.b?decodeIds(r.b):[]}; }), entrants:decodeIds(raw.entrants||'')};
   if (raw.byes!=null) cup.byes=raw.byes;
   if (raw.fill) cup.fill=JSON.parse(JSON.stringify(raw.fill));
   if (raw.pots) cup.pots={pro:decodeIds(raw.pots.pro||''), amateur:decodeIds(raw.pots.amateur||'')};
@@ -10606,10 +10611,13 @@ function sealSeason(season){
     season.cups={cx:cx};
     defineCups(season);
     const dfb=season.cups.dfb, land=season.cups.land;
+    function byeKey(cup){ return (cup&&cup.rounds||[]).map(function(r){ return (r.byes||[]).join(','); }).join('|'); }
     if ((src.dfb&&src.dfb.winner)!==(dfb&&dfb.winner)) throw new Error('DFB-Sieger');
     if (src.dfb && dfb.entrants.join()!==src.dfb.entrants.join()) throw new Error('DFB-Feld');
+    if (src.dfb && byeKey(src.dfb)!==byeKey(dfb)) throw new Error('DFB-Freilos');
     Object.keys(src.land||{}).forEach(function(bl){
       if (!land[bl] || land[bl].winner!==src.land[bl].winner || land[bl].entrants.join()!==src.land[bl].entrants.join()) throw new Error('Land '+bl);
+      if (byeKey(src.land[bl])!==byeKey(land[bl])) throw new Error('Freilos '+bl);
     });
   }
 }
