@@ -100,6 +100,8 @@ thead th,.sort-th{cursor:pointer;user-select:none}
 .md-wrap{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
 .md-wrap>.md-panel{flex:1 1 auto}
 .md-wrap>.term-btn{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);z-index:2}
+.md-wrap>.term-btn.md-sim{left:auto;right:0;transform:none}
+.md-sim:disabled{opacity:.4}
 .md-head h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .sq{width:22px;height:22px;border:1px solid #111;background:#fff;padding:0;line-height:20px;font-size:16px;color:#111}
 .md-row{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:stretch;column-gap:6px;flex:1 1 0;height:auto;min-height:44px;padding:0 8px;border-bottom:1px solid var(--line);background:#fff}
