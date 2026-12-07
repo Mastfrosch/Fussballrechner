@@ -2340,6 +2340,54 @@ function maybeAdvance(season, lid){
   const next=blocks[blocks.indexOf(current)+1];
   if (next) scheduleBlock(season, lid, next);
 }
+function pickMatchday(matches, prefer){
+  const days=maxMd(matches);
+  function has(md){
+    return matches.some(function(m){ return m.md===md && m.hg==null && m.ag==null; });
+  }
+  const from=prefer>0?prefer:1;
+  if (from<=days && has(from)) return from;
+  for (let md=from+1; md<=days; md++) if (has(md)) return md;
+  for (let md=1; md<from; md++) if (has(md)) return md;
+  return 0;
+}
+function ensureMatchdayScheduled(season, lid, md){
+  const pack=season.leagues[lid];
+  const matches=pack&&pack.matches||[];
+  if (!matches.some(function(m){ return m.md===md && !m.when; })) return;
+  const blocks=termBlocks(maxMd(matches));
+  const target=blocks.filter(function(b){ return md>=b[0] && md<=b[1]; })[0];
+  if (!target) return;
+  blocks.forEach(function(b){
+    if (b[0]>target[0]) return;
+    if (matches.some(function(m){ return m.md>=b[0] && m.md<=b[1] && !m.when; })) scheduleBlock(season, lid, b);
+  });
+}
+function simulateMatchday(lid){
+  if (!liveHere() || !L[lid]) return;
+  const season=cur();
+  const pack=season.leagues&&season.leagues[lid];
+  if (!pack) return;
+  const matches=materializeLeague(pack);
+  const md=pickMatchday(matches, view.md||1);
+  if (!md) return;
+  ensureMatchdayScheduled(season, lid, md);
+  let played=false;
+  matches.forEach(function(m){
+    if (m.md!==md || m.hg!=null || m.ag!=null) return;
+    const s=playMatch(m.h, m.a);
+    m.hg=s.hg;
+    m.ag=s.ag;
+    played=true;
+  });
+  if (!played) return;
+  view.md=md;
+  if (!season.tables || typeof season.tables!=='object') season.tables={};
+  season.tables[lid]=tableOf(pack.teams, playedMatches(matches));
+  maybeAdvance(season, lid);
+  if (season.status==='done') reviseDone(season);
+  else noteChange();
+}
 function simulateCurrent(){
   const season=cur();
   if (season.status==='done') return;
@@ -2713,7 +2761,7 @@ function spieltagHTML(lid, matches){
   return '<div class="md-head"><button type="button" class="sq" data-md="-1"'+(view.md<=1?' disabled':'')+' aria-label="Vorheriger Spieltag">‹</button><h2>'+view.md+'. Spieltag</h2><button type="button" class="sq" data-md="1"'+(view.md>=days?' disabled':'')+' aria-label="Nächster Spieltag">›</button></div><div class="md-body">'+body+'</div>';
 }
 function changeRel(parentId, leg, side, dir){
-  if (!liveHere() || cur().status==='done') return;
+  if (!liveHere()) return;
   const tie=ensureTie(cur(), parentId, false);
   if (!tie || !tie.legs[leg]) return;
   const m=tie.legs[leg];
@@ -2726,7 +2774,7 @@ function changeRel(parentId, leg, side, dir){
   tieNormalize(tie);
   const g=tieGoals(tie);
   if (decOpen===parentId && (!g || g.gf!==g.ga)){ decOpen=null; decErr=''; }
-  noteChange();
+  touchSeason();
 }
 function cupMatchByKey(season, key){
   const p=String(key||'').split('|');
@@ -2851,7 +2899,7 @@ function handleDecision(el){
     if (act==='dialog'||act==='ph'||act==='pa') return true;
     return handleCupDecision(el, el.getAttribute('data-cup')||cupKey);
   }
-  if (!liveHere() || cur().status==='done') return false;
+  if (!liveHere()) return false;
   if (act==='bump'){
     const side=el.getAttribute('data-side')==='h'?'ph':'pa';
     const input=document.querySelector('.ko-dialog [data-dec="'+side+'"]');
@@ -2871,7 +2919,7 @@ function handleDecision(el){
       if (!tie.nv){ tie.ph=null; tie.pa=null; }
       tieNormalize(tie);
       decOpen=null; decErr='';
-      noteChange();
+      touchSeason();
     } else {
       decOpen=key; decErr='';
     }
@@ -2889,7 +2937,7 @@ function handleDecision(el){
       return true;
     }
     decOpen=null; decErr='';
-    noteChange();
+    touchSeason();
     render();
     return true;
   }
@@ -2900,17 +2948,19 @@ function changeGoal(index, side, dir){
   const lid=currentLid();
   const season=cur();
   const pack=season.leagues[lid];
-  if (!pack||!pack.matches||!pack.matches[index]) return;
-  const m=pack.matches[index];
+  const matches=materializeLeague(pack);
+  if (!matches[index]) return;
+  const m=matches[index];
   const key=side==='h'?'hg':'ag';
   const other=side==='h'?'ag':'hg';
   let v=m[key]==null?0:m[key];
   v=Math.max(0, v+dir);
   m[key]=v;
   if (m[other]==null) m[other]=0;
-  season.tables[lid]=tableOf(pack.teams, playedMatches(pack.matches));
+  if (!season.tables || typeof season.tables!=='object') season.tables={};
+  season.tables[lid]=tableOf(pack.teams, playedMatches(matches));
   maybeAdvance(season, lid);
-  noteChange();
+  touchSeason();
 }
 function tableHTML(lid){
   const season=shown();
@@ -2941,7 +2991,8 @@ function tableHTML(lid){
   if (sheet==='relegation') return head+relegationHTML(lid);
   if (sheet==='termin') return head+terminHTML(lid);
   const termBtn=liveHere()&&!scheduledMax(matches)?'<button type="button" class="term-btn" data-term="1">Ersten Spieltag terminieren</button>':'';
-  return head+'<div class="league-board"><section class="panel"><table class="tbl stand"><thead><tr><th>Pl.</th><th class="trend"></th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="formcell">Letzte 5</th><th class="pkt-h">Pkt.</th><th class="an-h">Ansehen</th></tr></thead><tbody>'+body+'</tbody></table>'+legend(lid)+'</section><div class="md-wrap">'+termBtn+'<section class="panel md-panel">'+spieltagHTML(lid, matches)+'</section></div></div>';
+  const mdSimBtn=liveHere()&&matches.length?'<button type="button" class="term-btn md-sim" data-mdsim="1"'+(pickMatchday(matches, view.md)?'':' disabled')+'>Spieltag simulieren</button>':'';
+  return head+'<div class="league-board"><section class="panel"><table class="tbl stand"><thead><tr><th>Pl.</th><th class="trend"></th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="formcell">Letzte 5</th><th class="pkt-h">Pkt.</th><th class="an-h">Ansehen</th></tr></thead><tbody>'+body+'</tbody></table>'+legend(lid)+'</section><div class="md-wrap">'+termBtn+mdSimBtn+'<section class="panel md-panel">'+spieltagHTML(lid, matches)+'</section></div></div>';
 }
 function sheetBar(){
   const sheets=[['all','Tabelle'],['hin','Hin/Rückrunde'],['heim','Heim/Auswärts'],['ewig','Ewige Tabelle'],['karte','Karte'],['rekorde','Rekorde'],['sieger','Siegerliste']];
@@ -3482,7 +3533,7 @@ function relegationHTML(lid){
   if (!lg||!lg.share) return '<p class="note">Diese Liga spielt keine Relegation.</p>';
   const parentId=lg.upTo;
   const kids=childIds(parentId);
-  const live=liveHere() && season.status!=='done';
+  const live=liveHere();
   const open=!leagueDone(season, kids[0]) || !leagueDone(season, kids[1]);
   const spec=playoffRows(season, parentId, open);
   if (!spec){
@@ -3492,7 +3543,7 @@ function relegationHTML(lid){
   if (!Object.prototype.hasOwnProperty.call(season, 'relegation')){
     return '<div class="rel-page"><p class="note">Dieser Speicherstand hat keine Relegationsdaten.</p></div>';
   }
-  const tie=live?ensureTie(season, parentId, false):(season.relegation&&season.relegation[parentId]);
+  const tie=live&&season.status!=='done'?ensureTie(season, parentId, false):(season.relegation&&season.relegation[parentId]);
   if (!tie) return '<div class="rel-page"><p class="note">Die Paarung steht noch nicht.</p></div>';
   const phase=tiePhase(tie);
   const end=tie.winner&&TEAMS[tie.winner]?'<p class="note">Sieger '+esc(showName(TEAMS[tie.winner].name))+(phase==='nv'?' n.V.':phase==='ie-won'?' i.E.':'')+'.</p>':'';
@@ -6301,7 +6352,8 @@ function regelnSort(){
 function regelnSim(){
   return '<h2>Simulation</h2>'
     +'<p>Der Knopf spielt die laufende Saison zu Ende. In jeder der neun Ligen werden die Blöcke nacheinander terminiert und sofort gespielt, damit der nächste Block die neue Tabelle sieht. Tore zieht eine Poisson-Verteilung, Heim mit 1,45 und Gast mit 1,15, unabhängig voneinander, höchstens 8 je Seite. Ansehen und Tabellenplatz ändern die Tore nicht. Der Unterbau spielt denselben Torwurf über das Kreisverfahren, ohne gespeicherten Break-Plan und ohne Anstoßzeiten, alle Spiele auf einmal. Ist die Aufsteigerzahl einer 4. Liga ungerade, spielt derselbe Knopf danach die Relegation: Hinspiel, Rückspiel, bei Gleichstand eine Verlängerung und, wenn es danach noch gleichsteht, ein Elfmeterschießen. Die Saison wird erst danach abgeschlossen. Danach folgen die Pokale. Das Ansehen wird neu gerechnet.</p>'
-    +'<p>In der laufenden Saison ändern die Plus- und Minus-Knöpfe neben dem Ergebnis die Tore, nie unter null. Ist die andere Seite noch leer, wird sie null. Ist ein Block vollständig eingetragen, wird der nächste Block terminiert. Ist die Saison abgeschlossen, legt derselbe Knopf die nächste Saison an. Auf '+esc(expandSeason('2026/27'))+' folgt '+esc(expandSeason(nextName('2026/27')))+'. Der Kurzname im Datenstand wird beim Anzeigen immer zur vollen Jahreszahl ergänzt.</p>';
+    +'<p>In der laufenden Saison ändern die Plus- und Minus-Knöpfe neben dem Ergebnis die Tore, nie unter null. Ist die andere Seite noch leer, wird sie null. Ist ein Block vollständig eingetragen, wird der nächste Block terminiert. Ist die Saison abgeschlossen, legt derselbe Knopf die nächste Saison an. Auf '+esc(expandSeason('2026/27'))+' folgt '+esc(expandSeason(nextName('2026/27')))+'. Der Kurzname im Datenstand wird beim Anzeigen immer zur vollen Jahreszahl ergänzt.</p>'
+    +'<p>Der Knopf Spieltag simulieren steht über dem Spielplan. Er trägt die noch offenen Spiele des angezeigten Spieltags ein. Ist der Spieltag schon voll, nimmt er den nächsten offenen. Der Torwurf ist derselbe wie bei der Saison. Fehlt die Anstoßzeit, wird der Block vorher terminiert. Danach bleibt jedes Ergebnis über die Plus- und Minus-Knöpfe änderbar, auch wenn die Saison schon simuliert wurde. Tabelle, Statistik, Auf- und Abstieg und die Relegation rechnen dann neu.</p>';
 }
 function regelnSections(){
   return [
@@ -6815,6 +6867,8 @@ document.addEventListener('click', function(ev){
   if (sortBtn){ sortListHeader(sortBtn); return; }
   const term=ev.target.closest('[data-term]');
   if (term){ if (liveHere()) scheduleFirst(currentLid()); render(); return; }
+  const mdsim=ev.target.closest('[data-mdsim]');
+  if (mdsim){ if (!mdsim.disabled && liveHere()) simulateMatchday(currentLid()); render(); return; }
   const cupDraw=ev.target.closest('[data-cupdraw]');
   if (cupDraw){
     drawCupKey(cupDraw.getAttribute('data-cupdraw'));
@@ -9247,6 +9301,111 @@ function fixtureRepairProof(){
   }
   return fails;
 }
+function simEditProof(){
+  const fails=[];
+  const keep={
+    seasons:S.seasons, view:S.view, book:S.book,
+    seen:view.seen, mode:view.mode, sub:view.sub, sheet:view.sheet, md:view.md,
+    hash:location.hash||''
+  };
+  const kern=window.FR_AN;
+  const kernKeep={seasons:kern.S.seasons, chronicle:kern.S.chronicle, pokalRuns:kern.S.pokalRuns, view:kern.S.view};
+  try{
+    const season=cur();
+    view.seen=null; view.mode='BL'; view.sub=0; view.sheet='all'; view.md=1;
+    const html=tableHTML('BL');
+    if (html.indexOf('Spieltag simulieren')<0 || html.indexOf('data-mdsim')<0) fails.push('Spieltag Knopf');
+    if (tableHTML('RGN').indexOf('Spieltag simulieren')<0) fails.push('Spieltag Regionalliga');
+    view.mode='AM'; view.sub=0;
+    const am=amateurHTML();
+    view.mode='BL';
+    if (am.indexOf('Spieltag simulieren')>=0) fails.push('Amateur Knopf');
+    const host=document.createElement('div');
+    host.innerHTML=html;
+    document.body.appendChild(host);
+    try{
+      const b=host.querySelector('.md-sim');
+      const term=host.querySelector('.term-btn:not(.md-sim)');
+      if (!b || b.textContent!=='Spieltag simulieren') fails.push('Spieltag Beschriftung');
+      else {
+        const cs=getComputedStyle(b);
+        if (cs.cursor!=='pointer') fails.push('Spieltag Hand');
+        const sel=cs.userSelect||cs.webkitUserSelect;
+        if (sel!=='none') fails.push('Spieltag Text');
+        if (cs.position!=='absolute') fails.push('Spieltag verschiebt');
+      }
+      if (term && b){
+        const tr=term.getBoundingClientRect(), sr=b.getBoundingClientRect();
+        if (sr.width>240) fails.push('Spieltag Balken '+Math.round(sr.width));
+        if (tr.width && sr.left<tr.right-1) fails.push('Spieltag überdeckt Terminieren');
+      }
+    }finally{ host.remove(); }
+    const liveSeasons=S.seasons, liveView=S.view;
+    const trial=JSON.parse(JSON.stringify(season));
+    S.seasons=[trial]; S.view=0;
+    simulateMatchday('BL');
+    const day=trial.leagues.BL.matches.filter(function(m){ return m.md===1; });
+    if (!day.length || day.some(function(m){ return m.hg==null || m.ag==null || m.hg>8 || m.ag>8 || !m.when; })) fails.push('Spieltag Ergebnis');
+    if (trial.leagues.BL.matches.some(function(m){ return m.md===2 && m.hg!=null; })) fails.push('Spieltag zu viel');
+    if (!trial.tables.BL || !trial.tables.BL.some(function(r){ return r.sp>0; })) fails.push('Spieltag Tabelle');
+    if (view.md!==1) fails.push('Spieltag Ansicht '+view.md);
+    S.seasons=liveSeasons; S.view=liveView;
+    const copy=JSON.parse(JSON.stringify(season));
+    PY.forEach(function(l){
+      const ms=copy.leagues[l.id]&&copy.leagues[l.id].matches||[];
+      ms.forEach(function(m){ if (m.hg==null || m.ag==null){ m.hg=1; m.ag=0; } });
+      copy.tables[l.id]=tableOf(copy.leagues[l.id].teams, ms);
+    });
+    (copy.unter||[]).forEach(function(u){
+      const sim=simLeague(u.teams||[]);
+      u.matches=sim.matches;
+      u.table=sim.table;
+    });
+    copy.status='done';
+    if (!copy.relegation || typeof copy.relegation!=='object') copy.relegation={};
+    S.seasons=[copy]; S.view=0; view.seen=null; view.mode='BL'; view.sheet='all'; view.md=1;
+    reviseQuiet++;
+    sealSeason(copy);
+    const m0=copy.leagues.BL.matches[0];
+    const hg0=m0.hg, id0=m0.h;
+    const tg0=(copy.tables.BL.filter(function(r){ return r.id===id0; })[0]||{}).tg;
+    changeGoal(0, 'h', 1);
+    const m1=copy.leagues.BL.matches[0];
+    if (!m1 || m1.hg!==hg0+1) fails.push('nach Sim '+(m1&&m1.hg)+'/'+hg0);
+    const row=copy.tables.BL.filter(function(r){ return r.id===id0; })[0];
+    const live=tableOf(copy.leagues.BL.teams, playedMatches(copy.leagues.BL.matches)).filter(function(r){ return r.id===id0; })[0];
+    if (!row || !live || row.tg!==live.tg || row.pkt!==live.pkt) fails.push('Tabelle nach Sim');
+    if (!row || row.tg!==tg0+1) fails.push('Tore stehen '+(row&&row.tg)+'/'+tg0);
+    if (tableHTML('BL').indexOf('class="goal"')<0) fails.push('Knöpfe nach Sim');
+    const mx=copy.leagues.BL.mx;
+    if (!mx) fails.push('Versiegeln');
+    else {
+      const decoded=decodeLeague(mx, copy.name, copy.leagues.BL.mt);
+      if (!decoded[0] || decoded[0].hg!==hg0+1) fails.push('Speicher '+(decoded[0]&&decoded[0].hg));
+    }
+    const home=copy.leagues.RGN&&copy.leagues.RGN.teams&&copy.leagues.RGN.teams[1];
+    const away=copy.leagues.RGNO&&copy.leagues.RGNO.teams&&copy.leagues.RGNO.teams[1];
+    if (home && away){
+      const tie=blankTie(home, away);
+      tie.legs[0].hg=1; tie.legs[0].ag=1; tie.legs[1].hg=0; tie.legs[1].ag=0; tie.nv=true;
+      tieNormalize(tie);
+      copy.relegation.L4NO=tie;
+      const rowHtml=relRowHTML(tie, 1, 'L4NO', true);
+      if (rowHtml.indexOf('class="goal"')<0 || rowHtml.indexOf('>i.E.<')<0) fails.push('Relegation Knöpfe');
+      if (tiePhase(tie)!=='ie') fails.push('Relegation Phase '+tiePhase(tie));
+    }
+  }catch(e){ fails.push('Spieltag '+(e&&e.message||e)); }
+  finally{
+    S.seasons=keep.seasons; S.view=keep.view; S.book=keep.book;
+    view.seen=keep.seen; view.mode=keep.mode; view.sub=keep.sub; view.sheet=keep.sheet; view.md=keep.md;
+    pubCache=[];
+    reviseQuiet=0;
+    kern.S.seasons=kernKeep.seasons; kern.S.chronicle=kernKeep.chronicle; kern.S.pokalRuns=kernKeep.pokalRuns; kern.S.view=kernKeep.view;
+    if (kern.touch) kern.touch();
+    if ((location.hash||'')!==keep.hash) history.replaceState(null, '', keep.hash||'#m/BL/0');
+  }
+  return fails;
+}
 function selfTest(){
   const fails=[];
   const backup={seasons:S.seasons, view:S.view, book:S.book, seen:view.seen};
@@ -9278,6 +9437,7 @@ function selfTest(){
     siegerTipProof().forEach(function(msg){ fails.push(msg); });
     S={seasons:[], view:0, book:{folded:{}, clubs:{}}};
     ensureSeason();
+    simEditProof().forEach(function(msg){ fails.push(msg); });
     const season=cur();
     planProof(season).forEach(function(msg){ fails.push(msg); });
     spieltagProof().forEach(function(msg){ fails.push(msg); });
@@ -10308,6 +10468,48 @@ function decodeCup(raw){
     raw.why.forEach(function(p){ if (p&&p[1]) cup.reasons[numId(p[0])]=p[1]; });
   }
   return cup;
+}
+function materializeLeague(pack){
+  if (!pack) return [];
+  const desc=Object.getOwnPropertyDescriptor(pack, 'matches');
+  if (!desc || !desc.get) return pack.matches||(pack.matches=[]);
+  const list=desc.get();
+  delete pack.mx;
+  delete pack.mt;
+  delete pack.tt;
+  ['tu','tw','tf','tb','ts','tx'].forEach(function(k){ delete pack[k]; });
+  delete pack.matches;
+  pack.matches=list;
+  return list;
+}
+function refoldBook(){
+  const prev=S.book;
+  S.book={folded:{}, clubs:{}};
+  try{
+    (S.seasons||[]).forEach(foldSeason);
+  }catch(e){
+    S.book=prev;
+    throw e;
+  }
+}
+let reviseQuiet=0;
+function reviseDone(season){
+  if (!season || season.status!=='done') return;
+  if (season.relegation && typeof season.relegation==='object'){
+    ['L4NO','L4SW'].forEach(function(id){ ensureTie(season, id, false); });
+  }
+  try{ sealSeason(season); }catch(e){}
+  if (reviseQuiet) return;
+  try{ refoldBook(); }catch(e){}
+  const i=(S.seasons||[]).indexOf(season);
+  if (i>=0) pubCache[i]=null;
+  try{ publishAnsehen(); }catch(e){}
+  noteChange();
+}
+function touchSeason(){
+  const season=cur();
+  if (season && season.status==='done') reviseDone(season);
+  else noteChange();
 }
 function defineLeague(pack, seasonName){
   if (!pack || !pack.mx || (Object.getOwnPropertyDescriptor(pack, 'matches')||{}).get) return;
