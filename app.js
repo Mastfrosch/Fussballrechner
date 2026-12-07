@@ -454,10 +454,55 @@ function landRoundName(n){
   if (n<=16) return 'Achtelfinale';
   return 'Runde der '+n;
 }
-function landHomePair(a, b){
-  const ca=cupLevel(a), cb=cupLevel(b);
+let realLandRankCache=null;
+function realLandRank(id){
+  if (!realLandRankCache){
+    realLandRankCache={};
+    ((window.FR_REAL&&window.FR_REAL.levels)||[]).forEach(function(lv){
+      let rank=0;
+      if (lv.level===3) rank=3;
+      else if (lv.level===4) rank=5;
+      if (!rank) return;
+      (lv.leagues||[]).forEach(function(lg){
+        (lg.ids||[]).forEach(function(tid){ if (realLandRankCache[tid]==null) realLandRankCache[tid]=rank; });
+      });
+    });
+  }
+  return realLandRankCache[id]||6;
+}
+function landClass(id, season){
+  const here=season||cur();
+  let py=0;
+  if (here&&here.leagues) PY.forEach(function(l){
+    if (l.level<3||l.level>5) return;
+    const teams=here.leagues[l.id]&&here.leagues[l.id].teams||[];
+    if (teams.indexOf(id)>=0) py=l.level;
+  });
+  if (py) return py;
+  return realLandRank(id);
+}
+function landHomePair(a, b, season){
+  const ca=landClass(a, season), cb=landClass(b, season);
   if (ca!==cb) return ca>cb?[a, b]:[b, a];
   return Math.random()<0.5?[a, b]:[b, a];
+}
+function swapLandSides(m){
+  const h=m.h; m.h=m.a; m.a=h;
+  if (m.hg!=null||m.ag!=null){ const g=m.hg; m.hg=m.ag; m.ag=g; }
+  if (m.ph!=null||m.pa!=null){ const p=m.ph; m.ph=m.pa; m.pa=p; }
+}
+function landFixHome(season, cup){
+  let n=0;
+  (cup&&cup.rounds||[]).forEach(function(r){
+    (r.played||[]).forEach(function(m){
+      if (!m||!m.h||!m.a) return;
+      if (landClass(m.a, season)<=landClass(m.h, season)) return;
+      swapLandSides(m);
+      n++;
+    });
+  });
+  if (n) refreshCupWinner(cup);
+  return n;
 }
 function planLandRoundNames(n){
   const byeN=nextPow2(n)-n;
@@ -785,7 +830,7 @@ function drawCupRound(season, cup, kind){
     const bag=shuffleIds(field);
     for (let i=0;i<bag.length;i+=2){
       if (!bag[i+1]) continue;
-      pairs.push(landHomePair(bag[i], bag[i+1]));
+      pairs.push(landHomePair(bag[i], bag[i+1], season));
     }
   }
   const matches=[];
@@ -797,6 +842,7 @@ function drawCupRound(season, cup, kind){
   });
   const plan=kind==='dfb'?DFB_SLOT_PLANS[round.name]:landSlotPlan(matches.length);
   round.played=matches;
+  if (kind!=='dfb') landFixHome(season, cup);
   if (plan) assignCupSlots(matches, plan);
   stampRoundDates(season, cup, round, kind, ri);
   round.drawn=true;
@@ -4608,17 +4654,10 @@ function cupSlotText(slot, dfbFinal, date){
 }
 function cupCanEdit(){ return liveHere() && cur().status!=='done'; }
 function cupClassLabel(id){
-  const season=shown();
-  let lv=7;
-  if (season&&season.leagues) PY.forEach(function(l){
-    const teams=season.leagues[l.id]&&season.leagues[l.id].teams||[];
-    if (teams.indexOf(id)>=0) lv=l.level;
-  });
-  if (lv<=1) return 'Bundesliga';
-  if (lv===2) return '2. Bundesliga';
-  if (lv===3) return '3. Liga';
-  if (lv===4) return '4. Liga';
-  if (lv===5) return 'Regionalliga';
+  const c=landClass(id, shown());
+  if (c===3) return '3. Liga';
+  if (c===4) return '4. Liga';
+  if (c===5) return 'Regionalliga';
   return 'Amateurliga';
 }
 function cupRowHTML(m, key, live, klass){
@@ -7345,6 +7384,17 @@ function cupRoundProof(){
   const keep={seasons:S.seasons, view:S.view};
   const a='t001', b='t002', c='t003', d='t004', e='t005', f='t006';
   try{
+    if (landClass('t248')!==5 || landClass('t634')!==6) fails.push('Klasse Augsburg/Luhe');
+    const wrong={h:'t248', a:'t634', hg:2, ag:1, ph:4, pa:2, nv:true, winner:'t248'};
+    if (landFixHome(cur(), {winner:'', rounds:[{name:'Runde der 128', played:[wrong]}]})!==1 || wrong.h!=='t634' || wrong.a!=='t248' || wrong.hg!==1 || wrong.ag!==2 || wrong.ph!==2 || wrong.pa!==4 || wrong.winner!=='t248') fails.push('Tausch Regionalliga');
+    const stay={h:'t634', a:'t248', hg:0, ag:1, winner:'t248'};
+    if (landFixHome(cur(), {rounds:[{played:[stay]}]})!==0 || stay.h!=='t634') fails.push('Tausch richtig bleibt');
+    let peer='';
+    Object.keys(TEAMS).some(function(id){
+      if (id!=='t634' && landClass(id)===6){ peer=id; return true; }
+    });
+    const tied={h:'t634', a:peer, hg:1, ag:0, winner:'t634'};
+    if (!peer || landFixHome(cur(), {rounds:[{played:[tied]}]})!==0 || tied.h!=='t634') fails.push('gleiche Klasse');
     S.seasons=[{name:'2026/27', status:'running', unter:[], relegation:{}, cups:null, leagues:{
       BL:{teams:[], matches:[]}, BL2:{teams:[], matches:[]}, BL3:{teams:[a, b], matches:[]},
       L4NO:{teams:[c, d], matches:[]}, L4SW:{teams:[], matches:[]},
@@ -7379,6 +7429,10 @@ function cupRoundProof(){
     if (!roundComplete(first)) fails.push('Runde offen');
     const secondAt=drawCupRound(S.seasons[0], shell, 'land');
     if (secondAt<0 || !shell.rounds[secondAt].played.length) fails.push('Los 2');
+    const pairCup=landShell(['t248','t634'], {field:2, liga:0, ansehen:0, los:0, all:true});
+    if (drawCupRound(S.seasons[0], pairCup, 'land')<0) fails.push('Paar Los');
+    const fm=pairCup.rounds[0]&&pairCup.rounds[0].played&&pairCup.rounds[0].played[0];
+    if (!fm || fm.h!=='t634' || fm.a!=='t248') fails.push('Luhe Heim');
     const text=encodePlayed([{h:'t001', a:'t002', hg:2, ag:1, ph:null, pa:null, winner:'t001', nv:true, slot:{dow:'Sa', time:'15:00', kind:''}}]);
     const back=decodePlayed(text)[0];
     if (!back.nv || back.hg!==2 || back.winner!=='t001' || !back.slot || back.slot.time!=='15:00') fails.push('Speicher n.V.');
@@ -7501,11 +7555,13 @@ function cupProof(season){
   const bayField=Math.min(128, bayN);
   if (!bay||bay.entrants.length!==bayField||bay.fill.los!==Math.min(landLosQuota(bayField), bayField-Math.min(bayPools.league.length, bayField))) fails.push('Bayern '+JSON.stringify(bay&&bay.fill));
   if (bayPools.top.some(function(id){ return bay.entrants.indexOf(id)>=0; })) fails.push('Bayern oben');
-  (bay.rounds||[]).forEach(function(r){
-    (r.played||[]).forEach(function(m){
-      const hc=cupLevel(m.h), ac=cupLevel(m.a);
-      if (hc!==ac && hc<ac) fails.push('Bayern Heimrecht');
-      if (!m.slot||m.slot.dow!=='Sa'||m.slot.time!=='15:00') fails.push('Bayern Samstag');
+  stateNames().forEach(function(st){
+    const cup=season.cups.land[st];
+    (cup&&cup.rounds||[]).forEach(function(r){
+      (r.played||[]).forEach(function(m){
+        if (landClass(m.a, season)>landClass(m.h, season)) fails.push(st+' Heimrecht '+r.name);
+        if (st==='Bayern' && (!m.slot||m.slot.dow!=='Sa'||m.slot.time!=='15:00')) fails.push('Bayern Samstag');
+      });
     });
   });
   cupRoundProof().forEach(function(msg){ fails.push(msg); });
@@ -10284,8 +10340,12 @@ function defineCups(season){
   const cx=holder.cx;
   let cache=null;
   function all(){
-    if (!cache) cache={dfb:decodeCup(cx.dfb), land:{}};
+    if (!cache) cache={dfb:decodeCup(cx.dfb), land:{}, fixed:false};
     if (cx.land) Object.keys(cx.land).forEach(function(bl){ if (!cache.land[bl]) cache.land[bl]=decodeCup(cx.land[bl]); });
+    if (!cache.fixed){
+      Object.keys(cache.land).forEach(function(bl){ landFixHome(season, cache.land[bl]); });
+      cache.fixed=true;
+    }
     return cache;
   }
   Object.defineProperty(holder, 'dfb', {configurable:true, enumerable:false, get:function(){ return all().dfb; }});
@@ -10451,6 +10511,9 @@ function hydrateSeason(season){
   });
   (season.unter||[]).forEach(defineUnter);
   defineCups(season);
+  if (season.cups&&season.cups.land&&!season.cups.cx){
+    Object.keys(season.cups.land).forEach(function(st){ landFixHome(season, season.cups.land[st]); });
+  }
   if (repairSeasonFixtures(season)) persistMigrated=true;
   return season;
 }
