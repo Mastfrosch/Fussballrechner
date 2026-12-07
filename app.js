@@ -4569,9 +4569,9 @@ function dfbSeeded(cup){
   return Object.keys(why).some(function(id){ return why[id]==='feld-2026'||why[id]==='nachruecker'; });
 }
 function dfbNote(cup){
-  if (dfbSeeded(cup)) return 'Erste Saison: die Vereine der realen 1. Hauptrunde 2026/2027. Ein gesperrter Bundesligist fehlt, den Platz füllt der bestplatzierte noch freie Verein aus Bundesliga und 2. Bundesliga. Die Auslosung ist zufällig. Amateure haben bis zum Finale Heimrecht gegen einen Profi. Das Finale ist in Berlin.';
-  if (cup&&cup.reasons) return 'Profitopf: die 32 besten Vereine aus Bundesliga und 2. Bundesliga der neuen Saison, gereiht nach der Abschlusstabelle der Vorsaison. Amateurtopf: 16 Landespokal-Plätze der Vorsaison und 16 weitere Plätze aus 2. Liga und 3. Liga. Amateure haben bis zum Finale Heimrecht. Das Finale ist in Berlin.';
-  return 'Profitopf: Plätze 1 bis 32 der Pyramide, in der ersten Runde auswärts. Amateurtopf: die 16 Landespokal-Plätze und die Plätze 33 bis 48. Amateure haben bis zum Finale Heimrecht. Das Finale ist in Berlin.';
+  if (dfbSeeded(cup)) return 'Erste Saison: die Vereine der realen 1. Hauptrunde 2026/2027. Ein gesperrter Bundesligist fehlt, den Platz füllt der bestplatzierte noch freie Verein aus Bundesliga und 2. Bundesliga. Die Auslosung ist zufällig. Amateure haben bis zum Halbfinale Heimrecht gegen einen Profi. Das Finale ist Samstag 20:45 in Berlin, das Heimrecht dort zufällig.';
+  if (cup&&cup.reasons) return 'Profitopf: die 32 besten Vereine aus Bundesliga und 2. Bundesliga der neuen Saison, gereiht nach der Abschlusstabelle der Vorsaison. Amateurtopf: 16 Landespokal-Plätze der Vorsaison und 16 weitere Plätze aus 2. Liga und 3. Liga. Amateure haben bis zum Halbfinale Heimrecht gegen einen Profi. Das Finale ist Samstag 20:45 in Berlin, das Heimrecht dort zufällig.';
+  return 'Profitopf: Plätze 1 bis 32 der Pyramide, in der ersten Runde auswärts. Amateurtopf: die 16 Landespokal-Plätze und die Plätze 33 bis 48. Amateure haben bis zum Halbfinale Heimrecht gegen einen Profi. Das Finale ist Samstag 20:45 in Berlin, das Heimrecht dort zufällig.';
 }
 function koSide(id, home){
   const t=TEAMS[id];
