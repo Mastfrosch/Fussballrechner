@@ -402,8 +402,25 @@ function decideMatch(h, a){
     m.ph=pen[0];
     m.pa=pen[1];
     m.winner=homeWins?h:a;
-  } else m.winner=m.hg>m.ag?h:a;
+    m.nv=true;
+  } else {
+    m.winner=m.hg>m.ag?h:a;
+    m.nv=false;
+    m.ph=null;
+    m.pa=null;
+  }
   return m;
+}
+function cupWinnerOf(m){
+  if (!m || m.hg==null || m.ag==null) return '';
+  if (+m.hg!==+m.ag) return +m.hg>+m.ag?m.h:m.a;
+  return decidedWinner(m);
+}
+function cupPhase(m){
+  if (!m || m.hg==null || m.ag==null) return 'open';
+  if (+m.hg!==+m.ag) return m.nv?'nv':'score';
+  if (m.ph==null || m.pa==null || +m.ph===+m.pa) return 'ie';
+  return 'ie-won';
 }
 function playPairs(pairs){
   const played=[], next=[];
@@ -437,34 +454,83 @@ function landRoundName(n){
   if (n<=16) return 'Achtelfinale';
   return 'Runde der '+n;
 }
-function landKnockout(ids){
+let realLandRankCache=null;
+function realLandRank(id){
+  if (!realLandRankCache){
+    realLandRankCache={};
+    ((window.FR_REAL&&window.FR_REAL.levels)||[]).forEach(function(lv){
+      let rank=0;
+      if (lv.level===3) rank=3;
+      else if (lv.level===4) rank=5;
+      if (!rank) return;
+      (lv.leagues||[]).forEach(function(lg){
+        (lg.ids||[]).forEach(function(tid){ if (realLandRankCache[tid]==null) realLandRankCache[tid]=rank; });
+      });
+    });
+  }
+  return realLandRankCache[id]||6;
+}
+function landClass(id, season){
+  const here=season||cur();
+  let py=0;
+  if (here&&here.leagues) PY.forEach(function(l){
+    if (l.level<3||l.level>5) return;
+    const teams=here.leagues[l.id]&&here.leagues[l.id].teams||[];
+    if (teams.indexOf(id)>=0) py=l.level;
+  });
+  if (py) return py;
+  return realLandRank(id);
+}
+function landHomePair(a, b, season){
+  const ca=landClass(a, season), cb=landClass(b, season);
+  if (ca!==cb) return ca>cb?[a, b]:[b, a];
+  return Math.random()<0.5?[a, b]:[b, a];
+}
+function swapLandSides(m){
+  const h=m.h; m.h=m.a; m.a=h;
+  if (m.hg!=null||m.ag!=null){ const g=m.hg; m.hg=m.ag; m.ag=g; }
+  if (m.ph!=null||m.pa!=null){ const p=m.ph; m.ph=m.pa; m.pa=p; }
+}
+function landFixHome(season, cup){
+  let n=0;
+  (cup&&cup.rounds||[]).forEach(function(r){
+    (r.played||[]).forEach(function(m){
+      if (!m||!m.h||!m.a) return;
+      if (landClass(m.a, season)<=landClass(m.h, season)) return;
+      swapLandSides(m);
+      n++;
+    });
+  });
+  if (n) refreshCupWinner(cup);
+  return n;
+}
+function planLandRoundNames(n){
+  const byeN=nextPow2(n)-n;
+  const names=[];
+  let left;
+  if (byeN>0){
+    names.push('Vorrunde');
+    left=nextPow2(n)/2;
+  } else {
+    names.push(landRoundName(n));
+    left=n/2;
+  }
+  while (left>=2){
+    names.push(landRoundName(left));
+    left=left/2;
+  }
+  names.reverse();
+  return names;
+}
+function landShell(ids, fill){
   const entrants=ids.filter(Boolean);
-  if (entrants.length<2) return {winner:entrants[0]||'', rounds:[], entrants:entrants, byes:0};
+  const names=planLandRoundNames(entrants.length);
   const byeN=nextPow2(entrants.length)-entrants.length;
   const ranked=entrants.slice().sort(function(a,b){ return ansehenValue(b)-ansehenValue(a); });
-  const bye=ranked.slice(0, byeN);
-  const play=shuffleIds(ranked.slice(byeN));
-  let current=[];
-  for (let i=0;i<play.length;i+=2){
-    if (!play[i+1]) current.push([play[i], null]);
-    else current.push(Math.random()<0.5?[play[i], play[i+1]]:[play[i+1], play[i]]);
-  }
-  bye.forEach(function(id){ current.push([id, null]); });
-  const rounds=[];
-  let winner='';
-  let guard=0;
-  while (guard++<16){
-    const starters=current.reduce(function(n, p){ return n+(p[1]?2:1); }, 0);
-    if (starters<=1) break;
-    const res=playPairs(current);
-    const prelim=!rounds.length && byeN>0;
-    rounds.push({name:prelim?'Vorrunde':landRoundName(starters), played:res.played});
-    winner=res.next[0]||'';
-    if (res.next.length<=1) break;
-    current=pairRandom(res.next);
-  }
-  rounds.reverse();
-  return {winner:winner, rounds:rounds, entrants:entrants, byes:byeN};
+  const rounds=names.map(function(name){ return {name:name, drawn:false, played:[], byes:[]}; });
+  const first=rounds[rounds.length-1];
+  if (first) first.byes=ranked.slice(0, byeN);
+  return {winner:'', rounds:rounds, entrants:entrants, byes:byeN, fill:fill||null};
 }
 function pairFinal(ids){
   if (!ids[1]) return [[ids[0], null]];
@@ -483,31 +549,19 @@ function pairAmateurHome(ids, am){
   }
   return pairs;
 }
-function dfbKnockout(pros, amateurs){
-  const am={};
-  amateurs.forEach(function(id){ am[id]=1; });
-  const ps=shuffleIds(pros), as=shuffleIds(amateurs);
-  let current=[];
-  const n=Math.max(ps.length, as.length);
-  for (let i=0;i<n;i++){
-    if (ps[i] && as[i]) current.push([as[i], ps[i]]);
-    else if (ps[i]) current.push([ps[i], null]);
-    else if (as[i]) current.push([as[i], null]);
-  }
-  const rounds=[];
-  let alive=pros.length+amateurs.length;
-  let winner='';
-  let guard=0;
-  while (alive>1 && guard++<8){
-    const res=playPairs(current);
-    rounds.push({name:roundLabel(alive), played:res.played});
-    winner=res.next[0]||'';
-    alive=res.next.length;
-    if (alive<=1) break;
-    current=alive===2?pairFinal(res.next):pairAmateurHome(res.next, am);
-  }
-  rounds.reverse();
-  return {winner:winner, rounds:rounds, entrants:pros.concat(amateurs), pots:{pro:pros.slice(), amateur:amateurs.slice()}};
+function dfbRoundNames(){
+  return ['Finale','Halbfinale','Viertelfinale','Achtelfinale','2. Runde','1. Runde'];
+}
+function dfbShellFrom(qual, seeded){
+  return {
+    winner:'',
+    rounds:dfbRoundNames().map(function(name){ return {name:name, drawn:false, played:[], byes:[]}; }),
+    entrants:(qual.pro||[]).concat(qual.amateur||[]),
+    pots:{pro:(qual.pro||[]).slice(), amateur:(qual.amateur||[]).slice()},
+    slots:qual.slots||[],
+    reasons:qual.reasons||{},
+    seeded:!!seeded
+  };
 }
 function stateNames(){
   const seen={};
@@ -669,33 +723,152 @@ function dfbQualify(prev, leagues, landCups){
   });
   return {pro:pro, amateur:liga.concat(slots.map(function(s){ return s.id; })), slots:slots, reasons:reasons};
 }
-function collectLandCups(season){
+function dfbSeedQualify(leagues){
+  const listed=(window.FR_DFB_2627&&window.FR_DFB_2627.ids)||[];
+  const have={}, ids=[], reasons={};
+  listed.forEach(function(id){
+    if (!cupPlayer(id) || have[id]) return;
+    have[id]=1;
+    ids.push(id);
+    reasons[id]='feld-2026';
+  });
+  const rank=dfbOrder(null, leagues);
+  const region=['RGN','RGNO','RGW','RGS'].reduce(function(acc, lid){ return acc.concat(leagues[lid]||[]); }, []).filter(cupPlayer);
+  region.sort(function(a, b){
+    const d=ansehenValue(b)-ansehenValue(a);
+    if (d) return d;
+    return showName(TEAMS[a].name).localeCompare(showName(TEAMS[b].name), 'de');
+  });
+  const order=(leagues.BL||[]).concat(leagues.BL2||[]).concat((leagues.BL3||[]).slice().sort(rank)).concat(region);
+  order.forEach(function(id){
+    if (ids.length>=64 || !cupPlayer(id) || have[id]) return;
+    have[id]=1;
+    ids.push(id);
+    reasons[id]='nachruecker';
+  });
+  const proPool=ids.filter(function(id){
+    return (leagues.BL||[]).indexOf(id)>=0 || (leagues.BL2||[]).indexOf(id)>=0;
+  }).sort(rank);
+  const pro=proPool.slice(0, 32);
+  const proSet={};
+  pro.forEach(function(id){ proSet[id]=1; });
+  const amateur=ids.filter(function(id){ return !proSet[id]; });
+  return {pro:pro, amateur:amateur, slots:[], reasons:reasons, seeded:true};
+}
+function collectLandShells(season){
   const lands={};
   stateNames().forEach(function(st){
     const field=landField(season, st);
     if (field.ids.length<2) return;
-    const cup=landKnockout(field.ids);
-    cup.fill=field.fill;
-    lands[st]=cup;
+    lands[st]=landShell(field.ids, field.fill);
   });
   return lands;
 }
-function makeDfbCup(season){
+function makeDfbShell(season){
   const idx=(S.seasons||[]).indexOf(season);
   const prev=idx>0?S.seasons[idx-1]:null;
   const usePrev=prev&&prev.status==='done'&&prev.cups?prev:null;
+  if (!usePrev && yearOf(season.name)===2026) return dfbShellFrom(dfbSeedQualify(seasonLeagues(season)), true);
   const qual=dfbQualify(usePrev, seasonLeagues(season), usePrev&&usePrev.cups&&usePrev.cups.land);
-  const dfb=dfbKnockout(qual.pro, qual.amateur);
-  dfb.slots=qual.slots;
-  dfb.reasons=qual.reasons;
-  return dfb;
+  return dfbShellFrom(qual, false);
+}
+function prepareCups(season){
+  season.cups={dfb:makeDfbShell(season), land:collectLandShells(season)};
+  return season.cups;
+}
+function roundDrawn(round){
+  if (!round) return false;
+  if (round.drawn) return true;
+  return !!(round.played && round.played.length);
+}
+function roundComplete(round){
+  if (!roundDrawn(round)) return false;
+  return (round.played||[]).every(function(m){ return !!cupWinnerOf(m); });
+}
+function nextDrawIndex(cup){
+  const rounds=cup&&cup.rounds||[];
+  for (let i=rounds.length-1;i>=0;i--){
+    if (roundDrawn(rounds[i])) continue;
+    if (i<rounds.length-1 && !roundComplete(rounds[i+1])) return -1;
+    return i;
+  }
+  return -1;
+}
+function roundEntrants(cup, i){
+  if (i===cup.rounds.length-1) return (cup.entrants||[]).slice();
+  const prev=cup.rounds[i+1];
+  const ids=[];
+  (prev&&prev.played||[]).forEach(function(m){
+    const w=cupWinnerOf(m);
+    if (w) ids.push(w);
+  });
+  (prev&&prev.byes||[]).forEach(function(id){ if (id && ids.indexOf(id)<0) ids.push(id); });
+  return ids;
+}
+function refreshCupWinner(cup){
+  const fin=cup&&cup.rounds&&cup.rounds[0];
+  if (!fin || fin.name!=='Finale' || !roundDrawn(fin) || !fin.played || !fin.played[0]){ if (cup) cup.winner=''; return; }
+  cup.winner=cupWinnerOf(fin.played[0])||'';
+}
+function drawCupRound(season, cup, kind){
+  const ri=nextDrawIndex(cup);
+  if (ri<0 || !cup) return -1;
+  const round=cup.rounds[ri];
+  let field;
+  if (ri===cup.rounds.length-1){
+    const bye={};
+    (round.byes||[]).forEach(function(id){ bye[id]=1; });
+    field=(cup.entrants||[]).filter(function(id){ return !bye[id]; });
+  } else field=roundEntrants(cup, ri);
+  let pairs;
+  if (kind==='dfb'){
+    const am={};
+    ((cup.pots&&cup.pots.amateur)||[]).forEach(function(id){ am[id]=1; });
+    pairs=round.name==='Finale'?pairFinal(field):pairAmateurHome(field, am);
+  } else {
+    pairs=[];
+    const bag=shuffleIds(field);
+    for (let i=0;i<bag.length;i+=2){
+      if (!bag[i+1]) continue;
+      pairs.push(landHomePair(bag[i], bag[i+1], season));
+    }
+  }
+  const matches=[];
+  pairs.forEach(function(p){
+    if (!p || !p[0] || !p[1]) return;
+    const m={h:p[0], a:p[1], hg:null, ag:null, nv:false, ph:null, pa:null, winner:''};
+    if (kind==='dfb' && round.name==='Finale') m.neutral=true;
+    matches.push(m);
+  });
+  const plan=kind==='dfb'?DFB_SLOT_PLANS[round.name]:landSlotPlan(matches.length);
+  round.played=matches;
+  if (kind!=='dfb') landFixHome(season, cup);
+  if (plan) assignCupSlots(matches, plan);
+  stampRoundDates(season, cup, round, kind, ri);
+  round.drawn=true;
+  refreshCupWinner(cup);
+  return ri;
+}
+function simRound(round){
+  (round&&round.played||[]).forEach(function(m){
+    if (cupWinnerOf(m)) return;
+    const s=decideMatch(m.h, m.a);
+    m.hg=s.hg; m.ag=s.ag; m.ph=s.ph==null?null:s.ph; m.pa=s.pa==null?null:s.pa; m.nv=!!s.nv; m.winner=s.winner||'';
+  });
+}
+function playPreparedCup(season, cup, kind){
+  let guard=0;
+  while (guard++<16){
+    const ri=drawCupRound(season, cup, kind);
+    if (ri<0) break;
+    simRound(cup.rounds[ri]);
+    refreshCupWinner(cup);
+  }
 }
 function buildCups(season){
-  const lands=collectLandCups(season);
-  const dfb=makeDfbCup(season);
-  season.cups={dfb:dfb, land:lands};
-  stampCupSlots(dfb, 'dfb');
-  Object.keys(lands).forEach(function(st){ stampCupSlots(lands[st], 'land'); });
+  prepareCups(season);
+  playPreparedCup(season, season.cups.dfb, 'dfb');
+  Object.keys(season.cups.land||{}).forEach(function(st){ playPreparedCup(season, season.cups.land[st], 'land'); });
 }
 function ensureRunningCups(){
   const list=S.seasons||[];
@@ -709,11 +882,9 @@ function ensureRunningCups(){
   if (hasLand && hasDfb) return false;
   const prevView=S.view;
   S.view=idx;
-  if (!hasLand) cups.land=collectLandCups(season);
-  if (!hasDfb) cups.dfb=makeDfbCup(season);
-  season.cups=cups;
-  if (!hasDfb && cups.dfb) stampCupSlots(cups.dfb, 'dfb');
-  if (!hasLand && cups.land) Object.keys(cups.land).forEach(function(st){ stampCupSlots(cups.land[st], 'land'); });
+  if (!season.cups || typeof season.cups!=='object') season.cups={};
+  if (!hasLand) season.cups.land=collectLandShells(season);
+  if (!hasDfb) season.cups.dfb=makeDfbShell(season);
   S.view=prevView;
   return true;
 }
@@ -725,13 +896,98 @@ const DFB_SLOT_PLANS={
   'Halbfinale':[{dow:'Mi',time:'20:30',kind:'top',n:1},{dow:'Do',time:'20:30',kind:'top',n:1}],
   'Finale':[{dow:'Sa',time:'20:45',kind:'top',n:1}]
 };
-function landSlotPlan(n, isFinal){
-  if (isFinal) return [{dow:'Sa', time:'15:30', n:Math.max(1, n)}];
-  if (n<=1) return [{dow:'Sa', time:'14:30', n:1}];
-  const sa=Math.ceil(n/2), so=n-sa, out=[];
-  if (sa) out.push({dow:'Sa', time:'14:30', n:sa});
-  if (so) out.push({dow:'So', time:'14:30', n:so});
+function landSlotPlan(n){
+  return [{dow:'Sa', time:'15:00', n:Math.max(1, n||1)}];
+}
+const CUP_DOW_OFF={Fr:0, Sa:1, So:2, Mi:3, Do:4};
+function dfbRoundFriday(seasonName, roundName){
+  const anchor=seasonFriday(seasonName);
+  const md19=addDays(anchor, 18*7);
+  const after=addDays(fridayOf(38, 19, anchor), 7);
+  if (roundName==='1. Runde') return addDays(anchor, -7);
+  if (roundName==='2. Runde') return addDays(md19, 14);
+  if (roundName==='Achtelfinale') return addDays(md19, 21);
+  if (roundName==='Viertelfinale') return addDays(md19, 28);
+  if (roundName==='Halbfinale') return after;
+  if (roundName==='Finale') return addDays(after, 7);
+  return anchor;
+}
+function landSaturdays(seasonName){
+  const anchor=seasonFriday(seasonName);
+  const md19=addDays(anchor, 18*7);
+  const last=fridayOf(38, 19, anchor);
+  const out=[addDays(anchor, -13)];
+  [7, 14, 21, 28].forEach(function(d){ out.push(addDays(md19, d+1)); });
+  const finalSat=addDays(dfbRoundFriday(seasonName, 'Finale'), 1);
+  let sat=addDays(last, 8);
+  while (out.length<12){
+    if (sat!==finalSat) out.push(sat);
+    sat=addDays(sat, 7);
+  }
   return out;
+}
+function leagueDateSet(season, id){
+  const set={};
+  if (!season) return set;
+  PY.forEach(function(l){
+    const pack=season.leagues&&season.leagues[l.id];
+    (pack&&pack.matches||[]).forEach(function(m){
+      if (!m.when||!m.when.date) return;
+      if (m.h===id||m.a===id) set[m.when.date]=1;
+    });
+  });
+  return set;
+}
+function shiftCupFriday(season, matches, friday){
+  let fri=friday;
+  for (let n=0;n<8;n++){
+    const hit=(matches||[]).some(function(m){
+      const date=addDays(fri, CUP_DOW_OFF[m.slot&&m.slot.dow]||0);
+      const home=leagueDateSet(season, m.h), away=leagueDateSet(season, m.a);
+      return home[date]||away[date];
+    });
+    if (!hit) return fri;
+    fri=addDays(fri, 7);
+  }
+  return fri;
+}
+function stampRoundDates(season, cup, round, kind, ri){
+  const chrono=(cup.rounds||[]).length-1-ri;
+  let friday=kind==='dfb'?dfbRoundFriday(season.name, round.name):addDays(landSaturdays(season.name)[Math.min(chrono, landSaturdays(season.name).length-1)]||seasonFriday(season.name), -1);
+  friday=shiftCupFriday(season, round&&round.played, friday);
+  if (kind!=='dfb'){
+    const sat=landSaturdays(season.name)[Math.min(chrono, 11)];
+    let date=sat;
+    for (let n=0;n<8;n++){
+      const hit=(round.played||[]).some(function(m){
+        const home=leagueDateSet(season, m.h), away=leagueDateSet(season, m.a);
+        return home[date]||away[date];
+      });
+      if (!hit) break;
+      date=addDays(date, 7);
+    }
+    (round.played||[]).forEach(function(m){
+      if (!m.slot) m.slot={dow:'Sa', time:'15:00', kind:''};
+      m.slot.date=date;
+      m.slot.dow='Sa';
+      m.slot.time='15:00';
+    });
+    return;
+  }
+  (round.played||[]).forEach(function(m){
+    if (!m.slot) return;
+    m.slot.date=addDays(friday, CUP_DOW_OFF[m.slot.dow]||0);
+  });
+}
+function cupDateOf(season, cup, ri, m, kind){
+  if (m&&m.slot&&m.slot.date) return m.slot.date;
+  if (!season||!cup||!m||!m.slot) return '';
+  const chrono=(cup.rounds||[]).length-1-ri;
+  if (kind!=='dfb'){
+    const list=landSaturdays(season.name);
+    return list[Math.min(Math.max(chrono, 0), list.length-1)]||'';
+  }
+  return addDays(dfbRoundFriday(season.name, (cup.rounds[ri]&&cup.rounds[ri].name)||''), CUP_DOW_OFF[m.slot.dow]||0);
 }
 function cupLevel(id){
   const season=cur();
@@ -785,10 +1041,13 @@ function assignCupSlots(matches, plan){
   return true;
 }
 function stampCupSlots(cup, kind){
-  (cup&&cup.rounds||[]).forEach(function(r){
+  const season=cur();
+  (cup&&cup.rounds||[]).forEach(function(r, ri){
     const played=r.played||[];
-    const plan=kind==='dfb'?DFB_SLOT_PLANS[r.name]:landSlotPlan(played.length, r.name==='Finale');
-    if (plan) assignCupSlots(played, plan);
+    if (!played.length) return;
+    const plan=kind==='dfb'?DFB_SLOT_PLANS[r.name]:landSlotPlan(played.length);
+    if (plan && played.some(function(m){ return !m.slot; })) assignCupSlots(played, plan);
+    if (played.some(function(m){ return m.slot && !m.slot.date; })) stampRoundDates(season, cup, r, kind, ri);
   });
 }
 
@@ -2547,15 +2806,32 @@ function resealCups(season){
   season.cups=plain;
   if (season.status==='done') sealSeason(season);
 }
+function clearLaterCup(cup, ri){
+  for (let j=0;j<ri;j++){
+    if (!cup.rounds[j]) continue;
+    cup.rounds[j].drawn=false;
+    cup.rounds[j].played=[];
+  }
+  cup.winner='';
+}
 function handleCupDecision(el, key){
   const season=cur();
   const act=el.getAttribute('data-dec');
   if (act==='cancel'||act==='backdrop'){ decOpen=null; decErr=''; render(); return true; }
+  if (!liveHere() || season.status==='done') return false;
   const found=cupMatchByKey(season, key);
   if (!found) return false;
   if (act==='label'){
-    if (found.m.hg==null||+found.m.hg!==+found.m.ag) return false;
-    decOpen=key; decErr='';
+    if (found.m.hg==null||found.m.ag==null) return false;
+    if (+found.m.hg!==+found.m.ag){
+      found.m.nv=!found.m.nv;
+      if (!found.m.nv){ found.m.ph=null; found.m.pa=null; }
+      found.m.winner=cupWinnerOf(found.m);
+      decOpen=null; decErr='';
+      noteChange();
+    } else {
+      decOpen=key; decErr='';
+    }
     render();
     return true;
   }
@@ -2568,12 +2844,12 @@ function handleCupDecision(el, key){
       render();
       return true;
     }
-    const old=found.m.winner;
     const champ=found.cup.winner;
+    found.m.nv=true;
     found.m.ph=ph; found.m.pa=pa;
     found.m.winner=ph>pa?found.m.h:found.m.a;
-    replaceCupId(found.cup, found.ri, old, found.m.winner);
-    if (found.final) found.cup.winner=found.m.winner;
+    clearLaterCup(found.cup, found.ri);
+    refreshCupWinner(found.cup);
     decOpen=null; decErr='';
     resealCups(season);
     if (season.status==='done'&&found.cup.winner!==champ) publishAnsehen();
@@ -2582,6 +2858,32 @@ function handleCupDecision(el, key){
     return true;
   }
   return false;
+}
+function changeCupGoal(key, side, dir){
+  if (!liveHere() || cur().status==='done') return;
+  const found=cupMatchByKey(cur(), key);
+  if (!found) return;
+  const m=found.m;
+  const field=side==='h'?'hg':'ag';
+  const other=side==='h'?'ag':'hg';
+  let v=m[field]==null?0:+m[field];
+  v=Math.max(0, Math.min(30, v+dir));
+  m[field]=v;
+  if (m[other]==null) m[other]=0;
+  if (+m.hg!==+m.ag){ m.ph=null; m.pa=null; }
+  m.winner=cupWinnerOf(m);
+  clearLaterCup(found.cup, found.ri);
+  refreshCupWinner(found.cup);
+  if (decOpen===key && +m.hg!==+m.ag){ decOpen=null; decErr=''; }
+  noteChange();
+}
+function drawCupKey(key){
+  if (!liveHere() || cur().status==='done') return;
+  const season=cur();
+  const cup=key==='dfb'?(season.cups&&season.cups.dfb):(season.cups&&season.cups.land&&season.cups.land[key]);
+  if (!cup) return;
+  if (drawCupRound(season, cup, key==='dfb'?'dfb':'land')<0) return;
+  noteChange();
 }
 function handleDecision(el){
   const act=el.getAttribute('data-dec');
@@ -4357,9 +4659,16 @@ function fillNote(cup){
   return f.field+' Vereine. Bundesliga und 2. Bundesliga fehlen. 3. Liga, 4. Liga und Regionalliga '+f.liga+', Ansehen '+f.ansehen+', Los '+f.los+'.'+(f.all?' Alle Kandidaten des Landes sind dabei.':' Höchstens 128.')+los+vor;
 }
 function pow2(n){ return n>0 && (n&(n-1))===0; }
+function dfbSeeded(cup){
+  if (!cup) return false;
+  if (cup.seeded) return true;
+  const why=cup.reasons||{};
+  return Object.keys(why).some(function(id){ return why[id]==='feld-2026'||why[id]==='nachruecker'; });
+}
 function dfbNote(cup){
-  if (cup&&cup.reasons) return 'Profitopf: die 32 besten Vereine aus Bundesliga und 2. Bundesliga der neuen Saison, gereiht nach der Abschlusstabelle der Vorsaison. Amateurtopf: 16 Landespokal-Plätze der Vorsaison und 16 weitere Plätze aus 2. Liga und 3. Liga. In der ersten Saison ohne Vorsaison füllen die nächsten Vereine der 3. Liga, danach die Regionalliga nach Ansehen. Amateure haben bis zum Finale Heimrecht.';
-  return 'Profitopf: Plätze 1 bis 32 der Pyramide, in der ersten Runde auswärts. Amateurtopf: die 16 Landespokal-Plätze und die Plätze 33 bis 48. Amateure haben bis zum Finale Heimrecht.';
+  if (dfbSeeded(cup)) return 'Erste Saison: die Vereine der realen 1. Hauptrunde 2026/2027. Ein gesperrter Bundesligist fehlt, den Platz füllt der bestplatzierte noch freie Verein aus Bundesliga und 2. Bundesliga. Die Auslosung ist zufällig. Amateure haben bis zum Halbfinale Heimrecht gegen einen Profi. Das Finale ist Samstag 20:45 in Berlin, das Heimrecht dort zufällig.';
+  if (cup&&cup.reasons) return 'Profitopf: die 32 besten Vereine aus Bundesliga und 2. Bundesliga der neuen Saison, gereiht nach der Abschlusstabelle der Vorsaison. Amateurtopf: 16 Landespokal-Plätze der Vorsaison und 16 weitere Plätze aus 2. Liga und 3. Liga. Amateure haben bis zum Halbfinale Heimrecht gegen einen Profi. Das Finale ist Samstag 20:45 in Berlin, das Heimrecht dort zufällig.';
+  return 'Profitopf: Plätze 1 bis 32 der Pyramide, in der ersten Runde auswärts. Amateurtopf: die 16 Landespokal-Plätze und die Plätze 33 bis 48. Amateure haben bis zum Halbfinale Heimrecht gegen einen Profi. Das Finale ist Samstag 20:45 in Berlin, das Heimrecht dort zufällig.';
 }
 function koSide(id, home){
   const t=TEAMS[id];
@@ -4387,22 +4696,75 @@ function koLine(m, key){
   }
   return '<div class="ko-line">'+koSide(m.h, true)+'<span class="ko-mid">'+pen+'<b class="ko-score">'+(m.hg+':'+m.ag)+'</b></span>'+koSide(m.a, false)+'</div>';
 }
-function cupSlotText(slot, dfbFinal){
-  if (dfbFinal) return 'Sa 20:45 · Finale in Berlin';
+function cupSlotText(slot, dfbFinal, date){
+  const day=date?date.slice(8,10)+'.'+date.slice(5,7)+'.':'';
+  if (dfbFinal) return 'Sa'+(day?' '+day:'')+' · 20:45 · Finale in Berlin';
   if (!slot) return '';
   const k=slot.kind==='top'?' · Topspiel':slot.kind==='konferenz'?' · Konferenz':slot.kind==='regional'?' · Regional':'';
-  return slot.dow+' '+slot.time+k;
+  return slot.dow+(day?' '+day:'')+' · '+slot.time+k;
+}
+function cupCanEdit(){ return liveHere() && cur().status!=='done'; }
+function cupClassLabel(id){
+  const c=landClass(id, shown());
+  if (c===3) return '3. Liga';
+  if (c===4) return '4. Liga';
+  if (c===5) return 'Regionalliga';
+  return 'Amateurliga';
+}
+function cupRowHTML(m, key, live, klass){
+  const ht=TEAMS[m.h], at=TEAMS[m.a];
+  if (!ht||!at) return '';
+  const score=m.hg==null||m.ag==null?'–:–':(m.hg+':'+m.ag);
+  const opt={played:m.hg!=null&&m.ag!=null, level:m.hg!=null&&+m.hg===+m.ag, nv:!!m.nv, ph:m.ph, pa:m.pa};
+  const k=decisionKind(opt);
+  const label=k.kind==='pen'?k.label+' i.E.':k.label;
+  const cls='ko-flag'+(k.on?' is-on':' is-off')+(k.kind==='ie'?' is-ie':'')+(k.kind==='pen'?' is-pen':'');
+  const face=live
+    ? '<button type="button" class="'+cls+'" data-dec="label" data-cup="'+esc(key)+'">'+esc(label)+'</button>'
+    : '<span class="'+cls+'">'+esc(label)+'</span>';
+  let pop='';
+  if (live && decOpen===key && (k.kind==='ie'||k.kind==='pen')){
+    pop=decisionPopup({ph:m.ph, pa:m.pa, error:decErr, homeName:showName(ht.name), awayName:showName(at.name)});
+  }
+  const dec='<span class="ko-decide">'+face+'</span>'+pop;
+  const bump=function(side, dir, text){
+    return '<button type="button" class="goal" data-cup-goal="'+esc(key)+'" data-side="'+side+'" data-dir="'+dir+'" aria-label="'+text+'">'+(dir>0?'+':'−')+'</button>';
+  };
+  const stack=function(side, more, less){ return '<span class="goal-col">'+bump(side,1,more)+bump(side,-1,less)+'</span>'; };
+  const side=function(id, team, home){
+    const sub=klass?cupClassLabel(id):(team.bl||'');
+    return '<button type="button" class="club-link '+(home?'md-home':'md-away')+'" data-club="'+id+'"><span class="md-name">'+esc(showName(team.name))+'</span><span class="md-bl">'+esc(sub)+'</span></button>';
+  };
+  const crest=function(team){ return '<img class="md-crest" src="'+esc(team.crest)+'" alt="" title="'+esc(showName(team.name))+'">'; };
+  const result='<span class="md-stack">'+dec+'<span class="md-score">'+score+'</span></span>';
+  const mid=live
+    ? stack('h','Heimtor mehr','Heimtor weniger')+'<span class="md-rule"></span>'+result+'<span class="md-rule"></span>'+stack('a','Gasttor mehr','Gasttor weniger')
+    : '<span></span><span class="md-rule"></span>'+result+'<span class="md-rule"></span><span></span>';
+  return '<div class="md-row cup-row" data-home="'+m.h+'" data-away="'+m.a+'"><div class="md-side md-left">'+side(m.h, ht, true)+crest(ht)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+crest(at)+side(m.a, at, false)+'</div></div>';
+}
+function cupFieldHTML(ids){
+  return '<div class="cup-field">'+(ids||[]).map(function(id){
+    const t=TEAMS[id];
+    if (!t) return '';
+    return '<button type="button" class="club-link cup-chip" data-club="'+id+'"><img src="'+esc(t.crest)+'" alt="">'+esc(showName(t.name))+'</button>';
+  }).join('')+'</div>';
 }
 function roundsHTML(cup, title, key){
   if (!cup) return panelHead(title)+'<p class="muted rec-empty">In dieser Saison ist der Pokal noch nicht ausgespielt.</p>';
+  const season=shown();
+  const kind=key==='dfb'?'dfb':'land';
+  const live=cupCanEdit();
   const rounds=(cup.rounds||[]).map(function(r, i){ return {r:r, i:i}; }).reverse();
   const dowOrder={Fr:0, Sa:1, So:2, Mi:3, Do:4};
+  const anyDrawn=rounds.some(function(pack){ return roundDrawn(pack.r); });
   const body=rounds.map(function(pack){
     const r=pack.r;
+    if (!roundDrawn(r)) return '';
     const dfbFinal=key==='dfb' && r.name==='Finale';
     const groups=[];
     (r.played||[]).forEach(function(m, mi){
-      const label=cupSlotText(m.slot, dfbFinal);
+      const date=cupDateOf(season, cup, pack.i, m, kind);
+      const label=cupSlotText(m.slot, dfbFinal, date);
       let g=null;
       for (let i=0;i<groups.length;i++) if (groups[i].label===label) g=groups[i];
       if (!g){ g={label:label, slot:m.slot, items:[]}; groups.push(g); }
@@ -4414,19 +4776,25 @@ function roundsHTML(cup, title, key){
       if (!bs) return -1;
       return (dowOrder[as.dow]-dowOrder[bs.dow]) || String(as.time).localeCompare(String(bs.time)) || String(as.kind||'').localeCompare(String(bs.kind||''));
     });
+    const byes=(r.byes||[]).filter(function(id){ return TEAMS[id]; });
+    const byeLine=byes.length?'<p class="note">Freilos: '+byes.map(function(id){ return esc(showName(TEAMS[id].name)); }).join(', ')+'</p>':'';
     const lines=groups.map(function(g){
       return (g.label?'<div class="slot-head">'+esc(g.label)+'</div>':'')+g.items.map(function(it){
-        return koLine(it.m, 'cup|'+key+'|'+pack.i+'|'+it.mi);
+        return cupRowHTML(it.m, 'cup|'+key+'|'+pack.i+'|'+it.mi, live, key!=='dfb');
       }).join('');
     }).join('');
-    return '<h3 class="rec-season">'+esc(r.name)+'</h3>'+lines;
+    return '<h3 class="rec-season">'+esc(r.name)+'</h3>'+byeLine+lines;
   }).join('');
-  const note=key==='dfb'?dfbNote(cup):fillNote(cup);
+  const next=live?nextDrawIndex(cup):-1;
+  const drawBtn=next>=0?'<p class="cup-actions"><button type="button" class="term-btn cup-draw" data-cupdraw="'+esc(key)+'">'+esc(cup.rounds[next].name)+' auslosen</button></p>':'';
+  const field=!anyDrawn?cupFieldHTML(cup.entrants):'';
+  const note=key==='dfb'?dfbNote(cup):fillNote(cup)+' Jede Runde wird einzeln ausgelost. Der klassentiefere Verein hat Heimrecht, bei gleicher Klasse entscheidet das Los. Anstoß ist Samstag 15:00.';
   const ends=cupEnds(cup);
   const winner=ends.winner&&TEAMS[ends.winner]?clubBit(ends.winner):'';
-  return panelHead(title)+(winner?'<p class="ko-winner">Sieger '+winner+'</p>':'')+'<p class="rec-note">'+esc(note)+'</p>'+body;
+  return panelHead(title)+(winner?'<p class="ko-winner">Sieger '+winner+'</p>':'')+'<p class="rec-note">'+esc(note)+'</p>'+drawBtn+field+'<div class="cup-board">'+body+'</div>';
 }
 function pokalHTML(){
+  if (shown()===cur() && cur().status==='running') ensureRunningCups();
   const list=pokalList();
   const item=list[view.sub]||list[0];
   const season=shown();
@@ -5804,17 +6172,17 @@ function regelnAufstieg(){
 }
 function regelnPokale(){
   return '<h2>Pokale</h2>'
-    +'<p>Am Ende der Simulation werden der DFB-Pokal und je Bundesland ein Landespokal in einem Zug ausgespielt. Ligaspieltage können unentschieden enden. Im Pokal entscheidet bei Gleichstand ein Elfmeterschießen. Das Heimrecht gewinnt es mit Wahrscheinlichkeit ein halb. Die Siegerzahl beginnt bei 4, 5 oder 6, der Verlierer einen Treffer dahinter. Danach liegt er mit Wahrscheinlichkeit ein viertel zwei Treffer zurück, mindestens bei 0. Danach steigt mit Wahrscheinlichkeit ein fünftel die Siegerzahl um eins, und der Verlierer liegt wieder genau einen Treffer zurück.</p>'
+    +'<p>Jede Runde wird mit dem Knopf ausgelost, erst wenn die vorige Runde in jedem Spiel einen Sieger hat. Die Paarung ist zufällig. Über dem Ergebnis steht n.V. Ein Klick schaltet die Verlängerung an oder aus. Ist das Spiel unentschieden, steht dort i.E. Ein Klick öffnet das Elfmeterschießen, ein Gleichstand wird abgelehnt. Der Sieger zieht in die nächste Runde. Die Simulation lost die offenen Runden aus und trägt die Ergebnisse ein. Ligaspieltage können unentschieden enden. Im Pokal entscheidet bei Gleichstand ein Elfmeterschießen. Das Heimrecht gewinnt es mit Wahrscheinlichkeit ein halb. Die Siegerzahl beginnt bei 4, 5 oder 6, der Verlierer einen Treffer dahinter. Danach liegt er mit Wahrscheinlichkeit ein viertel zwei Treffer zurück, mindestens bei 0. Danach steigt mit Wahrscheinlichkeit ein fünftel die Siegerzahl um eins, und der Verlierer liegt wieder genau einen Treffer zurück.</p>'
     +'<h3>DFB-Pokal</h3>'
     +'<p>Der DFB-Pokal einer Saison wird aus der Vorsaison gesetzt. Die Liga zählt in der neuen Saison. Die Reihung „bester Verein“ liest die Abschlusstabelle der Vorsaison: Bundesliga vor 2. Bundesliga vor 3. Liga, darin der bessere Tabellenplatz. Ein Auf- oder Absteiger behält die Liga, die er gerade beendet hat, und wandert in den Topf seiner neuen Liga. Das Finale ist in Berlin.</p>'
     +'<p>Der Profitopf sind die 32 besten Vereine, die in der neuen Saison in der Bundesliga oder der 2. Bundesliga spielen. Der Amateurtopf hat 32 Vereine. 16 davon sind die übrigen Vereine der 2. Bundesliga, die nicht im Profitopf stehen, und danach die besten der 3. Liga. Die anderen 16 sind die Landespokale der Vorsaison, ein Platz je Land. Den Platz bekommt der Sieger. Steht er schon über die Liga im Feld, bekommt ihn der andere Finalist. Stehen beide schon im Feld, bekommt ihn der nächste noch freie Verein der 3. Liga. Fehlt auch der, folgt der ansehenstärkste noch freie Verein der Regionalliga.</p>'
-    +'<p>Die erste Saison hat keine Vorsaison und keinen Landespokalsieger. Dort reiht das Ansehen, in der Reihenfolge der gesetzten Ligen. Die 16 Landespokal-Plätze füllen die nächsten Vereine der 3. Liga, danach die Regionalliga nach Ansehen.</p>'
+    +'<p>Die erste Saison hat keine Vorsaison. Ihr DFB-Pokal nimmt die Vereine der realen 1. Hauptrunde 2026/2027. Fehlt einer im Rechner, rückt der nächste Verein nach der bestehenden Reihung nach: Bundesliga, 2. Bundesliga, dann 3. Liga, dann die Regionalliga nach Ansehen. Ab der zweiten Saison gelten die Töpfe aus der Vorsaison.</p>'
     +'<p>In der ersten Runde steht jeder Verein des Amateurtopfs zu Hause gegen einen Verein des Profitopfs. Beide Töpfe werden gemischt und dann gepaart. Bis einschließlich des Halbfinales hat in einem gemischten Paar der Amateurtopf Heimrecht. Treffen zwei Vereine desselben Topfes aufeinander, ist das Heimrecht zufällig. Im Finale ist das Heimrecht immer zufällig.</p>'
     +'<p>Die Runde heißt nach der Zahl der noch beteiligten Vereine: mehr als 32 ist die 1. Runde, bis 32 die 2. Runde, bis 16 das Achtelfinale, bis 8 das Viertelfinale, bis 4 das Halbfinale, bis 2 das Finale.</p>'
     +'<h3>Landespokal</h3>'
     +'<p>Jedes Bundesland spielt seinen Landespokal. Die Vereine stehen im Bundesland ihres Spielorts. Bundesliga und 2. Bundesliga spielen nicht mit. Ligisten sind nur die Vereine der 3. Liga, der 4. Liga und der Regionalliga. Wer im Unterbau steht, zählt zur Amateurliga, auch wenn seine echte Liga Bayernliga, Oberliga oder Landesliga heißt. Höchstens '+LAND_CAP+' Vereine.</p>'
     +'<p>Zuerst kommen die Ligisten. Die übrigen Plätze füllt die Amateurliga, die ansehenstärksten zuerst. 5 Prozent der Teilnehmerplätze werden unter den übrigen Amateuren gelost, kaufmännisch gerundet, ab 0,5 aufwärts. Aus 128 Plätzen werden 6. Die Ansehen-Plätze werden um diese Loszahl gekürzt. Hat das Land Amateurvereine und die Quote ist mindestens eins, gibt es dieses Los. Reichen die Amateurplätze nicht, wird das Los gekürzt.</p>'
-    +'<p>Ist die Teilnehmerzahl keine Zweierpotenz, gibt es eine Vorrunde. Die Freilose gehen an das höchste Ansehen, so viele, dass die nächste Runde die nächstkleinere Zweierpotenz erreicht. Danach heißt eine Runde mit höchstens 2 Vereinen Finale, mit höchstens 4 Halbfinale, mit höchstens 8 Viertelfinale, mit höchstens 16 Achtelfinale, sonst Runde der jeweiligen Vereinszahl. Bei Gleichstand entscheidet das Elfmeterschießen. Die Anzeige i.E. ist anklickbar und öffnet dieselbe Wertung wie die Relegation.</p>';
+    +'<p>Ist die Teilnehmerzahl keine Zweierpotenz, gibt es eine Vorrunde. Die Freilose gehen an das höchste Ansehen, so viele, dass die nächste Runde die nächstkleinere Zweierpotenz erreicht. Danach heißt eine Runde mit höchstens 2 Vereinen Finale, mit höchstens 4 Halbfinale, mit höchstens 8 Viertelfinale, mit höchstens 16 Achtelfinale, sonst Runde der jeweiligen Vereinszahl. Die Auslosung bleibt zufällig. Heimrecht hat der klassentiefere Verein, 3. Liga vor 4. Liga vor Regionalliga vor Amateurliga. Bei gleicher Klasse entscheidet das Los. Jedes Landespokalspiel liegt am Samstag um 15:00. Bei Gleichstand entscheidet das Elfmeterschießen. Die Anzeige i.E. ist anklickbar und öffnet dieselbe Wertung wie die Relegation.</p>';
 }
 function regelnAnsehen(){
   const A=window.FR_AN.look.A;
@@ -5937,9 +6305,9 @@ function regelnPokalzeit(){
   const land8=landSlotPlan(8, false).map(function(s){ return s.n+'× '+regelnDow(s.dow)+' '+s.time; }).join(', ');
   const landFin=landSlotPlan(1, true).map(function(s){ return regelnDow(s.dow)+' '+s.time; }).join(', ');
   return '<h2>Pokaltermine</h2>'
-    +'<p>Pokale bekommen Wochentag und Uhrzeit, kein Saisonkalender. Zuerst gehen die Plätze um 20:30 und 20:45 an die attraktivsten Paare. Die Wertung ist 28 Punkte je Ebene Abstand von 8, für Heim und Gast, plus 0,35 mal der Summe der in der Runde auf 0 bis 100 gestreckten Ansehen, plus ein Zuschlag, wenn beide hoch spielen: 160 wenn beide höchstens Ebene 1 sind, 90 bei höchstens Ebene 2, 35 bei höchstens Ebene 3. Vereine außerhalb der neun Ligen zählen als Ebene 7. Danach gehen die Regionalplätze an die kürzesten Strecken. Der Rest füllt die übrigen Plätze in der Reihenfolge des Plans.</p>'
+    +'<p>Die Wochentage und Anstoßzeiten des DFB-Pokals sind die des alten Rechners. Die 1. Runde liegt in der Woche vor dem ersten Spieltag, die 2. Runde, das Achtelfinale und das Viertelfinale in der Winterpause, Halbfinale und Finale nach dem letzten Spieltag. Der Anker ist der Freitag der Bundesliga mit 38 Spieltagen. Freitag ist dieser Tag, Samstag einen Tag später, Sonntag zwei, Mittwoch drei, Donnerstag vier. Liegt ein Verein an diesem Tag schon in der Liga, rückt die Runde um sieben Tage. Zuerst gehen die Plätze um 20:30 und 20:45 an die attraktivsten Paare. Die Wertung ist 28 Punkte je Ebene Abstand von 8, für Heim und Gast, plus 0,35 mal der Summe der in der Runde auf 0 bis 100 gestreckten Ansehen, plus ein Zuschlag, wenn beide hoch spielen: 160 wenn beide höchstens Ebene 1 sind, 90 bei höchstens Ebene 2, 35 bei höchstens Ebene 3. Vereine außerhalb der neun Ligen zählen als Ebene 7. Danach gehen die Regionalplätze an die kürzesten Strecken. Der Rest füllt die übrigen Plätze in der Reihenfolge des Plans.</p>'
     +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['DFB-Runde','Plätze'])+rows+'</tbody></table>'
-    +'<p>Das DFB-Finale wird als Samstag 20:45, Finale in Berlin, gezeigt. Ein Landespokal-Finale liegt auf '+esc(landFin)+'. In den anderen Landespokal-Runden bekommt der Samstag die aufgerundete Hälfte der Spiele um 14:30, der Sonntag den Rest um 14:30. Acht Spiele werden zu '+esc(land8)+'. Ein einzelnes Spiel vor dem Finale liegt am Samstag 14:30.</p>';
+    +'<p>Das DFB-Finale wird als Samstag 20:45, Finale in Berlin, gezeigt. Jedes Landespokalspiel liegt am Samstag um 15:00, auch das Finale. Das Datum ist der Samstag vor der Saison, danach die freien Samstage der Winterpause und die Samstage nach dem letzten Spieltag. Der Samstag des DFB-Finales bleibt frei. Acht Spiele sind '+esc(land8)+'. Das Finale ist '+esc(landFin)+'.</p>';
 }
 function regelnMarken(){
   const names={meister:'Meister', cl:'Champions League', el:'Europa League', ecl:'Conference League', auf:'Aufstieg', 'auf-extra':'Zusatzaufstieg', 'rel-open':'Relegation offen', rel:'Relegation', ab:'Abstieg', 'ab-extra':'Zusatzabstieg', keine:'ohne Farbe'};
@@ -6501,6 +6869,20 @@ document.addEventListener('click', function(ev){
   if (term){ if (liveHere()) scheduleFirst(currentLid()); render(); return; }
   const mdsim=ev.target.closest('[data-mdsim]');
   if (mdsim){ if (!mdsim.disabled && liveHere()) simulateMatchday(currentLid()); render(); return; }
+  const cupDraw=ev.target.closest('[data-cupdraw]');
+  if (cupDraw){
+    drawCupKey(cupDraw.getAttribute('data-cupdraw'));
+    render();
+    return;
+  }
+  const cupGoal=ev.target.closest('[data-cup-goal]');
+  if (cupGoal){
+    changeCupGoal(cupGoal.getAttribute('data-cup-goal'), cupGoal.getAttribute('data-side'), +cupGoal.getAttribute('data-dir')||0);
+    render();
+    const again=document.querySelector('.goal[data-cup-goal="'+cupGoal.getAttribute('data-cup-goal')+'"][data-side="'+cupGoal.getAttribute('data-side')+'"][data-dir="'+cupGoal.getAttribute('data-dir')+'"]');
+    if (again) again.focus({preventScroll:true});
+    return;
+  }
   const goal=ev.target.closest('[data-goal]');
   if (goal){
     const grow=goal.closest('.md-row');
@@ -7051,6 +7433,74 @@ function dfbCarryProof(season){
   });
   return fails;
 }
+function cupRoundProof(){
+  const fails=[];
+  const keep={seasons:S.seasons, view:S.view};
+  const a='t001', b='t002', c='t003', d='t004', e='t005', f='t006';
+  try{
+    if (landClass('t248')!==5 || landClass('t634')!==6) fails.push('Klasse Augsburg/Luhe');
+    const wrong={h:'t248', a:'t634', hg:2, ag:1, ph:4, pa:2, nv:true, winner:'t248'};
+    if (landFixHome(cur(), {winner:'', rounds:[{name:'Runde der 128', played:[wrong]}]})!==1 || wrong.h!=='t634' || wrong.a!=='t248' || wrong.hg!==1 || wrong.ag!==2 || wrong.ph!==2 || wrong.pa!==4 || wrong.winner!=='t248') fails.push('Tausch Regionalliga');
+    const stay={h:'t634', a:'t248', hg:0, ag:1, winner:'t248'};
+    if (landFixHome(cur(), {rounds:[{played:[stay]}]})!==0 || stay.h!=='t634') fails.push('Tausch richtig bleibt');
+    let peer='';
+    Object.keys(TEAMS).some(function(id){
+      if (id!=='t634' && landClass(id)===6){ peer=id; return true; }
+    });
+    const tied={h:'t634', a:peer, hg:1, ag:0, winner:'t634'};
+    if (!peer || landFixHome(cur(), {rounds:[{played:[tied]}]})!==0 || tied.h!=='t634') fails.push('gleiche Klasse');
+    S.seasons=[{name:'2026/27', status:'running', unter:[], relegation:{}, cups:null, leagues:{
+      BL:{teams:[], matches:[]}, BL2:{teams:[], matches:[]}, BL3:{teams:[a, b], matches:[]},
+      L4NO:{teams:[c, d], matches:[]}, L4SW:{teams:[], matches:[]},
+      RGN:{teams:[e, f], matches:[]}, RGNO:{teams:[], matches:[]}, RGW:{teams:[], matches:[]}, RGS:{teams:[], matches:[]}
+    }}];
+    S.view=0;
+    let homeLow=0, flipA=0, flipB=0;
+    for (let i=0;i<30;i++){
+      const cross=landHomePair(a, c);
+      if (cross[0]!==c || cross[1]!==a) homeLow++;
+      const same=landHomePair(a, b);
+      if (same[0]===a) flipA++; else flipB++;
+    }
+    if (homeLow) fails.push('Heimrecht Klasse');
+    if (!flipA||!flipB) fails.push('Heimrecht Los');
+    const shell=landShell([a, b, c, d, e, f], {field:6, liga:6, ansehen:0, los:0, all:true});
+    if (drawCupRound(S.seasons[0], shell, 'land')<0) fails.push('Los 1');
+    if (drawCupRound(S.seasons[0], shell, 'land')>=0) fails.push('Los zu früh');
+    const first=shell.rounds[shell.rounds.length-1];
+    (first.played||[]).forEach(function(m){
+      if (cupLevel(m.h)!==cupLevel(m.a) && cupLevel(m.h)<cupLevel(m.a)) fails.push('Auslosung Heim');
+      if (!m.slot||m.slot.dow!=='Sa'||m.slot.time!=='15:00'||!m.slot.date) fails.push('Samstag 15');
+    });
+    const sample=first.played[0];
+    sample.hg=1; sample.ag=1;
+    if (cupPhase(sample)!=='ie') fails.push('Gleichstand i.E.');
+    sample.hg=2; sample.ag=1; sample.nv=true;
+    if (cupPhase(sample)!=='nv' || cupWinnerOf(sample)!==sample.h) fails.push('Sieg n.V.');
+    sample.hg=1; sample.ag=1; sample.ph=5; sample.pa=4; sample.nv=true;
+    if (cupWinnerOf(sample)!==sample.h || sideCode(sample, sample.h)!=='s' || sideCode(sample, sample.a)!=='n') fails.push('Sieg i.E.');
+    (first.played||[]).forEach(function(m){ m.hg=1; m.ag=0; m.nv=false; m.ph=null; m.pa=null; m.winner=m.h; });
+    if (!roundComplete(first)) fails.push('Runde offen');
+    const secondAt=drawCupRound(S.seasons[0], shell, 'land');
+    if (secondAt<0 || !shell.rounds[secondAt].played.length) fails.push('Los 2');
+    const pairCup=landShell(['t248','t634'], {field:2, liga:0, ansehen:0, los:0, all:true});
+    if (drawCupRound(S.seasons[0], pairCup, 'land')<0) fails.push('Paar Los');
+    const fm=pairCup.rounds[0]&&pairCup.rounds[0].played&&pairCup.rounds[0].played[0];
+    if (!fm || fm.h!=='t634' || fm.a!=='t248') fails.push('Luhe Heim');
+    const text=encodePlayed([{h:'t001', a:'t002', hg:2, ag:1, ph:null, pa:null, winner:'t001', nv:true, slot:{dow:'Sa', time:'15:00', kind:''}}]);
+    const back=decodePlayed(text)[0];
+    if (!back.nv || back.hg!==2 || back.winner!=='t001' || !back.slot || back.slot.time!=='15:00') fails.push('Speicher n.V.');
+    const plain=decodePlayed(encodePlayed([{h:'t001', a:'t002', hg:1, ag:0, ph:null, pa:null, winner:'t001', slot:{dow:'Sa', time:'20:45', kind:'top'}}]))[0];
+    if (plain.nv) fails.push('Alt ohne n.V.');
+    let oldHtml='';
+    try{
+      oldHtml=roundsHTML({winner:'t001', entrants:['t001','t002'], rounds:[{name:'Finale', played:[{h:'t001', a:'t002', hg:1, ag:0, winner:'t001', slot:{dow:'Sa', time:'20:45', kind:'top'}}]}]}, 'Alt', 'dfb');
+    }catch(err){ fails.push('Altansicht '+err.message); }
+    if (oldHtml.indexOf('undefined')>=0 || oldHtml.indexOf('1:0')<0) fails.push('Altansicht');
+  }catch(err){ fails.push('Runde '+String(err&&err.message||err)); }
+  S.seasons=keep.seasons; S.view=keep.view;
+  return fails;
+}
 function cupProof(season){
   const fails=[];
   dfbLinkProof().forEach(function(msg){ fails.push(msg); });
@@ -7075,23 +7525,24 @@ function cupProof(season){
     if (!TEAMS[id]||hidden(TEAMS[id])||secondTeam(TEAMS[id].name)||blocked(TEAMS[id].name)||id==='t697') fails.push('unerlaubt '+id);
   });
   if (dfb.entrants.length!==64) fails.push('Feld '+dfb.entrants.length);
-  const bl=season.leagues.BL.teams, bl2=season.leagues.BL2.teams, bl3=season.leagues.BL3.teams;
-  if (dfb.pots.pro.join()!==bl.concat(bl2.slice(0, 12)).join()) fails.push('Start Profitopf');
-  if (dfb.pots.amateur.slice(0, 16).join()!==bl2.slice(12).concat(bl3.slice(0, 8)).join()) fails.push('Start Liga-Amateur');
-  bl2.slice(12).forEach(function(id){ if (dfb.reasons[id]!=='liga-bl2') fails.push('Grund 2. Liga'); });
-  bl3.slice(0, 8).forEach(function(id){ if (dfb.reasons[id]!=='liga-bl3') fails.push('Grund 3. Liga'); });
+  const bl=season.leagues.BL.teams, bl2=season.leagues.BL2.teams;
+  if (!dfbSeeded(dfb)) fails.push('Startfeld');
+  const listed=((window.FR_DFB_2627&&window.FR_DFB_2627.ids)||[]).filter(cupPlayer);
+  listed.forEach(function(id){ if (dfb.entrants.indexOf(id)<0) fails.push('reales Feld '+id); });
+  const fills=dfb.entrants.filter(function(id){ return listed.indexOf(id)<0; });
+  if (fills.length!==64-listed.length) fails.push('Nachrücker '+fills.length);
+  const pool=bl.concat(bl2).filter(function(id){ return listed.indexOf(id)<0 && cupPlayer(id); });
+  pool.sort(dfbOrder(null, seasonLeagues(season)));
+  fills.forEach(function(id, i){
+    if (dfb.reasons[id]!=='nachruecker') fails.push('Grund Nachrücker');
+    if (bl.indexOf(id)<0 && bl2.indexOf(id)<0) fails.push('Nachrücker Liga '+id);
+    if (id!==pool[i]) fails.push('bester Nachrücker');
+  });
   const am={};
   dfb.pots.amateur.forEach(function(id){ am[id]=1; });
-  if (!dfb.slots||dfb.slots.length!==stateNames().length) fails.push('Plätze '+(dfb.slots&&dfb.slots.length));
-  let nBl3=0, nRg=0;
-  (dfb.slots||[]).forEach(function(s){
-    if (am[s.id]!==1) fails.push('Slot fehlt '+s.bl);
-    if (s.how==='land-bl3') nBl3++;
-    else if (s.how==='land-region') nRg++;
-    else fails.push('Startplatz '+s.how);
-    if (s.how==='land-sieger'||s.how==='land-finalist') fails.push('Start nutzt Pokal');
+  dfb.pots.pro.forEach(function(id){
+    if (bl.indexOf(id)<0 && bl2.indexOf(id)<0) fails.push('Profi außerhalb '+id);
   });
-  if (nBl3!==12||nRg!==4) fails.push('Start Lose '+nBl3+'/'+nRg);
   let first=null;
   (dfb.rounds||[]).forEach(function(r){
     if (r.name==='1. Runde') first=r;
@@ -7103,7 +7554,8 @@ function cupProof(season){
   });
   if (!first||first.played.length!==32) fails.push('1. Runde');
   (first&&first.played||[]).forEach(function(m){
-    if (!am[m.h]||am[m.a]) fails.push('Auswärts');
+    if (dfb.pots.pro.length===32 && dfb.pots.amateur.length===32 && (!am[m.h]||am[m.a])) fails.push('Auswärts');
+    if (!m.slot||!(m.slot.date||cupDateOf(season, dfb, (dfb.rounds||[]).indexOf(first), m, 'dfb'))) fails.push('DFB Datum');
   });
   const states=stateNames();
   if (states.length!==16) fails.push('Länder '+states.length);
@@ -7157,6 +7609,16 @@ function cupProof(season){
   const bayField=Math.min(128, bayN);
   if (!bay||bay.entrants.length!==bayField||bay.fill.los!==Math.min(landLosQuota(bayField), bayField-Math.min(bayPools.league.length, bayField))) fails.push('Bayern '+JSON.stringify(bay&&bay.fill));
   if (bayPools.top.some(function(id){ return bay.entrants.indexOf(id)>=0; })) fails.push('Bayern oben');
+  stateNames().forEach(function(st){
+    const cup=season.cups.land[st];
+    (cup&&cup.rounds||[]).forEach(function(r){
+      (r.played||[]).forEach(function(m){
+        if (landClass(m.a, season)>landClass(m.h, season)) fails.push(st+' Heimrecht '+r.name);
+        if (st==='Bayern' && (!m.slot||m.slot.dow!=='Sa'||m.slot.time!=='15:00')) fails.push('Bayern Samstag');
+      });
+    });
+  });
+  cupRoundProof().forEach(function(msg){ fails.push(msg); });
   const host=document.createElement('div');
   host.innerHTML=koLine({h:'t001', a:'t022', hg:1, ag:1, ph:5, pa:6, winner:'t022'}, 'cup|dfb|0|0');
   document.body.appendChild(host);
@@ -8878,20 +9340,16 @@ function simEditProof(){
         if (tr.width && sr.left<tr.right-1) fails.push('Spieltag überdeckt Terminieren');
       }
     }finally{ host.remove(); }
-    const pack=season.leagues.BL;
-    const snap=JSON.parse(JSON.stringify(pack.matches));
-    const tableSnap=season.tables&&season.tables.BL?JSON.parse(JSON.stringify(season.tables.BL)):null;
+    const liveSeasons=S.seasons, liveView=S.view;
+    const trial=JSON.parse(JSON.stringify(season));
+    S.seasons=[trial]; S.view=0;
     simulateMatchday('BL');
-    const day=pack.matches.filter(function(m){ return m.md===1; });
+    const day=trial.leagues.BL.matches.filter(function(m){ return m.md===1; });
     if (!day.length || day.some(function(m){ return m.hg==null || m.ag==null || m.hg>8 || m.ag>8 || !m.when; })) fails.push('Spieltag Ergebnis');
-    if (pack.matches.some(function(m){ return m.md===2 && m.hg!=null; })) fails.push('Spieltag zu viel');
-    if (!season.tables.BL || !season.tables.BL.some(function(r){ return r.sp>0; })) fails.push('Spieltag Tabelle');
-    const playedDay=view.md;
-    if (playedDay!==1) fails.push('Spieltag Ansicht '+playedDay);
-    pack.matches=snap;
-    delete pack.scale;
-    if (tableSnap) season.tables.BL=tableSnap;
-    else if (season.tables) delete season.tables.BL;
+    if (trial.leagues.BL.matches.some(function(m){ return m.md===2 && m.hg!=null; })) fails.push('Spieltag zu viel');
+    if (!trial.tables.BL || !trial.tables.BL.some(function(r){ return r.sp>0; })) fails.push('Spieltag Tabelle');
+    if (view.md!==1) fails.push('Spieltag Ansicht '+view.md);
+    S.seasons=liveSeasons; S.view=liveView;
     const copy=JSON.parse(JSON.stringify(season));
     PY.forEach(function(l){
       const ms=copy.leagues[l.id]&&copy.leagues[l.id].matches||[];
@@ -9183,8 +9641,10 @@ function selfTest(){
     const landCup=season.cups&&season.cups.land&&season.cups.land['Bayern'];
     const landFinal=landCup&&(landCup.rounds||[]).filter(function(r){ return r.name==='Finale'; })[0];
     const landOther=landCup&&(landCup.rounds||[]).filter(function(r){ return r.name!=='Finale' && r.played && r.played.length; })[0];
-    if (!landFinal||!(landFinal.played||[]).every(function(m){ return m.slot&&m.slot.dow==='Sa'&&m.slot.time==='15:30'; })) fails.push('Land Finale');
-    if (!landOther||(landOther.played||[]).some(function(m){ return !m.slot||(m.slot.time!=='14:30')||(m.slot.dow!=='Sa'&&m.slot.dow!=='So'); })) fails.push('Land Anstoß');
+    const landRi=(landCup.rounds||[]).indexOf(landFinal);
+    const landOtherRi=(landCup.rounds||[]).indexOf(landOther);
+    if (!landFinal||!(landFinal.played||[]).every(function(m){ return m.slot&&m.slot.dow==='Sa'&&m.slot.time==='15:00'&&(m.slot.date||cupDateOf(season, landCup, landRi, m, 'land')); })) fails.push('Land Finale');
+    if (!landOther||(landOther.played||[]).some(function(m){ return !m.slot||m.slot.dow!=='Sa'||m.slot.time!=='15:00'||!(m.slot.date||cupDateOf(season, landCup, landOtherRi, m, 'land')); })) fails.push('Land Anstoß');
     PY.forEach(function(l){
       const t=season.tables[l.id];
       if (!t || t.length!==l.size) fails.push(l.id+' Tabelle');
@@ -9700,7 +10160,7 @@ function initWhenCodes(){
   }
   Object.keys(TERM_SLOTS).forEach(function(key){ take(TERM_SLOTS[key]); });
   Object.keys(DFB_SLOT_PLANS).forEach(function(name){ take(DFB_SLOT_PLANS[name]); });
-  add('Sa','14:30','',false); add('So','14:30','',false); add('Sa','15:30','',false); add('Sa','20:45','top',false);
+  add('Sa','14:30','',false); add('So','14:30','',false); add('Sa','15:00','',false); add('Sa','15:30','',false); add('Sa','20:45','top',false);
 }
 function whenCode(w){
   initWhenCodes();
@@ -9946,15 +10406,16 @@ function encodePlayed(list){
     const o=i*9;
     const code=whenCode(m.slot?{dow:m.slot.dow, time:m.slot.time, kind:m.slot.kind||'', simultaneous:false}:null);
     if (m.slot && !code) throw new Error('Pokalstoß '+(m.slot.dow||'')+' '+(m.slot.time||'')+' '+(m.slot.kind||''));
+    if (code>127) throw new Error('Pokalstoß');
     u16(buf, o, idNum(m.h));
     u16(buf, o+2, idNum(m.a));
     buf[o+4]=m.hg==null?255:m.hg;
     buf[o+5]=m.ag==null?255:m.ag;
     buf[o+6]=m.ph==null?255:m.ph;
     buf[o+7]=m.pa==null?255:m.pa;
-    buf[o+8]=code;
+    buf[o+8]=code|(m.nv?128:0);
     const back=decodeOnePlayed(buf, o);
-    if (back.h!==m.h || back.a!==m.a || back.hg!==m.hg || back.ag!==m.ag || back.ph!==(m.ph==null?null:m.ph) || back.pa!==(m.pa==null?null:m.pa) || back.winner!==m.winner || !sameSide(back.slot, m.slot)){
+    if (back.h!==m.h || back.a!==m.a || back.hg!==m.hg || back.ag!==m.ag || back.ph!==(m.ph==null?null:m.ph) || back.pa!==(m.pa==null?null:m.pa) || back.winner!==m.winner || !!back.nv!==!!m.nv || !sameSide(back.slot, m.slot)){
       throw new Error('Pokalpaar '+m.h+' '+m.a);
     }
   });
@@ -9970,10 +10431,12 @@ function decodeOnePlayed(buf, o){
     else if (ag>hg) winner=a;
     else if (ph!=null && pa!=null && ph!==pa) winner=ph>pa?h:a;
   }
-  const code=buf[o+8];
+  const raw=buf[o+8]||0;
+  const nv=!!(raw&128);
+  const code=raw&127;
   const spec=code?WHEN_LIST[code-1]:null;
   const slot=spec?{dow:spec.dow, time:spec.time, kind:spec.kind}:null;
-  return {h:h, a:a, hg:hg, ag:ag, ph:ph, pa:pa, winner:winner, slot:slot};
+  return {h:h, a:a, hg:hg, ag:ag, ph:ph, pa:pa, nv:nv, winner:winner, slot:slot};
 }
 function decodePlayed(text){
   initWhenCodes();
@@ -10079,8 +10542,12 @@ function defineCups(season){
   const cx=holder.cx;
   let cache=null;
   function all(){
-    if (!cache) cache={dfb:decodeCup(cx.dfb), land:{}};
+    if (!cache) cache={dfb:decodeCup(cx.dfb), land:{}, fixed:false};
     if (cx.land) Object.keys(cx.land).forEach(function(bl){ if (!cache.land[bl]) cache.land[bl]=decodeCup(cx.land[bl]); });
+    if (!cache.fixed){
+      Object.keys(cache.land).forEach(function(bl){ landFixHome(season, cache.land[bl]); });
+      cache.fixed=true;
+    }
     return cache;
   }
   Object.defineProperty(holder, 'dfb', {configurable:true, enumerable:false, get:function(){ return all().dfb; }});
@@ -10246,6 +10713,9 @@ function hydrateSeason(season){
   });
   (season.unter||[]).forEach(defineUnter);
   defineCups(season);
+  if (season.cups&&season.cups.land&&!season.cups.cx){
+    Object.keys(season.cups.land).forEach(function(st){ landFixHome(season, season.cups.land[st]); });
+  }
   if (repairSeasonFixtures(season)) persistMigrated=true;
   return season;
 }
