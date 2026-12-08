@@ -1814,10 +1814,75 @@ function lateLimit(kms){
   const sorted=known.slice().sort(function(a, b){ return a-b; });
   return sorted[Math.floor((sorted.length-1)/2)];
 }
+function termRole(lid, slot){
+  if (!slot) return 'konferenz';
+  const slots=slotsFor(lid);
+  if (slot.kind==='top'){
+    let prime=null;
+    slots.forEach(function(s){
+      if (s.kind!=='top') return;
+      if (!prime){ prime=s; return; }
+      const sat=s.dow==='Sa', ps=prime.dow==='Sa';
+      if (sat!==ps){ if (sat) prime=s; return; }
+      if (String(s.time)>String(prime.time)) prime=s;
+    });
+    if (prime && slot.dow===prime.dow && slot.time===prime.time) return 'prime';
+    return 'second';
+  }
+  if (lateSunday(lid, slot)) return 'late';
+  if (slot.kind==='regional'){
+    const times={};
+    slots.forEach(function(s){
+      if (s.kind==='regional' && s.dow==='So' && !lateSunday(lid, s)) times[s.time]=(times[s.time]||0)+1;
+    });
+    const keys=Object.keys(times);
+    if (keys.length===1 && times[keys[0]]===1 && slot.dow==='So' && slot.time===keys[0]) return 'showcase';
+    return 'regional';
+  }
+  if (!slot.kind) return 'showcase';
+  return 'konferenz';
+}
+function topRecent(hist, id, md){
+  const list=(hist&&hist[id])||[];
+  let n=0;
+  for (let i=0;i<list.length;i++) if (list[i]>=md-3 && list[i]<md) n++;
+  return n;
+}
+function soloMust(hist, id, md, total){
+  const half=total/2;
+  let from, to;
+  if (md<=half){ from=1; to=half; }
+  else {
+    to=total-2;
+    if (md>to || to<half+1) return false;
+    from=half+1;
+  }
+  let had=0;
+  ((hist&&hist[id])||[]).forEach(function(x){ if (x>=from && x<md) had++; });
+  return had+(to-md)<2;
+}
+function promotedMap(season, lid){
+  const map={};
+  const list=S.seasons||[];
+  const idx=list.indexOf(season);
+  if (idx<=0) return map;
+  const prev=list[idx-1];
+  const was={};
+  (((prev.leagues||{})[lid]||{}).teams||[]).forEach(function(id){ was[id]=1; });
+  ((((season.leagues||{})[lid]||{}).teams)||[]).forEach(function(id){ if (!was[id]) map[id]=1; });
+  return map;
+}
+function termMedian(values){
+  const arr=(values||[]).map(function(v){ return v.total; }).sort(function(a, b){ return a-b; });
+  if (!arr.length) return 0;
+  return arr[Math.floor((arr.length-1)/2)];
+}
 function slotCostParts(m, s, ctx){
   let c=0;
   const parts=[];
   const k=timeKey(s);
+  const role=termRole(ctx.lid, s);
+  const appeal=ctx.appeal?ctx.appeal.total:(ctx.worth||0);
   [m.h, m.a].forEach(function(id){
     const cnt=ctx.counts[id];
     if (!cnt) return;
@@ -1826,7 +1891,7 @@ function slotCostParts(m, s, ctx){
     const deficit=2-have-ahead;
     let add=0;
     if (deficit>ctx.regularLeft-1) add=-100000;
-    else if (deficit>0) add=-2500*deficit;
+    else if (deficit>0) add=-2200*deficit;
     else add=(have+ahead-2)*40;
     c+=add;
     parts.push({t:'zeit', id:id, key:k, have:have, ahead:ahead, deficit:deficit, left:ctx.regularLeft, add:add});
@@ -1834,31 +1899,70 @@ function slotCostParts(m, s, ctx){
     let confAdd=0;
     if (s.kind==='konferenz'){
       if (confDef>ctx.regularLeft-1) confAdd=-80000;
-      else if (confDef>ctx.regularLeft*0.45) confAdd=-500*confDef;
+      else if (confDef>0) confAdd=-2500*confDef;
     } else if (confDef>ctx.regularLeft-1) confAdd=80000;
     c+=confAdd;
     parts.push({t:'konf', id:id, conf:cnt.conf, quota:ctx.quota, def:confDef, left:ctx.regularLeft, add:confAdd, kind:s.kind||''});
-    if (ctx.level<=4 && s.kind==='regional' && cnt.regional>ctx.regAvg+1.5){
+    if (ctx.level<=4 && (role==='regional'||role==='late') && cnt.regional>ctx.regAvg+1.5){
       c+=220;
       parts.push({t:'reg', id:id, regional:cnt.regional, avg:ctx.regAvg, add:220});
     }
   });
-  if (s.kind==='top'){
-    const topAdd=-ctx.worth*800;
-    c+=topAdd;
-    parts.push({t:'top', worth:ctx.worth, add:topAdd});
+  if (s.kind==='top' && (topRecent(ctx.topHist, m.h, ctx.md||1)>=2 || topRecent(ctx.topHist, m.a, ctx.md||1)>=2)){
+    c+=420000;
+    parts.push({t:'cap', id:topRecent(ctx.topHist, m.h, ctx.md||1)>=2?m.h:m.a, add:420000});
   }
-  if (s.kind==='regional'){
-    const known=knownKm(ctx.km);
-    const kmAdd=(known?ctx.km:400)*8;
-    c+=kmAdd;
-    parts.push({t:'km', km:ctx.km, known:!!known, add:kmAdd});
+  if (role==='konferenz' && !isClosingMd(ctx.total||0, ctx.md||1) && (soloMust(ctx.soloHist, m.h, ctx.md||1, ctx.total||1) || soloMust(ctx.soloHist, m.a, ctx.md||1, ctx.total||1))){
+    const who=soloMust(ctx.soloHist, m.h, ctx.md||1, ctx.total||1)?m.h:m.a;
+    c+=280000;
+    parts.push({t:'solo', id:who, add:280000});
   }
-  if (lateSunday(ctx.lid, s)){
+  const fairN=[m.h, m.a].reduce(function(n, id){
+    const cnt=ctx.counts[id];
+    return n+((cnt&&cnt.by[k])||0);
+  }, 0);
+  const fairAdd=fairN*180;
+  c+=fairAdd;
+  parts.push({t:'fair', n:fairN, key:k, add:fairAdd});
+  if (role==='prime'){
+    const add=-appeal*1000;
+    c+=add;
+    parts.push({t:'role', role:role, appeal:appeal, add:add});
+  } else if (role==='second'){
+    const v=ctx.appeal||{};
+    const lift=(v.surprise||v.promoted)?14:0;
+    let attr=appeal+lift;
+    const median=ctx.median!=null?ctx.median:appeal;
+    if (appeal<median-8) attr-=22;
+    const add=-attr*720;
+    c+=add;
+    parts.push({t:'role', role:role, appeal:appeal, lift:lift, add:add});
+  } else if (role==='late'){
     const allowed=lateAllows(ctx.kmDay, ctx.km);
     const lateAdd=allowed?0:100000;
-    c+=lateAdd;
+    const known=knownKm(ctx.km);
+    const kmAdd=((known?ctx.km:400)-220)*28;
+    const derby=known&&ctx.km<=150?-2400:0;
+    c+=lateAdd+kmAdd+derby;
+    parts.push({t:'role', role:role, km:ctx.km, add:kmAdd+derby+lateAdd});
     parts.push({t:'spaet', allowed:!!allowed, km:ctx.km, limit:lateLimit(ctx.kmDay), add:lateAdd});
+    parts.push({t:'km', km:ctx.km, known:!!known, add:kmAdd+derby});
+  } else if (role==='regional'){
+    const known=knownKm(ctx.km);
+    const kmAdd=((known?ctx.km:400)-220)*28;
+    const derby=known&&ctx.km<=150?-1600:0;
+    c+=kmAdd+derby;
+    parts.push({t:'role', role:role, km:ctx.km, add:kmAdd+derby});
+    parts.push({t:'km', km:ctx.km, known:!!known, add:kmAdd+derby});
+  } else if (role==='showcase'){
+    const median=ctx.median!=null?ctx.median:appeal;
+    const add=-8000+Math.abs(appeal-median)*500;
+    c+=add;
+    parts.push({t:'role', role:role, appeal:appeal, median:median, add:add});
+  } else {
+    const add=appeal*6;
+    c+=add;
+    parts.push({t:'role', role:'konferenz', appeal:appeal, add:add});
   }
   if (!isFinite(c)) c=1e9;
   return {cost:Math.round(c), parts:parts};
@@ -1905,7 +2009,9 @@ function termStory(season, lid){
   const level=L[lid]?L[lid].level:9;
   const quota=confQuota(total);
   const counts={};
-  teams.forEach(function(id){ counts[id]=emptyKick(); });
+  const topHist={}, soloHist={};
+  teams.forEach(function(id){ counts[id]=emptyKick(); topHist[id]=[]; soloHist[id]=[]; });
+  const promoted=promotedMap(season, lid);
   if (!pack.scale) pack.scale=ansehenScale(teams);
   function speak(m, rich){
     const saved=m.term;
@@ -1931,7 +2037,7 @@ function termStory(season, lid){
             pick:{dow:close.dow, time:close.time, kind:close.kind||''}, swaps:[], repairs:[]});
         });
         day.forEach(function(m){
-          const s=termParse(m.term&&m.term.slot)||close;
+          const s=m.when||termParse(m.term&&m.term.slot)||close;
           [m.h, m.a].forEach(function(id){ if (counts[id]) bumpKick(counts[id], s); });
         });
         continue;
@@ -1947,13 +2053,18 @@ function termStory(season, lid){
       teams.forEach(function(id){ regSum+=(counts[id]&&counts[id].regional)||0; });
       const regAvg=teams.length?regSum/teams.length:0;
       const km=day.map(function(m){ return kmBetween(m.h, m.a); });
-      const values=day.map(function(m){ return termValue(m.h, m.a, snap, md-1); });
+      const values=day.map(function(m){
+        const v=termValue(m.h, m.a, snap, md-1);
+        v.promoted=!!(promoted[m.h]||promoted[m.a]);
+        return v;
+      });
+      const median=termMedian(values);
       day.forEach(function(m, i){
         if (!m.term||!m.term.slot){ story[m.md+'|'+m.h+'|'+m.a]=termOpenInfo(m); return; }
         const value=values[i];
         const pick=termParse(m.term.was||m.term.slot);
         const landed=termParse(m.term.slot);
-        const ctx={counts:counts, closeKey:closeKey, closeLeft:closeLeft, regularLeft:regularLeft, quota:quota, level:level, regAvg:regAvg, kmDay:km, lid:lid, worth:value.total, km:km[i]};
+        const ctx={counts:counts, closeKey:closeKey, closeLeft:closeLeft, regularLeft:regularLeft, quota:quota, level:level, regAvg:regAvg, kmDay:km, lid:lid, worth:value.total, km:km[i], appeal:value, median:median, topHist:topHist, soloHist:soloHist, md:md, total:total};
         const detail=slotCostParts(m, pick, ctx);
         let best=null, bestCost=Infinity;
         use.forEach(function(s){
@@ -1973,19 +2084,78 @@ function termStory(season, lid){
             from:gave?pick:(partner&&partner.term&&partner.term.was?termParse(partner.term.was):pick),
             to:gave?landed:(partner?termParse(partner.term.slot):landed)});
         }
-        speak(m, {how:'kosten', value:value, km:km[i], block:[block[0], block[1]],
+        speak(m, {how:'kosten', value:value, km:km[i], role:termRole(lid, pick), block:[block[0], block[1]],
           pick:{dow:pick.dow, time:pick.time, kind:pick.kind||'', cost:detail.cost, parts:detail.parts},
           best:best && termCode(best)!==termCode(pick) && bestCost<detail.cost?{dow:best.dow, time:best.time, kind:best.kind||'', cost:bestCost}:null,
           swaps:swaps, repairs:[]});
       });
       day.forEach(function(m){
-        const s=termParse(m.term&&m.term.slot);
+        const s=m.when||termParse(m.term&&m.term.slot);
         if (!s) return;
         [m.h, m.a].forEach(function(id){ if (counts[id]) bumpKick(counts[id], s); });
+        if (s.kind==='top') [m.h, m.a].forEach(function(id){ if (topHist[id]) topHist[id].push(md); });
+        if (s.kind!=='konferenz' && !s.simultaneous) [m.h, m.a].forEach(function(id){ if (soloHist[id]) soloHist[id].push(md); });
       });
     }
   });
   return story;
+}
+function termTopList(matches, id){
+  const out=[];
+  (matches||[]).forEach(function(m){
+    if (m.when && m.when.kind==='top' && (m.h===id || m.a===id)) out.push(m.md);
+  });
+  return out;
+}
+function termWindowBreaks(mds, extra){
+  const all=mds.slice();
+  if (extra) all.push(extra);
+  all.sort(function(a, b){ return a-b; });
+  for (let i=0;i<all.length;i++){
+    let n=0;
+    for (let j=i;j<all.length && all[j]<=all[i]+3; j++) n++;
+    if (n>2) return true;
+  }
+  return false;
+}
+function termHalfSpan(total, md){
+  const half=total/2;
+  if (md<=half) return [1, half];
+  return [half+1, Math.max(half+1, total-2)];
+}
+function termSoloCount(matches, id, from, to){
+  let n=0;
+  (matches||[]).forEach(function(m){
+    if (!m.when || m.md<from || m.md>to) return;
+    if (m.h!==id && m.a!==id) return;
+    if (m.when.kind!=='konferenz' && !m.when.simultaneous) n++;
+  });
+  return n;
+}
+function termSwapOk(matches, mine, other, total){
+  const md=mine.md;
+  function gains(before, after){ return after && before && after.kind==='top' && before.kind!=='top'; }
+  function loses(before, after){ return before && after && before.kind!=='konferenz' && !before.simultaneous && (after.kind==='konferenz' || after.simultaneous); }
+  if (gains(mine.when, other.when)){
+    if (termWindowBreaks(termTopList(matches, mine.h).filter(function(x){ return x!==md; }), md)) return false;
+    if (termWindowBreaks(termTopList(matches, mine.a).filter(function(x){ return x!==md; }), md)) return false;
+  }
+  if (gains(other.when, mine.when)){
+    if (termWindowBreaks(termTopList(matches, other.h).filter(function(x){ return x!==md; }), md)) return false;
+    if (termWindowBreaks(termTopList(matches, other.a).filter(function(x){ return x!==md; }), md)) return false;
+  }
+  const span=termHalfSpan(total, md);
+  if (span[1]>=span[0]){
+    if (loses(mine.when, other.when)){
+      if (termSoloCount(matches, mine.h, span[0], span[1])-1<2) return false;
+      if (termSoloCount(matches, mine.a, span[0], span[1])-1<2) return false;
+    }
+    if (loses(other.when, mine.when)){
+      if (termSoloCount(matches, other.h, span[0], span[1])-1<2) return false;
+      if (termSoloCount(matches, other.a, span[0], span[1])-1<2) return false;
+    }
+  }
+  return true;
 }
 function repairKickoffs(matches, teams, lid, anchor){
   const total=maxMd(matches);
@@ -2006,9 +2176,8 @@ function repairKickoffs(matches, teams, lid, anchor){
     if (!badId) return true;
     const days={};
     matches.forEach(function(m){ if (m.when) (days[m.md]=days[m.md]||[]).push(m); });
-    let swapped=false;
+    let best=null;
     Object.keys(days).forEach(function(key){
-      if (swapped) return;
       const md=+key;
       if (isClosingMd(total, md)) return;
       const day=days[md];
@@ -2017,7 +2186,7 @@ function repairKickoffs(matches, teams, lid, anchor){
       if (badKey!=='conf' && timeKey(mine.when)===badKey) return;
       if (badKey==='conf' && mine.when.kind==='konferenz') return;
       day.forEach(function(other){
-        if (swapped || other===mine || !other.when) return;
+        if (other===mine || !other.when) return;
         const gives=badKey==='conf'?other.when.kind==='konferenz':timeKey(other.when)===badKey;
         if (!gives) return;
         let ok=true;
@@ -2035,18 +2204,26 @@ function repairKickoffs(matches, teams, lid, anchor){
         const dayKm=day.map(function(row){ return kmBetween(row.h, row.a); });
         if (lateSunday(lid, other.when) && !lateAllows(dayKm, kmBetween(mine.h, mine.a))) ok=false;
         if (lateSunday(lid, mine.when) && !lateAllows(dayKm, kmBetween(other.h, other.a))) ok=false;
+        if (!termSwapOk(matches, mine, other, total)) ok=false;
         if (!ok) return;
-        const a=mine.when, b=other.when;
-        const fromA={dow:a.dow, time:a.time, kind:a.kind||''};
-        const fromB={dow:b.dow, time:b.time, kind:b.kind||''};
-        stampWhen(mine, b, total, false, anchor);
-        stampWhen(other, a, total, false, anchor);
-        termNoteRepair(mine, fromA, badId, badKey);
-        termNoteRepair(other, fromB, badId, badKey);
-        swapped=true;
+        const mineRole=termRole(lid, mine.when);
+        const otherRole=termRole(lid, other.when);
+        const mineV=(mine.term&&mine.term.total)||0;
+        const otherV=(other.term&&other.term.total)||0;
+        let damage=0;
+        if (mineRole==='prime' && mineV>otherV+2) damage+=1000+(mineV-otherV);
+        if (otherRole==='prime' && otherV>mineV+2) damage+=1000+(otherV-mineV);
+        if (!best || damage<best.damage-0.05 || (Math.abs(damage-best.damage)<=0.05 && md>best.md)) best={mine:mine, other:other, damage:damage, md:md};
       });
     });
-    if (!swapped) return false;
+    if (!best) return false;
+    const a=best.mine.when, b=best.other.when;
+    const fromA={dow:a.dow, time:a.time, kind:a.kind||''};
+    const fromB={dow:b.dow, time:b.time, kind:b.kind||''};
+    stampWhen(best.mine, b, total, false, anchor);
+    stampWhen(best.other, a, total, false, anchor);
+    termNoteRepair(best.mine, fromA, badId, badKey);
+    termNoteRepair(best.other, fromB, badId, badKey);
   }
   return false;
 }
@@ -2058,15 +2235,13 @@ function sportSignal(pkt, sp){
 }
 function phaseWeights(total, mi){
   const md=Math.max(1, (mi|0)+1), n=Math.max(1, total|0);
-  const bands=[[6,0.80,0.20],[10,0.70,0.30],[14,0.60,0.40],[18,0.50,0.50],[22,0.40,0.60],[26,0.30,0.70],[n,0.20,0.80]];
-  let prev=0;
-  for (let i=0;i<bands.length;i++){
-    const end=Math.min(bands[i][0], n);
-    if (end<=prev) continue;
-    if (md<=end) return {h:bands[i][1], s:bands[i][2], from:prev+1, to:end};
-    prev=end;
-  }
-  return {h:0.20, s:0.80, from:Math.max(1, prev), to:n};
+  if (md<=1 || n<=1) return {h:0.8, s:0.2, from:md, to:md};
+  if (md>=n) return {h:0.25, s:0.75, from:md, to:md};
+  const mid=(1+n)/2;
+  let h;
+  if (md<=mid) h=0.80+(0.50-0.80)*((md-1)/(mid-1));
+  else h=0.50+(0.25-0.50)*((md-mid)/(n-mid));
+  return {h:h, s:1-h, from:md, to:md};
 }
 function formEdge(row){
   const f=row&&row.form;
@@ -2152,35 +2327,83 @@ function topClubRelevance(id, snap, mi){
   const gap=Math.max(0, linePkt-(info.pkt||0));
   return Math.max(0, Math.round((0.45*(1-gap/20))*100)/100);
 }
+function reizStake(row, snap){
+  if (!row || !(row.sp>0) || row.sportPlace==null) return {heat:0, why:''};
+  const z=snap.zones||{};
+  const n=z.n||0;
+  const pl=row.sportPlace;
+  const rem=Math.max(1, snap.rem||1);
+  const swing=3*rem;
+  const lines=[[1, 'Meisterschaft', 1]];
+  if (z.cl) lines.push([z.cl, 'Europa', 0.92]);
+  if (z.el) lines.push([z.el, 'Europa', 0.84]);
+  if (z.uecl) lines.push([z.uecl, 'Europa', 0.78]);
+  if (z.up && !z.cl) lines.push([z.up, 'Aufstieg', 0.9]);
+  if (z.down){
+    lines.push([Math.max(1, n-z.down), 'Relegation', 0.88]);
+    lines.push([Math.min(n, n-z.down+1), 'Abstieg', 0.9]);
+  }
+  let best=0, why='';
+  lines.forEach(function(item){
+    const line=item[0], label=item[1], weight=item[2];
+    if (line<1 || line>n) return;
+    const dist=Math.abs(pl-line);
+    if (dist>3) return;
+    const otherPl=pl<=line?Math.min(n, line+1):line;
+    const pkt=pktByPlace(snap.table, otherPl);
+    const gap=pkt==null?swing:Math.abs((row.pkt||0)-pkt);
+    const alive=Math.max(0, 1-gap/swing);
+    const heat=weight*(1-dist/4)*alive;
+    if (heat>best){ best=heat; why=label; }
+  });
+  return {heat:Math.max(0, Math.min(1, best)), why:why};
+}
 function termValue(h, a, snap, mi){
   const phase=phaseWeights(snap.total||1, mi);
   const H=snap.info&&snap.info[h], A=snap.info&&snap.info[a];
   const hv=H&&H.ansehen!=null?H.ansehen:0, av=A&&A.ansehen!=null?A.ansehen:0;
-  const hist=0.4*((hv+av)/2)+0.6*Math.min(hv, av);
-  const ctx={info:snap.info, table:snap.table, zones:snap.zones, total:snap.total, rem:Math.max(1,(snap.total||1)-mi), mdIndex:mi};
-  const sport=sportPair(h, a, ctx);
-  const rH=topClubRelevance(h, snap, mi), rA=topClubRelevance(a, snap, mi);
-  const base=phase.h*hist+phase.s*sport.score;
-  const z=snap.zones||{};
-  const halfN=z.n?(z.n%2?z.n:Math.max(0, z.n-1)):0;
-  const inPlay=halfN && (mi|0)>=halfN;
-  const late8=(snap.total||0)>0 && (mi|0)>=(snap.total-8);
-  const topPart=Math.min(100, (rH+rA)*52);
-  let total=base;
-  if (inPlay){
-    total=0.22*base+0.78*Math.max(topPart, base*0.25);
-    if (late8 && sport.zone==='Abstieg'){
-      const duel=Math.min(100, 68+sport.score*0.12);
-      if (duel>total) total=duel;
-    }
+  const hi=Math.max(hv, av), lo=Math.min(hv, av);
+  const hist=0.8*hi+0.2*lo;
+  const km=kmBetween(h, a);
+  const derby=knownKm(km)&&km<=150?8:0;
+  const neutral=!H||!A||!(H.sp>0)||!(A.sp>0);
+  const ctx={info:snap.info, table:snap.table, zones:snap.zones, total:snap.total, rem:Math.max(1,(snap.total||1)-(mi|0)), mdIndex:mi};
+  let table=50, note='noch keine Tabelle', zone='', same=false, heatH=0, heatA=0, enge=0;
+  if (!neutral){
+    const sH=reizStake(H, ctx), sA=reizStake(A, ctx);
+    heatH=sH.heat; heatA=sA.heat;
+    const n=(snap.zones&&snap.zones.n)||1;
+    const gapPl=Math.abs((H.sportPlace||1)-(A.sportPlace||1));
+    const engePl=1-gapPl/Math.max(1, n-1);
+    const gapPkt=Math.abs((H.pkt||0)-(A.pkt||0));
+    const engePkt=Math.max(0, 1-gapPkt/(3*ctx.rem));
+    enge=0.45*engePl+0.55*engePkt;
+    let einsatz=(sH.heat+sA.heat)/2;
+    same=!!(sH.why && sH.why===sA.why && sH.heat>0.2 && sA.heat>0.2);
+    if (same) einsatz=Math.min(1, einsatz*0.55+0.45*Math.min(sH.heat, sA.heat)+0.15);
+    if (sH.heat<0.15 && sA.heat<0.15) table=100*(0.22*enge);
+    else table=100*(0.42*enge+0.58*einsatz);
+    table=Math.max(0, Math.min(100, table));
+    zone=same?sH.why:(sH.heat>=sA.heat?sH.why:sA.why);
+    if (same) note=zone;
+    else if (enge>0.65) note='eng';
+    else note='';
   }
-  total=Math.max(0, Math.min(100, total));
-  const mixRaw=inPlay?(0.22*base+0.78*Math.max(topPart, base*0.25)):base;
-  const duelRaw=Math.min(100, 68+sport.score*0.12);
-  return {total:Math.round(total*10)/10, hist:Math.round(hist*10)/10, sport:Math.round(sport.score*10)/10, wh:phase.h, ws:phase.s, note:sport.note,
-    zone:sport.zone||'', hv:hv, av:av, base:base, rH:rH, rA:rA, topPart:topPart, inPlay:!!inPlay, late8:!!late8, mix:mixRaw,
-    lifted:!!(inPlay && late8 && sport.zone==='Abstieg' && duelRaw>mixRaw),
-    heatH:sport.heatH||0, heatA:sport.heatA||0, duel:sport.duel||0, same:!!sport.same, formH:sport.formH||0, formA:sport.formA||0,
+  const total=phase.h*hist+phase.s*table+derby;
+  function prestigeRank(id){
+    const info=snap.info||{};
+    const mine=info[id]?info[id].ansehen||0:0;
+    let rank=1;
+    Object.keys(info).forEach(function(o){ if (o!==id && (info[o].ansehen||0)>mine+1e-9) rank++; });
+    return rank;
+  }
+  const rH=prestigeRank(h), rA=prestigeRank(a);
+  const surpriseH=!!(H&&H.sp>=6&&H.sportPlace!=null&&rH-H.sportPlace>=6);
+  const surpriseA=!!(A&&A.sp>=6&&A.sportPlace!=null&&rA-A.sportPlace>=6);
+  return {total:Math.round(total*10)/10, hist:Math.round(hist*10)/10, sport:Math.round(table*10)/10, wh:phase.h, ws:phase.s, note:note,
+    zone:zone||'', hv:hv, av:av, derby:derby, km:km, same:same, heatH:heatH, heatA:heatA, duel:enge,
+    surprise:!!(surpriseH||surpriseA), surpriseH:surpriseH, surpriseA:surpriseA, promoted:false,
+    lifted:false, inPlay:false, late8:false,
     ph:H&&H.sp?H.sportPlace:null, pa:A&&A.sp?A.sportPlace:null, pktH:H?H.pkt||0:0, pktA:A?A.pkt||0:0, spH:H?H.sp||0:0, spA:A?A.sp||0:0,
     from:phase.from, to:phase.to};
 }
@@ -2229,6 +2452,14 @@ function scheduleBlock(season, lid, block){
   const anchor=seasonFriday(season&&season.name);
   matches.forEach(function(m){ if (m.md>=block[0] && m.md<=block[1]){ m.when=null; m.term=null; } });
   const counts=kickTally(matches, teams);
+  const topHist={}, soloHist={};
+  teams.forEach(function(id){ topHist[id]=[]; soloHist[id]=[]; });
+  matches.forEach(function(m){
+    if (!m.when || m.md>=block[0]) return;
+    if (m.when.kind==='top') [m.h, m.a].forEach(function(id){ if (topHist[id]) topHist[id].push(m.md); });
+    if (m.when.kind!=='konferenz' && !m.when.simultaneous) [m.h, m.a].forEach(function(id){ if (soloHist[id]) soloHist[id].push(m.md); });
+  });
+  const promoted=promotedMap(season, lid);
   for (let md=block[0]; md<=block[1]; md++){
     const day=matches.filter(function(m){ return m.md===md; });
     if (!day.length) continue;
@@ -2250,70 +2481,29 @@ function scheduleBlock(season, lid, block){
     teams.forEach(function(id){ regSum+=counts[id].regional; });
     const regAvg=teams.length?regSum/teams.length:0;
     const km=day.map(function(m){ return kmBetween(m.h, m.a); });
+    const values=day.map(function(m){
+      const v=termValue(m.h, m.a, snap, md-1);
+      v.promoted=!!(promoted[m.h]||promoted[m.a]);
+      return v;
+    });
+    const median=termMedian(values);
     const cost=day.map(function(m, i){
-      return use.map(function(s){
-        let c=0;
-        const k=timeKey(s);
-        [m.h, m.a].forEach(function(id){
-          const cnt=counts[id];
-          if (!cnt) return;
-          const have=cnt.by[k]||0;
-          const ahead=k===closeKey?closeLeft:0;
-          const deficit=2-have-ahead;
-          if (deficit>regularLeft-1) c-=100000;
-          else if (deficit>0) c-=2500*deficit;
-          else c+=(have+ahead-2)*40;
-          const confDef=quota-cnt.conf-closeLeft;
-          if (s.kind==='konferenz'){
-            if (confDef>regularLeft-1) c-=80000;
-            else if (confDef>regularLeft*0.45) c-=500*confDef;
-          } else if (confDef>regularLeft-1) c+=80000;
-          if (level<=4 && s.kind==='regional' && cnt.regional>regAvg+1.5) c+=220;
-        });
-        const worth=termValue(m.h, m.a, snap, md-1).total;
-        if (s.kind==='top') c-=worth*800;
-        if (s.kind==='regional') c+=(knownKm(km[i])?km[i]:400)*8;
-        if (lateSunday(lid, s) && !lateAllows(km, km[i])) c+=100000;
-        if (!isFinite(c)) c=1e9;
-        return Math.round(c);
-      });
+      const ctx={counts:counts, closeKey:closeKey, closeLeft:closeLeft, regularLeft:regularLeft, quota:quota, level:level, regAvg:regAvg, kmDay:km, lid:lid, worth:values[i].total, km:km[i], appeal:values[i], median:median, topHist:topHist, soloHist:soloHist, md:md, total:total};
+      return use.map(function(s){ return slotCostParts(m, s, ctx).cost; });
     });
     const assign=hungarian(cost);
     const placed=assign.map(function(col){ return use[col]; });
-    const firstCol=assign.slice();
-    const first=placed.slice();
-    const values=day.map(function(m){ return termValue(m.h, m.a, snap, md-1).total; });
-    for (let pass=0; pass<6; pass++){
-      let moved=false;
-      for (let i=0;i<day.length;i++){
-        if (!placed[i] || placed[i].kind!=='top') continue;
-        let best=-1;
-        for (let j=0;j<day.length;j++){
-          if (j===i || !placed[j] || placed[j].kind==='top' || placed[j].kind==='konferenz') continue;
-          if (values[j]<=values[i]+2) continue;
-          if (lateSunday(lid, placed[i]) && !lateAllows(km, km[j])) continue;
-          if (lateSunday(lid, placed[j]) && !lateAllows(km, km[i])) continue;
-          if (best<0 || values[j]>values[best]) best=j;
-        }
-        if (best>=0){
-          const tmp=placed[i]; placed[i]=placed[best]; placed[best]=tmp;
-          moved=true;
-        }
-      }
-      if (!moved) break;
-    }
-    const ctxBase={counts:counts, closeKey:closeKey, closeLeft:closeLeft, regularLeft:regularLeft, quota:quota, level:level, regAvg:regAvg, kmDay:km, lid:lid};
     day.forEach(function(m, i){
       const s=placed[i];
       if (!s) return;
       stampWhen(m, s, total, false, anchor);
-      const value=termValue(m.h, m.a, snap, md-1);
-      const detail=slotCostParts(m, first[i], {counts:ctxBase.counts, closeKey:ctxBase.closeKey, closeLeft:ctxBase.closeLeft, regularLeft:ctxBase.regularLeft, quota:ctxBase.quota, level:ctxBase.level, regAvg:ctxBase.regAvg, kmDay:ctxBase.kmDay, lid:ctxBase.lid, worth:values[i], km:km[i]});
-      termPin(m, 'kosten', value, s, first[i], detail.cost===cost[i][firstCol[i]]);
+      termPin(m, 'kosten', values[i], s, null, true);
     });
     day.forEach(function(m){
       if (!m.when) return;
       [m.h, m.a].forEach(function(id){ if (counts[id]) bumpKick(counts[id], m.when); });
+      if (m.when.kind==='top') [m.h, m.a].forEach(function(id){ if (topHist[id]) topHist[id].push(md); });
+      if (m.when.kind!=='konferenz' && !m.when.simultaneous) [m.h, m.a].forEach(function(id){ if (soloHist[id]) soloHist[id].push(md); });
     });
   }
   if (block[1]>=total) repairKickoffs(matches, teams, lid, anchor);
@@ -3037,18 +3227,22 @@ function termGlance(m){
     if (!give&&kind==='top') return {tag:'Topspiel-Tausch', tip:'Wert '+de1(sw.takeV)};
     return {tag:'Tausch', tip:''};
   }
+  const role=t.role||'';
   if (kind==='top'){
-    if (v.lifted||(v.same&&v.zone==='Abstieg')) return {tag:'Abstiegskampf', tip:places};
+    if (v.same&&v.zone==='Abstieg') return {tag:'Abstiegskampf', tip:places};
     if (v.same&&v.zone==='Meisterschaft') return {tag:'Meisterschaft', tip:places};
     if (v.same&&v.zone==='Aufstieg') return {tag:'Aufstiegskampf', tip:places};
-    if (places){
-      const tip=v.note&&v.note!=='kein gemeinsamer Zielkampf'?v.note:'';
-      return {tag:'Topspiel: '+places, tip:tip};
-    }
+    if (v.same&&v.zone==='Relegation') return {tag:'Relegation', tip:places};
+    if (role==='second' && v.promoted) return {tag:'Aufsteiger', tip:de1(v.total||0)};
+    if (role==='second' && v.surprise) return {tag:'Überraschung', tip:de1(v.total||0)};
+    if (role==='second') return {tag:'nicht das reizvollste', tip:de1(v.total||0)};
+    if ((v.wh||0)>=0.5 && (v.hist||0)>=(v.sport||0)) return {tag:'höchstes Ansehen', tip:de1(v.total||0)};
+    if (places) return {tag:'Topspiel: '+places, tip:v.note||''};
     return {tag:'höchstes Ansehen', tip:''};
   }
-  if (kind==='regional'){
-    if (knownKm(t.km)&&t.km<=100) return {tag:'Derby', tip:t.km+' km'};
+  if (role==='showcase' || !kind) return {tag:'Mitte der Reizliste', tip:de1(v.total||0)};
+  if (kind==='regional' || role==='late' || role==='regional'){
+    if (knownKm(t.km)&&t.km<=150) return {tag:'Derby', tip:t.km+' km'};
     if (knownKm(t.km)) return {tag:t.km+' km', tip:''};
     return {tag:'Regional', tip:''};
   }
@@ -3166,6 +3360,50 @@ function termSwapLine(m, rich){
   if (!give) return 'Topspiel nach Tausch: der Spielwert '+de1(own)+' liegt mehr als 2 über dem ursprünglichen Topspiel ('+de1(other)+').';
   return 'Der Topspiel-Platz geht an das Paar mit Spielwert '+de1(other)+', mehr als 2 über '+de1(own)+'.';
 }
+function termRoleReason(m, rich, lid){
+  const slot=rich.pick||(m.when?{dow:m.when.dow, time:m.when.time, kind:m.when.kind||''}:null);
+  const v=rich.value||{};
+  const role=rich.role||termRole(lid, slot);
+  const reiz=de1(v.total||0);
+  const parts=(rich.pick&&rich.pick.parts)||[];
+  const zeit=parts.filter(function(p){ return p.t==='zeit' && p.add<0; }).sort(function(a, b){ return a.add-b.add; })[0];
+  const konf=parts.filter(function(p){ return p.t==='konf' && p.add<0; })[0];
+  const solo=parts.filter(function(p){ return p.t==='solo' && p.add>0; })[0];
+  if (zeit && zeit.add<=-100000) return termZeitLine(zeit, slot);
+  if (konf && konf.add<=-80000) return termKonfLine(konf, slot);
+  if (role==='prime'){
+    let why=termSlotLabel(slot)+', höchster Reizwert '+reiz+', Ansehen-Anteil '+de1(v.hist||0)+', Tabellen-Anteil '+de1(v.sport||0);
+    if (v.derby) why+=', Derby-Aufschlag '+de1(v.derby);
+    if (v.same&&v.zone) why+=', '+v.zone;
+    else if (v.note==='noch keine Tabelle') why+=', noch keine Tabelle';
+    if (v.ph!=null&&v.pa!=null) why+=', Platz '+v.ph+' gegen '+v.pa;
+    return why+'.';
+  }
+  if (role==='second'){
+    let why=termSlotLabel(slot)+', starkes Spiel mit Reizwert '+reiz+', meist nicht das reizvollste';
+    if (v.promoted) why+=', ein Aufsteiger ist dabei';
+    else if (v.surprise) why+=', ein Überraschungsteam ist dabei';
+    if (v.ph!=null&&v.pa!=null) why+=', Platz '+v.ph+' gegen '+v.pa;
+    return why+'.';
+  }
+  if (role==='late'){
+    let why=termSlotLabel(slot)+', regionales Spiel';
+    if (knownKm(rich.km)&&rich.km<=150) why+=', Derby über '+termKmText(rich.km);
+    else why+=', '+termKmText(rich.km);
+    const spaet=parts.filter(function(p){ return p.t==='spaet'; })[0];
+    if (spaet&&spaet.allowed) why+=', der späte Sonntag hält die Grenze'+(spaet.limit!=null?' von '+spaet.limit+' km':'');
+    return why+'.';
+  }
+  if (role==='showcase') return termSlotLabel(slot)+', solides Einzelspiel aus der Mitte der Reizliste, Reizwert '+reiz+'.';
+  if (role==='regional'){
+    if (knownKm(rich.km)&&rich.km<=150) return termSlotLabel(slot)+', regionales Spiel, Derby über '+termKmText(rich.km)+'.';
+    return termSlotLabel(slot)+', regionales Spiel, kurze Wege, '+termKmText(rich.km)+'.';
+  }
+  if (solo) return termSlotLabel(slot)+', '+termWho(solo.id)+' braucht in dieser Halbserie noch einen Einzeltermin.';
+  if (zeit) return termZeitLine(zeit, slot);
+  if (konf) return termKonfLine(konf, slot);
+  return termSlotLabel(slot)+', die übrigen Spiele dieses Spieltags.';
+}
 function termReasonLine(m, rich, saved, lid){
   try{
     if (saved&&saved.fix){
@@ -3181,7 +3419,7 @@ function termReasonLine(m, rich, saved, lid){
       const line=termSwapLine(m, rich);
       if (line) return line;
     }
-    if (rich&&(rich.pick||rich.how==='kosten')) return termFactorLine(m, rich, lid);
+    if (rich&&(rich.pick||rich.how==='kosten')) return termRoleReason(m, rich, lid);
     if (m.when) return 'Angesetzt auf '+termSlotLabel(m.when)+'.';
     return 'noch nicht terminiert';
   }catch(e){
@@ -6250,24 +6488,28 @@ function regelnTermin(){
     +'<p>Der erste Freitag einer Saison ist der Freitag, der auf den 14. August des Startjahres fällt, oder der Freitag davor. Jeder weitere Spieltag liegt sieben Tage später. Liegt der Spieltag in der Rückrunde, kommen 28 Tage Winterpause dazu. Die Rückrunde beginnt nach der Hälfte der Spieltage. In '+esc(expandSeason('2026/27'))+' ist der erste Freitag der '+regelnDeDate(fri)+'. Zwischen dem Freitag des 19. und des 20. Spieltags liegen '+gap+' Tage. In '+esc(expandSeason('2040/41'))+' ist der erste Freitag der '+regelnDeDate(open2040)+', der 38. Spieltag fällt auf einen Freitag im Jahr '+end2040.slice(0,4)+'. So läuft der Kalender auch nach '+esc(expandSeason('2034/35'))+' weiter. Freitag ist dieser Tag, Samstag einen Tag später, Sonntag zwei, Mittwoch drei, Donnerstag vier.</p>'
     +'<p>Die Anstoßzeiten werden in Blöcken vergeben. Der erste Block hat sechs Spieltage, jeder weitere vier, abgeschnitten an der Hinrundengrenze und am Saisonende.</p>'
     +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Spieltage','Blöcke'])+blocks+'</tbody></table>'
-    +'<p>Zu Beginn hat kein Spiel eine Uhrzeit. Der Knopf für den ersten Spieltag setzt nur den ersten Block der gerade geöffneten Liga, und nur solange noch nichts terminiert ist. Sind alle Spiele eines Blocks eingetragen, kommt der nächste Block. Die Wertung eines Blocks steht am ersten Spieltag dieses Blocks fest und ändert sich innerhalb des Blocks nicht. Die Simulation arbeitet die Blöcke der Reihe nach ab, spielt sie und terminiert erst danach den nächsten, damit die Tabelle weiterzählt.</p>';
+    +'<p>Zu Beginn hat kein Spiel eine Uhrzeit. Der Knopf für den ersten Spieltag setzt nur den ersten Block der gerade geöffneten Liga, und nur solange noch nichts terminiert ist. Sind alle Spiele eines Blocks eingetragen, kommt der nächste Block. Die Wertung eines Blocks steht am ersten Spieltag dieses Blocks fest und ändert sich innerhalb des Blocks nicht. Die Simulation arbeitet die Blöcke der Reihe nach ab, spielt sie und terminiert erst danach den nächsten, damit die Tabelle weiterzählt. Schon terminierte Spieltage bleiben stehen.</p>'
+    +'<p>Welches Spiel welchen Platz bekommt, entscheidet der Reizwert. Das Ansehen-Gewicht ist 0,80 am ersten Spieltag, 0,50 zur Saisonmitte und 0,25 am letzten Spieltag, dazwischen linear. Das Tabellen-Gewicht ist der Rest zu 1. Der Ansehen-Anteil streckt das Ansehen in der Liga auf 0 bis 100 und mischt beide Vereine: der höhere Wert zählt vierfach, der niedrigere einfach. Der Tabellen-Anteil ist 50, solange noch keine Tabelle steht. Danach zählt, wie eng beide stehen und ob es um die Meisterschaft, um Europa oder den Aufstieg, um die Relegation oder um den Abstieg geht. Liegt die Luftlinie bekannt bei höchstens 150 km, kommt ein Derby-Aufschlag von 8 dazu. Dieselbe Paarung mit derselben Tabelle ergibt denselben Reizwert.</p>'
+    +'<p>In der Bundesliga ist Samstag 18:30 das reizvollste Spiel, Freitag 20:30 ein starkes Spiel und meist nicht das beste, dort dürfen auch Aufsteiger und Überraschungsteams ran. Sonntag 17:30 ist das regionale Spiel, Sonntag 15:30 ein solides Einzelspiel aus der Mitte der Reizliste, Samstag 15:30 die Konferenz. Die anderen Ligen verteilen analog auf ihre vorhandenen Topspiel-, Regional- und Konferenzplätze. Die Amateurliga hat keine Anstoßzeiten.</p>'
+    +'<p>Ein Verein hat höchstens zwei Topspiele in vier aufeinanderfolgenden Spieltagen. In jeder Halbserie hat er mindestens zwei Einzeltermine, also Spiele außerhalb der Konferenz. Die beiden letzten Spieltage zählen nicht als Einzeltermin. Liegen zwei Spiele beim Reizwert eng beieinander, bekommt den Platz der Verein, der diese Anstoßzeit seltener hatte.</p>';
 }
 function regelnTop(){
-  const rows=regelnPhaseRows(38).map(function(r){
-    return '<tr><td class="num">'+(r.from===r.to?String(r.from):(r.from+'–'+r.to))+'</td><td class="num">'+Math.round(r.h*100)+'</td><td class="num">'+Math.round(r.s*100)+'</td></tr>';
-  }).join('');
+  const rows='<tr><td class="num">1</td><td class="num">80</td><td class="num">20</td></tr>'
+    +'<tr><td>Saisonmitte</td><td class="num">50</td><td class="num">50</td></tr>'
+    +'<tr><td>letzter Spieltag</td><td class="num">25</td><td class="num">75</td></tr>';
   return '<h2>Topspiele</h2>'
-    +'<p>Jedes Spiel bekommt einen Wert von 0 bis 100, auf eine Nachkommastelle gerundet. Er mischt das Ansehen der beiden Vereine mit dem sportlichen Stand. Das Ansehen wird in der Liga auf 0 bis 100 gestreckt, der niedrigste Wert auf 0 und der höchste auf 100. Sind alle gleich, steht jeder bei 50. Die Historie eines Paares ist 0,4 mal dem Mittel der beiden Werte plus 0,6 mal dem kleineren Wert.</p>'
-    +'<p>Der Sportwert ist 0, solange einer der beiden noch kein Spiel hat. Sonst zählt ein gemeinsamer Zielkampf. Geprüft werden Abstieg, Aufstieg, Meisterschaft, Champions League auf Platz 4, Europa League auf Platz 6 und Conference League auf Platz 7, soweit die Liga diese Linie hat. Ein Verein liegt im Kampf, wenn er höchstens zwei Plätze von der Linie entfernt ist. Der Punkteabstand zur anderen Seite der Linie wird an dem gemessen, was in den restlichen Spieltagen noch holbar ist, drei Punkte je offenem Spieltag, mindestens ein Spieltag. Nähe, Abstand und die Zahl der schon gespielten Partien, voll ab dem vierten Spiel, ergeben die Hitze. Abstieg zählt vor den letzten acht Spieltagen nur mit 8 Prozent dieser Hitze. Liegen beide über 0,12 Hitze im selben Kampf, steigt der Sportwert mit dem Fortschritt der Saison, mit der Enge des Punkteabstands und mit der Form. Die Form sind alle bisherigen Ergebnisse bis zum Block, Sieg 1, Remis 0,5, Niederlage 0, nicht nur die letzten fünf der Tabelle.</p>'
-    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Spieltag bei 38','Historie in Prozent','Sport in Prozent'])+rows+'</tbody></table>'
-    +'<p>Dieselben Schnitte gelten bei 30 und 34 Spieltagen. Ab Spieltag 27 bis zum Ende bleiben 20 Prozent Historie und 80 Prozent Sport. Vor der Rückrunde ist der Spielwert Historie mal ihrem Gewicht plus Sport mal seinem Gewicht.</p>'
-    +'<p>Ab dem ersten Spieltag der Rückrunde kommt die Spitze dazu. In der Bundesliga ist die Linie Platz 7, sonst die Aufstiegsgrenze, mindestens Platz 1. Ein Verein auf oder über der Linie behält fast das volle Gewicht: Platz 1 ist 1, und jeder Platz dahinter verliert 0,28 geteilt durch die Linienlänge. Dahinter zählt 0,45 mal dem, was vom Rückstand auf den Verein der Linie noch übrig ist, wenn 20 Punkte Abstand null bedeuten. Die beiden Gewichte mal 52, höchstens 100, sind der Spitzenanteil. In der Rückrunde setzt sich der Spielwert zu 22 Prozent aus dem bisherigen Mix und zu 78 Prozent aus dem größeren von Spitzenanteil und einem Viertel des Mix zusammen. In den letzten acht Spieltagen hebt ein gemeinsamer Abstiegskampf den Wert mindestens auf 68 plus 0,12 mal den Sportwert, höchstens auf 100.</p>'
-    +'<p>Ein Topspiel-Platz bevorzugt den höheren Spielwert, in der Kostenrechnung mit dem Faktor 800. Danach tauscht der Plan bis zu sechsmal: Ein Topspiel gibt den Platz an ein Spiel ab, das kein Topspiel und keine Konferenz ist und im Wert um mehr als 2 darüber liegt. Der späte Sonntag muss danach noch erlaubt sein.</p>';
+    +'<p>Jedes Spiel bekommt einen Reizwert, auf eine Nachkommastelle gerundet. Er ist das Ansehen-Gewicht mal dem Ansehen-Anteil plus das Tabellen-Gewicht mal dem Tabellen-Anteil plus den Derby-Aufschlag. Das Ansehen-Gewicht fällt linear von 0,80 am ersten Spieltag über 0,50 zur Saisonmitte auf 0,25 am letzten Spieltag. Bei gerader Spieltagszahl liegt die Mitte zwischen den beiden mittleren Spieltagen. Das Tabellen-Gewicht ist der Rest zu 1. Dieselben Anker gelten bei 30 und bei 34 Spieltagen.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Spieltag','Ansehen in Prozent','Tabelle in Prozent'])+rows+'</tbody></table>'
+    +'<p>Das Ansehen wird in der Liga auf 0 bis 100 gestreckt, der niedrigste Wert auf 0 und der höchste auf 100. Sind alle gleich, steht jeder bei 50. Der Ansehen-Anteil eines Paares ist der höhere Wert vierfach plus der niedrigere Wert, geteilt durch fünf. Beide Vereine zählen, der größere Name trägt das Spiel.</p>'
+    +'<p>Der Tabellen-Anteil ist 50, solange einer der beiden noch kein Spiel hat. Danach mischt er die Enge mit dem Einsatz. Die Enge ist der Abstand der Plätze und der Punkte, gemessen an dem, was in den offenen Spieltagen noch holbar ist, drei Punkte je Spieltag, mindestens ein Spieltag. Der Einsatz prüft Meisterschaft auf Platz 1, in der Bundesliga Europa auf den Plätzen 4, 6 und 7, sonst den Aufstieg, dazu Relegation und Abstieg an der Abstiegsgrenze. Ein Verein liegt im Kampf, wenn er höchstens drei Plätze von der Linie entfernt ist und der Punkteabstand noch aufholbar ist. Ein enges Spiel, in dem beide um dieselbe Sache spielen, liegt hoch. Ein Spiel ohne Zielkampf bleibt niedrig.</p>'
+    +'<p>Der Derby-Aufschlag ist 8, wenn die Luftlinie bekannt und höchstens 150 km ist. Sonst ist er 0. Er wird nicht mit den Gewichten multipliziert.</p>'
+    +'<p>Gibt es mehrere Topspiel-Plätze, bekommt der Samstag, und bei mehreren Samstagen der späteste, das reizvollste noch zulässige Spiel. Jeder weitere Topspiel-Platz bekommt ein starkes Spiel und meist nicht das reizvollste. Aufsteiger, die in der Vorsaison nicht in dieser Liga standen, und Überraschungsteams, die nach mindestens sechs Spielen mindestens sechs Plätze vor ihrem Ansehen liegen, können diesen Platz bekommen. Ein Verein mit schon zwei Topspielen in den drei Spieltagen davor bleibt außen vor, solange ein anderes Spiel den Platz tragen kann.</p>';
 }
 function regelnRegional(){
   return '<h2>Regionale Spiele</h2>'
-    +'<p>Regionale Anstöße sollen kurze Wege bekommen. Die Strecke ist der Großkreis mit Radius 6371 km, auf volle Kilometer gerundet. Fehlen Koordinaten, ist die Strecke unbekannt. In der Kostenrechnung zählt eine bekannte Strecke mit dem Faktor 8, eine unbekannte wie 400 km. Das gilt nur für die Wahl des Platzes, nicht für die 300-Kilometer-Regel.</p>'
-    +'<p>In den Ligen der Ebenen 1 bis 4 kostet ein weiterer Regionalplatz 220, wenn der Verein schon mehr als 1,5 Regionalspiele über dem bisherigen Schnitt aller Vereine liegt. Nach der Vergabe liegen die regionalen Spiele eines Spieltags im Mittel nicht weiter als die übrigen, soweit die anderen Regeln das zulassen.</p>';
+    +'<p>Regionale Anstöße sollen kurze Wege bekommen. Die Strecke ist der Großkreis mit Radius 6371 km, auf volle Kilometer gerundet. Fehlen Koordinaten, ist die Strecke unbekannt und zählt bei der Wahl wie 400 km. Das gilt nur für die Wahl des Platzes, nicht für die 300-Kilometer-Regel.</p>'
+    +'<p>Der späteste regionale Sonntag geht an das Spiel mit dem stärksten regionalen Reiz, Derby oder kurze Luftlinie, und nur innerhalb der 300-Kilometer-Regel. Weitere Regionalplätze gehen ebenfalls an kurze Wege. Ein Derby bis 150 km wird dabei vorgezogen. In der Bundesliga ist Sonntag 15:30 kein reines Wegespiel: die Art bleibt Regional, die Vergabe nimmt das solide Einzelspiel aus der Mitte der Reizliste. Plätze ohne Art, in der Regionalliga Sonntag 13:00, sind ebenfalls Einzelspiele aus der Mitte.</p>'
+    +'<p>Liegt ein Verein in den Ebenen 1 bis 4 schon mehr als 1,5 Regionalspiele über dem Schnitt, rutscht er bei einem knappen regionalen Vergleich nach hinten. Der späte Sonntag bleibt innerhalb seiner Grenze.</p>';
 }
 function regelnAnstoss(){
   const leagues=[['BL','Bundesliga'],['BL2','2. Bundesliga'],['BL3','3. Bundesliga'],['L4NO','4. Liga'],['RGN','Regionalliga']];
@@ -6278,8 +6520,8 @@ function regelnAnstoss(){
   return '<h2>Anstoßzeiten</h2>'
     +'<p>Die 4. Liga hat neun Anstöße, die Regionalliga acht. Sonntag 13:00 der Regionalliga hat keine Art. Jeder Verein braucht von jeder vorkommenden Uhrzeit mindestens zwei Spiele, einschließlich der Schlusszeit. Außerdem braucht er mindestens die Konferenzquote: 40 Prozent der Spieltage, gerundet. Bei 38 Spieltagen sind das '+confQuota(38)+', bei 34 sind es '+confQuota(34)+', bei 30 sind es '+confQuota(30)+'.</p>'
     +blocks
-    +'<p>Die beiden letzten Spieltage laufen alle gleichzeitig auf dem ersten Samstagsplatz der Konferenz. Sie zählen für diese Uhrzeit und für die Konferenzquote mit. An den übrigen Spieltagen minimiert die Kostenrechnung die Summe, für beide Vereine. Fehlen einer Uhrzeit noch Einsätze und wäre die Zwei ohne den heutigen Platz nicht mehr erreichbar, bekommt dieser Platz 100.000 Abzug. Sonst gibt jeder fehlende Einsatz 2.500 Abzug. Ist die Zwei schon erreicht, kostet jeder Einsatz über dieser Zwei 40. Die Schlusszeit rechnet die beiden letzten Spieltage schon ein, ein zusätzlicher Einsatz kostet 40 je schon vorhandenem. Fehlt die Konferenzquote und ist sie ohne den heutigen Konferenzplatz nicht mehr zu schaffen, bekommt ein Konferenzplatz 80.000 Abzug und ein anderer Platz 80.000 Aufschlag. Liegt das Konferenzdefizit über 45 Prozent der restlichen normalen Spieltage, gibt es 500 Abzug je fehlendem Konferenzspiel.</p>'
-    +'<p>Im letzten Block werden Verstöße gegen diese Mindestzahlen getauscht, nur innerhalb eines Spieltags und nie an den beiden letzten Tagen. Ein Tausch darf keinen der beiden Vereine unter die Grenze drücken und darf die 300-Kilometer-Regel nicht brechen. Gibt es keinen solchen Tausch mehr, bleibt der Stand stehen.</p>';
+    +'<p>Die beiden letzten Spieltage laufen alle gleichzeitig auf dem ersten Samstagsplatz der Konferenz. Sie zählen für diese Uhrzeit und für die Konferenzquote mit. An den übrigen Spieltagen vergibt der Reizwert die Plätze: das reizvollste Spiel auf den Topspiel-Samstag, ein starkes weiteres Spiel auf den anderen Topspiel-Platz, das regional reizvollste auf den späten Sonntag, ein Spiel aus der Mitte auf den Einzelplatz, der Rest in die Konferenz. Liegen zwei Spiele eng beieinander, bekommt den Platz der Verein, der diese Anstoßzeit seltener hatte.</p>'
+    +'<p>Jede Uhrzeit soll mindestens zweimal vorkommen, die Konferenzquote mindestens zu 40 Prozent. Fehlt einer Uhrzeit noch ein Einsatz und wäre die Zwei ohne den heutigen Platz nicht mehr erreichbar, zieht diese Uhrzeit vor. Dasselbe gilt für die Konferenzquote. Im letzten Block werden verbliebene Lücken getauscht, nur innerhalb eines Spieltags und nie an den beiden letzten Tagen. Ein Tausch darf keinen Verein unter die Mindestzahl drücken, die 300-Kilometer-Regel nicht brechen, keinem Verein ein drittes Topspiel in vier Spieltagen geben und keinen Einzeltermin der Halbserie unter zwei fallen lassen. Gibt es keinen solchen Tausch mehr, bleibt der Stand stehen.</p>';
 }
 function regelnKm(){
   const lids=[['BL','Bundesliga'],['BL2','2. Bundesliga'],['BL3','3. Bundesliga'],['L4NO','4. Liga'],['RGN','Regionalliga']];
@@ -7694,6 +7936,35 @@ function fixtureRuleFails(matches, teams){
     a.forEach(function(m){ want[m.a+'>'+m.h]=1; });
     if (b.length!==a.length || b.some(function(m){ return !want[m.h+'>'+m.a]; })) fails.push('Spiegel '+md);
   }
+  return fails;
+}
+function reizFairFails(matches, teams){
+  const fails=[];
+  const total=maxMd(matches);
+  const half=total/2;
+  const tops={};
+  teams.forEach(function(id){ tops[id]=[]; });
+  (matches||[]).forEach(function(m){
+    if (m.when&&m.when.kind==='top') [m.h, m.a].forEach(function(id){ if (tops[id]) tops[id].push(m.md); });
+  });
+  teams.forEach(function(id){
+    const ms=(tops[id]||[]).slice().sort(function(a, b){ return a-b; });
+    for (let i=0;i<ms.length;i++){
+      let n=0;
+      for (let j=i;j<ms.length && ms[j]<=ms[i]+3; j++) n++;
+      if (n>2) fails.push('Topgrenze '+id+' '+ms[i]);
+    }
+    [[1, half],[half+1, total-2]].forEach(function(span){
+      if (span[1]<span[0]) return;
+      let n=0;
+      (matches||[]).forEach(function(m){
+        if (m.md<span[0]||m.md>span[1]) return;
+        if (m.h!==id && m.a!==id) return;
+        if (m.when && m.when.kind!=='konferenz' && !m.when.simultaneous) n++;
+      });
+      if (n<2) fails.push('Einzel '+id+' '+span[0]+' '+n);
+    });
+  });
   return fails;
 }
 function kickRuleFails(matches, teams, lid){
@@ -9545,11 +9816,13 @@ function selfTest(){
     if (l3Slots.filter(function(s){ return s.dow==='So'&&s.kind==='regional'; }).length!==3 || !l3Slots.some(function(s){ return s.dow==='So'&&s.time==='13:30'&&s.kind==='regional'; })) fails.push('3. Liga Sonntag');
     if (l4Slots.filter(function(s){ return s.dow==='Sa'&&s.time==='14:00'&&s.kind==='konferenz'; }).length!==4 || l4Slots.filter(function(s){ return s.dow==='So'&&s.time==='13:30'&&s.kind==='regional'; }).length!==2 || !l4Slots.some(function(s){ return s.dow==='Sa'&&s.time==='18:00'&&s.kind==='top'; })) fails.push('4. Liga Anstöße');
     if (rgSlots.filter(function(s){ return s.dow==='Fr'&&s.time==='18:00'&&s.kind==='regional'; }).length!==2 || rgSlots.filter(function(s){ return s.dow==='Sa'&&s.time==='13:00'&&s.kind==='konferenz'; }).length!==3 || !rgSlots.some(function(s){ return s.dow==='Sa'&&s.time==='16:00'&&s.kind==='top'; }) || rgSlots.filter(function(s){ return s.dow==='So'&&s.time==='13:00'&&!s.kind; }).length!==2) fails.push('Regionalliga Anstöße');
-    const pStart=phaseWeights(38, 0), pLate=phaseWeights(38, 26);
-    if (pStart.h!==0.8 || pStart.s!==0.2 || Math.abs(pLate.h-0.2)>1e-9 || Math.abs(pLate.s-0.8)>1e-9) fails.push('Phase');
+    const pStart=phaseWeights(38, 0), pEnd=phaseWeights(38, 37);
+    const pMidA=phaseWeights(38, 18), pMidB=phaseWeights(38, 19);
+    if (pStart.h!==0.8 || pStart.s!==0.2 || pEnd.h!==0.25 || Math.abs(pEnd.s-0.75)>1e-9) fails.push('Phase');
+    if (!(pMidA.h>0.49 && pMidA.h<0.52 && pMidB.h>0.48 && pMidB.h<0.51)) fails.push('Phase Mitte '+pMidA.h+'/'+pMidB.h);
     const openSnap={info:{a:{id:'a', sp:0, ansehen:90, sport:null, sportPlace:null, pkt:0, form:[]}, b:{id:'b', sp:0, ansehen:10, sport:null, sportPlace:null, pkt:0, form:[]}}, total:38, table:[], zones:{n:20, up:0, down:3, meister:1, cl:4, el:6, uecl:7}};
     const openVal=termValue('a', 'b', openSnap, 0);
-    if (openVal.sport!==0 || openVal.wh!==0.8 || openVal.ws!==0.2) fails.push('Start ohne Tabelle');
+    if (openVal.sport!==50 || openVal.wh!==0.8 || openVal.ws!==0.2 || openVal.note.indexOf('Tabelle')<0 || openVal.hist!==74 || openVal.total!==69.2 || openVal.derby!==0) fails.push('Start ohne Tabelle '+openVal.total+'/'+openVal.hist+'/'+openVal.sport+'/'+openVal.derby);
     const ladder=[], heat={};
     for (let pl=1; pl<=20; pl++){
       const id='p'+pl, pkt=pl>=17?40-(pl-17)*2:80-pl;
@@ -9562,8 +9835,24 @@ function selfTest(){
     const earlyDuel=termValue('p18', 'p19', lateSnap, 3);
     const peak=termValue('p1', 'p2', lateSnap, 20);
     const midtable=termValue('p10', 'p11', lateSnap, 20);
-    if (!(duel.sport>calm.sport && duel.note.indexOf('Abstieg')>=0 && duel.sport>earlyDuel.sport)) fails.push('Abstiegsduell '+duel.sport+'/'+calm.sport+'/'+earlyDuel.sport+' '+duel.note);
+    if (!(duel.sport>calm.sport && duel.note.indexOf('Abstieg')>=0 && duel.total>earlyDuel.total)) fails.push('Abstiegsduell '+duel.sport+'/'+calm.sport+'/'+duel.total+'/'+earlyDuel.total+' '+duel.note);
     if (!(peak.total>midtable.total)) fails.push('Spitzenspiel '+peak.total+'/'+midtable.total);
+    let nearD=null, farD=null;
+    const blIds=season.leagues.BL.teams;
+    for (let i=0;i<blIds.length;i++) for (let j=i+1;j<blIds.length;j++){
+      const km=kmBetween(blIds[i], blIds[j]);
+      if (!knownKm(km)) continue;
+      if (km<=150 && (!nearD || km<nearD.km)) nearD={h:blIds[i], a:blIds[j], km:km};
+      if (km>400 && (!farD || km>farD.km)) farD={h:blIds[i], a:blIds[j], km:km};
+    }
+    const freshSnap=termSnap(season, 'BL', 1);
+    if (!nearD || !farD) fails.push('Derby Paar');
+    else {
+      const d=termValue(nearD.h, nearD.a, freshSnap, 0);
+      const f=termValue(farD.h, farD.a, freshSnap, 0);
+      const expect=Math.round((d.wh*d.hist+d.ws*d.sport+d.derby)*10)/10;
+      if (d.derby!==8 || f.derby!==0 || Math.abs(d.total-expect)>0.15) fails.push('Derby '+d.derby+'/'+f.derby+'/'+d.total+'/'+expect);
+    }
     const gapDays=Math.round((new Date(fridayOf(20, 19)+'T12:00:00Z')-new Date(fridayOf(19, 19)+'T12:00:00Z'))/86400000);
     if (gapDays!==35) fails.push('Kalender '+gapDays);
     if (seasonFriday('2026/27')!=='2026-08-14') fails.push('Freitag 2026 '+seasonFriday('2026/27'));
@@ -9578,18 +9867,21 @@ function selfTest(){
     if (!fx.filter(function(m){ return m.md<=6; }).every(function(m){ return m.when; })) fails.push('Block 1');
     const bl1=fx.filter(function(m){ return m.md===1 && m.when; });
     const blSnap=termSnap(season, 'BL', 1);
-    const blScored=bl1.map(function(m){ return {kind:m.when.kind, v:termValue(m.h, m.a, blSnap, 0).total, km:kmBetween(m.h, m.a)}; });
+    const blScored=bl1.map(function(m){ return {kind:m.when.kind, dow:m.when.dow, time:m.when.time, v:termValue(m.h, m.a, blSnap, 0).total, km:kmBetween(m.h, m.a)}; });
     const valueOrder=blScored.map(function(s){ return s.v; }).sort(function(a, b){ return b-a; });
-    const topVals=blScored.filter(function(s){ return s.kind==='top'; }).map(function(s){ return s.v; }).sort(function(a, b){ return b-a; });
-    if (topVals.length!==2 || topVals[0]<valueOrder[0]-0.2 || topVals[1]<valueOrder[1]-0.2) fails.push('Topspiel Spieltag 1 '+topVals.join('/')+' gegen '+valueOrder.slice(0, 2).join('/'));
+    const prime=blScored.filter(function(s){ return s.dow==='Sa'&&s.time==='18:30'; })[0];
+    const friday=blScored.filter(function(s){ return s.dow==='Fr'&&s.time==='20:30'; })[0];
+    const late=blScored.filter(function(s){ return s.dow==='So'&&s.time==='17:30'; })[0];
+    if (!prime || prime.v<valueOrder[0]-0.2) fails.push('Topspiel Samstag '+(prime?prime.v:'fehlt'));
+    if (!friday || friday.v>prime.v+0.2) fails.push('Topspiel Freitag '+(friday?friday.v:'fehlt'));
+    if (!friday || friday.v<valueOrder[3]-0.2) fails.push('Freitag schwach '+(friday?friday.v:'fehlt')+'/'+valueOrder.slice(0, 4).join('/'));
     function meanKm(rows){
       const known=rows.map(function(s){ return s.km; }).filter(knownKm);
       if (!known.length) return null;
       return known.reduce(function(s, v){ return s+v; }, 0)/known.length;
     }
-    const regMean=meanKm(blScored.filter(function(s){ return s.kind==='regional'; }));
-    const otherMean=meanKm(blScored.filter(function(s){ return s.kind!=='regional'; }));
-    if (regMean==null || otherMean==null || regMean>otherMean) fails.push('Regional kürzer '+regMean+'/'+otherMean);
+    const knownK=blScored.map(function(s){ return s.km; }).filter(knownKm).sort(function(a, b){ return a-b; });
+    if (!late || !lateAllows(blScored.map(function(s){ return s.km; }), late.km) || (knownK.length && late.km>knownK[Math.min(2, knownK.length-1)])) fails.push('Regional Sonntag '+(late?late.km:'fehlt'));
     if (fx.some(function(m){ return m.md===7&&m.when; })) fails.push('Block 2 zu früh');
     fx.forEach(function(m){ if (m.md<=6){ m.hg=1; m.ag=0; } });
     maybeAdvance(season, 'BL');
@@ -9606,6 +9898,7 @@ function selfTest(){
     if (!lastDays.length || !lastDays.every(function(m){ return m.when&&m.when.dow==='Sa'&&m.when.time==='15:30'&&m.when.simultaneous; })) fails.push('letzte Spieltage');
     ['BL','BL2','BL3','L4NO','RGN'].forEach(function(lid){
       kickRuleFails(season.leagues[lid].matches, season.leagues[lid].teams, lid).slice(0, 4).forEach(function(msg){ fails.push(msg); });
+      reizFairFails(season.leagues[lid].matches, season.leagues[lid].teams).slice(0, 6).forEach(function(msg){ fails.push(lid+' '+msg); });
     });
     ['BL','BL2','BL3','L4NO','L4SW','RGN','RGNO','RGW','RGS'].forEach(function(lid){
       let bad=0;
@@ -9951,7 +10244,7 @@ function termBuild(lid, ids){
 }
 function termProof(){
   const fails=[];
-  const expect={BL:'1b89cb58', BL2:'461a34cd', BL3:'67e8ed04', L4NO:'4f2a526b', L4SW:'f4f9388d', RGN:'38470333', RGNO:'90581303', RGW:'e3dc8c5f', RGS:'6a8a028b'};
+  const expect={BL:'eb3814ba', BL2:'6faf7db9', BL3:'32f37dfe', L4NO:'7f23f9d', L4SW:'1ab24ca9', RGN:'c6373e7b', RGNO:'670d6bf9', RGW:'7d3b03f7', RGS:'fd5d72e7'};
   const built={};
   const keep={mode:view.mode, sub:view.sub, sheet:view.sheet, termSub:view.termSub, md:view.md};
   try{
