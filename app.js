@@ -1901,15 +1901,18 @@ function slotCostParts(m, s, ctx){
   }
   if (s.kind==='regional'){
     const known=knownKm(ctx.km);
+    const tier=regionalTier(ctx.km);
+    const tierAdd=regionalTierAdd(ctx.km);
     const kmAdd=(known?ctx.km:400)*8;
-    c+=kmAdd;
-    parts.push({t:'km', km:ctx.km, known:!!known, add:kmAdd});
-  }
-  if (lateSunday(ctx.lid, s)){
-    const allowed=lateAllows(ctx.kmDay, ctx.km);
-    const lateAdd=allowed?0:5000000;
-    c+=lateAdd;
-    parts.push({t:'spaet', allowed:!!allowed, km:ctx.km, limit:lateLimit(ctx.kmDay), add:lateAdd});
+    let confHold=0;
+    [m.h, m.a].forEach(function(id){
+      const cnt=ctx.counts[id];
+      if (!cnt) return;
+      const def=(ctx.quota||0)-cnt.conf-(ctx.closeLeft||0);
+      if (def>2) confHold+=Math.min(80000, def*15000);
+    });
+    c+=tierAdd+kmAdd+confHold;
+    parts.push({t:'km', km:ctx.km, known:!!known, add:kmAdd, tier:tier, tierAdd:tierAdd, confHold:confHold});
   }
   if (!isFinite(c)) c=1e9;
   return {cost:Math.round(c), parts:parts};
@@ -2034,7 +2037,7 @@ function termStory(season, lid){
             from:gave?origin:(partner&&partner.term&&partner.term.was?termParse(partner.term.was):origin),
             to:gave?landed:(partner?termParse(partner.term.slot):landed)});
         }
-        speak(m, {how:'kosten', value:value, km:km[i], block:[block[0], block[1]],
+        speak(m, {how:'kosten', value:value, km:km[i], kmDay:km, block:[block[0], block[1]],
           pick:{dow:pick.dow, time:pick.time, kind:pick.kind||'', cost:detail.cost, parts:detail.parts},
           best:best && termCode(best)!==termCode(pick) && bestCost<detail.cost?{dow:best.dow, time:best.time, kind:best.kind||'', cost:bestCost}:null,
           swaps:swaps, repairs:[]});
@@ -2117,9 +2120,6 @@ function repairKickoffs(matches, teams, lid, anchor){
           if ((c[id].by[mineKey]||0)-1<2) ok=false;
           if (mine.when.kind==='konferenz' && c[id].conf-1<quota) ok=false;
         });
-        const dayKm=day.map(function(row){ return kmBetween(row.h, row.a); });
-        if (lateSunday(lid, other.when) && !lateAllows(dayKm, kmBetween(mine.h, mine.a))) ok=false;
-        if (lateSunday(lid, mine.when) && !lateAllows(dayKm, kmBetween(other.h, other.a))) ok=false;
         if (!ok) return;
         const holdA=mine.when, holdB=other.when;
         mine.when=holdB;
@@ -2356,6 +2356,53 @@ function minTrace(season, lid){
   });
   return {md:md, rows:rows};
 }
+function regionalTier(km){
+  if (!knownKm(km)) return 3;
+  if (km<=100) return 1;
+  if (km<=300) return 2;
+  return 3;
+}
+function regionalTierAdd(km){
+  const tier=regionalTier(km);
+  if (tier===1) return 0;
+  if (tier===2) return 45000;
+  return 90000;
+}
+function regionalKeep(slot, incomingKm, outgoingKm){
+  if (!slot || slot.kind!=='regional') return true;
+  return !(regionalTier(incomingKm)>=3 && regionalTier(outgoingKm)<3);
+}
+function regionalBuckets(matches){
+  const out={n:0, near:0, mid:0, far:0, farCases:[], whyNo:0, whyBound:0};
+  const days={};
+  (matches||[]).forEach(function(m){
+    if (!m.when||isClosingMd(maxMd(matches), m.md)) return;
+    (days[m.md]=days[m.md]||[]).push(m);
+  });
+  Object.keys(days).forEach(function(md){
+    const day=days[md];
+    const kms=day.map(function(m){ return kmBetween(m.h, m.a); });
+    const anyShort=kms.some(function(km){ return knownKm(km)&&km<=300; });
+    day.forEach(function(m, i){
+      if (!m.when||m.when.kind!=='regional') return;
+      const km=kms[i];
+      out.n++;
+      const tier=regionalTier(km);
+      if (tier===1) out.near++;
+      else if (tier===2) out.mid++;
+      else {
+        out.far++;
+        if (!knownKm(km) || !anyShort) out.whyNo++;
+        else out.whyBound++;
+        if (out.farCases.length<8){
+          const why=!knownKm(km)?'Strecke unbekannt':anyShort?'kürzere Begegnung an andere verbindliche Anstoßzeit gebunden':'keine Begegnung dieses Spieltags mit bekannter Strecke bis 300 km';
+          out.farCases.push({md:+md, km:knownKm(km)?km:null, home:showName(TEAMS[m.h].name), away:showName(TEAMS[m.a].name), why:why});
+        }
+      }
+    });
+  });
+  return out;
+}
 function minOpenAt(season, lid, md){
   const pack=season.leagues&&season.leagues[lid];
   if (!pack) return 0;
@@ -2475,7 +2522,46 @@ function coverDay(day, placed, values, km, ctx){
         const low=fewestHave(day[j], key, ctx.counts);
         if (low>=2 || low>=hold) continue;
         if (best>=0 && (low>bestLow || (low===bestLow && values[j]<=bestW))) continue;
-        if (lateSunday(ctx.lid, placed[i]) && !lateAllows(km, km[j])) continue;
+        if (!regionalKeep(placed[i], km[j], km[i])) continue;
+        if (!regionalKeep(placed[j], km[i], km[j])) continue;
+        let ok=true;
+        [day[j].h, day[j].a].forEach(function(id){
+          const cnt=ctx.counts[id];
+          if (!cnt) return;
+          if ((cnt.by[timeKey(placed[j])]||0)<2) ok=false;
+          if (placed[j].kind==='konferenz' && cnt.conf<ctx.quota) ok=false;
+        });
+        if (!ok) continue;
+        [day[i].h, day[i].a].forEach(function(id){
+          if (!lossOk(id, placed[i], placed[j], ctx.counts, ctx.regularLeft, ctx.quota, ctx.closeKey, ctx.closeLeft)) ok=false;
+          if (!gainTopOk(id, placed[i], placed[j], ctx.blockTop, ctx.topRun)) ok=false;
+        });
+        [day[j].h, day[j].a].forEach(function(id){
+          if (!lossOk(id, placed[j], placed[i], ctx.counts, ctx.regularLeft, ctx.quota, ctx.closeKey, ctx.closeLeft)) ok=false;
+          if (!gainTopOk(id, placed[j], placed[i], ctx.blockTop, ctx.topRun)) ok=false;
+        });
+        if (!ok) continue;
+        best=j; bestLow=low; bestW=values[j];
+      }
+      if (best>=0){
+        const tmp=placed[i]; placed[i]=placed[best]; placed[best]=tmp;
+        moved=true;
+      }
+    }
+    if (!moved) break;
+  }
+}
+function coverRegional(day, placed, km, ctx){
+  for (let pass=0; pass<8; pass++){
+    let moved=false;
+    for (let i=0;i<day.length;i++){
+      if (!placed[i] || placed[i].kind!=='regional' || regionalTier(km[i])<3) continue;
+      let best=-1, bestTier=4;
+      for (let j=0;j<day.length;j++){
+        if (j===i || !placed[j] || placed[j].kind==='regional' || placed[j].kind==='top') continue;
+        const tier=regionalTier(km[j]);
+        if (tier>=3 || tier>=bestTier) continue;
+        if (!regionalKeep(placed[j], km[i], km[j])) continue;
         if (lateSunday(ctx.lid, placed[j]) && !lateAllows(km, km[i])) continue;
         let ok=true;
         [day[i].h, day[i].a].forEach(function(id){
@@ -2487,7 +2573,7 @@ function coverDay(day, placed, values, km, ctx){
           if (!gainTopOk(id, placed[j], placed[i], ctx.blockTop, ctx.topRun)) ok=false;
         });
         if (!ok) continue;
-        best=j; bestLow=low; bestW=values[j];
+        best=j; bestTier=tier;
       }
       if (best>=0){
         const tmp=placed[i]; placed[i]=placed[best]; placed[best]=tmp;
@@ -2515,8 +2601,8 @@ function polishDay(day, placed, values, km, ctx){
         if (!preferSwap(after-before, nBefore, nAfter)) continue;
         if (holdsMinimum(day[i], placed[i], ctx.counts) && !holdsMinimum(day[j], placed[i], ctx.counts)) continue;
         if (placed[j].kind==='top' && holdsMinimum(day[j], placed[j], ctx.counts) && !holdsMinimum(day[i], placed[j], ctx.counts)) continue;
-        if (lateSunday(ctx.lid, placed[j]) && !lateAllows(km, km[i])) continue;
-        if (lateSunday(ctx.lid, placed[i]) && !lateAllows(km, km[j])) continue;
+        if (!regionalKeep(placed[j], km[i], km[j])) continue;
+        if (!regionalKeep(placed[i], km[j], km[i])) continue;
         let ok=true;
         [day[i].h, day[i].a].forEach(function(id){
           if (!lossOk(id, placed[i], placed[j], ctx.counts, ctx.regularLeft, ctx.quota, ctx.closeKey, ctx.closeLeft)) ok=false;
@@ -2626,8 +2712,8 @@ function improveBlockTops(matches, teams, lid, block, total, anchor, counts){
             if (!ok) continue;
             const kmA=dayA.map(function(m){ return kmBetween(m.h, m.a); });
             const kmB=dayA===dayB?kmA:dayB.map(function(m){ return kmBetween(m.h, m.a); });
-            if (lateSunday(lid, B.when) && !lateAllows(kmA, kmA[i])) continue;
-            if (lateSunday(lid, A.when) && !lateAllows(kmB, kmB[j])) continue;
+            if (!regionalKeep(B.when, kmA[i], kmB[j])) continue;
+            if (!regionalKeep(A.when, kmB[j], kmA[i])) continue;
             const wa=A.when, wb=B.when;
             A.when=wb; B.when=wa;
             let shape=true;
@@ -2723,6 +2809,7 @@ function scheduleBlock(season, lid, block){
     const dayCtx={counts:counts, closeKey:closeKey, closeLeft:closeLeft, regularLeft:regularLeft, quota:quota, lid:lid, blockTop:blockTop, topRun:topRun, md:md, total:total};
     polishDay(day, placed, values, km, dayCtx);
     coverDay(day, placed, values, km, dayCtx);
+    coverRegional(day, placed, km, dayCtx);
     const ctxBase={counts:counts, closeKey:closeKey, closeLeft:closeLeft, regularLeft:regularLeft, quota:quota, level:level, regAvg:regAvg, kmDay:km, lid:lid, blockTop:blockTop, topRun:topRun, md:md, c1:cp.c1, c2:cp.c2, scarce:scarce};
     day.forEach(function(m, i){
       const s=placed[i];
@@ -3518,9 +3605,23 @@ function termKonfLine(part, slot){
   if (part.add<0) return 'Konferenz, weil '+who+' erst '+conf+' von '+quota+' Konferenzspielen hat und die Quote noch offen ist.';
   return termSlotLabel(slot)+', weil '+who+' sonst die Konferenzquote von '+quota+' nicht mehr erreicht (jetzt '+conf+').';
 }
-function termKmLine(part){
-  if (part.known) return 'Regionalplatz, die Strecke beträgt '+part.km+' km und geht mit Faktor 8 in die Kosten.';
-  return 'Regionalplatz, die Strecke ist unbekannt und zählt in der Kostenrechnung wie 400 km.';
+function regionalForceText(km, kmDay){
+  if (regionalTier(km)<3) return '';
+  const known=(kmDay||[]).filter(knownKm);
+  const short=known.some(function(v){ return v<=300; });
+  if (!knownKm(km)) return 'Unvermeidbar über 300 km: die Strecke ist unbekannt, und keine bekannte Begegnung dieses Spieltags liegt bei höchstens 300 km.';
+  if (!short) return 'Unvermeidbar über 300 km: an diesem Spieltag hat keine Begegnung eine bekannte Strecke von höchstens 300 km.';
+  return 'Unvermeidbar über 300 km: die Begegnungen bis 300 km sind durch verbindliche Regeln an andere Anstoßzeiten gebunden.';
+}
+function termKmLine(part, kmDay){
+  const tier=part.tier||regionalTier(part.known?part.km:9999);
+  const label=tier===1?'Stufe 1, bis 100 km':tier===2?'Stufe 2, 101 bis 300 km':'Stufe 3, über 300 km';
+  let line=part.known
+    ? 'Regionalplatz, '+part.km+' km, '+label+'. Innerhalb der Stufe zählt die Strecke mit Faktor 8.'
+    : 'Regionalplatz, die Strecke ist unbekannt und zählt als Stufe 3, über 300 km.';
+  const force=regionalForceText(part.known?part.km:9999, kmDay);
+  if (force) line+=' '+force;
+  return line;
 }
 function termTopLine(rich){
   const v=rich.value||{};
@@ -3556,14 +3657,18 @@ function termFactorLine(m, rich, lid){
     if (!p||!p.add) return;
     if (!best||Math.abs(p.add)>Math.abs(best.add)) best=p;
   });
-  if (best&&best.add<0&&best.t==='zeit') return termZeitLine(best, slot);
+  if (best&&best.add<0&&best.t==='zeit'){
+    const kmPart=parts.filter(function(p){ return p.t==='km'; })[0];
+    if (kind==='regional' && kmPart) return termFlat(termZeitLine(best, slot).replace(/\.$/,'')+', zugleich '+termKmLine(kmPart, rich&&rich.kmDay));
+    return termZeitLine(best, slot);
+  }
   if (best&&best.add<0&&best.t==='konf') return termKonfLine(best, slot);
   if (best&&best.t==='spaet'&&best.add>0){
     const limit=best.limit!=null?' von '+best.limit+' km':'';
     return 'Später Sonntag mit Aufschlag 5000000, die Strecke liegt über der Grenze'+limit+'.';
   }
   if (best&&best.t==='reg') return 'Regionalplatz mit Aufschlag 220, weil '+termWho(best.id)+' schon '+best.regional+' Regionalspiele hat und der Schnitt bei '+de1(best.avg)+' liegt.';
-  if (best&&best.t==='km') return termKmLine(best);
+  if (best&&best.t==='km') return termKmLine(best, rich&&rich.kmDay);
   if (lateSunday(lid, slot)){
     const spaet=parts.filter(function(p){ return p.t==='spaet'; })[0];
     if (spaet&&spaet.allowed){
@@ -3573,7 +3678,7 @@ function termFactorLine(m, rich, lid){
   }
   if (kind==='regional'){
     const kmPart=parts.filter(function(p){ return p.t==='km'; })[0];
-    if (kmPart) return termKmLine(kmPart);
+    if (kmPart) return termKmLine(kmPart, rich&&rich.kmDay);
     return 'Regionalplatz '+termSlotLabel(slot)+'.';
   }
   if (best&&best.add>0&&best.t==='zeit') return termZeitLine(best, slot);
@@ -6707,7 +6812,8 @@ function regelnTermin(){
     +regelnPhaseTable(34)
     +regelnPhaseTable(30)
     +'<p>Jeder Verein braucht von jeder vorhandenen Topspiel-Anstoßzeit seiner Liga mindestens zwei Spiele in der Saison. Das ist dieselbe Mindestzahl wie bei jeder anderen Uhrzeit, eine zusätzliche Obergrenze für die Saison gibt es nicht. In einem Terminierungsblock hat ein Verein höchstens drei Topspiele. An unmittelbar aufeinanderfolgenden Spieltagen hat er höchstens zwei, auch über die Blockgrenze hinweg und unabhängig davon, welche Topspielzeit es ist. Topspiele werden nicht künstlich gleichverteilt. Wer die Mindestzahl schon hat, bekommt dafür keinen Malus auf der Topspielzeit. Unter den verbindlichen Regeln gewinnt immer die attraktivere Begegnung. Sind zwei Begegnungen ähnlich attraktiv, höchstens zwei Spielwertpunkte auseinander, geht der Platz an den Verein, dem die Topspielzeit noch fehlt. Der Block wird gemeinsam nachjustiert, nicht nur Spieltag für Spieltag.</p>'
-    +'<p>Die Mindestversorgung wird bei jeder Terminierung vorausgeschaut. Orientierungsziele, keine festen Sperren: bis Spieltag '+termCheckpoints(38).c1+' möglichst ein Einsatz je Topspielzeit, bis Spieltag '+termCheckpoints(38).c2+' möglichst zwei, zum Saisonende verpflichtend zwei. Bei 34 Spieltagen liegen die Ziele bei Spieltag '+termCheckpoints(34).c1+' und '+termCheckpoints(34).c2+', bei 30 Spieltagen bei '+termCheckpoints(30).c1+' und '+termCheckpoints(30).c2+'. Der Druck wächst, je knapper die restlichen Spieltage bis zum nächsten Ziel werden, und er wirkt vor dem Ziel, nicht erst in den letzten Blöcken. Offene Mindesteinsätze werden deshalb in den frühen Blöcken gelegt, solange das Ansehen die Wertung trägt und die Abstände klein sind. Ab Spieltag 28, in kürzeren Ligen an der entsprechenden Stelle, soll die Mindestzahl schon stehen. Reicht der Restplan rechnerisch nicht mehr, setzt die Mindestzahl den Platz fest.</p>';
+    +'<p>Die Mindestversorgung wird bei jeder Terminierung vorausgeschaut. Orientierungsziele, keine festen Sperren: bis Spieltag '+termCheckpoints(38).c1+' möglichst ein Einsatz je Topspielzeit, bis Spieltag '+termCheckpoints(38).c2+' möglichst zwei, zum Saisonende verpflichtend zwei. Bei 34 Spieltagen liegen die Ziele bei Spieltag '+termCheckpoints(34).c1+' und '+termCheckpoints(34).c2+', bei 30 Spieltagen bei '+termCheckpoints(30).c1+' und '+termCheckpoints(30).c2+'. Der Druck wächst, je knapper die restlichen Spieltage bis zum nächsten Ziel werden, und er wirkt vor dem Ziel, nicht erst in den letzten Blöcken. Offene Mindesteinsätze werden deshalb in den frühen Blöcken gelegt, solange das Ansehen die Wertung trägt und die Abstände klein sind. Ab Spieltag 28, in kürzeren Ligen an der entsprechenden Stelle, soll die Mindestzahl schon stehen. Reicht der Restplan rechnerisch nicht mehr, setzt die Mindestzahl den Platz fest.</p>'
+    +'<p>Regionalplätze gehen zuerst an Duelle bis 100 km, dann an 101 bis 300 km. Über 300 km nur, wenn keine Begegnung bis 300 km den Platz unter den verbindlichen Regeln erreichen kann. Die Stufen stehen im Abschnitt Regionale Spiele.</p>';
 }
 function regelnTop(){
   return '<h2>Topspiele</h2>'
@@ -6716,8 +6822,8 @@ function regelnTop(){
 }
 function regelnRegional(){
   return '<h2>Regionale Spiele</h2>'
-    +'<p>Regionale Anstöße sollen kurze Wege bekommen. Die Strecke ist der Großkreis mit Radius 6371 km, auf volle Kilometer gerundet. Fehlen Koordinaten, ist die Strecke unbekannt. In der Kostenrechnung zählt eine bekannte Strecke mit dem Faktor 8, eine unbekannte wie 400 km. Das gilt nur für die Wahl des Platzes, nicht für die 300-Kilometer-Regel.</p>'
-    +'<p>In den Ligen der Ebenen 1 bis 4 kostet ein weiterer Regionalplatz 220, wenn der Verein schon mehr als 1,5 Regionalspiele über dem bisherigen Schnitt aller Vereine liegt. Nach der Vergabe liegen die regionalen Spiele eines Spieltags im Mittel nicht weiter als die übrigen, soweit die anderen Regeln das zulassen.</p>';
+    +'<p>Jeder Regionalplatz aller Ligen bevorzugt kurze Duelle. Die Strecke ist der Großkreis mit Radius 6371 km, auf volle Kilometer gerundet. Fehlen Koordinaten, ist die Strecke unbekannt und zählt wie über 300 km. Die Auswahl hat drei Stufen. Stufe 1 sind Duelle bis 100 km und wird zuerst genommen. Stufe 2 sind 101 bis 300 km. Stufe 3, über 300 km, gibt es nur, wenn für diesen Regionalplatz mit den Begegnungen des Spieltags und allen verbindlichen Regeln keine Begegnung von höchstens 300 km möglich ist. Innerhalb einer Stufe gelten weiter Spielwert, Mindestzahlen und die übrigen Kosten. Dort zählt eine bekannte Strecke zusätzlich mit dem Faktor 8.</p>'
+    +'<p>In den Ligen der Ebenen 1 bis 4 kostet ein weiterer Regionalplatz 220, wenn der Verein schon mehr als 1,5 Regionalspiele über dem bisherigen Schnitt aller Vereine liegt. Ein unvermeidbares Spiel über 300 km steht in der Begründung mit dem Grund.</p>';
 }
 function regelnAnstoss(){
   const leagues=[['BL','Bundesliga'],['BL2','2. Bundesliga'],['BL3','3. Bundesliga'],['L4NO','4. Liga'],['RGN','Regionalliga']];
@@ -6739,9 +6845,9 @@ function regelnKm(){
     return '<tr><td>'+esc(pair[1])+'</td><td>'+(late?regelnDow(late.dow)+' '+late.time:'keiner')+'</td></tr>';
   }).join('');
   return '<h2>300-Kilometer-Regel</h2>'
-    +'<p>Der späte Sonntag ist der späteste regionale Sonntagsplatz der Liga. Nur der darf die Regel auslösen.</p>'
-    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Liga','Später Sonntag'])+rows+'</tbody></table>'
-    +'<p>Unbekannte Strecken, auch 9999 km ohne Koordinaten, sind immer erlaubt. Ist an dem Spieltag mindestens eine bekannte Strecke von 300 km oder weniger dabei, darf der späte Sonntag nur ein Spiel mit höchstens 300 km bekommen. Gibt es keine so kurze bekannte Strecke, darf er höchstens so weit sein wie der untere Median der bekannten Strecken: die Mitte der sortierten Liste, bei gerader Anzahl der untere der beiden mittleren Werte. Dieselbe Prüfung gilt beim Tausch der Anstoßzeiten und beim Tausch eines Topspiels.</p>';
+    +'<p>Die Grenze von 300 km gilt für jeden Regionalplatz, nicht nur für den spätesten Sonntag. Über 300 km wird ein Regionalplatz nur, wenn keine Begegnung des Spieltags mit bekannter Strecke bis 300 km den Platz unter den verbindlichen Regeln übernehmen kann. Der späteste regionale Sonntag steht in der Tabelle, er unterliegt derselben Stufenregel wie die übrigen Regionalplätze.</p>'
+    +'<table class="tbl regeln-tbl"><tbody>'+regelnHead(['Liga','Spätester regionaler Sonntag'])+rows+'</tbody></table>'
+    +'<p>Stufe 1 bis 100 km geht vor Stufe 2 von 101 bis 300 km. Eine unbekannte Strecke, auch 9999 km ohne Koordinaten, steht in Stufe 3. Dieselbe Prüfung gilt beim Tausch der Anstoßzeiten. Ist ein Weg über 300 km unvermeidbar, nennt die Begründung den Grund.</p>';
 }
 function regelnPokalzeit(){
   const order=['1. Runde','2. Runde','Achtelfinale','Viertelfinale','Halbfinale','Finale'];
@@ -8166,15 +8272,6 @@ function kickRuleFails(matches, teams, lid){
   if (!closing.length || closing.some(function(m){
     return !m.when || !m.when.simultaneous || m.when.dow!==close.dow || m.when.time!==close.time || m.when.kind!=='konferenz';
   })) fails.push('Schluss '+lid);
-  const days={};
-  matches.forEach(function(m){ if (!isClosingMd(total, m.md)) (days[m.md]=days[m.md]||[]).push(m); });
-  Object.keys(days).forEach(function(md){
-    const day=days[md];
-    const late=day.filter(function(m){ return m.when && lateSunday(lid, m.when); })[0];
-    if (!late) return;
-    const kms=day.map(function(m){ return kmBetween(m.h, m.a); });
-    if (!lateAllows(kms, kmBetween(late.h, late.a))) fails.push('300 km '+lid+' '+md);
-  });
   return fails;
 }
 function topRuleFails(matches, teams, lid){
@@ -10134,8 +10231,10 @@ function selfTest(){
     }
     const l41=daySlots('L4NO', 1).map(function(m){ return {kind:m.when.kind, time:m.when.time, km:kmBetween(m.h, m.a)}; });
     const l4Kms=l41.map(function(s){ return s.km; });
-    const l4Late=l41.filter(function(s){ return s.kind==='regional' && s.time==='13:30'; })[0];
-    if (!l4Late || !lateAllows(l4Kms, l4Late.km)) fails.push('4. Liga Sonntag');
+    const l4RegAll=l41.filter(function(s){ return s.kind==='regional'; });
+    const l4ShortFree=l41.some(function(s){ return s.kind!=='top' && s.kind!=='regional' && knownKm(s.km) && s.km<=300; });
+    if (!l4RegAll.length || (l4ShortFree && l4RegAll.some(function(s){ return regionalTier(s.km)===3; }))) fails.push('4. Liga Regional');
+    if (regionalTier(80)!==1 || regionalTier(100)!==1 || regionalTier(101)!==2 || regionalTier(300)!==2 || regionalTier(301)!==3 || regionalTier(9999)!==3) fails.push('Stufe');
     const l4Reg=meanKm(l41.filter(function(s){ return s.kind==='regional' && s.time!=='13:30'; }));
     const l4Rest=meanKm(l41.filter(function(s){ return s.kind!=='regional'; }));
     if (l4Reg==null || l4Rest==null || l4Reg>l4Rest) fails.push('4. Liga Strecke '+l4Reg+'/'+l4Rest);
@@ -10473,7 +10572,7 @@ function termBuild(lid, ids){
 }
 function termProof(){
   const fails=[];
-  const expect={BL:'6056c060', BL2:'996b69b', BL3:'1479d208', L4NO:'5fc1d7f7', L4SW:'6ac2e705', RGN:'85fc9505', RGNO:'593e4035', RGW:'11c8b6ab', RGS:'3b4f9be7'};
+  const expect={BL:'db696dd8', BL2:'34ec2fa7', BL3:'b6f3293a', L4NO:'d4e3ba61', L4SW:'8e506683', RGN:'ac71c62f', RGNO:'92436207', RGW:'22e9e4f3', RGS:'f6c60dbf'};
   const built={};
   const keep={mode:view.mode, sub:view.sub, sheet:view.sheet, termSub:view.termSub, md:view.md};
   try{
@@ -12393,7 +12492,7 @@ function termSample(season){
 function scheduleAudit(seeds){
   const lids=['BL','BL2','BL3','L4NO','L4SW','RGN','RGNO','RGW','RGS'];
   const report={};
-  lids.forEach(function(lid){ report[lid]={seasons:0, zeit:0, konferenz:0, km:0, schluss:0, block:0, folge:0, schlussTop:0, other:0, pflicht:0, offen:0}; });
+  lids.forEach(function(lid){ report[lid]={seasons:0, zeit:0, konferenz:0, km:0, schluss:0, block:0, folge:0, schlussTop:0, other:0, pflicht:0, offen:0, reg:0, near:0, mid:0, far:0}; });
   function mulberry(seed){
     let a=seed>>>0;
     return function(){
@@ -12422,6 +12521,7 @@ function scheduleAudit(seeds){
         const row=report[lid];
         row.seasons++;
         kickRuleFails(pack.matches, pack.teams, lid).forEach(function(msg){
+          if (!row.note) row.note=msg;
           if (msg.indexOf('Konferenz')>=0) row.konferenz++;
           else if (msg.indexOf('Zeit')>=0) row.zeit++;
           else if (msg.indexOf('300')>=0) row.km++;
@@ -12437,6 +12537,11 @@ function scheduleAudit(seeds){
         if (slotShapeFails(pack.matches, lid).length) row.other++;
         row.pflicht+=lateForcedTops(season, lid);
         row.offen+=minOpenAt(season, lid, Math.max(1, Math.round(28*maxMd(pack.matches)/38)));
+        const buckets=regionalBuckets(pack.matches);
+        row.reg+=buckets.n; row.near+=buckets.near; row.mid+=buckets.mid; row.far+=buckets.far;
+        row.whyNo=(row.whyNo||0)+buckets.whyNo; row.whyBound=(row.whyBound||0)+buckets.whyBound;
+        if (!row.farCases) row.farCases=[];
+        buckets.farCases.forEach(function(item){ if (row.farCases.length<6) row.farCases.push({seed:seed, md:item.md, km:item.km, home:item.home, away:item.away, why:item.why}); });
       });
       samples.push({seed:seed, bl:termSample(season), trace:minTrace(season, 'BL')});
     });
