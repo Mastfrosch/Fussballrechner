@@ -344,8 +344,26 @@ button.final-side{cursor:pointer}
 .cup-field{display:flex;flex-wrap:wrap;gap:6px 12px;padding:8px}
 .cup-chip{white-space:nowrap}
 .cup-chip img{width:22px;height:22px;object-fit:contain}
+.cf-pots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:8px}
+.cf-pots.cf-single{grid-template-columns:minmax(0,1fr)}
+.cf-pot{background:#fff;border:1px solid var(--line);min-width:0}
+.cf-pot-head{display:flex;align-items:center;gap:8px;margin:0;height:28px;padding:0 10px;background:#9aaac2;color:#111;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.cf-pro .cf-pot-head{background:linear-gradient(to bottom,#ffa800,#ff8900)}
+.cf-count{display:inline-block;min-width:22px;height:18px;padding:0 6px;background:#111;color:#fff;font-size:11px;line-height:18px;text-align:center;letter-spacing:0}
+.cf-liga{padding:8px 10px 10px;border-top:1px solid #e1e7ef}
+.cf-liga:first-of-type{border-top:0}
+.cf-liga-head{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12px;font-weight:700;color:#3d4a5c}
+.cf-liga-head .cf-count{background:#e7edf4;color:#111}
+.cf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 10px}
+.cf-club{min-width:0;height:30px;padding:0 6px;font-weight:700}
+.cf-club:hover{background:#f1f4f8}
+.cf-club img{width:22px;height:22px;flex:0 0 22px}
+.cf-club span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cup-board .goal,.cup-draw{cursor:pointer;user-select:none}
 .cup-board .md-row{flex:0 0 auto}
+.md-liga{flex:0 0 auto;padding:0 6px;height:18px;line-height:18px;background:#e7edf4;color:#3d4a5c;font-size:11px;font-weight:700;white-space:nowrap}
+.md-left .md-liga{margin-right:auto}
+.md-right .md-liga{margin-left:auto}
 body:has(.regeln-page),html:has(.regeln-page){overflow:hidden;height:100%}
 #app:has(.regeln-page){height:100vh;max-height:100vh;min-height:0;overflow:hidden}
 #app:has(.regeln-page) > #topbar,#app:has(.regeln-page) > .staffel-bar{flex:0 0 auto}
@@ -463,6 +481,7 @@ body:has(.term-page),html:has(.term-page){overflow:hidden;height:100%}
   .league-board>.panel{min-width:0;max-width:100%}
 }
 @media (max-width:1400px){
+  .cf-pots{grid-template-columns:minmax(0,1fr)}
   .nav-link{padding:0 6px;font-size:11px;letter-spacing:.02em}
   .sim-btn{font-size:11px;letter-spacing:.03em;padding:0 8px;margin:10px 8px 10px 0}
   .topnav{min-width:0}
