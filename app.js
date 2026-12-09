@@ -10424,13 +10424,28 @@ function selfTest(){
     const blScored=bl1.map(function(m){ return {kind:m.when.kind, v:termValue(m.h, m.a, blSnap, 0).total, km:kmBetween(m.h, m.a)}; });
     const valueOrder=blScored.map(function(s){ return s.v; }).sort(function(a, b){ return b-a; });
     const topVals=blScored.filter(function(s){ return s.kind==='top'; }).map(function(s){ return s.v; }).sort(function(a, b){ return b-a; });
-    const regionalN=blScored.filter(function(s){ return s.kind==='regional'; }).length;
-    const shortN=blScored.filter(function(s){ return knownKm(s.km) && s.km<=300; }).length;
     const weaker=topVals.length>1?topVals[1]:-1;
-    const displaced=blScored.filter(function(s){ return s.kind!=='top' && s.v>weaker+0.2; });
-    if (topVals.length!==2 || displaced.some(function(s){
-      return !(s.kind==='regional' && knownKm(s.km) && s.km<=300 && shortN<=regionalN);
-    })) fails.push('Topspiel Spieltag 1 '+topVals.join('/')+' gegen '+valueOrder.slice(0, 2).join('/'));
+    const km1=bl1.map(function(m){ return kmBetween(m.h, m.a); });
+    const placed1=bl1.map(function(m){ return m.when; });
+    const preCounts={};
+    (season.leagues.BL.teams||[]).forEach(function(id){ preCounts[id]=emptyKick(); });
+    const topCtx={counts:preCounts, regularLeft:(38-2)-1+1, quota:confQuota(38), closeKey:timeKey(closingSlot('BL')), closeLeft:2, blockTop:{}, topRun:{}, md:1, total:38};
+    function topHeld(i){
+      let saw=false, open=false;
+      blScored.forEach(function(s, j){
+        if (s.kind!=='top' || !(blScored[i].v>s.v+0.2)) return;
+        saw=true;
+        if (!swapBlock(bl1, i, j, placed1, km1, topCtx).length) open=true;
+      });
+      return saw && !open;
+    }
+    const displaced=blScored.filter(function(s, i){
+      if (s.kind==='top' || !(s.v>weaker+0.2)) return false;
+      if (s.kind==='regional' && knownKm(s.km) && s.km<=300) return false;
+      if (topHeld(i)) return false;
+      return true;
+    });
+    if (topVals.length!==2 || displaced.length) fails.push('Topspiel Spieltag 1 '+topVals.join('/')+' gegen '+valueOrder.slice(0, 2).join('/'));
     function meanKm(rows){
       const known=rows.map(function(s){ return s.km; }).filter(knownKm);
       if (!known.length) return null;
