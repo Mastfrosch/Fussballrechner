@@ -5181,12 +5181,50 @@ function cupRowHTML(m, key, live, klass){
     : '<span></span><span class="md-rule"></span>'+result+'<span class="md-rule"></span><span></span>';
   return '<div class="md-row cup-row" data-home="'+m.h+'" data-away="'+m.a+'"><div class="md-side md-left">'+side(m.h, ht, true)+crest(ht)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+crest(at)+side(m.a, at, false)+'</div></div>';
 }
-function cupFieldHTML(ids){
-  return '<div class="cup-field">'+(ids||[]).map(function(id){
-    const t=TEAMS[id];
-    if (!t) return '';
-    return '<button type="button" class="club-link cup-chip" data-club="'+id+'"><img loading="lazy" src="'+esc(t.crest)+'" alt="">'+esc(showName(t.name))+'</button>';
-  }).join('')+'</div>';
+function cupFieldLeague(season, id){
+  // Liga des Vereins in der gezeigten Saison: Reihenfolge der Pyramide, darunter Unterbau
+  if (season && season.leagues){
+    for (let i=0;i<PY.length;i++){
+      const pack=season.leagues[PY[i].id];
+      if (pack && (pack.teams||[]).indexOf(id)>=0) return {key:PY[i].id, name:PY[i].name, order:i};
+    }
+  }
+  const unter=(season&&season.unter)||[];
+  for (let j=0;j<unter.length;j++){
+    if ((unter[j].teams||[]).indexOf(id)>=0) return {key:'U'+j, name:shownLeague(unter[j].name), order:100+(unter[j].level||7)*100+j};
+  }
+  return {key:'-', name:'Ohne Liga', order:99999};
+}
+function cupFieldGroup(season, ids){
+  const groups={}, list=[];
+  ids.forEach(function(id){
+    if (!TEAMS[id]) return;
+    const lg=cupFieldLeague(season, id);
+    if (!groups[lg.key]){ groups[lg.key]={name:lg.name, order:lg.order, ids:[]}; list.push(groups[lg.key]); }
+    groups[lg.key].ids.push(id);
+  });
+  list.sort(function(a,b){ return a.order-b.order || a.name.localeCompare(b.name,'de'); });
+  return list.map(function(g){
+    return '<div class="cf-liga"><h4 class="cf-liga-head">'+esc(g.name)+'<span class="cf-count">'+g.ids.length+'</span></h4><div class="cf-grid">'+g.ids.map(function(id){
+      const t=TEAMS[id];
+      return '<button type="button" class="club-link cf-club" data-club="'+id+'"><img loading="lazy" src="'+esc(t.crest)+'" alt=""><span>'+esc(showName(t.name))+'</span></button>';
+    }).join('')+'</div></div>';
+  }).join('');
+}
+function cupFieldHTML(ids, cup){
+  const season=shown();
+  const all=(ids||[]).filter(function(id){ return TEAMS[id]; });
+  if (!all.length) return '';
+  const pots=cup&&cup.pots;
+  if (pots && (pots.pro||[]).length && (pots.amateur||[]).length){
+    const pro=pots.pro.filter(function(id){ return all.indexOf(id)>=0; });
+    const am=all.filter(function(id){ return pro.indexOf(id)<0; });
+    return '<div class="cf-pots">'
+      +'<section class="cf-pot cf-pro"><h3 class="cf-pot-head">Profis<span class="cf-count">'+pro.length+'</span></h3>'+cupFieldGroup(season, pro)+'</section>'
+      +'<section class="cf-pot cf-am"><h3 class="cf-pot-head">Amateure<span class="cf-count">'+am.length+'</span></h3>'+cupFieldGroup(season, am)+'</section>'
+      +'</div>';
+  }
+  return '<div class="cf-pots cf-single"><section class="cf-pot"><h3 class="cf-pot-head">Teilnehmer<span class="cf-count">'+all.length+'</span></h3>'+cupFieldGroup(season, all)+'</section></div>';
 }
 function roundsHTML(cup, title, key){
   if (!cup) return panelHead(title)+'<p class="muted rec-empty">In dieser Saison ist der Pokal noch nicht ausgespielt.</p>';
@@ -5226,7 +5264,7 @@ function roundsHTML(cup, title, key){
   }).join('');
   const next=live?nextDrawIndex(cup):-1;
   const drawBtn=next>=0?'<p class="cup-actions"><button type="button" class="term-btn cup-draw" data-cupdraw="'+esc(key)+'">'+esc(cup.rounds[next].name)+' auslosen</button></p>':'';
-  const field=!anyDrawn?cupFieldHTML(cup.entrants):'';
+  const field=!anyDrawn?cupFieldHTML(cup.entrants, cup):'';
   const note=key==='dfb'?dfbNote(cup):fillNote(cup)+' Jede Runde wird einzeln ausgelost. Der klassentiefere Verein hat Heimrecht, bei gleicher Klasse entscheidet das Los. Anstoß ist Samstag 15:00.';
   const ends=cupEnds(cup);
   const winner=ends.winner&&TEAMS[ends.winner]?clubBit(ends.winner):'';
