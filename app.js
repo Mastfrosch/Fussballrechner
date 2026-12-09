@@ -3150,7 +3150,7 @@ function spieltagHTML(lid, matches){
     const side=function(id, team, home){
       return '<button type="button" class="club-link '+(home?'md-home':'md-away')+'" data-club="'+id+'"><span class="md-name">'+esc(showName(team.name))+'</span><span class="md-bl">'+esc(team.bl||'')+'</span></button>';
     };
-    const crest=function(team){ return '<img class="md-crest" src="'+esc(team.crest)+'" alt="" title="'+esc(showName(team.name))+'">'; };
+    const crest=function(team){ return '<img loading="lazy" class="md-crest" src="'+esc(team.crest)+'" alt="" title="'+esc(showName(team.name))+'">'; };
     const bump=function(sideKey, dir, label){
       return '<button type="button" class="goal" data-goal="'+i+'" data-side="'+sideKey+'" data-dir="'+dir+'" aria-label="'+label+'">'+(dir>0?'+':'−')+'</button>';
     };
@@ -3401,7 +3401,7 @@ function tableHTML(lid){
     const z=zone(lid, r.pl, rows.length);
     const d=r.tg-r.gt;
     const diffCls=d>0?'diff-pos':d<0?'diff-neg':'';
-    return '<tr data-team="'+r.id+'"><td class="pl num'+(z?' z-'+z:'')+'">'+r.pl+'</td><td class="trend">'+trendHTML(r.id, r.pl, prev)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+diffCls+'">'+(d>0?'+'+d:d)+'</td><td class="formcell">'+formHTML(r.id, matches)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
+    return '<tr data-team="'+r.id+'"><td class="pl num'+(z?' z-'+z:'')+'">'+r.pl+'</td><td class="trend">'+trendHTML(r.id, r.pl, prev)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img loading="lazy" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+diffCls+'">'+(d>0?'+'+d:d)+'</td><td class="formcell">'+formHTML(r.id, matches)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
   }).join('');
   const sheet=view.sheet||'all';
   const head='<div class="league-head"><h1>'+esc(lg.name)+'</h1><p>'+esc(expandSeason(season.name))+'</p></div>'+sheetBar();
@@ -3631,7 +3631,7 @@ function termReasonLine(m, rich, saved, lid){
 function termSide(id, home){
   const t=TEAMS[id];
   const name=esc(termWho(id));
-  const img=t?'<img src="'+esc(t.crest)+'" alt="" title="'+name+'">':'';
+  const img=t?'<img loading="lazy" src="'+esc(t.crest)+'" alt="" title="'+name+'">':'';
   const body=home?'<span class="term-name">'+name+'</span>'+img:img+'<span class="term-name">'+name+'</span>';
   return '<button type="button" class="club-link term-side" data-club="'+id+'">'+body+'</button>';
 }
@@ -3726,7 +3726,7 @@ function terminFairHTML(lid, season){
     const reg=a.regN?Math.round(a.regKm/a.regN):null;
     const rule=ruleOf(id);
     let cells='<td class="pl num" data-sort="'+r.pl+'">'+r.pl+'</td>';
-    cells+='<td class="l"><button type="button" class="club-link" data-club="'+id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(termWho(id))+'"><span class="term-name">'+esc(termWho(id))+'</span></button></td>';
+    cells+='<td class="l"><button type="button" class="club-link" data-club="'+id+'"><img loading="lazy" src="'+esc(t.crest)+'" alt="" title="'+esc(termWho(id))+'"><span class="term-name">'+esc(termWho(id))+'</span></button></td>';
     cells+='<td class="num" data-sort="'+ansehenValue(id)+'">'+de2(ansehenValue(id))+'</td>';
     cells+='<td class="num" data-sort="'+(unit[id]||0)+'">'+de1(unit[id]||0)+'</td>';
     cells+='<td class="num" data-sort="'+(avg==null?'':avg)+'">'+(avg==null?'–':de1(avg))+'</td>';
@@ -3763,7 +3763,7 @@ function termGrundRow(m, line){
   };
   const crest=function(team){
     if (!team) return '';
-    return '<img class="md-crest" src="'+esc(team.crest)+'" alt="" title="'+esc(showName(team.name))+'">';
+    return '<img loading="lazy" class="md-crest" src="'+esc(team.crest)+'" alt="" title="'+esc(showName(team.name))+'">';
   };
   const score=m.hg==null||m.ag==null?'':(m.hg+':'+m.ag);
   const kick=m.when?termDowShort(m.when.dow)+' '+m.when.time:'offen';
@@ -3827,7 +3827,7 @@ function miniTable(lid, title, matches, mode){
     const t=TEAMS[r.id];
     const z=zone(lid, r.pl, rows.length);
     const d=r.tg-r.gt;
-    return '<tr><td class="pl num'+(z?' z-'+z:'')+'">'+r.pl+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+(d>0?'diff-pos':d<0?'diff-neg':'')+'">'+(d>0?'+'+d:d)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
+    return '<tr><td class="pl num'+(z?' z-'+z:'')+'">'+r.pl+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img loading="lazy" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+(d>0?'diff-pos':d<0?'diff-neg':'')+'">'+(d>0?'+'+d:d)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
   }).join('');
   return '<section class="panel"><h2 class="mini-title">'+esc(title)+'</h2><table class="tbl stand mini"><thead><tr><th>Pl.</th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="pkt-h">Pkt.</th><th class="an-h">Ansehen</th></tr></thead><tbody>'+body+'</tbody></table></section>';
 }
@@ -3876,7 +3876,7 @@ function ewigHTML(lid){
   const body=rows.map(function(r,i){
     const t=TEAMS[r.id];
     const d=r.tg-r.gt;
-    return '<tr'+(loyal&&loyal[r.id]?' class="loyal"':'')+'><td class="num">'+(i+1)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+(seasons[r.id]||0)+'</td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+(d>0?'diff-pos':d<0?'diff-neg':'')+'">'+(d>0?'+'+d:d)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
+    return '<tr'+(loyal&&loyal[r.id]?' class="loyal"':'')+'><td class="num">'+(i+1)+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img loading="lazy" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</button></td><td class="num">'+(seasons[r.id]||0)+'</td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td><td class="num '+(d>0?'diff-pos':d<0?'diff-neg':'')+'">'+(d>0?'+'+d:d)+'</td><td class="pkt num">'+r.pkt+'</td>'+ansehenTd(r.id)+'</tr>';
   }).join('')||'<tr><td class="l" colspan="11">Noch keine gespielten Partien.</td></tr>';
   const note=lid==='BL'?' Hervorgehoben sind Vereine, die seit ihrem Eintritt nie aus der Bundesliga abgestiegen sind. Die Vereine der ersten Saison zählen als nie abgestiegen. Nach dem ersten Abstieg bleibt die Markierung weg.':'';
   return '<section class="panel"><p class="note">Alle Spiele aller Saisons in dieser Liga, auch der laufenden, nach der Drei-Punkte-Regel.'+note+'</p><table class="tbl stand"><thead><tr><th>Pl.</th><th class="l">Verein</th><th>Saisons</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th class="pkt-h">Pkt.</th><th class="an-h">Ansehen</th></tr></thead><tbody>'+body+'</tbody></table></section>';
@@ -3941,7 +3941,7 @@ function relSide(id, home){
   if (!t) return '';
   const name=showName(t.name);
   const btn='<button type="button" class="club-link '+(home?'md-home':'md-away')+'" data-club="'+id+'"><span class="md-name">'+esc(name)+'</span><span class="md-bl">'+esc(t.bl||'')+'</span></button>';
-  const crest='<img class="md-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'">';
+  const crest='<img loading="lazy" class="md-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'">';
   return home?btn+crest:crest+btn;
 }
 function relRowHTML(tie, leg, parentId, live){
@@ -4065,7 +4065,7 @@ function ansehenRankHTML(){
     const p=r.parts;
     const d=prevRank[r.id]-rank[r.id];
     const delta=d>0?'<span class="trend-up">▲'+d+'</span>':(d<0?'<span class="trend-down">▼'+(-d)+'</span>':'<span class="trend-same">–</span>');
-    return '<tr class="an-row" data-anclub="'+r.id+'" data-name="'+esc(name.toLowerCase())+'" data-liga="'+esc(r.liga)+'" data-bl="'+esc(r.bl)+'"><td class="num">'+rank[r.id]+'</td><td class="num" data-sort="'+d+'">'+delta+'</td><td class="l"><button type="button" class="club-link" data-anclub="'+r.id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'"><span>'+esc(name)+'</span></button></td><td class="num">'+de2(p.liga)+'</td><td class="num">'+de2(p.dfb)+'</td><td class="num">'+de2(p.land)+'</td><td class="num">'+de2(p.titel)+'</td><td class="num">'+de2(p.aufstieg)+'</td><td class="num">'+de2(p.euro)+'</td><td class="num"><b>'+de2(p.sum)+'</b></td><td class="l liga-name">'+esc(r.liga)+'</td></tr>';
+    return '<tr class="an-row" data-anclub="'+r.id+'" data-name="'+esc(name.toLowerCase())+'" data-liga="'+esc(r.liga)+'" data-bl="'+esc(r.bl)+'"><td class="num">'+rank[r.id]+'</td><td class="num" data-sort="'+d+'">'+delta+'</td><td class="l"><button type="button" class="club-link" data-anclub="'+r.id+'"><img loading="lazy" src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'"><span>'+esc(name)+'</span></button></td><td class="num">'+de2(p.liga)+'</td><td class="num">'+de2(p.dfb)+'</td><td class="num">'+de2(p.land)+'</td><td class="num">'+de2(p.titel)+'</td><td class="num">'+de2(p.aufstieg)+'</td><td class="num">'+de2(p.euro)+'</td><td class="num"><b>'+de2(p.sum)+'</b></td><td class="l liga-name">'+esc(r.liga)+'</td></tr>';
   }).join('');
   const note='<p class="note">'+esc(ansehenStageSentence())+'. Summe aus Liga, DFB-Pokal, Landespokal, Titeln und Europa. Der Amateur-Aufstieg steckt mit 4 Punkten in der Liga, ein Aufstiegsplatz einer gespielten Liga ebenfalls. Die Spalte Aufstieg bleibt deshalb leer. Ein Klick öffnet die Aufschlüsselung.</p>';
   return tools+note+'<table class="tbl stand" id="anList"><thead><tr><th>Rang</th><th class="trend" aria-label="Trend"></th><th class="l">Verein</th><th>Liga</th><th>DFB-Pokal</th><th>Landespokal</th><th>Titel</th><th>Aufstieg</th><th>Europa</th><th>Gesamt</th><th class="l">Aktuelle Liga</th></tr></thead><tbody>'+body+'</tbody></table>';
@@ -4222,7 +4222,7 @@ function pokalList(){
 }
 function crestTag(team, title){
   if (!team||!team.crest||team.crest.indexOf('undefined')>=0||!/\.\w+$/.test(team.crest)) return '';
-  return '<img class="rec-crest" src="'+esc(team.crest)+'" alt=""'+(title?' title="'+esc(title)+'"':'')+' onerror="this.remove()">';
+  return '<img loading="lazy" class="rec-crest" src="'+esc(team.crest)+'" alt=""'+(title?' title="'+esc(title)+'"':'')+' onerror="this.remove()">';
 }
 function clubBit(id, crestAfter){
   const t=TEAMS[id];
@@ -4570,7 +4570,7 @@ function crestBorrow(name){
 function borrowedCrest(name, cls){
   const t=crestBorrow(name);
   if (!t) return '';
-  return '<img class="'+(cls||'rec-crest')+'" src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'">';
+  return '<img loading="lazy" class="'+(cls||'rec-crest')+'" src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'">';
 }
 function personHTML(name){
   if (!name || blocked(name)) return '';
@@ -4910,7 +4910,7 @@ function finalSide(name, home, forceId){
   if (!name || blocked(name)) return '';
   const id=forceId||resolveClub(name);
   const label=id?showName(TEAMS[id].name):name;
-  const crest=id?'<img class="ko-crest" src="'+esc(TEAMS[id].crest)+'" alt="">':borrowedCrest(name, 'ko-crest');
+  const crest=id?'<img loading="lazy" class="ko-crest" src="'+esc(TEAMS[id].crest)+'" alt="">':borrowedCrest(name, 'ko-crest');
   const text='<span class="sieger-name">'+esc(label)+'</span>';
   const inner=home?text+crest:crest+text;
   const cls='final-side '+(home?'home':'away');
@@ -5113,7 +5113,7 @@ function koSide(id, home){
   const t=TEAMS[id];
   if (!t) return '';
   const name=showName(t.name);
-  const crest='<img class="ko-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'">';
+  const crest='<img loading="lazy" class="ko-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'">';
   const label='<span class="ko-name">'+esc(name)+'</span>';
   return '<div class="ko-side '+(home?'ko-home':'ko-away')+'">'+(home?label+crest:crest+label)+'</div>';
 }
@@ -5174,7 +5174,7 @@ function cupRowHTML(m, key, live, klass){
     const sub=klass?cupClassLabel(id):(team.bl||'');
     return '<button type="button" class="club-link '+(home?'md-home':'md-away')+'" data-club="'+id+'"><span class="md-name">'+esc(showName(team.name))+'</span><span class="md-bl">'+esc(sub)+'</span></button>';
   };
-  const crest=function(team){ return '<img class="md-crest" src="'+esc(team.crest)+'" alt="" title="'+esc(showName(team.name))+'">'; };
+  const crest=function(team){ return '<img loading="lazy" class="md-crest" src="'+esc(team.crest)+'" alt="" title="'+esc(showName(team.name))+'">'; };
   const result='<span class="md-stack">'+dec+'<span class="md-score">'+score+'</span></span>';
   const mid=live
     ? stack('h','Heimtor mehr','Heimtor weniger')+'<span class="md-rule"></span>'+result+'<span class="md-rule"></span>'+stack('a','Gasttor mehr','Gasttor weniger')
@@ -5185,7 +5185,7 @@ function cupFieldHTML(ids){
   return '<div class="cup-field">'+(ids||[]).map(function(id){
     const t=TEAMS[id];
     if (!t) return '';
-    return '<button type="button" class="club-link cup-chip" data-club="'+id+'"><img src="'+esc(t.crest)+'" alt="">'+esc(showName(t.name))+'</button>';
+    return '<button type="button" class="club-link cup-chip" data-club="'+id+'"><img loading="lazy" src="'+esc(t.crest)+'" alt="">'+esc(showName(t.name))+'</button>';
   }).join('')+'</div>';
 }
 function roundsHTML(cup, title, key){
@@ -5256,7 +5256,7 @@ function unterHTML(){
   const rows=(cur().status==='done'&&u.table?u.table:u.teams.map(function(id,i){ return {id:id, pl:i+1, sp:0, pkt:0, tg:0, gt:0}; }));
   const body=rows.map(function(r){
     const t=TEAMS[r.id];
-    return '<tr><td>'+r.pl+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img src="'+esc(t.crest)+'" alt="">'+esc(showName(t.name))+'</button></td><td>'+(r.sp||0)+'</td><td>'+(r.pkt||0)+'</td>'+ansehenTd(r.id)+'</tr>';
+    return '<tr><td>'+r.pl+'</td><td class="l"><button type="button" class="club-link" data-club="'+r.id+'"><img loading="lazy" src="'+esc(t.crest)+'" alt="">'+esc(showName(t.name))+'</button></td><td>'+(r.sp||0)+'</td><td>'+(r.pkt||0)+'</td>'+ansehenTd(r.id)+'</tr>';
   }).join('');
   return '<div class="league-head"><h1>Amateurliga</h1><p>'+esc((L[u.parent]&&L[u.parent].name)||'')+'</p></div><table class="tbl stand"><thead><tr><th>Pl.</th><th class="l">Verein</th><th>Sp.</th><th>Pkt.</th><th class="an-h">Ansehen</th></tr></thead><tbody>'+body+'</tbody></table>';
 }
@@ -5323,7 +5323,7 @@ function clubBackHash(){
 }
 function clubCrest(team, cls){
   if (!team || !team.crest) return '';
-  return '<img class="'+(cls||'')+'" src="'+esc(team.crest)+'" alt="" title="'+esc(showName(team.name))+'" onerror="this.remove()">';
+  return '<img loading="lazy" class="'+(cls||'')+'" src="'+esc(team.crest)+'" alt="" title="'+esc(showName(team.name))+'" onerror="this.remove()">';
 }
 function faceHTML(id, home){
   const t=TEAMS[id];
@@ -5908,7 +5908,7 @@ function realFlat(){
 function peopleHTML(title, sub, ids){
   return '<div class="league-head"><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p></div><div class="club-grid">'+ids.map(function(id){
     const t=TEAMS[id];
-    return '<button type="button" class="club-row" data-club="'+id+'"><img class="crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><span><span class="club-name">'+esc(showName(t.name))+'</span><span class="club-meta">'+esc(t.bl||'–')+'</span></span></button>';
+    return '<button type="button" class="club-row" data-club="'+id+'"><img loading="lazy" class="crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><span><span class="club-name">'+esc(showName(t.name))+'</span><span class="club-meta">'+esc(t.bl||'–')+'</span></span></button>';
   }).join('')+'</div>';
 }
 function amateurHTML(){
@@ -5926,7 +5926,7 @@ function amateurHTML(){
   if (sheet==='sieger') return head+'<div class="tab-scroll">'+amateurWinnersHTML(here.name)+'</div>';
   return head+'<div class="tab-scroll"><div class="club-grid">'+here.ids.map(function(id){
     const t=TEAMS[id];
-    return '<button type="button" class="club-row" data-club="'+id+'"><img class="crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><span><span class="club-name">'+esc(showName(t.name))+'</span><span class="club-meta">'+esc(t.bl||'–')+'</span></span></button>';
+    return '<button type="button" class="club-row" data-club="'+id+'"><img loading="lazy" class="crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><span><span class="club-name">'+esc(showName(t.name))+'</span><span class="club-meta">'+esc(t.bl||'–')+'</span></span></button>';
   }).join('')+'</div></div>';
 }
 function amateurSeasons(state){
@@ -6052,11 +6052,11 @@ function clubList(){
 }
 function viComboHTML(){
   const cur=view.vi&&TEAMS[view.vi]&&!hidden(TEAMS[view.vi])?TEAMS[view.vi]:null;
-  const crest=cur?'<img class="vi-combo-crest" src="'+esc(cur.crest)+'" alt="" title="'+esc(showName(cur.name))+'">':'';
+  const crest=cur?'<img loading="lazy" class="vi-combo-crest" src="'+esc(cur.crest)+'" alt="" title="'+esc(showName(cur.name))+'">':'';
   const items=clubList().map(function(id){
     const t=TEAMS[id];
     const name=showName(t.name);
-    return '<li><button type="button" class="vi-opt" role="option" data-vi-pick="'+id+'"><img src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'"><span>'+esc(name)+'</span></button></li>';
+    return '<li><button type="button" class="vi-opt" role="option" data-vi-pick="'+id+'"><img loading="lazy" src="'+esc(t.crest)+'" alt="" title="'+esc(name)+'"><span>'+esc(name)+'</span></button></li>';
   }).join('');
   return '<div class="vi-combo" id="viCombo">'+crest+'<input id="viSearch" class="vi-search" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="viList" placeholder="Verein suchen" value="'+(cur?esc(showName(cur.name)):'')+'"><ul id="viList" class="vi-list" role="listbox" hidden>'+items+'</ul></div>';
 }
@@ -6311,11 +6311,11 @@ function viOver(id){
     return '<tr><td class="l">'+esc(r.name)+'</td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'</td><td class="num">'+r.u+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td>'+numDiff(r.tg, r.gt)+'<td class="pkt num">'+r.pkt+'</td></tr>';
   }).join('')+'</tbody></table>':'<p class="muted">Noch keine gespielten Wettbewerbe.</p>';
   const map=c?mapSVG(c.lat, c.lon):'<p class="muted">kein Standort</p>';
-  return '<div class="vi-over"><section class="panel vi-side"><div class="vi-id" lang="de"><div class="vi-who"><img class="vi-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><h2 lang="de">'+softBreak(showName(t.name))+'</h2></div><dl class="vi-dl"><div><dt>Bundesland</dt><dd lang="de">'+softBreak(t.bl||'')+'</dd></div><div><dt>Stadion</dt><dd lang="de">'+softBreak(c&&c.stadion||'')+'</dd></div><div><dt>Aktuelle Liga</dt><dd lang="de">'+softBreak(liga||'keine Liga')+'</dd></div></dl></div><div class="vi-mapbox">'+map+'</div></section><section class="panel vi-col"><h3 class="mini-title">Historie</h3><div class="vi-scroll">'+hist+'</div></section><section class="panel vi-col"><h3 class="mini-title">Statistik</h3><div class="vi-scroll">'+stat+'</div></section></div>';
+  return '<div class="vi-over"><section class="panel vi-side"><div class="vi-id" lang="de"><div class="vi-who"><img loading="lazy" class="vi-crest" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'"><h2 lang="de">'+softBreak(showName(t.name))+'</h2></div><dl class="vi-dl"><div><dt>Bundesland</dt><dd lang="de">'+softBreak(t.bl||'')+'</dd></div><div><dt>Stadion</dt><dd lang="de">'+softBreak(c&&c.stadion||'')+'</dd></div><div><dt>Aktuelle Liga</dt><dd lang="de">'+softBreak(liga||'keine Liga')+'</dd></div></dl></div><div class="vi-mapbox">'+map+'</div></section><section class="panel vi-col"><h3 class="mini-title">Historie</h3><div class="vi-scroll">'+hist+'</div></section><section class="panel vi-col"><h3 class="mini-title">Statistik</h3><div class="vi-scroll">'+stat+'</div></section></div>';
 }
 function oppLine(r){
   const t=TEAMS[r.id];
-  return '<tr><td class="l"><img src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'–'+r.u+'–'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td></tr>';
+  return '<tr><td class="l"><img loading="lazy" src="'+esc(t.crest)+'" alt="" title="'+esc(showName(t.name))+'">'+esc(showName(t.name))+'</td><td class="num">'+r.sp+'</td><td class="num">'+r.s+'–'+r.u+'–'+r.n+'</td><td class="num">'+(r.tg+':'+r.gt)+'</td></tr>';
 }
 function viVs(id){
   const sink=clubModel(id);
@@ -6468,7 +6468,7 @@ function infoPageHTML(){
     const title=g.name==='Amateurliga'||g.level==null?g.name:ligaLabel(g.name, g.level);
     const rows=g.items.map(function(item){
       const t=TEAMS[item.id];
-      return '<li class="info-item"><button type="button" class="info-club" data-info="'+item.id+'" aria-expanded="false"><img src="'+esc(t.crest)+'" alt="" title="'+esc(item.name)+'"><span class="info-name">'+esc(item.name)+'</span><span class="info-xy">'+item.x+'/'+data.y+'</span></button><div class="info-detail" hidden></div></li>';
+      return '<li class="info-item"><button type="button" class="info-club" data-info="'+item.id+'" aria-expanded="false"><img loading="lazy" src="'+esc(t.crest)+'" alt="" title="'+esc(item.name)+'"><span class="info-name">'+esc(item.name)+'</span><span class="info-xy">'+item.x+'/'+data.y+'</span></button><div class="info-detail" hidden></div></li>';
     }).join('');
     return '<section><h2 class="info-league">'+esc(title)+'</h2><ul class="info-list">'+rows+'</ul></section>';
   }).join('');
