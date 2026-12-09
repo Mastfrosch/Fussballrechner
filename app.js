@@ -5189,9 +5189,13 @@ function cupFieldLeague(season, id){
       if (pack && (pack.teams||[]).indexOf(id)>=0) return {key:PY[i].id, name:PY[i].name, order:i};
     }
   }
+  // Unterbau: eine Gruppe je Bundesland, alphabetisch nach den Regionalligen
   const unter=(season&&season.unter)||[];
   for (let j=0;j<unter.length;j++){
-    if ((unter[j].teams||[]).indexOf(id)>=0) return {key:'U'+j, name:shownLeague(unter[j].name), order:100+(unter[j].level||7)*100+j};
+    if ((unter[j].teams||[]).indexOf(id)>=0){
+      const bl=(TEAMS[id]&&TEAMS[id].bl)||'';
+      return bl?{key:'AM:'+bl, name:'Amateurliga '+bl, order:1000, sub:bl}:{key:'U'+j, name:shownLeague(unter[j].name), order:1001};
+    }
   }
   return {key:'-', name:'Ohne Liga', order:99999};
 }
