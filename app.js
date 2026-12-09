@@ -1858,6 +1858,7 @@ function slotCostParts(m, s, ctx){
       if (confDef>ctx.regularLeft-1) confAdd=-80000;
       else if (confDef>ctx.regularLeft*0.45) confAdd=-500*confDef;
     } else if (confDef>ctx.regularLeft-1) confAdd=80000;
+    else if (confDef>0 && s.kind!=='top' && (s.kind!=='regional' || regionalTier(ctx.km)>=2)) confAdd=70000;
     c+=confAdd;
     parts.push({t:'konf', id:id, conf:cnt.conf, quota:ctx.quota, def:confDef, left:ctx.regularLeft, add:confAdd, kind:s.kind||''});
     if (ctx.level<=4 && s.kind==='regional' && cnt.regional>ctx.regAvg+1.5){
@@ -2501,7 +2502,7 @@ function lossOk(id, lose, gain, counts, regularLeft, quota, closeKey, closeLeft)
     if ((cnt.by[lk]||0)+ahead+Math.max(0, regularLeft-1)<2) return false;
   }
   if (lose.kind==='konferenz' && gain.kind!=='konferenz'){
-    if ((cnt.conf||0)+Math.max(0, regularLeft-1)+closeLeft<quota) return false;
+    if ((cnt.conf||0)+(closeLeft||0)-1<quota) return false;
   }
   return true;
 }
@@ -2572,12 +2573,17 @@ function swapBlock(day, regI, donI, placed, km, ctx){
     const cnt=ctx.counts&&ctx.counts[id];
     if (!cnt || !slot) return;
     const k=timeKey(slot);
+    const ahead=k===ctx.closeKey?ctx.closeLeft:0;
     if (ctx.final){
       if ((cnt.by[k]||0)-1<2) reasons.push(label);
       if (slot.kind==='konferenz' && (cnt.conf||0)-1<(ctx.quota||0)) reasons.push('Konferenzquote');
       return;
     }
-    const ahead=k===ctx.closeKey?ctx.closeLeft:0;
+    if (ctx.banked){
+      if ((cnt.by[k]||0)+ahead-1<2) reasons.push(label);
+      if (slot.kind==='konferenz' && (cnt.conf||0)+(ctx.closeLeft||0)-1<(ctx.quota||0)) reasons.push('Konferenzquote');
+      return;
+    }
     if ((cnt.by[k]||0)+ahead+Math.max(0,(ctx.regularLeft||1)-1)<2) reasons.push(label);
     if (slot.kind==='konferenz' && (cnt.conf||0)+Math.max(0,(ctx.regularLeft||1)-1)+(ctx.closeLeft||0)<(ctx.quota||0)) reasons.push('Konferenzquote');
   }
@@ -2614,12 +2620,17 @@ function leaveReasons(ids, slot, ctx, label){
     const cnt=ctx.counts&&ctx.counts[id];
     if (!cnt) return;
     const k=timeKey(slot);
+    const ahead=k===ctx.closeKey?ctx.closeLeft:0;
     if (ctx.final){
       if ((cnt.by[k]||0)-1<2) reasons.push(label);
       if (slot.kind==='konferenz' && (cnt.conf||0)-1<(ctx.quota||0)) reasons.push('Konferenzquote');
       return;
     }
-    const ahead=k===ctx.closeKey?ctx.closeLeft:0;
+    if (ctx.banked){
+      if ((cnt.by[k]||0)+ahead-1<2) reasons.push(label);
+      if (slot.kind==='konferenz' && (cnt.conf||0)+(ctx.closeLeft||0)-1<(ctx.quota||0)) reasons.push('Konferenzquote');
+      return;
+    }
     if ((cnt.by[k]||0)+ahead+Math.max(0,(ctx.regularLeft||1)-1)<2) reasons.push(label);
     if (slot.kind==='konferenz' && (cnt.conf||0)+Math.max(0,(ctx.regularLeft||1)-1)+(ctx.closeLeft||0)<(ctx.quota||0)) reasons.push('Konferenzquote');
   });
@@ -2688,37 +2699,43 @@ function applyFar(placed, i, plan){
 }
 function settleRegional(day, placed, values, km, ctx){
   const tops=[];
-  for (let pass=0; pass<16; pass++){
-    let moved=false;
-    for (let i=0;i<day.length;i++){
-      if (!placed[i] || placed[i].kind!=='regional' || regionalTier(km[i])<3) continue;
-      const plan=farPlan(day, i, placed, km, values, ctx);
-      if (plan.j==null) continue;
-      if (placed[plan.j] && placed[plan.j].kind==='top') tops.push(plan.j);
-      applyFar(placed, i, plan);
-      moved=true;
-    }
-    if (!moved) break;
-  }
-  for (let pass=0; pass<16; pass++){
-    let moved=false;
-    for (let i=0;i<day.length;i++){
-      if (!placed[i] || placed[i].kind!=='regional' || regionalTier(km[i])===1) continue;
-      let best=-1, bestTier=regionalTier(km[i]);
-      for (let j=0;j<day.length;j++){
-        if (j===i || !placed[j] || placed[j].kind==='regional' || placed[j].kind==='top') continue;
-        const tier=regionalTier(km[j]);
-        if (tier>=bestTier) continue;
-        if (swapBlock(day, i, j, placed, km, ctx).length) continue;
-        best=j; bestTier=tier;
-      }
-      if (best>=0){
-        const tmp=placed[i]; placed[i]=placed[best]; placed[best]=tmp;
+  function clearFar(){
+    for (let pass=0; pass<16; pass++){
+      let moved=false;
+      for (let i=0;i<day.length;i++){
+        if (!placed[i] || placed[i].kind!=='regional' || regionalTier(km[i])<3) continue;
+        const plan=farPlan(day, i, placed, km, values, ctx);
+        if (plan.j==null) continue;
+        if (placed[plan.j] && placed[plan.j].kind==='top') tops.push(plan.j);
+        applyFar(placed, i, plan);
         moved=true;
       }
+      if (!moved) break;
     }
-    if (!moved) break;
   }
+  function fillShort(){
+    for (let pass=0; pass<16; pass++){
+      let moved=false;
+      for (let i=0;i<day.length;i++){
+        if (!placed[i] || placed[i].kind!=='regional') continue;
+        let best=-1, bestTier=regionalTier(km[i]);
+        for (let j=0;j<day.length;j++){
+          if (j===i || !placed[j] || placed[j].kind==='regional' || placed[j].kind==='top') continue;
+          const tier=regionalTier(km[j]);
+          if (tier>=bestTier) continue;
+          if (swapBlock(day, i, j, placed, km, ctx).length) continue;
+          best=j; bestTier=tier;
+        }
+        if (best>=0){
+          const tmp=placed[i]; placed[i]=placed[best]; placed[best]=tmp;
+          moved=true;
+        }
+      }
+      if (!moved) break;
+    }
+  }
+  clearFar();
+  fillShort();
   for (let pass=0; pass<12; pass++){
     let moved=false;
     for (let i=0;i<day.length;i++){
@@ -2726,7 +2743,7 @@ function settleRegional(day, placed, values, km, ctx){
       for (let j=0;j<day.length;j++){
         if (j===i || !placed[j] || placed[j].kind==='top') continue;
         if (!(values[j]>values[i]+0.2)) continue;
-        if (placed[j].kind==='regional' && regionalTier(km[i])===3) continue;
+        if (placed[j].kind==='regional' && (regionalTier(km[i])===3 || km[i]>km[j])) continue;
         if (swapBlock(day, j, i, placed, km, ctx).length) continue;
         const tmp=placed[i]; placed[i]=placed[j]; placed[j]=tmp;
         moved=true;
@@ -2735,6 +2752,9 @@ function settleRegional(day, placed, values, km, ctx){
     }
     if (!moved) break;
   }
+  fillShort();
+  clearFar();
+  fillShort();
   return tops;
 }
 function polishDay(day, placed, values, km, ctx){
@@ -2801,7 +2821,7 @@ function canDropScheduled(id, slot, counts, futureRegular, quota, closeKey, clos
   const k=timeKey(slot);
   const ahead=k===closeKey?closeLeft:0;
   if ((cnt.by[k]||0)-1+ahead+futureRegular<2) return false;
-  if (slot.kind==='konferenz' && (cnt.conf||0)-1+futureRegular+closeLeft<quota) return false;
+  if (slot.kind==='konferenz' && (cnt.conf||0)-1+closeLeft<quota) return false;
   return true;
 }
 function shiftCount(counts, id, from, to){
@@ -2960,7 +2980,7 @@ function scheduleBlock(season, lid, block){
     const placed=assign.map(function(col){ return use[col]; });
     const firstCol=assign.slice();
     const first=placed.slice();
-    const dayCtx={counts:counts, closeKey:closeKey, closeLeft:closeLeft, regularLeft:regularLeft, quota:quota, lid:lid, blockTop:blockTop, topRun:topRun, md:md, total:total, matches:matches};
+    const dayCtx={counts:counts, closeKey:closeKey, closeLeft:closeLeft, regularLeft:regularLeft, quota:quota, lid:lid, blockTop:blockTop, topRun:topRun, md:md, total:total, matches:matches, banked:true};
     polishDay(day, placed, values, km, dayCtx);
     coverDay(day, placed, values, km, dayCtx);
     if (block[0]===1 && md===block[0]) pack.regionalTopSwaps=0;
@@ -10830,7 +10850,7 @@ function termBuild(lid, ids){
 }
 function termProof(){
   const fails=[];
-  const expect={BL:'be79cc58', BL2:'1c273d3b', BL3:'12084376', L4NO:'8638d877', L4SW:'5cc99c97', RGN:'1367337', RGNO:'f788fb97', RGW:'ead93813', RGS:'6153939f'};
+  const expect={BL:'537d3d9e', BL2:'5253200d', BL3:'6239ab90', L4NO:'19eaaa47', L4SW:'7f0e0e47', RGN:'13c412b5', RGNO:'79bb4e7b', RGW:'aec141b1', RGS:'85614867'};
   const built={};
   const keep={mode:view.mode, sub:view.sub, sheet:view.sheet, termSub:view.termSub, md:view.md};
   try{
