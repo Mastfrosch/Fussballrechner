@@ -361,6 +361,9 @@ button.final-side{cursor:pointer}
 .cf-club span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cup-board .goal,.cup-draw{cursor:pointer;user-select:none}
 .cup-board .md-row{flex:0 0 auto}
+.md-liga{flex:0 0 auto;padding:0 6px;height:18px;line-height:18px;background:#e7edf4;color:#3d4a5c;font-size:11px;font-weight:700;white-space:nowrap}
+.md-left .md-liga{margin-right:auto}
+.md-right .md-liga{margin-left:auto}
 body:has(.regeln-page),html:has(.regeln-page){overflow:hidden;height:100%}
 #app:has(.regeln-page){height:100vh;max-height:100vh;min-height:0;overflow:hidden}
 #app:has(.regeln-page) > #topbar,#app:has(.regeln-page) > .staffel-bar{flex:0 0 auto}

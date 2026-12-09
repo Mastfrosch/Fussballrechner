@@ -5179,7 +5179,9 @@ function cupRowHTML(m, key, live, klass){
   const mid=live
     ? stack('h','Heimtor mehr','Heimtor weniger')+'<span class="md-rule"></span>'+result+'<span class="md-rule"></span>'+stack('a','Gasttor mehr','Gasttor weniger')
     : '<span></span><span class="md-rule"></span>'+result+'<span class="md-rule"></span><span></span>';
-  return '<div class="md-row cup-row" data-home="'+m.h+'" data-away="'+m.a+'"><div class="md-side md-left">'+side(m.h, ht, true)+crest(ht)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+crest(at)+side(m.a, at, false)+'</div></div>';
+  const season=shown();
+  const liga=function(id){ return '<span class="md-liga">'+esc(cupFieldLeague(season, id).name)+'</span>'; };
+  return '<div class="md-row cup-row" data-home="'+m.h+'" data-away="'+m.a+'"><div class="md-side md-left">'+liga(m.h)+side(m.h, ht, true)+crest(ht)+'</div><div class="md-mid">'+mid+'</div><div class="md-side md-right">'+crest(at)+side(m.a, at, false)+liga(m.a)+'</div></div>';
 }
 function cupFieldLeague(season, id){
   // Liga des Vereins in der gezeigten Saison: Reihenfolge der Pyramide, darunter Unterbau
