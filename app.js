@@ -1578,27 +1578,36 @@ function unterPicks(season){
     (by[u.parent]||(by[u.parent]=[])).push(u);
   });
   const picks={};
+  // Regionalligen, für die gewählt wurde, auch ohne Amateurtabellen berücksichtigen
+  Object.keys((season&&season.unterChoice)||{}).forEach(function(rg){ if (!by[rg]) by[rg]=[]; });
   Object.keys(by).forEach(function(rg){
     if (!L[rg]) return;
     const groups=by[rg].map(function(u){ return {name:u.name, rows:u.table||[]}; });
     const need=unterNeed(season, rg);
-    picks[rg]=unterChosen(season, rg, groups, need)||pickEven(groups, need);
+    picks[rg]=unterChosen(season, rg, need)||pickEven(groups, need);
   });
   return picks;
 }
 // Im Saisonabschluss gewählte Amateur-Aufsteiger. Gilt nur, wenn die Zahl stimmt
 // und jeder Verein in einer Amateurliga dieser Regionalliga steht.
-function unterChosen(season, rg, groups, need){
+// Alle Vereine der Amateurligen unter einer Regionalliga: id -> Bundesland
+function unterPool(season, rg){
+  const pool={};
+  (season&&season.unter||[]).forEach(function(u){
+    if (u.parent!==rg) return;
+    (u.teams||[]).forEach(function(id){ if (TEAMS[id]&&!hidden(TEAMS[id])) pool[id]=TEAMS[id].bl||''; });
+  });
+  return pool;
+}
+function unterChosen(season, rg, need){
   const list=season&&season.unterChoice&&season.unterChoice[rg];
   if (!Array.isArray(list) || list.length!==need) return null;
+  const pool=unterPool(season, rg);
   const out=[];
   for (let i=0;i<list.length;i++){
-    let hit=null;
-    groups.forEach(function(g){
-      (g.rows||[]).forEach(function(r){ if (!hit && r.id===list[i]) hit={id:r.id, ppg:r.ppg||0, tg:r.tg||0, pl:r.pl, from:g.name}; });
-    });
-    if (!hit || out.some(function(c){ return c.id===hit.id; })) return null;
-    out.push(hit);
+    const id=list[i];
+    if (!Object.prototype.hasOwnProperty.call(pool, id) || out.some(function(c){ return c.id===id; })) return null;
+    out.push({id:id, ppg:0, tg:0, pl:null, from:'Amateurliga '+pool[id]});
   }
   return out;
 }
@@ -1609,7 +1618,7 @@ function transition(season){
   const next={};
   PY.forEach(function(l){ next[l.id]=[]; });
   const unterTeams={};
-  (season.unter||[]).forEach(function(u){ unterTeams[u.id]=(u.table||[]).map(function(r){ return r.id; }); });
+  (season.unter||[]).forEach(function(u){ unterTeams[u.id]=u.table&&u.table.length?u.table.map(function(r){ return r.id; }):(u.teams||[]).slice(); });
   function sendDown(id, from, to, pl){
     moves.push({id:id, from:from, to:to, type:'ab', pl:pl});
     if (L[to]) next[to].push(id);
@@ -4029,33 +4038,33 @@ function saEditable(){
   const c=cur();
   return !!(c && c.status==='done' && shown()===c && S.view===S.seasons.length-1);
 }
+// Regionalliga -> {Bundesland: [Vereine]} aus dem Sammelbecken Amateurliga
 function saGroups(season){
   const by={};
   (season.unter||[]).forEach(function(u){
-    if (!u.parent||!u.table||!u.table.length||!L[u.parent]) return;
-    const first=u.table[0]&&TEAMS[u.table[0].id];
-    const bl=String(u.id||'').indexOf('AM:')===0?String(u.id).slice(3):(first&&first.bl)||'';
-    (by[u.parent]||(by[u.parent]=[])).push({name:bl?'Amateurliga '+bl:shownLeague(u.name), level:u.level||7, n:(by[u.parent]||[]).length, rows:u.table||[]});
+    if (u.parent&&L[u.parent]) by[u.parent]=by[u.parent]||{};
   });
   Object.keys(by).forEach(function(rg){
-    by[rg].sort(function(a,b){ return a.name.localeCompare(b.name,'de') || a.level-b.level || a.n-b.n; });
-    // mehrere Staffeln im selben Land durchnummerieren
-    const seen={};
-    by[rg].forEach(function(g){ seen[g.name]=(seen[g.name]||0)+1; });
-    const k={};
-    by[rg].forEach(function(g){ if (seen[g.name]>1){ k[g.name]=(k[g.name]||0)+1; g.name=g.name+' · Staffel '+k[g.name]; } });
+    const pool=unterPool(season, rg);
+    Object.keys(pool).forEach(function(id){
+      const bl=pool[id]||'ohne Bundesland';
+      (by[rg][bl]||(by[rg][bl]=[])).push(id);
+    });
+    Object.keys(by[rg]).forEach(function(bl){
+      by[rg][bl].sort(function(a,b){ return showName(TEAMS[a].name).localeCompare(showName(TEAMS[b].name),'de'); });
+    });
   });
   return by;
 }
-function saChoice(season, rg, plan){
+function saChoice(season, rg){
   const own=season.unterChoice&&season.unterChoice[rg];
-  if (Array.isArray(own)) return own.slice();
-  return ((plan.champs&&plan.champs[rg])||[]).map(function(c){ return c.id; });
+  return Array.isArray(own)?own.slice():[];
 }
-function saOpen(season, plan){
+function saOpen(season){
   const groups=saGroups(season);
   return Object.keys(groups).filter(function(rg){
-    return saChoice(season, rg, plan).length!==unterNeed(season, rg);
+    const need=unterNeed(season, rg);
+    return need>0 && saChoice(season, rg).length!==need;
   });
 }
 function saRow(id, pl, dir, tag){
@@ -4105,58 +4114,87 @@ function saHTML(){
     const fin=end.finalist&&TEAMS[end.finalist]?'<span class="sa-fin">Finale gegen '+esc(showName(TEAMS[end.finalist].name))+'</span>':'';
     return '<li class="'+(item.key==='dfb'?'sa-dfb':'')+'"><span class="sa-cup">'+esc(item.name)+'</span><span class="sa-win">'+who+'</span>'+fin+'</li>';
   }).join('');
-  // Amateur-Aufsteiger
+  // Amateur-Aufsteiger: Sammelbecken, frei wählbar aus allen Bundesländern der Region
   const groups=saGroups(season);
-  const open=saOpen(season, plan);
-  const picks=Object.keys(groups).sort(function(a,b){ return PY.findIndex(function(l){ return l.id===a; })-PY.findIndex(function(l){ return l.id===b; }); }).map(function(rg){
+  const open=saOpen(season);
+  const order=function(rg){ return PY.findIndex(function(l){ return l.id===rg; }); };
+  const picks=Object.keys(groups).sort(function(a,b){ return order(a)-order(b); }).map(function(rg){
     const need=unterNeed(season, rg);
-    const chosen=saChoice(season, rg, plan);
+    const chosen=saChoice(season, rg);
     const full=chosen.length>=need;
-    const own=!!(season.unterChoice&&Array.isArray(season.unterChoice[rg]));
-    const lists=groups[rg].map(function(g){
-      const show=Math.max(6, Math.min(g.rows.length, need+3));
-      return '<div class="sa-am"><h5>'+esc(g.name)+'</h5><ol>'+g.rows.slice(0, show).map(function(r){
-        const on=chosen.indexOf(r.id)>=0;
-        const t=TEAMS[r.id];
-        if (!t) return '';
-        const lock=!edit||(!on&&full);
-        return '<li><button type="button" class="sa-pick'+(on?' on':'')+'"'+(lock?' disabled':'')+' data-sa-pick="'+esc(rg)+'|'+r.id+'" aria-pressed="'+on+'"><span class="sa-pl">'+r.pl+'.</span>'+crestTag(t)+'<span class="sa-name">'+esc(showName(t.name))+'</span><span class="sa-pts">'+(r.pkt!=null?r.pkt+' Pkt.':'')+'</span></button></li>';
-      }).join('')+'</ol></div>';
+    const chip=function(id, on){
+      const t=TEAMS[id];
+      if (!t) return '';
+      const lock=!edit||(!on&&full);
+      return '<li><button type="button" class="sa-pick'+(on?' on':'')+'"'+(lock?' disabled':'')+' data-sa-pick="'+esc(rg)+'|'+id+'" aria-pressed="'+on+'">'+crestTag(t)+'<span class="sa-name">'+esc(showName(t.name))+'</span></button></li>';
+    };
+    const sel=chosen.length?'<ul class="sa-chosen">'+chosen.map(function(id){ return chip(id, true); }).join('')+'</ul>':'';
+    const states=Object.keys(groups[rg]).sort(function(a,b){ return a.localeCompare(b,'de'); }).map(function(bl){
+      const ids=groups[rg][bl];
+      const n=ids.filter(function(id){ return chosen.indexOf(id)>=0; }).length;
+      return '<details class="sa-state"><summary>'+esc(bl)+'<span class="sa-n">'+ids.length+' Vereine'+(n?' · '+n+' gewählt':'')+'</span></summary><ul class="sa-pool">'+ids.map(function(id){ return chip(id, chosen.indexOf(id)>=0); }).join('')+'</ul></details>';
     }).join('');
     const state=need<=0?'Kein Platz frei':'Gewählt '+chosen.length+' von '+need+(edit&&full&&need>0?' · zum Tauschen erst einen abwählen':'');
-    const auto=edit&&own?'<button type="button" class="term-btn sa-auto" data-sa-auto="'+esc(rg)+'">Automatisch wählen</button>':'';
-    return '<section class="sa-rg'+(chosen.length!==need?' is-open':'')+'"><header><h4>'+esc(L[rg].name)+'</h4><span class="sa-count">'+esc(state)+'</span>'+auto+'</header><div class="sa-ams">'+lists+'</div></section>';
+    const clear=edit&&chosen.length?'<button type="button" class="term-btn sa-auto" data-sa-clear="'+esc(rg)+'">Auswahl leeren</button>':'';
+    return '<section class="sa-rg'+(need>0&&chosen.length!==need?' is-open':'')+'" data-rg="'+esc(rg)+'"><header><h4>'+esc(L[rg].name)+'</h4><span class="sa-count">'+esc(state)+'</span>'+clear+'</header>'+sel+(need>0?'<div class="sa-states">'+states+'</div>':'')+'</section>';
   }).join('');
+  const search=edit?'<input type="search" class="sa-search" id="saSearch" placeholder="Verein suchen" autocomplete="off" spellcheck="false">':'';
   const start=edit?'<p class="sa-start"><button type="button" class="term-btn" data-sa-start="1"'+(open.length?' disabled':'')+'>Nächste Saison starten</button>'+(open.length?'<span class="muted">Erst alle Amateur-Aufsteiger wählen.</span>':'')+'</p>':'';
   return head+'<div class="tab-scroll sa-page">'
     +'<h2 class="mini-title">Meister, Auf- und Absteiger</h2><div class="sa-grid">'+cards+'</div>'
     +'<ul class="sa-rel">'+relays+'</ul>'
     +'<h2 class="mini-title">Pokalsieger</h2><ul class="sa-cups">'+cups+'</ul>'
     +'<h2 class="mini-title">Aufsteiger aus der Amateurliga</h2>'
-    +'<p class="note">'+(edit?'Wähle je Regionalliga die Aufsteiger. Vorgeschlagen sind die Vereine, die der Rechner automatisch nehmen würde.':'Diese Saison ist abgeschlossen, die Auswahl steht fest.')+'</p>'
-    +picks+start+'</div>';
+    +'<p class="note">'+(edit?'Die Amateurliga ist das Sammelbecken. Wähle je Regionalliga so viele Vereine aus ihren Bundesländern, wie Plätze frei sind.':'Diese Saison ist abgeschlossen, die Auswahl steht fest.')+'</p>'
+    +search+picks+start+'</div>';
 }
 function saToggle(rg, id){
   const season=cur();
-  if (!saEditable() || !L[rg]) return;
-  const plan=transition(season);
+  if (!saEditable() || !L[rg] || !Object.prototype.hasOwnProperty.call(unterPool(season, rg), id)) return;
   const need=unterNeed(season, rg);
-  const list=saChoice(season, rg, plan);
+  const list=saChoice(season, rg);
   const i=list.indexOf(id);
   if (i>=0) list.splice(i,1);
   else if (list.length<need) list.push(id);
   else return;
   if (!season.unterChoice || typeof season.unterChoice!=='object') season.unterChoice={};
   season.unterChoice[rg]=list;
-  noteChange();
-  render();
+  saRender();
 }
-function saAuto(rg){
+function saClear(rg){
   const season=cur();
   if (!saEditable() || !season.unterChoice) return;
   delete season.unterChoice[rg];
+  saRender();
+}
+// neu zeichnen, offene Bundesländer, Suche und Scrollstand behalten
+function saRender(){
+  const page=document.querySelector('.sa-page');
+  const top=page?page.scrollTop:0;
+  const openStates=[].map.call(document.querySelectorAll('.sa-state[open]'), function(d){ return d.closest('.sa-rg').getAttribute('data-rg')+'|'+d.querySelector('summary').firstChild.textContent; });
+  const q=(document.getElementById('saSearch')||{}).value||'';
   noteChange();
   render();
+  [].forEach.call(document.querySelectorAll('.sa-state'), function(d){
+    if (openStates.indexOf(d.closest('.sa-rg').getAttribute('data-rg')+'|'+d.querySelector('summary').firstChild.textContent)>=0) d.open=true;
+  });
+  const input=document.getElementById('saSearch');
+  if (input && q){ input.value=q; saFilter(q); }
+  const again=document.querySelector('.sa-page');
+  if (again) again.scrollTop=top;
+}
+function saFilter(q){
+  const needle=String(q||'').trim().toLowerCase();
+  [].forEach.call(document.querySelectorAll('.sa-state'), function(d){
+    let hits=0;
+    [].forEach.call(d.querySelectorAll('.sa-pool li'), function(li){
+      const ok=!needle || li.textContent.toLowerCase().indexOf(needle)>=0;
+      li.hidden=!ok;
+      if (ok) hits++;
+    });
+    d.hidden=!!needle && !hits;
+    if (needle && hits) d.open=true;
+  });
 }
 function movesHTML(){
   const season=cur();
@@ -7458,6 +7496,7 @@ function ansehenFilter(){
   if (count) count.textContent=n+' Vereine';
 }
 document.addEventListener('input', ansehenFilter);
+document.addEventListener('input', function(ev){ if (ev.target && ev.target.id==='saSearch') saFilter(ev.target.value); });
 document.addEventListener('change', ansehenFilter);
 function sortStored(raw){
   if (raw==null) return null;
@@ -7829,11 +7868,11 @@ document.addEventListener('click', function(ev){
   }
   const saPick=ev.target.closest('[data-sa-pick]');
   if (saPick){ const v=saPick.getAttribute('data-sa-pick').split('|'); saToggle(v[0], v[1]); return; }
-  const saAutoBtn=ev.target.closest('[data-sa-auto]');
-  if (saAutoBtn){ saAuto(saAutoBtn.getAttribute('data-sa-auto')); return; }
+  const saClearBtn=ev.target.closest('[data-sa-clear]');
+  if (saClearBtn){ saClear(saClearBtn.getAttribute('data-sa-clear')); return; }
   const saStart=ev.target.closest('[data-sa-start]');
   if (saStart){
-    if (saEditable() && !saOpen(cur(), transition(cur())).length){ applyTransition(); go('#m/BL/0'); }
+    if (saEditable() && !saOpen(cur()).length){ applyTransition(); go('#m/BL/0'); }
     return;
   }
   const club=ev.target.closest('[data-club]');
@@ -7841,6 +7880,7 @@ document.addEventListener('click', function(ev){
   const back=ev.target.closest('[data-go]');
   if (back){ go(back.getAttribute('data-go')); return; }
   if (ev.target.id==='simBtn'){
+    if (cur().status==='done' && saOpen(cur()).length){ go('#m/SA/0'); return; }
     if (cur().status==='done') applyTransition();
     else simulateCurrent();
     render();
