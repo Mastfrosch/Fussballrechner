@@ -2998,11 +2998,17 @@ function applyTransition(){
 const view={mode:'BL', sub:0, club:null, md:1, sheet:'all', vi:null, tab:'info', seen:null, anClub:null, anGuide:'1', clubTab:'ueb', opp:null};
 function parseHash(){
   const h=(location.hash||'').replace(/^#/,'');
-  const info=h.match(/^i(?:\/([A-Za-z0-9]+)(?:\/(info|hist|stat|ueb|vgl|rek|arch))?)?$/);
+  // Vereinsinfo-Reiter: zeigt dieselbe Vereinsseite wie ein Klick auf den Vereinsnamen
+  const info=h.match(/^i(?:\/([A-Za-z0-9]+)(?:\/(info|hist|stat|ueb|titel|vgl|rek|arch|an))?(?:\/([A-Za-z0-9]+))?)?$/);
   if (info){
-    view.mode='VI'; view.vi=info[1]||null; view.club=null;
+    view.mode='VI';
+    const id=info[1]&&TEAMS[info[1]]&&!hidden(TEAMS[info[1]])?info[1]:null;
+    view.vi=id; view.club=id;
     const tab=info[2]||'ueb';
-    view.tab=(tab==='info'||tab==='hist'||tab==='stat')?'ueb':tab;
+    view.clubTab=(tab==='info'||tab==='hist'||tab==='stat')?'ueb':tab==='arch'?'rek':tab;
+    view.tab=view.clubTab;
+    const opp=info[3];
+    view.opp=id&&opp&&opp!==id&&TEAMS[opp]&&!hidden(TEAMS[opp])?opp:null;
     return;
   }
   view.vi=null;
@@ -3027,6 +3033,8 @@ function parseHash(){
   if (m){ view.mode=m[1]; view.sub=+m[2]||0; view.sheet=m[3]||'all'; }
 }
 function go(hash){ if (location.hash===hash) render(); else location.hash=hash; }
+// Vereinsseiten bleiben im Vereinsinfo-Reiter, wenn man von dort kommt
+function clubBase(){ return view.mode==='VI'?'#i/':'#v/'; }
 function sheetTail(){
   const s=view.sheet;
   return (s && /^(hin|heim|ewig|karte|rekorde|sieger|wechsel|termin|relegation)$/.test(s))?'/'+s:'';
@@ -3901,7 +3909,7 @@ function donutHTML(parts){
 }
 function navHTML(){
   return NAV.map(function(item){
-    const on=view.mode===item.id && !view.club;
+    const on=view.mode===item.id && (!view.club || item.id==='VI');
     return '<button type="button" class="nav-link'+(on?' active':'')+'" data-mode="'+item.id+'">'+esc(item.label)+'</button>';
   }).join('');
 }
@@ -5547,7 +5555,7 @@ function displayLiga(name, lid){
   return shownLeague(name);
 }
 function clubBackHash(){
-  if (view.mode==='VI') return view.vi?'#i/'+view.vi+'/'+(view.tab||'ueb'):'#i';
+  if (view.mode==='VI') return '#i';
   if (view.mode==='AN') return '#m/AN/'+(view.sheet==='wertung'?'wertung':'liste')+(view.anClub?'/'+view.anClub:'');
   if (view.mode==='IN') return '#m/IN/0';
   if (view.mode==='REG') return '#m/REG/0';
@@ -6332,7 +6340,7 @@ function viClose(restore){
 }
 function viPick(id){
   if (!id||!TEAMS[id]||hidden(TEAMS[id])) return;
-  go('#i/'+id+'/'+(view.tab||'ueb'));
+  go('#i/'+id+'/'+(view.clubTab||'ueb'));
 }
 function clubLeagueNow(id){
   const season=cur();
@@ -7623,11 +7631,11 @@ document.addEventListener('click', function(ev){
   if (clubTab && view.club){
     const tab=clubTab.getAttribute('data-clubtab');
     const opp=tab==='vgl'&&view.opp?'/'+view.opp:'';
-    go('#v/'+view.club+'/'+tab+opp);
+    go(clubBase()+view.club+'/'+tab+opp);
     return;
   }
   const h2hPick=ev.target.closest('[data-h2h-pick]');
-  if (h2hPick && view.club){ go('#v/'+view.club+'/vgl/'+h2hPick.getAttribute('data-h2h-pick')); return; }
+  if (h2hPick && view.club){ go(clubBase()+view.club+'/vgl/'+h2hPick.getAttribute('data-h2h-pick')); return; }
   const vi=ev.target.closest('[data-vi]');
   if (vi && view.vi){ go('#i/'+view.vi+'/'+vi.getAttribute('data-vi')); return; }
   const infoBtn=ev.target.closest('[data-info]');
@@ -7653,13 +7661,15 @@ document.addEventListener('click', function(ev){
   if (mode){
     // Reiter (Karte, Siegerliste …) beim Ligawechsel behalten, falls es ihn dort gibt
     const tail=sheetTail();
+    const openClub=view.club;
     view.sub=0; view.md=1; view.sheet='all'; view.vi=null;
     const id=mode.getAttribute('data-mode');
-    go(id==='VI'?'#i':'#m/'+id+'/0'+(id==='AN'||id==='IN'||id==='REG'?'':tail));
+    // Vereinsinfo öffnet den gerade gezeigten Verein, sonst die Vereinssuche
+    go(id==='VI'?(openClub?'#i/'+openClub+'/'+(view.clubTab||'ueb'):'#i'):'#m/'+id+'/0'+(id==='AN'||id==='IN'||id==='REG'?'':tail));
     return;
   }
   const club=ev.target.closest('[data-club]');
-  if (club){ go('#v/'+club.getAttribute('data-club')); return; }
+  if (club){ go(clubBase()+club.getAttribute('data-club')); return; }
   const back=ev.target.closest('[data-go]');
   if (back){ go(back.getAttribute('data-go')); return; }
   if (ev.target.id==='simBtn'){
@@ -7692,7 +7702,7 @@ document.addEventListener('keydown', function(ev){
       const q=h2h.value.trim().toLowerCase();
       let choice=open.filter(function(b){ return b.textContent.toLowerCase()===q; })[0];
       if (!choice && open.length===1) choice=open[0];
-      if (choice && view.club) go('#v/'+view.club+'/vgl/'+choice.getAttribute('data-h2h-pick'));
+      if (choice && view.club) go(clubBase()+view.club+'/vgl/'+choice.getAttribute('data-h2h-pick'));
     }
     return;
   }
