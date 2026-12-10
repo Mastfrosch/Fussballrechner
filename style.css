@@ -512,3 +512,49 @@ body:has(.term-page),html:has(.term-page){overflow:hidden;height:100%}
   .vi-cols,.vi-recgrid{grid-template-columns:minmax(0,1fr)}
   .vi-combo{max-width:100%}
 }
+
+/* Saisonabschluss */
+.sa-page{padding:8px}
+.sa-page .mini-title{margin:12px 0 8px}
+.sa-page .mini-title:first-child{margin-top:0}
+.sa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.sa-card{background:#fff;border:1px solid var(--line);min-width:0}
+.sa-card h3{margin:0;height:26px;padding:0 10px;background:#9aaac2;font-size:12px;line-height:26px;text-transform:uppercase;letter-spacing:.04em}
+.sa-block{padding:6px 10px;border-top:1px solid #e1e7ef}
+.sa-card h3+.sa-block{border-top:0}
+.sa-block h4{margin:0 0 4px;font-size:11px;color:#3d4a5c;text-transform:uppercase;letter-spacing:.04em}
+.sa-block ul,.sa-rel,.sa-cups{list-style:none;margin:0;padding:0}
+.sa-block li{display:flex;align-items:center;gap:8px;min-height:26px}
+.sa-block li .rec-link{min-width:0}
+.sa-champ h4{color:#8a6d00}
+.sa-up h4,.sa-in h4{color:#1d7a3a}
+.sa-down h4{color:#b3261e}
+.sa-tag{margin-left:auto;padding:0 6px;background:#e7edf4;font-size:11px;font-weight:700;color:#3d4a5c;white-space:nowrap}
+.sa-rel{margin-top:10px;background:#fff;border:1px solid var(--line)}
+.sa-rel li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 10px;border-bottom:1px solid #e1e7ef}
+.sa-rel li:last-child{border-bottom:0}
+.sa-score{font-weight:700}
+.sa-cups{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:0;background:#fff;border:1px solid var(--line)}
+.sa-cups li{display:flex;align-items:center;gap:10px;min-height:36px;padding:4px 10px;border-bottom:1px solid #e1e7ef}
+.sa-cups li.sa-dfb{grid-column:1/-1;background:linear-gradient(to right,#fff3d6,#fff)}
+.sa-cup{flex:0 0 170px;font-size:12px;font-weight:700;color:#3d4a5c}
+.sa-rg{margin-bottom:10px;background:#fff;border:1px solid var(--line)}
+.sa-rg.is-open{border-color:#ff8900}
+.sa-rg header{display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;background:#e7edf4}
+.sa-rg h4{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.sa-count{font-size:12px;font-weight:700}
+.sa-rg.is-open .sa-count{color:#c25e00}
+.sa-auto{margin-left:auto}
+.sa-ams{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;padding:8px 10px}
+.sa-am h5{margin:0 0 4px;font-size:12px;color:#3d4a5c}
+.sa-am ol{list-style:none;margin:0;padding:0}
+.sa-pick{display:flex;align-items:center;gap:6px;width:100%;height:28px;padding:0 6px;border:1px solid transparent;background:transparent;font:inherit;text-align:left;cursor:pointer}
+.sa-pick:hover:not(:disabled){background:#f1f4f8}
+.sa-pick.on{background:#fff3d6;border-color:#ff8900}
+.sa-pick:disabled{cursor:default;opacity:.55}
+.sa-pick.on:disabled{opacity:1}
+.sa-pick .rec-crest{width:20px;height:20px}
+.sa-pl{flex:0 0 24px;font-weight:700;color:#3d4a5c}
+.sa-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.sa-pts{font-size:11px;color:#3d4a5c;white-space:nowrap}
+.sa-start{display:flex;align-items:center;gap:10px;margin:12px 0 4px}

@@ -32,6 +32,7 @@ const NAV=[
   {id:'RGW', label:'Regionalliga W'},
   {id:'RGS', label:'Regionalliga S'},
   {id:'AM', label:'Amateurliga'},
+  {id:'SA', label:'Saisonabschluss'},
   {id:'AN', label:'Ansehen'},
   {id:'VI', label:'Vereinsinfo'},
   {id:'IN', label:'Info'},
@@ -1580,9 +1581,26 @@ function unterPicks(season){
   Object.keys(by).forEach(function(rg){
     if (!L[rg]) return;
     const groups=by[rg].map(function(u){ return {name:u.name, rows:u.table||[]}; });
-    picks[rg]=pickEven(groups, unterNeed(season, rg));
+    const need=unterNeed(season, rg);
+    picks[rg]=unterChosen(season, rg, groups, need)||pickEven(groups, need);
   });
   return picks;
+}
+// Im Saisonabschluss gewählte Amateur-Aufsteiger. Gilt nur, wenn die Zahl stimmt
+// und jeder Verein in einer Amateurliga dieser Regionalliga steht.
+function unterChosen(season, rg, groups, need){
+  const list=season&&season.unterChoice&&season.unterChoice[rg];
+  if (!Array.isArray(list) || list.length!==need) return null;
+  const out=[];
+  for (let i=0;i<list.length;i++){
+    let hit=null;
+    groups.forEach(function(g){
+      (g.rows||[]).forEach(function(r){ if (!hit && r.id===list[i]) hit={id:r.id, ppg:r.ppg||0, tg:r.tg||0, pl:r.pl, from:g.name}; });
+    });
+    if (!hit || out.some(function(c){ return c.id===hit.id; })) return null;
+    out.push(hit);
+  }
+  return out;
 }
 function transition(season){
   const tables=season.tables;
@@ -3908,7 +3926,7 @@ function donutHTML(parts){
   return '<div class="donut-wrap"><div class="donut" style="background:conic-gradient('+stops+')"><span>'+de2(sum)+'</span></div><div class="donut-legs">'+legs+'</div></div>';
 }
 function navHTML(){
-  return NAV.map(function(item){
+  return NAV.filter(function(item){ return item.id!=='SA' || saVisible() || view.mode==='SA'; }).map(function(item){
     const on=view.mode===item.id && (!view.club || item.id==='VI');
     return '<button type="button" class="nav-link'+(on?' active':'')+'" data-mode="'+item.id+'">'+esc(item.label)+'</button>';
   }).join('');
@@ -3936,6 +3954,7 @@ function staffelHTML(){
   if (view.mode==='IN') return '<span class="staffel-count">'+infoGroups().n+' Vereine</span>'+seasonSelectHTML();
   if (view.mode==='AN') return '<span class="staffel-count">Stand '+esc(ansehenStandText())+'</span>';
   if (view.mode==='REG') return '<span class="staffel-count">Regeln des Rechners</span>';
+  if (view.mode==='SA') return seasonSelectHTML();
   if (view.mode==='PK'){
     const list=pokalList();
     const opts=list.map(function(g,i){ return '<option value="'+i+'"'+(i===view.sub?' selected':'')+'>'+esc(g.name)+'</option>'; }).join('');
@@ -4000,6 +4019,131 @@ function relegationHTML(lid){
   const end=tie.winner&&TEAMS[tie.winner]?'<p class="note">Sieger '+esc(showName(TEAMS[tie.winner].name))+(phase==='nv'?' n.V.':phase==='ie-won'?' i.E.':'')+'.</p>':'';
   return '<div class="rel-page"><p class="note">Hinspiel beim niedrigeren Ansehen. Kein Auswärtstor.</p>'+
     '<div class="rel-board">'+relRowHTML(tie, 0, parentId, live)+relRowHTML(tie, 1, parentId, live)+'</div>'+end+'</div>';
+}
+// ---- Saisonabschluss -------------------------------------------------------
+function saVisible(){
+  const sh=shown();
+  return !!(sh && sh.status==='done');
+}
+function saEditable(){
+  const c=cur();
+  return !!(c && c.status==='done' && shown()===c && S.view===S.seasons.length-1);
+}
+function saGroups(season){
+  const by={};
+  (season.unter||[]).forEach(function(u){
+    if (!u.parent||!u.table||!u.table.length||!L[u.parent]) return;
+    (by[u.parent]||(by[u.parent]=[])).push({name:shownLeague(u.name), rows:u.table||[]});
+  });
+  Object.keys(by).forEach(function(rg){ by[rg].sort(function(a,b){ return a.name.localeCompare(b.name,'de'); }); });
+  return by;
+}
+function saChoice(season, rg, plan){
+  const own=season.unterChoice&&season.unterChoice[rg];
+  if (Array.isArray(own)) return own.slice();
+  return ((plan.champs&&plan.champs[rg])||[]).map(function(c){ return c.id; });
+}
+function saOpen(season, plan){
+  const groups=saGroups(season);
+  return Object.keys(groups).filter(function(rg){
+    return saChoice(season, rg, plan).length!==unterNeed(season, rg);
+  });
+}
+function saClub(id, extra){
+  if (!TEAMS[id]) return '';
+  return '<li>'+clubBit(id)+(extra?'<span class="sa-tag">'+esc(extra)+'</span>':'')+'</li>';
+}
+function saHTML(){
+  const season=shown();
+  const head='<div class="league-head"><h1>Saisonabschluss</h1><p>'+esc(expandSeason(season.name))+'</p></div>';
+  if (!season || season.status!=='done') return head+'<p class="note">Der Saisonabschluss erscheint, sobald alle Spiele der Saison gespielt sind.</p>';
+  const plan=transition(season);
+  const edit=saEditable();
+  // Ligen
+  const cards=PY.map(function(l){
+    const table=(season.tables&&season.tables[l.id])||[];
+    const champ=table[0]&&table[0].id;
+    const up=plan.moves.filter(function(m){ return m.type==='auf' && m.from===l.id; });
+    const down=plan.moves.filter(function(m){ return m.type==='ab' && m.from===l.id; });
+    const inn=plan.moves.filter(function(m){ return m.to===l.id && m.unter; });
+    const block=function(title, cls, list){
+      return list.length?'<div class="sa-block '+cls+'"><h4>'+esc(title)+'</h4><ul>'+list.join('')+'</ul></div>':'';
+    };
+    return '<article class="sa-card"><h3>'+esc(l.name)+'</h3>'
+      +block('Meister', 'sa-champ', champ?[saClub(champ)]:[])
+      +block(l.upTo?'Aufsteiger':'', 'sa-up', up.map(function(m){ return saClub(m.id, m.relegation?'Relegation':(m.pl+'.')); }))
+      +block('Absteiger', 'sa-down', down.map(function(m){ return saClub(m.id, m.pl+'.'); }))
+      +block('Neu aus der Amateurliga', 'sa-in', inn.map(function(m){ return saClub(m.id, m.from||''); }))
+      +'</article>';
+  }).join('');
+  const relays=['L4NO','L4SW'].map(function(id){
+    const tie=season.relegation && season.relegation[id];
+    const kids=childIds(id).map(function(k){ return L[k].name; }).join(' gegen ');
+    if (!tie || !tie.winner || !TEAMS[tie.home] || !TEAMS[tie.away] || !TEAMS[tie.winner]) return '<li><b>'+esc(L[id].name)+'</b>: keine Relegation</li>';
+    const g=tieGoals(tie);
+    const how=tie.ph!=null&&tie.pa!=null?(', '+tie.ph+':'+tie.pa+' i.E.'):(tie.nv?', n.V.':'');
+    return '<li><b>Relegation zur '+esc(L[id].name)+'</b> ('+esc(kids)+'): '+clubBit(tie.home)+' <span class="sa-score">'+(g?g.gf+':'+g.ga:'')+esc(how)+'</span> '+clubBit(tie.away)+' · Sieger '+clubBit(tie.winner)+'</li>';
+  }).join('');
+  // Pokale
+  const cups=pokalList().map(function(item){
+    const cup=item.key==='dfb'?(season.cups&&season.cups.dfb):(season.cups&&season.cups.land&&season.cups.land[item.key]);
+    const end=cupEnds(cup);
+    const who=end.winner&&TEAMS[end.winner]?clubBit(end.winner):'<span class="muted">noch offen</span>';
+    const fin=end.finalist&&TEAMS[end.finalist]?'<span class="sa-tag">Finale gegen '+esc(showName(TEAMS[end.finalist].name))+'</span>':'';
+    return '<li class="'+(item.key==='dfb'?'sa-dfb':'')+'"><span class="sa-cup">'+esc(item.name)+'</span>'+who+fin+'</li>';
+  }).join('');
+  // Amateur-Aufsteiger
+  const groups=saGroups(season);
+  const open=saOpen(season, plan);
+  const picks=Object.keys(groups).sort(function(a,b){ return PY.findIndex(function(l){ return l.id===a; })-PY.findIndex(function(l){ return l.id===b; }); }).map(function(rg){
+    const need=unterNeed(season, rg);
+    const chosen=saChoice(season, rg, plan);
+    const full=chosen.length>=need;
+    const own=!!(season.unterChoice&&Array.isArray(season.unterChoice[rg]));
+    const lists=groups[rg].map(function(g){
+      const show=Math.max(6, Math.min(g.rows.length, need+3));
+      return '<div class="sa-am"><h5>'+esc(g.name)+'</h5><ol>'+g.rows.slice(0, show).map(function(r){
+        const on=chosen.indexOf(r.id)>=0;
+        const t=TEAMS[r.id];
+        if (!t) return '';
+        const lock=!edit||(!on&&full);
+        return '<li><button type="button" class="sa-pick'+(on?' on':'')+'"'+(lock?' disabled':'')+' data-sa-pick="'+esc(rg)+'|'+r.id+'" aria-pressed="'+on+'"><span class="sa-pl">'+r.pl+'.</span>'+crestTag(t)+'<span class="sa-name">'+esc(showName(t.name))+'</span><span class="sa-pts">'+(r.pkt!=null?r.pkt+' Pkt.':'')+'</span></button></li>';
+      }).join('')+'</ol></div>';
+    }).join('');
+    const state=need<=0?'Kein Platz frei':'Gewählt '+chosen.length+' von '+need;
+    const auto=edit&&own?'<button type="button" class="term-btn sa-auto" data-sa-auto="'+esc(rg)+'">Automatisch wählen</button>':'';
+    return '<section class="sa-rg'+(chosen.length!==need?' is-open':'')+'"><header><h4>'+esc(L[rg].name)+'</h4><span class="sa-count">'+esc(state)+'</span>'+auto+'</header><div class="sa-ams">'+lists+'</div></section>';
+  }).join('');
+  const start=edit?'<p class="sa-start"><button type="button" class="term-btn" data-sa-start="1"'+(open.length?' disabled':'')+'>Nächste Saison starten</button>'+(open.length?'<span class="muted">Erst alle Amateur-Aufsteiger wählen.</span>':'')+'</p>':'';
+  return head+'<div class="tab-scroll sa-page">'
+    +'<h2 class="mini-title">Meister, Auf- und Absteiger</h2><div class="sa-grid">'+cards+'</div>'
+    +'<ul class="sa-rel">'+relays+'</ul>'
+    +'<h2 class="mini-title">Pokalsieger</h2><ul class="sa-cups">'+cups+'</ul>'
+    +'<h2 class="mini-title">Aufsteiger aus der Amateurliga</h2>'
+    +'<p class="note">'+(edit?'Wähle je Regionalliga die Aufsteiger. Vorgeschlagen sind die Vereine, die der Rechner automatisch nehmen würde.':'Diese Saison ist abgeschlossen, die Auswahl steht fest.')+'</p>'
+    +picks+start+'</div>';
+}
+function saToggle(rg, id){
+  const season=cur();
+  if (!saEditable() || !L[rg]) return;
+  const plan=transition(season);
+  const need=unterNeed(season, rg);
+  const list=saChoice(season, rg, plan);
+  const i=list.indexOf(id);
+  if (i>=0) list.splice(i,1);
+  else if (list.length<need) list.push(id);
+  else return;
+  if (!season.unterChoice || typeof season.unterChoice!=='object') season.unterChoice={};
+  season.unterChoice[rg]=list;
+  noteChange();
+  render();
+}
+function saAuto(rg){
+  const season=cur();
+  if (!saEditable() || !season.unterChoice) return;
+  delete season.unterChoice[rg];
+  noteChange();
+  render();
 }
 function movesHTML(){
   const season=cur();
@@ -5558,6 +5702,7 @@ function clubBackHash(){
   if (view.mode==='VI') return '#i';
   if (view.mode==='AN') return '#m/AN/'+(view.sheet==='wertung'?'wertung':'liste')+(view.anClub?'/'+view.anClub:'');
   if (view.mode==='IN') return '#m/IN/0';
+  if (view.mode==='SA') return '#m/SA/0';
   if (view.mode==='REG') return '#m/REG/0';
   if (view.mode==='RE' || view.mode==='AM' || view.mode==='PK') return '#m/'+view.mode+'/'+(view.sub||0);
   if (L[view.mode] || (NAV.find(function(n){ return n.id===view.mode && n.ids; }))) return '#m/'+view.mode+'/'+(view.sub||0);
@@ -7203,6 +7348,7 @@ function render(){
   else if (view.mode==='PK') html=pokalHTML();
   else if (view.mode==='AN') html=ansehenHTML();
   else if (view.mode==='REG') html=regelnHTML();
+  else if (view.mode==='SA') html=saHTML();
   else if (item&&item.ids) html=tableHTML(item.ids[view.sub]||item.ids[0]);
   else html=tableHTML(view.mode);
   // Mitgenommener Reiter existiert auf dieser Seite nicht: auf den ersten Reiter zurück
@@ -7665,7 +7811,16 @@ document.addEventListener('click', function(ev){
     view.sub=0; view.md=1; view.sheet='all'; view.vi=null;
     const id=mode.getAttribute('data-mode');
     // Vereinsinfo öffnet den gerade gezeigten Verein, sonst die Vereinssuche
-    go(id==='VI'?(openClub?'#i/'+openClub+'/'+(view.clubTab||'ueb'):'#i'):'#m/'+id+'/0'+(id==='AN'||id==='IN'||id==='REG'?'':tail));
+    go(id==='VI'?(openClub?'#i/'+openClub+'/'+(view.clubTab||'ueb'):'#i'):'#m/'+id+'/0'+(id==='AN'||id==='IN'||id==='REG'||id==='SA'?'':tail));
+    return;
+  }
+  const saPick=ev.target.closest('[data-sa-pick]');
+  if (saPick){ const v=saPick.getAttribute('data-sa-pick').split('|'); saToggle(v[0], v[1]); return; }
+  const saAutoBtn=ev.target.closest('[data-sa-auto]');
+  if (saAutoBtn){ saAuto(saAutoBtn.getAttribute('data-sa-auto')); return; }
+  const saStart=ev.target.closest('[data-sa-start]');
+  if (saStart){
+    if (saEditable() && !saOpen(cur(), transition(cur())).length){ applyTransition(); go('#m/BL/0'); }
     return;
   }
   const club=ev.target.closest('[data-club]');
