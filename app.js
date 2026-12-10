@@ -4058,6 +4058,11 @@ function saOpen(season, plan){
     return saChoice(season, rg, plan).length!==unterNeed(season, rg);
   });
 }
+function saRow(id, pl, dir, tag){
+  if (!TEAMS[id]) return '';
+  const arrow=dir==='up'?'<span class="sa-arrow up" title="Aufstieg">▲</span>':dir==='down'?'<span class="sa-arrow down" title="Abstieg">▼</span>':'<span class="sa-arrow"></span>';
+  return '<li class="'+(dir?'is-'+dir:'is-top')+'"><span class="sa-pl">'+(pl!=null?pl+'.':'')+'</span>'+clubBit(id)+(tag?'<span class="sa-tag">'+esc(tag)+'</span>':'')+arrow+'</li>';
+}
 function saClub(id, extra){
   if (!TEAMS[id]) return '';
   return '<li>'+clubBit(id)+(extra?'<span class="sa-tag">'+esc(extra)+'</span>':'')+'</li>';
@@ -4068,21 +4073,20 @@ function saHTML(){
   if (!season || season.status!=='done') return head+'<p class="note">Der Saisonabschluss erscheint, sobald alle Spiele der Saison gespielt sind.</p>';
   const plan=transition(season);
   const edit=saEditable();
-  // Ligen
+  // Ligen: eine Liste je Liga, Platz vor dem Namen, Pfeil für Auf- und Abstieg
   const cards=PY.map(function(l){
     const table=(season.tables&&season.tables[l.id])||[];
+    const rows=[];
     const champ=table[0]&&table[0].id;
     const up=plan.moves.filter(function(m){ return m.type==='auf' && m.from===l.id; });
     const down=plan.moves.filter(function(m){ return m.type==='ab' && m.from===l.id; });
     const inn=plan.moves.filter(function(m){ return m.to===l.id && m.unter; });
-    const block=function(title, cls, list){
-      return list.length?'<div class="sa-block '+cls+'"><h4>'+esc(title)+'</h4><ul>'+list.join('')+'</ul></div>':'';
-    };
-    return '<article class="sa-card"><h3>'+esc(l.name)+'</h3>'
-      +block('Meister', 'sa-champ', champ?[saClub(champ)]:[])
-      +block(l.upTo?'Aufsteiger':'', 'sa-up', up.map(function(m){ return saClub(m.id, m.relegation?'Relegation':(m.pl+'.')); }))
-      +block('Absteiger', 'sa-down', down.map(function(m){ return saClub(m.id, m.pl+'.'); }))
-      +block('Neu aus der Amateurliga', 'sa-in', inn.map(function(m){ return saClub(m.id, String(shownLeague(m.from||'')).replace(/^Amateurliga\s+/,'')); }))
+    if (champ && !up.some(function(m){ return m.id===champ; })) rows.push(saRow(champ, 1, '', ''));
+    up.forEach(function(m){ rows.push(saRow(m.id, m.pl, 'up', m.relegation?'Relegation':'')); });
+    down.forEach(function(m){ rows.push(saRow(m.id, m.pl, 'down', '')); });
+    const fresh=inn.map(function(m){ return saRow(m.id, m.pl, 'up', String(shownLeague(m.from||'')).replace(/^Amateurliga\s+/,'')); });
+    return '<article class="sa-card"><h3>'+esc(l.name)+'</h3><ul class="sa-list">'+rows.join('')+'</ul>'
+      +(fresh.length?'<ul class="sa-list sa-fresh">'+fresh.join('')+'</ul>':'')
       +'</article>';
   }).join('');
   const relays=['L4NO','L4SW'].map(function(id){
