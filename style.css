@@ -272,7 +272,7 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .de-map .crest image{filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
 .map-fit{position:relative}
 .liga-map{touch-action:none;user-select:none}
-.map-fit.is-zoomed .liga-map{cursor:grab}
+.liga-map{cursor:grab}
 .liga-map.is-dragging{cursor:grabbing}
 .map-zoom{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px;z-index:2}
 .map-zoom button{width:32px;height:32px;padding:0;border:1px solid #163e6b;background:#fff;color:#111;font-size:18px;font-weight:700;line-height:30px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.35)}

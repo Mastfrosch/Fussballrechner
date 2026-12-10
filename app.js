@@ -5098,41 +5098,80 @@ function mapSpread(marks, minD, box, size){
   });
 }
 // Zoomen und Verschieben der Ligakarten: Mausrad, Ziehen, Doppelklick, Knöpfe.
-// Beim Hineinzoomen werden die Wappen auf dem Bildschirm etwas größer und rücken
-// näher an ihre echte Lage, weil sie sich weniger überdecken.
-const MAP_ZOOM_MAX=8;
-function mapView(svg){
-  const v=svg.viewBox.baseVal;
-  return {x:v.x, y:v.y, w:v.width, h:v.height, W:+svg.dataset.w, H:+svg.dataset.h};
-}
-function mapSetView(svg, x, y, w){
+// Zoom gleitet weich zum Ziel. Die Wappen behalten ihre Größe auf dem Bildschirm,
+// werden also im Verhältnis zur Karte kleiner und rücken an ihre echte Lage.
+const MAP_ZOOM_MAX=8, MAP_PAN_SLACK=0.15;
+function mapClamp(svg, v){
   const W=+svg.dataset.w, H=+svg.dataset.h;
-  w=Math.max(W/MAP_ZOOM_MAX, Math.min(W, w));
+  const w=Math.max(W/MAP_ZOOM_MAX, Math.min(W, v.w));
   const h=w*H/W;
-  x=Math.max(0, Math.min(W-w, x));
-  y=Math.max(0, Math.min(H-h, y));
-  svg.setAttribute('viewBox', x.toFixed(2)+' '+y.toFixed(2)+' '+w.toFixed(2)+' '+h.toFixed(2));
-  const k=W/w;
-  if (svg._mapK!==k){ svg._mapK=k; mapRelayout(svg, k); }
+  const mx=w*MAP_PAN_SLACK, my=h*MAP_PAN_SLACK;
+  return {
+    x:Math.max(-mx, Math.min(W-w+mx, v.x)),
+    y:Math.max(-my, Math.min(H-h+my, v.y)),
+    w:w
+  };
+}
+function mapCur(svg){
+  if (!svg._mapCur) svg._mapCur={x:0, y:0, w:+svg.dataset.w};
+  return svg._mapCur;
+}
+function mapApply(svg, v, final){
+  const W=+svg.dataset.w, H=+svg.dataset.h;
+  svg._mapCur={x:v.x, y:v.y, w:v.w};
+  svg.setAttribute('viewBox', v.x.toFixed(2)+' '+v.y.toFixed(2)+' '+v.w.toFixed(2)+' '+(v.w*H/W).toFixed(2));
+  const k=W/v.w;
+  // Wappen nur neu anordnen, wenn sich der Zoom merklich geändert hat (oder am Ende)
+  if (final || !svg._mapK || Math.abs(k/svg._mapK-1)>0.04){
+    if (svg._mapK!==k) mapRelayout(svg, k);
+    svg._mapK=k;
+  } else {
+    mapResize(svg, k);
+  }
   const box=svg.parentNode;
   if (box) box.classList.toggle('is-zoomed', k>1.001);
 }
-function mapRelayout(svg, k){
-  const base=+svg.dataset.size||28;
-  const size=base*Math.pow(k, -0.7);
+function mapMarks(svg){
   if (!svg._mapMarks){
     svg._mapMarks=Array.prototype.map.call(svg.querySelectorAll('.crest image'), function(el){
-      return {el:el, x0:+el.dataset.x0, y0:+el.dataset.y0, x:0, y:0};
+      return {el:el, x0:+el.dataset.x0, y0:+el.dataset.y0, x:+el.dataset.x0, y:+el.dataset.y0};
     });
   }
-  const marks=svg._mapMarks;
+  return svg._mapMarks;
+}
+function mapSizeAt(svg, k){ return (+svg.dataset.size||28)/k; }
+function mapRelayout(svg, k){
+  const size=mapSizeAt(svg, k);
+  const marks=mapMarks(svg);
   mapSpread(marks, size*1.07, {x0:0, y0:0, x1:+svg.dataset.w, y1:+svg.dataset.h}, size);
-  marks.forEach(function(m){
+  mapResize(svg, k);
+}
+function mapResize(svg, k){
+  const size=mapSizeAt(svg, k);
+  mapMarks(svg).forEach(function(m){
     m.el.setAttribute('x', (m.x-size/2).toFixed(2));
     m.el.setAttribute('y', (m.y-size/2).toFixed(2));
     m.el.setAttribute('width', size.toFixed(2));
     m.el.setAttribute('height', size.toFixed(2));
   });
+}
+function mapAnimate(svg){
+  if (svg._mapAnim) return;
+  const step=function(){
+    const c=mapCur(svg), t=svg._mapTarget;
+    if (!t || !svg.isConnected){ svg._mapAnim=0; return; }
+    const n={x:c.x+(t.x-c.x)*0.22, y:c.y+(t.y-c.y)*0.22, w:c.w*Math.pow(t.w/c.w, 0.22)};
+    const done=Math.abs(t.w-n.w)<0.05 && Math.abs(t.x-n.x)<0.05 && Math.abs(t.y-n.y)<0.05;
+    mapApply(svg, done?t:n, done);
+    svg._mapAnim=done?0:requestAnimationFrame(step);
+  };
+  svg._mapAnim=requestAnimationFrame(step);
+}
+function mapGo(svg, v, smooth){
+  const t=mapClamp(svg, v);
+  svg._mapTarget=t;
+  if (smooth) mapAnimate(svg);
+  else { if (svg._mapAnim){ cancelAnimationFrame(svg._mapAnim); svg._mapAnim=0; } mapApply(svg, t, true); }
 }
 function mapPoint(svg, cx, cy){
   const m=svg.getScreenCTM();
@@ -5142,19 +5181,29 @@ function mapPoint(svg, cx, cy){
   return pt.matrixTransform(m.inverse());
 }
 function mapZoomAt(svg, factor, cx, cy){
-  const v=mapView(svg);
-  const p=(cx==null)?{x:v.x+v.w/2, y:v.y+v.h/2}:mapPoint(svg, cx, cy);
-  if (!p) return;
-  const w=Math.max(v.W/MAP_ZOOM_MAX, Math.min(v.W, v.w/factor));
-  const f=w/v.w;
-  mapSetView(svg, p.x-(p.x-v.x)*f, p.y-(p.y-v.y)*f, w);
+  const c=mapCur(svg);
+  const t=svg._mapTarget||c;
+  // Punkt unter der Maus: aus der gerade gezeigten Ansicht in die Zielansicht umrechnen
+  let p;
+  if (cx==null) p={x:t.x+t.w/2, y:t.y+t.w*(+svg.dataset.h)/(+svg.dataset.w)/2};
+  else {
+    const q=mapPoint(svg, cx, cy);
+    if (!q) return;
+    const r=t.w/c.w;
+    p={x:t.x+(q.x-c.x)*r, y:t.y+(q.y-c.y)*r};
+  }
+  const W=+svg.dataset.w;
+  const w=Math.max(W/MAP_ZOOM_MAX, Math.min(W, t.w/factor));
+  const f=w/t.w;
+  mapGo(svg, {x:p.x-(p.x-t.x)*f, y:p.y-(p.y-t.y)*f, w:w}, true);
 }
 let mapDrag=null;
 document.addEventListener('wheel', function(ev){
   const svg=ev.target.closest&&ev.target.closest('svg.liga-map');
   if (!svg) return;
   ev.preventDefault();
-  mapZoomAt(svg, Math.pow(1.0015, -ev.deltaY), ev.clientX, ev.clientY);
+  const dy=ev.deltaMode===1?ev.deltaY*16:ev.deltaY;
+  mapZoomAt(svg, Math.pow(1.0018, -dy), ev.clientX, ev.clientY);
 }, {passive:false});
 document.addEventListener('dblclick', function(ev){
   const svg=ev.target.closest&&ev.target.closest('svg.liga-map');
@@ -5165,19 +5214,18 @@ document.addEventListener('dblclick', function(ev){
 document.addEventListener('pointerdown', function(ev){
   const svg=ev.target.closest&&ev.target.closest('svg.liga-map');
   if (!svg||ev.button!==0) return;
-  const v=mapView(svg);
-  if (v.w>=v.W-0.01) return;
-  const p=mapPoint(svg, ev.clientX, ev.clientY);
-  if (!p) return;
-  mapDrag={svg:svg, id:ev.pointerId, px:ev.clientX, py:ev.clientY, x:v.x, y:v.y, w:v.w, sx:v.w/svg.getBoundingClientRect().width};
+  const c=mapCur(svg);
+  mapDrag={svg:svg, id:ev.pointerId, px:ev.clientX, py:ev.clientY, x:c.x, y:c.y, w:(svg._mapTarget||c).w};
   svg.classList.add('is-dragging');
 });
 document.addEventListener('pointermove', function(ev){
   if (!mapDrag||ev.pointerId!==mapDrag.id) return;
-  const d=mapDrag;
-  const r=d.svg.getBoundingClientRect();
-  const s=Math.max(d.w/r.width, (d.w*(+d.svg.dataset.h)/(+d.svg.dataset.w))/r.height);
-  mapSetView(d.svg, d.x-(ev.clientX-d.px)*s, d.y-(ev.clientY-d.py)*s, d.w);
+  const d=mapDrag, svg=d.svg;
+  const r=svg.getBoundingClientRect();
+  const W=+svg.dataset.w, H=+svg.dataset.h;
+  const c=mapCur(svg);
+  const s=Math.max(c.w/r.width, (c.w*H/W)/r.height);
+  mapGo(svg, {x:d.x-(ev.clientX-d.px)*s, y:d.y-(ev.clientY-d.py)*s, w:c.w}, false);
 });
 function mapDragEnd(ev){
   if (!mapDrag||ev.pointerId!==mapDrag.id) return;
@@ -5192,7 +5240,7 @@ document.addEventListener('click', function(ev){
   const svg=btn.closest('.map-fit')&&btn.closest('.map-fit').querySelector('svg.liga-map');
   if (!svg) return;
   const how=btn.dataset.mapzoom;
-  if (how==='reset') mapSetView(svg, 0, 0, +svg.dataset.w);
+  if (how==='reset') mapGo(svg, {x:0, y:0, w:+svg.dataset.w}, true);
   else mapZoomAt(svg, how==='in'?1.6:1/1.6);
 });
 function mapTab(ids, label, states){
