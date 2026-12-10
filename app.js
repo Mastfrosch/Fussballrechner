@@ -4033,7 +4033,9 @@ function saGroups(season){
   const by={};
   (season.unter||[]).forEach(function(u){
     if (!u.parent||!u.table||!u.table.length||!L[u.parent]) return;
-    (by[u.parent]||(by[u.parent]=[])).push({name:shownLeague(u.name), rows:u.table||[]});
+    const first=u.table[0]&&TEAMS[u.table[0].id];
+    const bl=String(u.id||'').indexOf('AM:')===0?String(u.id).slice(3):(first&&first.bl)||'';
+    (by[u.parent]||(by[u.parent]=[])).push({name:bl?'Amateurliga '+bl:shownLeague(u.name), rows:u.table||[]});
   });
   Object.keys(by).forEach(function(rg){ by[rg].sort(function(a,b){ return a.name.localeCompare(b.name,'de'); }); });
   return by;
@@ -4073,7 +4075,7 @@ function saHTML(){
       +block('Meister', 'sa-champ', champ?[saClub(champ)]:[])
       +block(l.upTo?'Aufsteiger':'', 'sa-up', up.map(function(m){ return saClub(m.id, m.relegation?'Relegation':(m.pl+'.')); }))
       +block('Absteiger', 'sa-down', down.map(function(m){ return saClub(m.id, m.pl+'.'); }))
-      +block('Neu aus der Amateurliga', 'sa-in', inn.map(function(m){ return saClub(m.id, m.from||''); }))
+      +block('Neu aus der Amateurliga', 'sa-in', inn.map(function(m){ return saClub(m.id, String(shownLeague(m.from||'')).replace(/^Amateurliga\s+/,'')); }))
       +'</article>';
   }).join('');
   const relays=['L4NO','L4SW'].map(function(id){
@@ -4089,8 +4091,8 @@ function saHTML(){
     const cup=item.key==='dfb'?(season.cups&&season.cups.dfb):(season.cups&&season.cups.land&&season.cups.land[item.key]);
     const end=cupEnds(cup);
     const who=end.winner&&TEAMS[end.winner]?clubBit(end.winner):'<span class="muted">noch offen</span>';
-    const fin=end.finalist&&TEAMS[end.finalist]?'<span class="sa-tag">Finale gegen '+esc(showName(TEAMS[end.finalist].name))+'</span>':'';
-    return '<li class="'+(item.key==='dfb'?'sa-dfb':'')+'"><span class="sa-cup">'+esc(item.name)+'</span>'+who+fin+'</li>';
+    const fin=end.finalist&&TEAMS[end.finalist]?'<span class="sa-fin">Finale gegen '+esc(showName(TEAMS[end.finalist].name))+'</span>':'';
+    return '<li class="'+(item.key==='dfb'?'sa-dfb':'')+'"><span class="sa-cup">'+esc(item.name)+'</span><span class="sa-win">'+who+'</span>'+fin+'</li>';
   }).join('');
   // Amateur-Aufsteiger
   const groups=saGroups(season);
@@ -4110,7 +4112,7 @@ function saHTML(){
         return '<li><button type="button" class="sa-pick'+(on?' on':'')+'"'+(lock?' disabled':'')+' data-sa-pick="'+esc(rg)+'|'+r.id+'" aria-pressed="'+on+'"><span class="sa-pl">'+r.pl+'.</span>'+crestTag(t)+'<span class="sa-name">'+esc(showName(t.name))+'</span><span class="sa-pts">'+(r.pkt!=null?r.pkt+' Pkt.':'')+'</span></button></li>';
       }).join('')+'</ol></div>';
     }).join('');
-    const state=need<=0?'Kein Platz frei':'Gewählt '+chosen.length+' von '+need;
+    const state=need<=0?'Kein Platz frei':'Gewählt '+chosen.length+' von '+need+(edit&&full&&need>0?' · zum Tauschen erst einen abwählen':'');
     const auto=edit&&own?'<button type="button" class="term-btn sa-auto" data-sa-auto="'+esc(rg)+'">Automatisch wählen</button>':'';
     return '<section class="sa-rg'+(chosen.length!==need?' is-open':'')+'"><header><h4>'+esc(L[rg].name)+'</h4><span class="sa-count">'+esc(state)+'</span>'+auto+'</header><div class="sa-ams">'+lists+'</div></section>';
   }).join('');
