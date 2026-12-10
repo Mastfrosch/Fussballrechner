@@ -297,12 +297,16 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .rec-crest{width:22px;height:22px;object-fit:contain;flex:0 0 auto}
 .rec-name{white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .sieger-list{list-style:none;margin:0;padding:0}
-.sieger-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;padding:7px 10px;border-bottom:1px solid var(--line);line-height:24px;background:#fff;user-select:none}
+.sieger-line{display:grid;grid-template-columns:86px repeat(var(--sieger-cols,4),minmax(0,1fr));align-items:center;gap:4px 14px;padding:7px 10px;border-bottom:1px solid var(--line);line-height:24px;background:#fff;user-select:none}
+.sieger-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sieger-bit .sieger-crest{gap:6px;min-width:0;max-width:100%}
+.sieger-club{font-weight:700;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sieger-crest .rec-crest{flex:0 0 28px}
 .sieger-line.hist-real,.top4 li.final-row.hist-real,.sieger-tbl tr.hist-real td{background:#e4e8ee}
 .stand.vi-table.club-hist tr.hist-real td:not(.z-meister):not(.z-cl):not(.z-el):not(.z-ecl):not(.z-auf):not(.z-ab):not(.z-auf-extra):not(.z-ab-extra):not(.z-rel):not(.z-rel-open):not(.z-ab-aus){background:#e4e8ee}
 .sieger-season{font-weight:700;margin-right:6px}
 .sieger-bit{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0}
-.sieger-pl{font-weight:700;white-space:nowrap}
+.sieger-pl{flex:0 0 auto;min-width:20px;font-weight:700;white-space:nowrap}
 .sieger-gap{white-space:pre}
 .sieger-crest{position:relative;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;padding:0;cursor:pointer;user-select:none}
 .sieger-crest .rec-crest{width:28px;height:28px}

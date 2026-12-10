@@ -4866,7 +4866,7 @@ function winnerMark(id, name){
   const label=name||(t?showName(t.name):'');
   if (!label || blocked(label)) return '';
   const crest=t?crestTag(t, label):'';
-  if (t && crest) return '<button type="button" class="club-link sieger-crest" data-club="'+t.id+'" title="'+esc(label)+'">'+crest+'<span class="sieger-tip">'+esc(label)+'</span></button>';
+  if (t && crest) return '<button type="button" class="club-link sieger-crest" data-club="'+t.id+'" title="'+esc(label)+'">'+crest+'<span class="sieger-club">'+esc(label)+'</span><span class="sieger-tip">'+esc(label)+'</span></button>';
   if (t) return '<button type="button" class="club-link rec-link" data-club="'+t.id+'"><span class="rec-name">'+esc(label)+'</span></button>';
   return '<span class="sieger-name">'+borrowedCrest(label)+esc(label)+'</span>';
 }
@@ -4878,20 +4878,40 @@ function winnerWho(p){
   return winnerMark('', p.name);
 }
 function winnerLines(blocks){
+  // Feste Spalten je Platz, damit die Wappen über alle Jahre untereinander stehen
+  const keyOf=function(p){ return p.pl?'p'+p.pl:'m'+(p.mark||''); };
+  const cols=[], seen={};
+  blocks.forEach(function(b){
+    (b.places||[]).forEach(function(p){
+      const k=keyOf(p);
+      if (!seen[k]){ seen[k]={k:k, pl:+p.pl||0, n:cols.length}; cols.push(seen[k]); }
+    });
+  });
+  cols.sort(function(a, b){
+    if (a.pl&&b.pl) return a.pl-b.pl;
+    if (a.pl||b.pl) return a.pl?-1:1;
+    return a.n-b.n;
+  });
   const rows=[];
   blocks.forEach(function(b){
-    const bits=(b.places||[]).map(function(p){
+    const cells={};
+    let any=false;
+    (b.places||[]).forEach(function(p){
       const who=winnerWho(p);
-      if (!who) return '';
+      if (!who) return;
+      const k=keyOf(p);
       const pl=p.pl?String(p.pl)+'.':(p.mark||'');
-      return '<span class="sieger-bit">'+(pl?'<span class="sieger-pl">'+esc(pl)+'</span>':'')+who+'</span>';
-    }).filter(Boolean);
-    if (!bits.length) return;
+      cells[k]=(cells[k]||'')+'<span class="sieger-bit">'+(pl?'<span class="sieger-pl">'+esc(pl)+'</span>':'')+who+'</span>';
+      any=true;
+    });
+    if (!any) return;
     const real=b.src==='echt'?' hist-real':'';
-    rows.push('<li class="sieger-line'+real+'" data-season="'+esc(b.season)+'" data-src="'+(b.src||'')+'"><span class="sieger-season">'+esc(b.season)+':</span>'+bits.join('<span class="sieger-gap">, </span>')+'</li>');
+    rows.push('<li class="sieger-line'+real+'" data-season="'+esc(b.season)+'" data-src="'+(b.src||'')+'"><span class="sieger-season">'+esc(b.season)+':</span>'+cols.map(function(c){
+      return '<span class="sieger-cell">'+(cells[c.k]||'')+'</span>';
+    }).join('')+'</li>');
   });
   if (!rows.length) return '<p class="muted rec-empty">Noch keine Einträge.</p>';
-  return '<ol class="sieger-list">'+rows.join('')+'</ol>';
+  return '<ol class="sieger-list" style="--sieger-cols:'+cols.length+'">'+rows.join('')+'</ol>';
 }
 function winnerTable(blocks){
   const rows=[];
