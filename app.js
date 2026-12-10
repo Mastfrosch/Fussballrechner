@@ -6149,13 +6149,12 @@ function amateurHTML(){
   const list=amateurStates();
   const here=list[view.sub]||list[0];
   if (!here) return '<p class="empty">Keine Vereine außerhalb der Ligen oberhalb.</p>';
-  const sheets=[['all','Vereine'],['karte','Karte'],['rekorde','Rekorde'],['sieger','Siegerliste']];
+  const sheets=[['all','Vereine'],['rekorde','Rekorde'],['sieger','Siegerliste']];
   const bar='<div class="sheets">'+sheets.map(function(s){
     return '<button type="button" class="sheet'+((view.sheet||'all')===s[0]?' on':'')+'" data-sheet="'+s[0]+'">'+s[1]+'</button>';
   }).join('')+'</div>';
   const head='<div class="league-head"><h1>Amateurliga</h1><p>'+esc(here.name)+' · '+esc(expandSeason(shown().name))+'</p></div>'+bar;
   const sheet=view.sheet||'all';
-  if (sheet==='karte') return head+mapTab(here.ids, 'Amateurliga', [here.name]);
   if (sheet==='rekorde') return head+'<div class="tab-scroll">'+amateurRecordsHTML(here.name)+'</div>';
   if (sheet==='sieger') return head+'<div class="tab-scroll">'+amateurWinnersHTML(here.name)+'</div>';
   return head+'<div class="tab-scroll"><div class="club-grid">'+here.ids.map(function(id){
@@ -10510,11 +10509,8 @@ function selfTest(){
         view.sub=amateurStates().findIndex(function(g){ return g.name==='Bayern'; });
         view.sheet='all';
         const listHtml=amateurHTML();
-        view.sheet='karte';
-        const mapHtml=amateurHTML();
         view.sheet=sheetKeep; view.sub=subKeep; view.mode=modeKeep;
-        if (listHtml.indexOf('club-grid')<0||listHtml.indexOf('data-sheet="karte"')<0||listHtml.indexOf('data-sheet="rekorde"')<0||listHtml.indexOf('data-sheet="sieger"')<0) fails.push('Amateur Liste');
-        if (mapHtml.indexOf('liga-map')<0||mapHtml.indexOf('de-map')<0||mapHtml.indexOf('club-grid')>=0) fails.push('Amateur Karte');
+        if (listHtml.indexOf('club-grid')<0||listHtml.indexOf('data-sheet="karte"')>=0||listHtml.indexOf('data-sheet="rekorde"')<0||listHtml.indexOf('data-sheet="sieger"')<0) fails.push('Amateur Liste');
         view.sheet='rekorde';
         const recHtml=amateurHTML();
         view.sheet='sieger';
