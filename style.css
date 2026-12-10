@@ -270,6 +270,13 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .map-only .de-map{position:absolute;inset:0;width:100%;height:100%;display:block;background:#1d4f86}
 .de-map path{fill:#3c8fd4;stroke:#163e6b;stroke-width:1.1;fill-rule:evenodd}
 .de-map .crest image{filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+.map-fit{position:relative}
+.liga-map{touch-action:none;user-select:none}
+.map-fit.is-zoomed .liga-map{cursor:grab}
+.liga-map.is-dragging{cursor:grabbing}
+.map-zoom{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.map-zoom button{width:32px;height:32px;padding:0;border:1px solid #163e6b;background:#fff;color:#111;font-size:18px;font-weight:700;line-height:30px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.map-zoom button:hover{background:#ffa800}
 .tab-scroll{height:calc(100vh - 132px);min-height:0;overflow:auto;background:#fff;border:1px solid var(--line)}
 .extra-scroll{overflow:auto;min-height:0}
 .pokal-page{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.75fr) minmax(0,1fr) minmax(0,.95fr);gap:10px;height:calc(100vh - 84px);min-height:0}

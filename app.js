@@ -5060,32 +5060,141 @@ function mapMany(ids, label, states){
     const point=px(c.lon, c.lat);
     marks.push({x:point[0], y:point[1], name:showName(t.name), crest:t.crest});
   });
-  let size=28, minD=30;
-  if (marks.length>48){ size=18; minD=20; }
-  if (marks.length>120){ size=12; minD=14; }
+  let size=36;
+  if (marks.length>48) size=24;
+  if (marks.length>120) size=16;
+  marks.forEach(function(m){ m.x0=m.x; m.y0=m.y; });
+  mapSpread(marks, size*1.07, {x0:pad, y0:pad, x1:W-pad, y1:H-pad}, size);
+  const crests=marks.map(function(m){
+    const tip=esc(m.name);
+    return '<g class="crest"><title>'+tip+'</title><image href="'+esc(m.crest)+'" data-x0="'+m.x0.toFixed(1)+'" data-y0="'+m.y0.toFixed(1)+'" x="'+(m.x-size/2).toFixed(1)+'" y="'+(m.y-size/2).toFixed(1)+'" width="'+size+'" height="'+size+'"></image></g>';
+  }).join('');
+  const tools='<div class="map-zoom"><button type="button" data-mapzoom="in" title="Hineinzoomen">+</button><button type="button" data-mapzoom="out" title="Herauszoomen">−</button><button type="button" data-mapzoom="reset" title="Ganze Karte">⤢</button></div>';
+  return '<div class="map-fit"><svg class="de-map liga-map" viewBox="0 0 '+W+' '+H+'" data-w="'+W+'" data-h="'+H+'" data-size="'+size+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Karte '+esc(label||'')+'">'+paths+crests+'</svg>'+tools+'</div>';
+}
+// Wappen auseinanderschieben, bis sie sich nicht mehr überdecken (Startpunkt: echte Lage)
+function mapSpread(marks, minD, box, size){
+  marks.forEach(function(m){ m.x=m.x0; m.y=m.y0; });
   for (let n=0;n<30;n++){
+    let moved=false;
     for (let i=0;i<marks.length;i++){
       for (let j=i+1;j<marks.length;j++){
         let dx=marks[j].x-marks[i].x, dy=marks[j].y-marks[i].y;
+        if (Math.abs(dx)>=minD||Math.abs(dy)>=minD) continue;
         const dist=Math.sqrt(dx*dx+dy*dy)||0.01;
         if (dist>=minD) continue;
         const push=(minD-dist)/2;
         dx/=dist; dy/=dist;
         marks[i].x-=dx*push; marks[i].y-=dy*push;
         marks[j].x+=dx*push; marks[j].y+=dy*push;
+        moved=true;
       }
     }
+    if (!moved) break;
   }
   marks.forEach(function(m){
-    m.x=Math.max(pad+size/2, Math.min(W-pad-size/2, m.x));
-    m.y=Math.max(pad+size/2, Math.min(H-pad-size/2, m.y));
+    m.x=Math.max(box.x0+size/2, Math.min(box.x1-size/2, m.x));
+    m.y=Math.max(box.y0+size/2, Math.min(box.y1-size/2, m.y));
   });
-  const crests=marks.map(function(m){
-    const tip=esc(m.name);
-    return '<g class="crest"><title>'+tip+'</title><image href="'+esc(m.crest)+'" x="'+(m.x-size/2).toFixed(1)+'" y="'+(m.y-size/2).toFixed(1)+'" width="'+size+'" height="'+size+'"></image></g>';
-  }).join('');
-  return '<div class="map-fit"><svg class="de-map liga-map" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Karte '+esc(label||'')+'">'+paths+crests+'</svg></div>';
 }
+// Zoomen und Verschieben der Ligakarten: Mausrad, Ziehen, Doppelklick, Knöpfe.
+// Beim Hineinzoomen werden die Wappen auf dem Bildschirm etwas größer und rücken
+// näher an ihre echte Lage, weil sie sich weniger überdecken.
+const MAP_ZOOM_MAX=8;
+function mapView(svg){
+  const v=svg.viewBox.baseVal;
+  return {x:v.x, y:v.y, w:v.width, h:v.height, W:+svg.dataset.w, H:+svg.dataset.h};
+}
+function mapSetView(svg, x, y, w){
+  const W=+svg.dataset.w, H=+svg.dataset.h;
+  w=Math.max(W/MAP_ZOOM_MAX, Math.min(W, w));
+  const h=w*H/W;
+  x=Math.max(0, Math.min(W-w, x));
+  y=Math.max(0, Math.min(H-h, y));
+  svg.setAttribute('viewBox', x.toFixed(2)+' '+y.toFixed(2)+' '+w.toFixed(2)+' '+h.toFixed(2));
+  const k=W/w;
+  if (svg._mapK!==k){ svg._mapK=k; mapRelayout(svg, k); }
+  const box=svg.parentNode;
+  if (box) box.classList.toggle('is-zoomed', k>1.001);
+}
+function mapRelayout(svg, k){
+  const base=+svg.dataset.size||28;
+  const size=base*Math.pow(k, -0.7);
+  if (!svg._mapMarks){
+    svg._mapMarks=Array.prototype.map.call(svg.querySelectorAll('.crest image'), function(el){
+      return {el:el, x0:+el.dataset.x0, y0:+el.dataset.y0, x:0, y:0};
+    });
+  }
+  const marks=svg._mapMarks;
+  mapSpread(marks, size*1.07, {x0:0, y0:0, x1:+svg.dataset.w, y1:+svg.dataset.h}, size);
+  marks.forEach(function(m){
+    m.el.setAttribute('x', (m.x-size/2).toFixed(2));
+    m.el.setAttribute('y', (m.y-size/2).toFixed(2));
+    m.el.setAttribute('width', size.toFixed(2));
+    m.el.setAttribute('height', size.toFixed(2));
+  });
+}
+function mapPoint(svg, cx, cy){
+  const m=svg.getScreenCTM();
+  if (!m) return null;
+  const pt=svg.createSVGPoint();
+  pt.x=cx; pt.y=cy;
+  return pt.matrixTransform(m.inverse());
+}
+function mapZoomAt(svg, factor, cx, cy){
+  const v=mapView(svg);
+  const p=(cx==null)?{x:v.x+v.w/2, y:v.y+v.h/2}:mapPoint(svg, cx, cy);
+  if (!p) return;
+  const w=Math.max(v.W/MAP_ZOOM_MAX, Math.min(v.W, v.w/factor));
+  const f=w/v.w;
+  mapSetView(svg, p.x-(p.x-v.x)*f, p.y-(p.y-v.y)*f, w);
+}
+let mapDrag=null;
+document.addEventListener('wheel', function(ev){
+  const svg=ev.target.closest&&ev.target.closest('svg.liga-map');
+  if (!svg) return;
+  ev.preventDefault();
+  mapZoomAt(svg, Math.pow(1.0015, -ev.deltaY), ev.clientX, ev.clientY);
+}, {passive:false});
+document.addEventListener('dblclick', function(ev){
+  const svg=ev.target.closest&&ev.target.closest('svg.liga-map');
+  if (!svg) return;
+  ev.preventDefault();
+  mapZoomAt(svg, ev.shiftKey?0.5:2, ev.clientX, ev.clientY);
+});
+document.addEventListener('pointerdown', function(ev){
+  const svg=ev.target.closest&&ev.target.closest('svg.liga-map');
+  if (!svg||ev.button!==0) return;
+  const v=mapView(svg);
+  if (v.w>=v.W-0.01) return;
+  const p=mapPoint(svg, ev.clientX, ev.clientY);
+  if (!p) return;
+  mapDrag={svg:svg, id:ev.pointerId, px:ev.clientX, py:ev.clientY, x:v.x, y:v.y, w:v.w, sx:v.w/svg.getBoundingClientRect().width};
+  svg.classList.add('is-dragging');
+});
+document.addEventListener('pointermove', function(ev){
+  if (!mapDrag||ev.pointerId!==mapDrag.id) return;
+  const d=mapDrag;
+  const r=d.svg.getBoundingClientRect();
+  const s=Math.max(d.w/r.width, (d.w*(+d.svg.dataset.h)/(+d.svg.dataset.w))/r.height);
+  mapSetView(d.svg, d.x-(ev.clientX-d.px)*s, d.y-(ev.clientY-d.py)*s, d.w);
+});
+function mapDragEnd(ev){
+  if (!mapDrag||ev.pointerId!==mapDrag.id) return;
+  mapDrag.svg.classList.remove('is-dragging');
+  mapDrag=null;
+}
+document.addEventListener('pointerup', mapDragEnd);
+document.addEventListener('pointercancel', mapDragEnd);
+document.addEventListener('click', function(ev){
+  const btn=ev.target.closest&&ev.target.closest('[data-mapzoom]');
+  if (!btn) return;
+  const svg=btn.closest('.map-fit')&&btn.closest('.map-fit').querySelector('svg.liga-map');
+  if (!svg) return;
+  const how=btn.dataset.mapzoom;
+  if (how==='reset') mapSetView(svg, 0, 0, +svg.dataset.w);
+  else mapZoomAt(svg, how==='in'?1.6:1/1.6);
+});
 function mapTab(ids, label, states){
   return '<div class="map-only">'+mapMany(ids, label, states)+'</div>';
 }
