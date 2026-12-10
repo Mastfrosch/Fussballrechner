@@ -12915,5 +12915,7 @@ window.FR.exportStand=exportStand;
 window.FR.validStand=validStand;
 window.FR.adoptStand=adoptStand;
 
+// NUR TEST-BRANCH: Zugriff für die Prüfung von außen
+if (/[?&]audit=1/.test(location.search||'')) window.__FR={get S(){ return S; }, view:view, cur:cur, shown:shown, transition:transition, tableOf:tableOf, playedMatches:playedMatches, clubModel:clubModel, seasonEvents:seasonEvents, applyTransition:applyTransition, simulateCurrent:simulateCurrent, render:render, saOpen:saOpen, saGroups:saGroups, unterNeed:unterNeed, unterPool:unterPool, PY:PY, L:L, ensureBook:ensureBook, TEAMS:TEAMS, hidden:hidden, cupEnds:cupEnds, foldSeason:foldSeason, ewigHTML:ewigHTML, clubPast:clubPast, seasonsThrough:seasonsThrough, go:go, unterPicks:unterPicks, relegationPending:relegationPending};
 boot();
 })();
