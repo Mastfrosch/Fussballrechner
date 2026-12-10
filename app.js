@@ -3027,6 +3027,10 @@ function parseHash(){
   if (m){ view.mode=m[1]; view.sub=+m[2]||0; view.sheet=m[3]||'all'; }
 }
 function go(hash){ if (location.hash===hash) render(); else location.hash=hash; }
+function sheetTail(){
+  const s=view.sheet;
+  return (s && /^(hin|heim|ewig|karte|rekorde|sieger|wechsel|termin|relegation)$/.test(s))?'/'+s:'';
+}
 function shown(){
   const list=S.seasons||[];
   if (view.seen==null || view.seen<0 || view.seen>=list.length) return cur();
@@ -5080,9 +5084,7 @@ function mapMany(ids, label, states){
     const point=px(c.lon, c.lat);
     marks.push({x:point[0], y:point[1], name:showName(t.name), crest:t.crest});
   });
-  let size=36;
-  if (marks.length>48) size=24;
-  if (marks.length>120) size=16;
+  const size=36;
   marks.forEach(function(m){ m.x0=m.x; m.y0=m.y; });
   // südliche Wappen liegen oben, so stapeln sie sich wie Stecknadeln
   marks.sort(function(a, b){ return a.y0-b.y0; });
@@ -5122,7 +5124,7 @@ function mapSpread(marks, minD, box, size){
 // Zoomen und Verschieben der Ligakarten: Mausrad, Ziehen, Doppelklick, Knöpfe.
 // Zoom gleitet weich zum Ziel. Die Wappen behalten ihre Größe auf dem Bildschirm,
 // werden also im Verhältnis zur Karte kleiner und rücken an ihre echte Lage.
-const MAP_ZOOM_MAX=8, MAP_PAN_SLACK=0.15;
+const MAP_ZOOM_MAX=24, MAP_PAN_SLACK=0.15;
 function mapClamp(svg, v){
   const W=+svg.dataset.w, H=+svg.dataset.h;
   const w=Math.max(W/MAP_ZOOM_MAX, Math.min(W, v.w));
@@ -5164,8 +5166,8 @@ function mapMarks(svg){
 // Abstand der Wappen in Wappenbreiten: ganz herausgezoomt dürfen sie sich zur Hälfte
 // überlappen, ab 4-fach Zoom stehen sie frei nebeneinander.
 function mapGap(k){ return Math.min(1.07, 0.5+0.57*Math.max(0, k-1)/3); }
-// Bildschirmgröße der Wappen: kleine Wappen (volle Karten) wachsen beim Zoomen bis 36 px mit
-function mapSizeAt(svg, k){ const base=+svg.dataset.size||28; return Math.max(base, Math.min(36, base*Math.sqrt(k)))/k; }
+// Wappen sind auf dem Bildschirm immer gleich groß
+function mapSizeAt(svg, k){ return (+svg.dataset.size||36)/k; }
 function mapRelayout(svg, k){
   const size=mapSizeAt(svg, k);
   const marks=mapMarks(svg);
@@ -7196,6 +7198,11 @@ function render(){
   else if (view.mode==='REG') html=regelnHTML();
   else if (item&&item.ids) html=tableHTML(item.ids[view.sub]||item.ids[0]);
   else html=tableHTML(view.mode);
+  // Mitgenommener Reiter existiert auf dieser Seite nicht: auf den ersten Reiter zurück
+  if (!view.club && view.sheet && view.sheet!=='all' && view.mode!=='AN' && html.indexOf('data-sheet="')>=0 && html.indexOf('data-sheet="'+view.sheet+'"')<0){
+    try{ history.replaceState(null, '', '#m/'+view.mode+'/'+(view.sub||0)); }catch(e){ location.hash='#m/'+view.mode+'/'+(view.sub||0); return; }
+    return render();
+  }
   pairRendering=true;
   document.getElementById('view').innerHTML=html;
   pairRendering=false;
@@ -7644,7 +7651,14 @@ document.addEventListener('click', function(ev){
   const pick=ev.target.closest('[data-vi-pick]');
   if (pick){ viPick(pick.getAttribute('data-vi-pick')); return; }
   const mode=ev.target.closest('[data-mode]');
-  if (mode){ view.sub=0; view.md=1; view.sheet='all'; view.vi=null; const id=mode.getAttribute('data-mode'); go(id==='VI'?'#i':'#m/'+id+'/0'); return; }
+  if (mode){
+    // Reiter (Karte, Siegerliste …) beim Ligawechsel behalten, falls es ihn dort gibt
+    const tail=sheetTail();
+    view.sub=0; view.md=1; view.sheet='all'; view.vi=null;
+    const id=mode.getAttribute('data-mode');
+    go(id==='VI'?'#i':'#m/'+id+'/0'+(id==='AN'||id==='IN'||id==='REG'?'':tail));
+    return;
+  }
   const club=ev.target.closest('[data-club]');
   if (club){ go('#v/'+club.getAttribute('data-club')); return; }
   const back=ev.target.closest('[data-go]');
@@ -7731,7 +7745,7 @@ document.addEventListener('change', function(ev){
   }
   if (ev.target.id!=='staffelSelect') return;
   view.md=1;
-  go('#m/'+view.mode+'/'+ev.target.value);
+  go('#m/'+view.mode+'/'+ev.target.value+sheetTail());
 });
 window.addEventListener('hashchange', render);
 
