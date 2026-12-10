@@ -269,7 +269,15 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .map-only .map-fit{position:relative;flex:1 1 auto;min-height:0}
 .map-only .de-map{position:absolute;inset:0;width:100%;height:100%;display:block;background:#1d4f86}
 .de-map path{fill:#3c8fd4;stroke:#163e6b;stroke-width:1.1;fill-rule:evenodd}
-.de-map .crest image{filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+.de-map .crest image{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.55)) drop-shadow(0 0 1px rgba(255,255,255,.7));transform-box:fill-box;transform-origin:center;transition:transform .12s}
+.liga-map .crest:hover image{transform:scale(1.35)}
+.map-fit{position:relative}
+.liga-map{touch-action:none;user-select:none}
+.liga-map{cursor:grab}
+.liga-map.is-dragging{cursor:grabbing}
+.map-zoom{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.map-zoom button{width:32px;height:32px;padding:0;border:1px solid #163e6b;background:#fff;color:#111;font-size:18px;font-weight:700;line-height:30px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.map-zoom button:hover{background:#ffa800}
 .tab-scroll{height:calc(100vh - 132px);min-height:0;overflow:auto;background:#fff;border:1px solid var(--line)}
 .extra-scroll{overflow:auto;min-height:0}
 .pokal-page{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.75fr) minmax(0,1fr) minmax(0,.95fr);gap:10px;height:calc(100vh - 84px);min-height:0}
@@ -289,12 +297,16 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .rec-crest{width:22px;height:22px;object-fit:contain;flex:0 0 auto}
 .rec-name{white-space:normal;overflow:visible;word-break:normal;overflow-wrap:normal;hyphens:manual}
 .sieger-list{list-style:none;margin:0;padding:0}
-.sieger-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;padding:7px 10px;border-bottom:1px solid var(--line);line-height:24px;background:#fff;user-select:none}
+.sieger-line{display:grid;grid-template-columns:86px repeat(var(--sieger-cols,4),minmax(0,1fr));align-items:center;gap:4px 14px;padding:7px 10px;border-bottom:1px solid var(--line);line-height:24px;background:#fff;user-select:none}
+.sieger-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sieger-bit .sieger-crest{gap:6px;min-width:0;max-width:100%}
+.sieger-club{font-weight:700;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sieger-crest .rec-crest{flex:0 0 28px}
 .sieger-line.hist-real,.top4 li.final-row.hist-real,.sieger-tbl tr.hist-real td{background:#e4e8ee}
 .stand.vi-table.club-hist tr.hist-real td:not(.z-meister):not(.z-cl):not(.z-el):not(.z-ecl):not(.z-auf):not(.z-ab):not(.z-auf-extra):not(.z-ab-extra):not(.z-rel):not(.z-rel-open):not(.z-ab-aus){background:#e4e8ee}
 .sieger-season{font-weight:700;margin-right:6px}
 .sieger-bit{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0}
-.sieger-pl{font-weight:700;white-space:nowrap}
+.sieger-pl{flex:0 0 auto;min-width:20px;font-weight:700;white-space:nowrap}
 .sieger-gap{white-space:pre}
 .sieger-crest{position:relative;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;padding:0;cursor:pointer;user-select:none}
 .sieger-crest .rec-crest{width:28px;height:28px}

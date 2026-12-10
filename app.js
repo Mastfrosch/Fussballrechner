@@ -3027,6 +3027,10 @@ function parseHash(){
   if (m){ view.mode=m[1]; view.sub=+m[2]||0; view.sheet=m[3]||'all'; }
 }
 function go(hash){ if (location.hash===hash) render(); else location.hash=hash; }
+function sheetTail(){
+  const s=view.sheet;
+  return (s && /^(hin|heim|ewig|karte|rekorde|sieger|wechsel|termin|relegation)$/.test(s))?'/'+s:'';
+}
 function shown(){
   const list=S.seasons||[];
   if (view.seen==null || view.seen<0 || view.seen>=list.length) return cur();
@@ -4866,7 +4870,7 @@ function winnerMark(id, name){
   const label=name||(t?showName(t.name):'');
   if (!label || blocked(label)) return '';
   const crest=t?crestTag(t, label):'';
-  if (t && crest) return '<button type="button" class="club-link sieger-crest" data-club="'+t.id+'" title="'+esc(label)+'">'+crest+'<span class="sieger-tip">'+esc(label)+'</span></button>';
+  if (t && crest) return '<button type="button" class="club-link sieger-crest" data-club="'+t.id+'" title="'+esc(label)+'">'+crest+'<span class="sieger-club">'+esc(label)+'</span><span class="sieger-tip">'+esc(label)+'</span></button>';
   if (t) return '<button type="button" class="club-link rec-link" data-club="'+t.id+'"><span class="rec-name">'+esc(label)+'</span></button>';
   return '<span class="sieger-name">'+borrowedCrest(label)+esc(label)+'</span>';
 }
@@ -4878,20 +4882,40 @@ function winnerWho(p){
   return winnerMark('', p.name);
 }
 function winnerLines(blocks){
+  // Feste Spalten je Platz, damit die Wappen über alle Jahre untereinander stehen
+  const keyOf=function(p){ return p.pl?'p'+p.pl:'m'+(p.mark||''); };
+  const cols=[], seen={};
+  blocks.forEach(function(b){
+    (b.places||[]).forEach(function(p){
+      const k=keyOf(p);
+      if (!seen[k]){ seen[k]={k:k, pl:+p.pl||0, n:cols.length}; cols.push(seen[k]); }
+    });
+  });
+  cols.sort(function(a, b){
+    if (a.pl&&b.pl) return a.pl-b.pl;
+    if (a.pl||b.pl) return a.pl?-1:1;
+    return a.n-b.n;
+  });
   const rows=[];
   blocks.forEach(function(b){
-    const bits=(b.places||[]).map(function(p){
+    const cells={};
+    let any=false;
+    (b.places||[]).forEach(function(p){
       const who=winnerWho(p);
-      if (!who) return '';
+      if (!who) return;
+      const k=keyOf(p);
       const pl=p.pl?String(p.pl)+'.':(p.mark||'');
-      return '<span class="sieger-bit">'+(pl?'<span class="sieger-pl">'+esc(pl)+'</span>':'')+who+'</span>';
-    }).filter(Boolean);
-    if (!bits.length) return;
+      cells[k]=(cells[k]||'')+'<span class="sieger-bit">'+(pl?'<span class="sieger-pl">'+esc(pl)+'</span>':'')+who+'</span>';
+      any=true;
+    });
+    if (!any) return;
     const real=b.src==='echt'?' hist-real':'';
-    rows.push('<li class="sieger-line'+real+'" data-season="'+esc(b.season)+'" data-src="'+(b.src||'')+'"><span class="sieger-season">'+esc(b.season)+':</span>'+bits.join('<span class="sieger-gap">, </span>')+'</li>');
+    rows.push('<li class="sieger-line'+real+'" data-season="'+esc(b.season)+'" data-src="'+(b.src||'')+'"><span class="sieger-season">'+esc(b.season)+':</span>'+cols.map(function(c){
+      return '<span class="sieger-cell">'+(cells[c.k]||'')+'</span>';
+    }).join('')+'</li>');
   });
   if (!rows.length) return '<p class="muted rec-empty">Noch keine Einträge.</p>';
-  return '<ol class="sieger-list">'+rows.join('')+'</ol>';
+  return '<ol class="sieger-list" style="--sieger-cols:'+cols.length+'">'+rows.join('')+'</ol>';
 }
 function winnerTable(blocks){
   const rows=[];
@@ -5060,32 +5084,198 @@ function mapMany(ids, label, states){
     const point=px(c.lon, c.lat);
     marks.push({x:point[0], y:point[1], name:showName(t.name), crest:t.crest});
   });
-  let size=28, minD=30;
-  if (marks.length>48){ size=18; minD=20; }
-  if (marks.length>120){ size=12; minD=14; }
+  const size=36;
+  marks.forEach(function(m){ m.x0=m.x; m.y0=m.y; });
+  // südliche Wappen liegen oben, so stapeln sie sich wie Stecknadeln
+  marks.sort(function(a, b){ return a.y0-b.y0; });
+  mapSpread(marks, size*mapGap(1), {x0:pad, y0:pad, x1:W-pad, y1:H-pad}, size);
+  const crests=marks.map(function(m){
+    const tip=esc(m.name);
+    return '<g class="crest"><title>'+tip+'</title><image href="'+esc(m.crest)+'" data-x0="'+m.x0.toFixed(1)+'" data-y0="'+m.y0.toFixed(1)+'" x="'+(m.x-size/2).toFixed(1)+'" y="'+(m.y-size/2).toFixed(1)+'" width="'+size+'" height="'+size+'"></image></g>';
+  }).join('');
+  const tools='<div class="map-zoom"><button type="button" data-mapzoom="in" title="Hineinzoomen">+</button><button type="button" data-mapzoom="out" title="Herauszoomen">−</button><button type="button" data-mapzoom="reset" title="Ganze Karte">⤢</button></div>';
+  return '<div class="map-fit"><svg class="de-map liga-map" viewBox="0 0 '+W+' '+H+'" data-w="'+W+'" data-h="'+H+'" data-size="'+size+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Karte '+esc(label||'')+'">'+paths+crests+'</svg>'+tools+'</div>';
+}
+// Wappen auseinanderschieben, bis sie sich nicht mehr überdecken (Startpunkt: echte Lage)
+function mapSpread(marks, minD, box, size){
+  marks.forEach(function(m){ m.x=m.x0; m.y=m.y0; });
   for (let n=0;n<30;n++){
+    let moved=false;
     for (let i=0;i<marks.length;i++){
       for (let j=i+1;j<marks.length;j++){
         let dx=marks[j].x-marks[i].x, dy=marks[j].y-marks[i].y;
+        if (Math.abs(dx)>=minD||Math.abs(dy)>=minD) continue;
         const dist=Math.sqrt(dx*dx+dy*dy)||0.01;
         if (dist>=minD) continue;
         const push=(minD-dist)/2;
         dx/=dist; dy/=dist;
         marks[i].x-=dx*push; marks[i].y-=dy*push;
         marks[j].x+=dx*push; marks[j].y+=dy*push;
+        moved=true;
       }
     }
+    if (!moved) break;
   }
   marks.forEach(function(m){
-    m.x=Math.max(pad+size/2, Math.min(W-pad-size/2, m.x));
-    m.y=Math.max(pad+size/2, Math.min(H-pad-size/2, m.y));
+    m.x=Math.max(box.x0+size/2, Math.min(box.x1-size/2, m.x));
+    m.y=Math.max(box.y0+size/2, Math.min(box.y1-size/2, m.y));
   });
-  const crests=marks.map(function(m){
-    const tip=esc(m.name);
-    return '<g class="crest"><title>'+tip+'</title><image href="'+esc(m.crest)+'" x="'+(m.x-size/2).toFixed(1)+'" y="'+(m.y-size/2).toFixed(1)+'" width="'+size+'" height="'+size+'"></image></g>';
-  }).join('');
-  return '<div class="map-fit"><svg class="de-map liga-map" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Karte '+esc(label||'')+'">'+paths+crests+'</svg></div>';
 }
+// Zoomen und Verschieben der Ligakarten: Mausrad, Ziehen, Doppelklick, Knöpfe.
+// Zoom gleitet weich zum Ziel. Die Wappen behalten ihre Größe auf dem Bildschirm,
+// werden also im Verhältnis zur Karte kleiner und rücken an ihre echte Lage.
+const MAP_ZOOM_MAX=24, MAP_PAN_SLACK=0.15;
+function mapClamp(svg, v){
+  const W=+svg.dataset.w, H=+svg.dataset.h;
+  const w=Math.max(W/MAP_ZOOM_MAX, Math.min(W, v.w));
+  const h=w*H/W;
+  const mx=w*MAP_PAN_SLACK, my=h*MAP_PAN_SLACK;
+  return {
+    x:Math.max(-mx, Math.min(W-w+mx, v.x)),
+    y:Math.max(-my, Math.min(H-h+my, v.y)),
+    w:w
+  };
+}
+function mapCur(svg){
+  if (!svg._mapCur) svg._mapCur={x:0, y:0, w:+svg.dataset.w};
+  return svg._mapCur;
+}
+function mapApply(svg, v, final){
+  const W=+svg.dataset.w, H=+svg.dataset.h;
+  svg._mapCur={x:v.x, y:v.y, w:v.w};
+  svg.setAttribute('viewBox', v.x.toFixed(2)+' '+v.y.toFixed(2)+' '+v.w.toFixed(2)+' '+(v.w*H/W).toFixed(2));
+  const k=W/v.w;
+  // Wappen nur neu anordnen, wenn sich der Zoom merklich geändert hat (oder am Ende)
+  if (final || !svg._mapK || Math.abs(k/svg._mapK-1)>0.04){
+    if (svg._mapK!==k) mapRelayout(svg, k);
+    svg._mapK=k;
+  } else {
+    mapResize(svg, k);
+  }
+  const box=svg.parentNode;
+  if (box) box.classList.toggle('is-zoomed', k>1.001);
+}
+function mapMarks(svg){
+  if (!svg._mapMarks){
+    svg._mapMarks=Array.prototype.map.call(svg.querySelectorAll('.crest image'), function(el){
+      return {el:el, x0:+el.dataset.x0, y0:+el.dataset.y0, x:+el.dataset.x0, y:+el.dataset.y0};
+    });
+  }
+  return svg._mapMarks;
+}
+// Abstand der Wappen in Wappenbreiten: ganz herausgezoomt dürfen sie sich zur Hälfte
+// überlappen, ab 4-fach Zoom stehen sie frei nebeneinander.
+function mapGap(k){ return Math.min(1.07, 0.5+0.57*Math.max(0, k-1)/3); }
+// Wappen sind auf dem Bildschirm immer gleich groß
+function mapSizeAt(svg, k){ return (+svg.dataset.size||36)/k; }
+function mapRelayout(svg, k){
+  const size=mapSizeAt(svg, k);
+  const marks=mapMarks(svg);
+  mapSpread(marks, size*mapGap(k), {x0:0, y0:0, x1:+svg.dataset.w, y1:+svg.dataset.h}, size);
+  mapResize(svg, k);
+}
+function mapResize(svg, k){
+  const size=mapSizeAt(svg, k);
+  mapMarks(svg).forEach(function(m){
+    m.el.setAttribute('x', (m.x-size/2).toFixed(2));
+    m.el.setAttribute('y', (m.y-size/2).toFixed(2));
+    m.el.setAttribute('width', size.toFixed(2));
+    m.el.setAttribute('height', size.toFixed(2));
+  });
+}
+function mapAnimate(svg){
+  if (svg._mapAnim) return;
+  const step=function(){
+    const c=mapCur(svg), t=svg._mapTarget;
+    if (!t || !svg.isConnected){ svg._mapAnim=0; return; }
+    const n={x:c.x+(t.x-c.x)*0.22, y:c.y+(t.y-c.y)*0.22, w:c.w*Math.pow(t.w/c.w, 0.22)};
+    const done=Math.abs(t.w-n.w)<0.05 && Math.abs(t.x-n.x)<0.05 && Math.abs(t.y-n.y)<0.05;
+    mapApply(svg, done?t:n, done);
+    svg._mapAnim=done?0:requestAnimationFrame(step);
+  };
+  svg._mapAnim=requestAnimationFrame(step);
+}
+function mapGo(svg, v, smooth){
+  const t=mapClamp(svg, v);
+  svg._mapTarget=t;
+  if (smooth) mapAnimate(svg);
+  else { if (svg._mapAnim){ cancelAnimationFrame(svg._mapAnim); svg._mapAnim=0; } mapApply(svg, t, true); }
+}
+function mapPoint(svg, cx, cy){
+  const m=svg.getScreenCTM();
+  if (!m) return null;
+  const pt=svg.createSVGPoint();
+  pt.x=cx; pt.y=cy;
+  return pt.matrixTransform(m.inverse());
+}
+function mapZoomAt(svg, factor, cx, cy){
+  const c=mapCur(svg);
+  const t=svg._mapTarget||c;
+  // Punkt unter der Maus: aus der gerade gezeigten Ansicht in die Zielansicht umrechnen
+  let p;
+  if (cx==null) p={x:t.x+t.w/2, y:t.y+t.w*(+svg.dataset.h)/(+svg.dataset.w)/2};
+  else {
+    const q=mapPoint(svg, cx, cy);
+    if (!q) return;
+    const r=t.w/c.w;
+    p={x:t.x+(q.x-c.x)*r, y:t.y+(q.y-c.y)*r};
+  }
+  const W=+svg.dataset.w;
+  const w=Math.max(W/MAP_ZOOM_MAX, Math.min(W, t.w/factor));
+  const f=w/t.w;
+  mapGo(svg, {x:p.x-(p.x-t.x)*f, y:p.y-(p.y-t.y)*f, w:w}, true);
+}
+let mapDrag=null;
+// Wappen unter der Maus nach vorne holen
+document.addEventListener('mouseover', function(ev){
+  const g=ev.target.closest&&ev.target.closest('svg.liga-map .crest');
+  if (g && g.parentNode && g.parentNode.lastElementChild!==g) g.parentNode.appendChild(g);
+});
+document.addEventListener('wheel', function(ev){
+  const svg=ev.target.closest&&ev.target.closest('svg.liga-map');
+  if (!svg) return;
+  ev.preventDefault();
+  const dy=ev.deltaMode===1?ev.deltaY*16:ev.deltaY;
+  mapZoomAt(svg, Math.pow(1.0018, -dy), ev.clientX, ev.clientY);
+}, {passive:false});
+document.addEventListener('dblclick', function(ev){
+  const svg=ev.target.closest&&ev.target.closest('svg.liga-map');
+  if (!svg) return;
+  ev.preventDefault();
+  mapZoomAt(svg, ev.shiftKey?0.5:2, ev.clientX, ev.clientY);
+});
+document.addEventListener('pointerdown', function(ev){
+  const svg=ev.target.closest&&ev.target.closest('svg.liga-map');
+  if (!svg||ev.button!==0) return;
+  const c=mapCur(svg);
+  mapDrag={svg:svg, id:ev.pointerId, px:ev.clientX, py:ev.clientY, x:c.x, y:c.y, w:(svg._mapTarget||c).w};
+  svg.classList.add('is-dragging');
+});
+document.addEventListener('pointermove', function(ev){
+  if (!mapDrag||ev.pointerId!==mapDrag.id) return;
+  const d=mapDrag, svg=d.svg;
+  const r=svg.getBoundingClientRect();
+  const W=+svg.dataset.w, H=+svg.dataset.h;
+  const c=mapCur(svg);
+  const s=Math.max(c.w/r.width, (c.w*H/W)/r.height);
+  mapGo(svg, {x:d.x-(ev.clientX-d.px)*s, y:d.y-(ev.clientY-d.py)*s, w:c.w}, false);
+});
+function mapDragEnd(ev){
+  if (!mapDrag||ev.pointerId!==mapDrag.id) return;
+  mapDrag.svg.classList.remove('is-dragging');
+  mapDrag=null;
+}
+document.addEventListener('pointerup', mapDragEnd);
+document.addEventListener('pointercancel', mapDragEnd);
+document.addEventListener('click', function(ev){
+  const btn=ev.target.closest&&ev.target.closest('[data-mapzoom]');
+  if (!btn) return;
+  const svg=btn.closest('.map-fit')&&btn.closest('.map-fit').querySelector('svg.liga-map');
+  if (!svg) return;
+  const how=btn.dataset.mapzoom;
+  if (how==='reset') mapGo(svg, {x:0, y:0, w:+svg.dataset.w}, true);
+  else mapZoomAt(svg, how==='in'?1.6:1/1.6);
+});
 function mapTab(ids, label, states){
   return '<div class="map-only">'+mapMany(ids, label, states)+'</div>';
 }
@@ -7008,6 +7198,11 @@ function render(){
   else if (view.mode==='REG') html=regelnHTML();
   else if (item&&item.ids) html=tableHTML(item.ids[view.sub]||item.ids[0]);
   else html=tableHTML(view.mode);
+  // Mitgenommener Reiter existiert auf dieser Seite nicht: auf den ersten Reiter zurück
+  if (!view.club && view.sheet && view.sheet!=='all' && view.mode!=='AN' && html.indexOf('data-sheet="')>=0 && html.indexOf('data-sheet="'+view.sheet+'"')<0){
+    try{ history.replaceState(null, '', '#m/'+view.mode+'/'+(view.sub||0)); }catch(e){ location.hash='#m/'+view.mode+'/'+(view.sub||0); return; }
+    return render();
+  }
   pairRendering=true;
   document.getElementById('view').innerHTML=html;
   pairRendering=false;
@@ -7456,7 +7651,14 @@ document.addEventListener('click', function(ev){
   const pick=ev.target.closest('[data-vi-pick]');
   if (pick){ viPick(pick.getAttribute('data-vi-pick')); return; }
   const mode=ev.target.closest('[data-mode]');
-  if (mode){ view.sub=0; view.md=1; view.sheet='all'; view.vi=null; const id=mode.getAttribute('data-mode'); go(id==='VI'?'#i':'#m/'+id+'/0'); return; }
+  if (mode){
+    // Reiter (Karte, Siegerliste …) beim Ligawechsel behalten, falls es ihn dort gibt
+    const tail=sheetTail();
+    view.sub=0; view.md=1; view.sheet='all'; view.vi=null;
+    const id=mode.getAttribute('data-mode');
+    go(id==='VI'?'#i':'#m/'+id+'/0'+(id==='AN'||id==='IN'||id==='REG'?'':tail));
+    return;
+  }
   const club=ev.target.closest('[data-club]');
   if (club){ go('#v/'+club.getAttribute('data-club')); return; }
   const back=ev.target.closest('[data-go]');
@@ -7543,7 +7745,7 @@ document.addEventListener('change', function(ev){
   }
   if (ev.target.id!=='staffelSelect') return;
   view.md=1;
-  go('#m/'+view.mode+'/'+ev.target.value);
+  go('#m/'+view.mode+'/'+ev.target.value+sheetTail());
 });
 window.addEventListener('hashchange', render);
 
