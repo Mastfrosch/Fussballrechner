@@ -5144,7 +5144,8 @@ function mapMarks(svg){
 // Abstand der Wappen in Wappenbreiten: ganz herausgezoomt dürfen sie sich zur Hälfte
 // überlappen, ab 4-fach Zoom stehen sie frei nebeneinander.
 function mapGap(k){ return Math.min(1.07, 0.5+0.57*Math.max(0, k-1)/3); }
-function mapSizeAt(svg, k){ return (+svg.dataset.size||28)/k; }
+// Bildschirmgröße der Wappen: kleine Wappen (volle Karten) wachsen beim Zoomen bis 36 px mit
+function mapSizeAt(svg, k){ const base=+svg.dataset.size||28; return Math.max(base, Math.min(36, base*Math.sqrt(k)))/k; }
 function mapRelayout(svg, k){
   const size=mapSizeAt(svg, k);
   const marks=mapMarks(svg);
