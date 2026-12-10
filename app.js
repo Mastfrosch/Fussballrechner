@@ -4035,9 +4035,16 @@ function saGroups(season){
     if (!u.parent||!u.table||!u.table.length||!L[u.parent]) return;
     const first=u.table[0]&&TEAMS[u.table[0].id];
     const bl=String(u.id||'').indexOf('AM:')===0?String(u.id).slice(3):(first&&first.bl)||'';
-    (by[u.parent]||(by[u.parent]=[])).push({name:bl?'Amateurliga '+bl:shownLeague(u.name), rows:u.table||[]});
+    (by[u.parent]||(by[u.parent]=[])).push({name:bl?'Amateurliga '+bl:shownLeague(u.name), level:u.level||7, n:(by[u.parent]||[]).length, rows:u.table||[]});
   });
-  Object.keys(by).forEach(function(rg){ by[rg].sort(function(a,b){ return a.name.localeCompare(b.name,'de'); }); });
+  Object.keys(by).forEach(function(rg){
+    by[rg].sort(function(a,b){ return a.name.localeCompare(b.name,'de') || a.level-b.level || a.n-b.n; });
+    // mehrere Staffeln im selben Land durchnummerieren
+    const seen={};
+    by[rg].forEach(function(g){ seen[g.name]=(seen[g.name]||0)+1; });
+    const k={};
+    by[rg].forEach(function(g){ if (seen[g.name]>1){ k[g.name]=(k[g.name]||0)+1; g.name=g.name+' · Staffel '+k[g.name]; } });
+  });
   return by;
 }
 function saChoice(season, rg, plan){
