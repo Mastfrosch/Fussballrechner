@@ -269,7 +269,8 @@ table.vi-fit{width:max-content;max-width:100%;margin-left:auto;margin-right:auto
 .map-only .map-fit{position:relative;flex:1 1 auto;min-height:0}
 .map-only .de-map{position:absolute;inset:0;width:100%;height:100%;display:block;background:#1d4f86}
 .de-map path{fill:#3c8fd4;stroke:#163e6b;stroke-width:1.1;fill-rule:evenodd}
-.de-map .crest image{filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+.de-map .crest image{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.55)) drop-shadow(0 0 1px rgba(255,255,255,.7));transform-box:fill-box;transform-origin:center;transition:transform .12s}
+.liga-map .crest:hover image{transform:scale(1.35)}
 .map-fit{position:relative}
 .liga-map{touch-action:none;user-select:none}
 .liga-map{cursor:grab}

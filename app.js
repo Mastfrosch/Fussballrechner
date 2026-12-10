@@ -5064,7 +5064,9 @@ function mapMany(ids, label, states){
   if (marks.length>48) size=24;
   if (marks.length>120) size=16;
   marks.forEach(function(m){ m.x0=m.x; m.y0=m.y; });
-  mapSpread(marks, size*1.07, {x0:pad, y0:pad, x1:W-pad, y1:H-pad}, size);
+  // südliche Wappen liegen oben, so stapeln sie sich wie Stecknadeln
+  marks.sort(function(a, b){ return a.y0-b.y0; });
+  mapSpread(marks, size*mapGap(1), {x0:pad, y0:pad, x1:W-pad, y1:H-pad}, size);
   const crests=marks.map(function(m){
     const tip=esc(m.name);
     return '<g class="crest"><title>'+tip+'</title><image href="'+esc(m.crest)+'" data-x0="'+m.x0.toFixed(1)+'" data-y0="'+m.y0.toFixed(1)+'" x="'+(m.x-size/2).toFixed(1)+'" y="'+(m.y-size/2).toFixed(1)+'" width="'+size+'" height="'+size+'"></image></g>';
@@ -5139,11 +5141,14 @@ function mapMarks(svg){
   }
   return svg._mapMarks;
 }
+// Abstand der Wappen in Wappenbreiten: ganz herausgezoomt dürfen sie sich zur Hälfte
+// überlappen, ab 4-fach Zoom stehen sie frei nebeneinander.
+function mapGap(k){ return Math.min(1.07, 0.5+0.57*Math.max(0, k-1)/3); }
 function mapSizeAt(svg, k){ return (+svg.dataset.size||28)/k; }
 function mapRelayout(svg, k){
   const size=mapSizeAt(svg, k);
   const marks=mapMarks(svg);
-  mapSpread(marks, size*1.07, {x0:0, y0:0, x1:+svg.dataset.w, y1:+svg.dataset.h}, size);
+  mapSpread(marks, size*mapGap(k), {x0:0, y0:0, x1:+svg.dataset.w, y1:+svg.dataset.h}, size);
   mapResize(svg, k);
 }
 function mapResize(svg, k){
@@ -5198,6 +5203,11 @@ function mapZoomAt(svg, factor, cx, cy){
   mapGo(svg, {x:p.x-(p.x-t.x)*f, y:p.y-(p.y-t.y)*f, w:w}, true);
 }
 let mapDrag=null;
+// Wappen unter der Maus nach vorne holen
+document.addEventListener('mouseover', function(ev){
+  const g=ev.target.closest&&ev.target.closest('svg.liga-map .crest');
+  if (g && g.parentNode && g.parentNode.lastElementChild!==g) g.parentNode.appendChild(g);
+});
 document.addEventListener('wheel', function(ev){
   const svg=ev.target.closest&&ev.target.closest('svg.liga-map');
   if (!svg) return;
