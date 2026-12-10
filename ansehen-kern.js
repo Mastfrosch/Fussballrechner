@@ -303,9 +303,12 @@ function titleNote(durable, rechner){
 }
 function ansehenAgeBase(end){
   const y=end==null?ansehenEndYear():(end|0);
-  const ref=((S&&S.seasons)||[]).find(s=>s && seasonYear(s.name)===y);
+  const list=(S&&S.seasons)||[];
+  const ref=list.find(s=>s && seasonYear(s.name)===y);
   // Offene Saison zählt noch nicht. Die fünf jüngsten abgeschlossenen liegen dann bei Alter 1–5.
   if (ref && ref.status!=='done') return 1;
+  // Fertige, aber noch nicht gewechselte Saison: Ansehen wird erst mit dem Sprung in die neue Saison übernommen.
+  if (ref && ref===list[list.length-1]) return 1;
   return 0;
 }
 function seasonFactor(age, rechner, end){
