@@ -6620,7 +6620,7 @@ function viArch(id){
 }
 function viHTML(){
   const id=view.vi;
-  if (!id||!TEAMS[id]||hidden(TEAMS[id])) return viHead(null)+'<p class="note">Verein suchen oder aus der Liste wählen.</p>';
+  if (!id||!TEAMS[id]||hidden(TEAMS[id])) return '<div class="league-head"><h1>Vereinsinfo</h1><p>Verein oben suchen oder aus der Liste wählen.</p></div>';
   const body=view.tab==='vgl'?viVs(id):view.tab==='rek'?viRec(id):view.tab==='arch'?viArch(id):viOver(id);
   return viHead(id)+body;
 }
