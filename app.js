@@ -4084,9 +4084,9 @@ function saHTML(){
     if (champ && !up.some(function(m){ return m.id===champ; })) rows.push(saRow(champ, 1, '', ''));
     up.forEach(function(m){ rows.push(saRow(m.id, m.pl, 'up', m.relegation?'Relegation':'')); });
     down.forEach(function(m){ rows.push(saRow(m.id, m.pl, 'down', '')); });
-    const fresh=inn.map(function(m){ return saRow(m.id, m.pl, 'up', String(shownLeague(m.from||'')).replace(/^Amateurliga\s+/,'')); });
+    const fresh=inn.map(function(m){ return saRow(m.id, m.pl, 'up', ''); });
     return '<article class="sa-card"><h3>'+esc(l.name)+'</h3><ul class="sa-list">'+rows.join('')+'</ul>'
-      +(fresh.length?'<ul class="sa-list sa-fresh">'+fresh.join('')+'</ul>':'')
+      +(fresh.length?'<div class="sa-fresh"><span class="sa-cap">Aus der Amateurliga</span><ul class="sa-list">'+fresh.join('')+'</ul></div>':'')
       +'</article>';
   }).join('');
   const relays=['L4NO','L4SW'].map(function(id){
