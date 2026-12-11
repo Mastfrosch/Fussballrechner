@@ -161,7 +161,7 @@
     var goals = best(ms, function (m) { return m.hg + m.ag; });
     var line = function (title, m) { return '<tr><td class="l"><b>' + title + '</b></td>' + (m ? '<td class="l muted">' + FR.seasonName(m.y) + ' · ' + esc(FR.compLabel(m)) + ' · ' + esc(m.rd) + '</td><td class="l team">' + UI.club(m.h) + '</td><td class="num"><b>' + m.hg + ':' + m.ag + '</b></td><td class="l team">' + UI.club(m.a) + '</td>' : '<td colspan="4" class="l muted">–</td>') + '</tr>'; };
     var st = FR.streaks(id);
-    var sline = function (title, s) { return '<tr><td class="l"><b>' + title + '</b></td><td class="num"><b>' + (s ? s.n : 0) + '</b> Spiele</td><td class="l muted">' + (s ? FR.seasonName(s.from.y) + ', ' + esc(s.from.rd) + ' bis ' + FR.seasonName(s.to.y) + ', ' + esc(s.to.rd) : '') + '</td></tr>'; };
+    var sline = function (title, s) { return '<tr><td class="l"><b>' + title + '</b></td><td class="num"><b>' + (s ? s.n : 0) + '</b> ' + (s && s.n === 1 ? 'Spiel' : 'Spiele') + '</td><td class="l muted">' + (s ? FR.seasonName(s.from.y) + ', ' + esc(s.from.rd) + ' bis ' + FR.seasonName(s.to.y) + ', ' + esc(s.to.rd) : '') + '</td></tr>'; };
     var seasons = FR.clubSeasons(id).filter(function (r) { return r.sp; });
     var sbest = function (title, fn, desc) {
       var b = seasons.slice().sort(function (a, c) { return desc ? fn(c) - fn(a) : fn(a) - fn(c); })[0];
