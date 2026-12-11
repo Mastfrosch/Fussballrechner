@@ -322,7 +322,7 @@
       return '<div class="card"><div class="card-head"><h3>' + esc(l.name) + '</h3></div><div class="card-body flush"><table class="t"><tbody>' + rows.map(function (r) {
         var m = mv.filter(function (x) { return x.id === r.id; })[0];
         var arrow = m ? (m.type === 'up' ? '<span class="trend-up">▲</span>' : '<span class="trend-down">▼</span>') : '🏆';
-        return '<tr' + (r.pl === 1 ? ' class="mark"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="l muted">' + (m && m.via ? esc(m.via) : '') + '</td><td>' + arrow + '</td></tr>';
+        return '<tr' + (r.pl === 1 ? ' class="mark"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="l muted">' + (m && m.via && /Relegation/.test(m.via) ? esc(m.via) : '') + '</td><td>' + arrow + '</td></tr>';
       }).join('') + '</tbody></table>' + (inn.length ? '<p class="note" style="padding:0 14px">Neu: ' + inn.map(function (m) { return esc(FR.shortName(m.id)); }).join(', ') + '</p>' : '') + '</div></div>';
     }).join('');
     var cups = FR.cupList(season).map(function (c) { return '<div class="inline" style="padding:3px 0"><span class="muted" style="width:230px">' + esc(c.name) + '</span>' + UI.club(FR.cupChampion(c)) + '<span class="muted">gegen ' + esc(FR.shortName(FR.cupFinalist(c))) + ', ' + esc(FR.cupScore(c.rounds[c.rounds.length - 1].ties[0])) + '</span></div>'; }).join('');
@@ -424,7 +424,7 @@
       '<div class="card"><div class="card-head"><h2>Spielregeln</h2></div><div class="card-body">' +
       '<p><b>Teilnehmer je Landespokal</b> (gilt ab der nächsten Saison)</p><div class="seg">' + sizes + '</div>' +
       '<p class="note">Teilnehmer sind die Vereine des Bundeslands ab der 3. Bundesliga abwärts, nach Liga und Ansehen. Bundesliga und 2. Bundesliga spielen nicht mit.</p>' +
-      '<p><b>Eingabe</b></p><label class="inline"><input type="checkbox" data-act-change="autoAdvance"' + (UI.opts.autoAdvance !== false ? ' checked' : '') + '> Nach jeder Ziffer ins nächste Feld springen</label>' +
+      '<p><b>Eingabe</b></p><label class="inline"><input type="checkbox" data-act-change="autoAdvance"' + (UI.opts.autoAdvance !== false ? ' checked' : '') + '> Nach jeder Ziffer ins nächste Feld springen</label><p class="note">Zweistellige Torzahl: ins Feld klicken, Ende drücken und die zweite Ziffer tippen.</p>' +
       '<p><b>Testwerkzeuge</b></p><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Knöpfe zum Auswürfeln anzeigen (zum Ausprobieren)</label></div></div></div>';
   };
   UI.actions.landSize = function (b) { FR.state.settings.landSize = +b.getAttribute('data-n'); FR.save(); UI.render(); };

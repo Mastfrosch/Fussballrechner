@@ -39,6 +39,8 @@
       if (side !== 'away') book(rows[g.h], g.hg, g.ag, false);
       if (side !== 'home') book(rows[g.a], g.ag, g.hg, true);
     });
+    var seed = {};
+    teams.forEach(function (id, k) { seed[id] = k; });
     var list = teams.map(function (id) { return rows[id]; });
     list.forEach(function (r) { r.td = r.tg - r.gt; });
     var base = function (a, b) { return b.pkt - a.pkt || b.td - a.td || b.tg - a.tg; };
@@ -59,7 +61,7 @@
         group.sort(function (a, b) {
           var x = mini[a.id], y = mini[b.id];
           return y.pkt - x.pkt || (y.tg - y.gt) - (x.tg - x.gt) || y.ag - x.ag || b.ag - a.ag ||
-            FR.nameOf(a.id).localeCompare(FR.nameOf(b.id), 'de');
+            seed[a.id] - seed[b.id]; // zuletzt: Reihenfolge der Startaufstellung
         });
       }
       out = out.concat(group);
