@@ -1,0 +1,283 @@
+/* Fußballrechner – Saison: Tabellen, Fortschritt, Relegation, Auf- und Abstieg, Saisonwechsel. */
+(function (FR) {
+  'use strict';
+
+  FR.played = function (m) { return m[2] != null && m[3] != null; };
+
+  // Alle Ligaspiele als Objekte (md ab 1)
+  FR.leagueGames = function (season, lid) {
+    var pack = season.leagues[lid];
+    var out = [];
+    if (!pack) return out;
+    pack.days.forEach(function (day, d) {
+      day.forEach(function (m, i) {
+        out.push({ md: d + 1, i: i, h: m[0], a: m[1], hg: m[2], ag: m[3], date: m[4], time: m[5], lid: lid });
+      });
+    });
+    return out;
+  };
+
+  function blank(id) { return { id: id, sp: 0, s: 0, u: 0, n: 0, tg: 0, gt: 0, pkt: 0, ag: 0, form: [] }; }
+  function book(r, gf, ga, away) {
+    r.sp++; r.tg += gf; r.gt += ga; if (away) r.ag += gf;
+    if (gf > ga) { r.s++; r.pkt += 3; r.form.push('S'); }
+    else if (gf === ga) { r.u++; r.pkt += 1; r.form.push('U'); }
+    else { r.n++; r.form.push('N'); }
+  }
+
+  // Tabelle. opts: {side:'all'|'home'|'away', from, to (Spieltage), games}
+  FR.computeTable = function (teams, games, opts) {
+    opts = opts || {};
+    var side = opts.side || 'all', from = opts.from || 1, to = opts.to || 999;
+    var rows = {};
+    teams.forEach(function (id) { rows[id] = blank(id); });
+    var used = [];
+    games.forEach(function (g) {
+      if (g.hg == null || g.ag == null || g.md < from || g.md > to) return;
+      if (!rows[g.h] || !rows[g.a]) return;
+      used.push(g);
+      if (side !== 'away') book(rows[g.h], g.hg, g.ag, false);
+      if (side !== 'home') book(rows[g.a], g.ag, g.hg, true);
+    });
+    var list = teams.map(function (id) { return rows[id]; });
+    list.forEach(function (r) { r.td = r.tg - r.gt; });
+    var base = function (a, b) { return b.pkt - a.pkt || b.td - a.td || b.tg - a.tg; };
+    list.sort(base);
+    // Direkter Vergleich für Gleichstand nach Punkten, Tordifferenz und Toren
+    var out = [], i = 0;
+    while (i < list.length) {
+      var j = i + 1;
+      while (j < list.length && base(list[i], list[j]) === 0) j++;
+      var group = list.slice(i, j);
+      if (group.length > 1) {
+        var ids = group.map(function (r) { return r.id; });
+        var mini = {};
+        ids.forEach(function (id) { mini[id] = blank(id); });
+        used.forEach(function (g) {
+          if (mini[g.h] && mini[g.a]) { book(mini[g.h], g.hg, g.ag, false); book(mini[g.a], g.ag, g.hg, true); }
+        });
+        group.sort(function (a, b) {
+          var x = mini[a.id], y = mini[b.id];
+          return y.pkt - x.pkt || (y.tg - y.gt) - (x.tg - x.gt) || y.ag - x.ag || b.ag - a.ag ||
+            FR.nameOf(a.id).localeCompare(FR.nameOf(b.id), 'de');
+        });
+      }
+      out = out.concat(group);
+      i = j;
+    }
+    out.forEach(function (r, k) { r.pl = k + 1; r.form = r.form.slice(-5); });
+    return out;
+  };
+
+  FR.table = function (season, lid, opts) {
+    var pack = season.leagues[lid];
+    if (!pack) return [];
+    return FR.computeTable(pack.teams, FR.leagueGames(season, lid), opts);
+  };
+
+  FR.leagueCount = function (season, lid) {
+    var n = 0, p = 0;
+    season.leagues[lid].days.forEach(function (d) { d.forEach(function (m) { n++; if (FR.played(m)) p++; }); });
+    return { played: p, total: n };
+  };
+  FR.leagueDone = function (season, lid) { var c = FR.leagueCount(season, lid); return c.played === c.total; };
+
+  // Letzter Spieltag, an dem schon gespielt wurde (für die Startansicht)
+  FR.currentMatchday = function (season, lid) {
+    var days = season.leagues[lid].days;
+    for (var d = 0; d < days.length; d++) {
+      if (days[d].some(function (m) { return !FR.played(m); })) return d + 1;
+    }
+    return days.length;
+  };
+
+  // ---------- Relegation zur 4. Liga ----------
+  // Ein Duell: legs = [[h,a,hg,ag,datum,zeit],[...]], ext = {eh,ea,ph,pa} nach dem Rückspiel
+  FR.tieWinner = function (tie) {
+    if (!tie || !tie.legs || tie.legs.length < 2) return null;
+    var l1 = tie.legs[0], l2 = tie.legs[1];
+    if (!FR.played(l1) || !FR.played(l2)) return null;
+    var a = l1[0], b = l1[1];
+    var ga = l1[2] + l2[3], gb = l1[3] + l2[2];
+    var x = tie.ext || {};
+    if (x.eh != null && x.ea != null) { ga = l1[2] + x.ea; gb = l1[3] + x.eh; }
+    if (ga !== gb) return ga > gb ? a : b;
+    if (x.ph != null && x.pa != null && x.ph !== x.pa) return x.ph > x.pa ? l2[0] : l2[1];
+    return null;
+  };
+  FR.tieNeedsExtra = function (tie) {
+    var l1 = tie.legs[0], l2 = tie.legs[1];
+    if (!FR.played(l1) || !FR.played(l2)) return false;
+    return l1[2] + l2[3] === l1[3] + l2[2];
+  };
+
+  // Relegation anlegen bzw. auffrischen, sobald beide Regionalligen fertig sind.
+  FR.syncRelegation = function (season) {
+    season.relegation = season.relegation || {};
+    var fin = FR.seasonFinalFriday(season.year);
+    Object.keys(FR.RELEGATION).forEach(function (target) {
+      var pair = FR.RELEGATION[target];
+      var ready = pair.every(function (lid) { return FR.leagueDone(season, lid); });
+      var cur = season.relegation[target];
+      if (!ready) {
+        if (cur && !cur.legs.some(FR.played)) delete season.relegation[target];
+        return;
+      }
+      var a = FR.table(season, pair[0])[1].id, b = FR.table(season, pair[1])[1].id;
+      if (cur && cur.a === a && cur.b === b) return;
+      if (cur && cur.legs.some(FR.played)) { cur.stale = true; return; }
+      // Hinspiel beim Zweiten der kleineren Ansehenssumme? Einfach: Losentscheid mit festem Startwert
+      var flip = FR.rng(FR.seedOf(target + season.year))() < 0.5;
+      var h = flip ? b : a, g = flip ? a : b;
+      season.relegation[target] = { a: a, b: b, legs: [
+        [h, g, null, null, FR.addDays(fin, 5), '19:00'],
+        [g, h, null, null, FR.addDays(fin, 9), '15:00']
+      ], ext: {} };
+    });
+  };
+  FR.relegationDone = function (season) {
+    return Object.keys(FR.RELEGATION).every(function (t) {
+      var r = season.relegation && season.relegation[t];
+      return r && FR.tieWinner(r) && !r.stale;
+    });
+  };
+
+  // ---------- Fortschritt ----------
+  FR.progress = function (season) {
+    var leagues = 0, leaguesTotal = 0;
+    FR.LEAGUES.forEach(function (l) { var c = FR.leagueCount(season, l.id); leagues += c.played; leaguesTotal += c.total; });
+    var cups = FR.cupProgress ? FR.cupProgress(season) : { played: 0, total: 0, done: true };
+    var allLeagues = leagues === leaguesTotal;
+    var rel = allLeagues && FR.relegationDone(season);
+    return { leagues: leagues, leaguesTotal: leaguesTotal, cups: cups, relegation: rel,
+      done: allLeagues && rel && cups.done };
+  };
+
+  // ---------- Auf- und Abstieg ----------
+  FR.poolOf = function (season) {
+    var inLeague = {};
+    FR.LEAGUES.forEach(function (l) { season.leagues[l.id].teams.forEach(function (id) { inLeague[id] = l.id; }); });
+    return FR.TEAM_LIST.filter(function (t) { return !inLeague[t.id]; }).map(function (t) { return t.id; });
+  };
+  FR.leagueOf = function (season, id) {
+    for (var i = 0; i < FR.LEAGUES.length; i++) {
+      if (season.leagues[FR.LEAGUES[i].id].teams.indexOf(id) >= 0) return FR.LEAGUES[i].id;
+    }
+    return null;
+  };
+  FR.levelOf = function (season, id) { var l = FR.leagueOf(season, id); return l ? FR.L[l].level : FR.AMATEUR_LEVEL; };
+
+  function rgForHalf(id, half) {
+    var rg = FR.rgOfTeam(id);
+    if (rg && FR.L[rg].half === half) return rg;
+    return half === 'NO' ? 'RGN' : 'RGW';
+  }
+
+  // Plan für den Wechsel in die nächste Saison. Setzt fertige Tabellen voraus.
+  FR.transitionPlan = function (season) {
+    var t = {};
+    FR.LEAGUES.forEach(function (l) { t[l.id] = FR.table(season, l.id).map(function (r) { return r.id; }); });
+    var moves = [], next = {};
+    FR.LEAGUES.forEach(function (l) { next[l.id] = t[l.id].slice(); });
+    function move(id, from, to, type, via) {
+      next[from].splice(next[from].indexOf(id), 1);
+      if (to) next[to].push(id);
+      moves.push({ id: id, from: from, to: to || 'AM', type: type, pl: t[from].indexOf(id) + 1, via: via || '' });
+    }
+    var down = function (lid, n) { return t[lid].slice(-n); };
+    var top = function (lid, n) { return t[lid].slice(0, n); };
+    // feste Wechsel oben
+    down('BL', 3).forEach(function (id) { move(id, 'BL', 'BL2', 'down'); });
+    top('BL2', 3).forEach(function (id) { move(id, 'BL2', 'BL', 'up'); });
+    down('BL2', 3).forEach(function (id) { move(id, 'BL2', 'BL3', 'down'); });
+    top('BL3', 3).forEach(function (id) { move(id, 'BL3', 'BL2', 'up'); });
+    var fromBL3 = { NO: 0, SW: 0 };
+    down('BL3', 4).forEach(function (id) {
+      var half = FR.halfOfTeam(id) || 'SW';
+      fromBL3[half]++;
+      move(id, 'BL3', half === 'NO' ? 'L4NO' : 'L4SW', 'down');
+    });
+    // 4. Ligen
+    var fromL4 = { RGN: 0, RGNO: 0, RGW: 0, RGS: 0 };
+    ['L4NO', 'L4SW'].forEach(function (lid) {
+      var half = FR.L[lid].half;
+      top(lid, 2).forEach(function (id) { move(id, lid, 'BL3', 'up'); });
+      var d = fromBL3[half] + 1;
+      down(lid, d).forEach(function (id) {
+        var rg = rgForHalf(id, half);
+        fromL4[rg]++;
+        move(id, lid, rg, 'down');
+      });
+    });
+    // Regionalligen: Meister direkt, Relegationssieger
+    var ups = { RGN: 1, RGNO: 1, RGW: 1, RGS: 1 };
+    ['RGN', 'RGNO', 'RGW', 'RGS'].forEach(function (lid) { move(t[lid][0], lid, FR.L[lid].upTo, 'up'); });
+    Object.keys(FR.RELEGATION).forEach(function (target) {
+      var tie = season.relegation && season.relegation[target];
+      var w = tie && FR.tieWinner(tie);
+      if (!w) return;
+      var from = FR.RELEGATION[target].filter(function (lid) { return t[lid].indexOf(w) >= 0; })[0];
+      if (!from) return;
+      ups[from]++;
+      move(w, from, target, 'up', 'Relegation');
+    });
+    var need = {};
+    ['RGN', 'RGNO', 'RGW', 'RGS'].forEach(function (lid) {
+      var k = fromL4[lid], u = ups[lid];
+      var d = Math.max(2, u + k - 1);
+      need[lid] = u + d - k;
+      down(lid, d).forEach(function (id) { if (next[lid].indexOf(id) >= 0) move(id, lid, null, 'down', 'Amateurliga'); });
+    });
+    // Amateur-Aufsteiger aus der Auswahl
+    var picks = season.picks || {};
+    var ok = true;
+    Object.keys(need).forEach(function (lid) {
+      var list = (picks[lid] || []).filter(function (id) { return FR.TEAMS[id]; });
+      if (list.length !== need[lid]) { ok = false; return; }
+      list.forEach(function (id) {
+        next[lid].push(id);
+        moves.push({ id: id, from: 'AM', to: lid, type: 'up', pl: null, via: 'Amateurliga' });
+      });
+    });
+    return { moves: moves, next: next, need: need, complete: ok };
+  };
+
+  // Amateur-Kandidaten für eine Regionalliga: Sammelbecken der Bundesländer dieser Region
+  FR.amateurCandidates = function (season, rg) {
+    var plan = FR.transitionPlan(season);
+    var relegated = plan.moves.filter(function (m) { return m.to === 'AM'; }).map(function (m) { return m.id; });
+    var states = FR.L[rg].states;
+    return FR.poolOf(season).filter(function (id) {
+      return states.indexOf(FR.team(id).bl) >= 0 && relegated.indexOf(id) < 0;
+    });
+  };
+
+  // ---------- Saison anlegen ----------
+  FR.createSeason = function (y, compositions, prev) {
+    var rep = FR.ansehenAt ? FR.ansehenAt(y) : {};
+    var season = { year: y, name: FR.seasonName(y), status: 'running', leagues: {}, relegation: {}, picks: {}, cups: {} };
+    FR.LEAGUES.forEach(function (l) {
+      var teams = compositions[l.id].slice();
+      season.leagues[l.id] = { teams: teams, days: FR.buildLeagueSchedule(l.id, teams, y, rep) };
+    });
+    if (FR.setupCups) FR.setupCups(season, prev, rep);
+    return season;
+  };
+
+  FR.nextSeason = function (state) {
+    var cur = FR.current(state);
+    var plan = FR.transitionPlan(cur);
+    if (!FR.progress(cur).done || !plan.complete) return null;
+    FR.LEAGUES.forEach(function (l) {
+      if (plan.next[l.id].length !== l.size) throw new Error('Ligagröße ' + l.id + ' ' + plan.next[l.id].length);
+    });
+    cur.status = 'closed';
+    FR.invalidate();
+    var season = FR.createSeason(cur.year + 1, plan.next, cur);
+    state.seasons.push(season);
+    FR.invalidate();
+    return season;
+  };
+
+  FR.current = function (state) { return state.seasons[state.seasons.length - 1]; };
+})(globalThis.FR = globalThis.FR || {});

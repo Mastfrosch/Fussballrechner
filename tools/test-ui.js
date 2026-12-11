@@ -1,0 +1,63 @@
+// Oberflächentest ohne Browser: jede Seite als HTML erzeugen und auf Fehler prüfen.
+global.window = { scrollY: 0, scrollTo() {} };
+['../data.js', '../koordinaten.js', '../dfb-2026.js', '../js/historie.js', '../js/start.js', '../js/config.js', '../js/core.js', '../js/schedule.js',
+  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/ui-base.js', '../js/ui-pages.js', '../js/ui-pages2.js'].forEach(f => require(f));
+FR.save = function () {};
+FR.initTeams();
+const UI = FR.UI;
+const st = FR.newState();
+st.settings.tools = true;
+const fails = [];
+let pagesRendered = 0;
+function check(route) {
+  const name = route.join('/');
+  const t0 = Date.now();
+  let html;
+  try { html = UI.pages[route[0] === 'verein' ? 'verein' : route[0]](route); }
+  catch (e) { fails.push(name + ': ' + e.stack.split('\n').slice(0, 3).join(' | ')); return; }
+  const ms = Date.now() - t0;
+  pagesRendered++;
+  if (ms > 400) fails.push(name + ' langsam: ' + ms + ' ms');
+  const bad = html.match(/undefined|NaN|\[object Object\]|null<|>null|Infinity/g);
+  if (bad) {
+    const i = html.search(/undefined|NaN|\[object Object\]|null<|>null|Infinity/);
+    fails.push(name + ': ' + bad[0] + ' … ' + html.slice(Math.max(0, i - 160), i + 60).replace(/\s+/g, ' '));
+  }
+  return html;
+}
+function allPages(tag) {
+  const s = FR.current(st);
+  const bay = FR.TEAM_LIST.find(t => /Bayern München/.test(t.name)).id;
+  const ids = [bay, s.leagues.BL3.teams[0], s.leagues.RGS.teams[5], FR.poolOf(s)[0]];
+  const routes = [['start'], ['termine'], ['vereine'], ['ansehen'], ['abschluss'], ['einstellungen'],
+    ['archiv'], ['archiv', 'meister'], ['archiv', 'pokal'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'saison', String(s.year), 'RGN']];
+  FR.LEAGUES.forEach(l => ['tabelle', 'kreuz', 'verlauf', 'statistik', 'ewig', 'historie'].forEach(t => routes.push(['liga', l.id, t])));
+  ['dfb', 'Bayern', 'Bremen'].forEach(k => ['runden', 'teilnehmer', 'sieger'].forEach(t => routes.push(['pokal', k, t])));
+  ids.forEach(id => ['uebersicht', 'spiele', 'bilanz', 'gegner', 'rekorde', 'ansehen'].forEach(t => routes.push(['verein', id, t])));
+  routes.push(['verein', bay, 'gegner', s.leagues.BL.teams[3]]);
+  UI.opts.side = 'home'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'h2'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'all';
+  routes.forEach(check);
+  console.log(tag, 'ok,', pagesRendered, 'Seiten bisher');
+}
+// Leere Saison
+allPages('Saison 1 leer');
+// Halbe Saison: Ligen bis Spieltag 10 auswürfeln, erste Pokalrunde
+const s1 = FR.current(st);
+FR.LEAGUES.forEach(l => { for (let md = 1; md <= 10; md++) FR.simLeagues(s1, l.id, md); });
+allPages('Saison 1 halb');
+FR.simSeason(s1);
+allPages('Saison 1 fertig');
+const termine = check(['termine']);
+FR.autoPicks(s1);
+const ab = check(['abschluss']);
+if (!/Neue Saison 2027\/28 starten<\/button>/.test(ab) || /starten<\/button>/.test(ab) && /data-act="startNext" disabled/.test(ab)) fails.push('Start-Knopf nicht frei');
+FR.nextSeason(st);
+allPages('Saison 2 leer');
+FR.simSeason(FR.current(st)); FR.autoPicks(FR.current(st)); FR.nextSeason(st);
+FR.simSeason(FR.current(st));
+allPages('Saison 3 fertig');
+console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 40).join('\n') : 'Alle Seiten fehlerfrei (' + pagesRendered + ').');
+const bay2 = FR.TEAM_LIST.find(t => /Bayern München/.test(t.name)).id;
+[['verein', bay2, 'uebersicht'], ['verein', bay2, 'rekorde'], ['abschluss'], ['start'], ['liga', 'BL', 'ewig']].forEach(r => {
+  const h = UI.pages[r[0]](r); console.log(r.join('/'), h.length, /nicht gefunden/.test(h) ? 'NICHT GEFUNDEN' : '', h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300));
+});
