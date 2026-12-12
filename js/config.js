@@ -39,24 +39,29 @@
     BL3: [[1, 3, 'up', 'Aufstieg'], [17, 20, 'down', 'Abstieg']]
   };
 
-  // Anstoßzeiten je Liga. Reihenfolge = Attraktivität (erster Platz bekommt das Topspiel).
-  // d: Tag am Wochenende (0 Fr, 1 Sa, 2 So, 3 Mo).
+  // Anstoßzeiten je Liga: [Tag, Uhrzeit, Art, Anzahl]. Art: top (Topspiel), reg (regional, kurze Anreise),
+  // konf (Konferenz) oder leer. Topspiele in der Reihenfolge ihrer Wichtigkeit. final: Zeit am letzten Spieltag (alle gleichzeitig).
   FR.SLOTS = {
-    BL:  { normal: [[1, '18:30'], [2, '17:30'], [0, '20:30'], [2, '15:30'], [2, '19:30'], [1, '15:30'], [1, '15:30'], [1, '15:30'], [1, '15:30'], [1, '15:30']],
-           final: [1, '15:30'] },
-    BL2: { normal: [[1, '20:30'], [0, '18:30'], [0, '18:30'], [2, '13:30'], [2, '13:30'], [1, '13:00'], [1, '13:00'], [1, '13:00'], [2, '13:30'], [2, '13:30']],
-           final: [2, '15:30'] },
-    BL3: { normal: [[1, '16:30'], [0, '19:00'], [2, '16:30'], [1, '16:30'], [2, '13:30'], [1, '14:00'], [1, '14:00'], [1, '14:00'], [1, '14:00'], [1, '14:00']],
-           final: [1, '13:30'] },
-    L4:  { normal: [[0, '19:00'], [1, '14:00'], [2, '14:00'], [1, '14:00'], [2, '14:00'], [1, '14:00'], [1, '14:00'], [1, '14:00'], [1, '14:00']],
-           final: [1, '14:00'] },
-    RG:  { normal: [[0, '19:30'], [1, '14:00'], [2, '14:00'], [1, '14:00'], [2, '14:00'], [1, '14:00'], [1, '14:00'], [1, '14:00']],
-           final: [1, '14:00'] }
+    BL:  { slots: [['Sa', '18:30', 'top', 1], ['Fr', '20:30', 'top', 1], ['Sa', '15:30', 'konf', 6], ['So', '15:30', 'reg', 1], ['So', '17:30', 'reg', 1]], final: ['Sa', '15:30'] },
+    BL2: { slots: [['Sa', '20:30', 'top', 1], ['Fr', '18:30', 'reg', 2], ['Sa', '13:30', 'konf', 4], ['So', '13:30', 'konf', 3]], final: ['So', '15:30'] },
+    BL3: { slots: [['Sa', '16:30', 'top', 1], ['Fr', '19:00', 'top', 1], ['Sa', '14:00', 'konf', 5], ['So', '13:30', 'reg', 1], ['So', '16:30', 'reg', 1], ['So', '19:30', 'reg', 1]], final: ['Sa', '14:00'] },
+    L4:  { slots: [['Sa', '18:00', 'top', 1], ['Fr', '19:00', 'reg', 2], ['Sa', '14:00', 'konf', 4], ['So', '13:30', 'reg', 2]], final: ['Sa', '14:00'] },
+    RG:  { slots: [['Sa', '16:00', 'top', 1], ['Fr', '18:00', 'reg', 2], ['Sa', '13:00', 'konf', 3], ['So', '13:00', '', 2]], final: ['Sa', '14:00'] }
   };
   FR.slotsFor = function (lid) {
     if (FR.SLOTS[lid]) return FR.SLOTS[lid];
     return FR.L[lid].level === 4 ? FR.SLOTS.L4 : FR.SLOTS.RG;
   };
+  // DFB-Pokal je Runde (Pokal unter der Woche: Di/Mi)
+  FR.CUP_SLOTS = {
+    '1. Runde': [['Sa', '20:30', 'top', 2], ['Fr', '18:00', 'reg', 6], ['So', '16:30', 'reg', 4], ['Sa', '13:30', 'konf', 8], ['Sa', '16:30', 'konf', 8], ['So', '13:30', 'konf', 4]],
+    '2. Runde': [['Di', '20:45', 'top', 2], ['Mi', '20:45', 'top', 2], ['Di', '18:00', '', 6], ['Mi', '18:00', '', 6]],
+    'Achtelfinale': [['Di', '20:45', 'top', 2], ['Mi', '20:45', 'top', 2], ['Di', '18:00', '', 2], ['Mi', '18:00', '', 2]],
+    'Viertelfinale': [['Di', '20:45', 'top', 2], ['Mi', '20:45', 'top', 2]],
+    'Halbfinale': [['Di', '20:45', 'top', 1], ['Mi', '20:45', 'top', 1]],
+    'Finale': [['Sa', '20:00', 'top', 1]]
+  };
+  FR.LAND_SLOTS = [['Mi', '19:30', 'top', 1], ['Di', '19:00', 'reg', 2], ['Mi', '19:00', '', 64]];
 
   // Ansehen: Punkte je Saison nach Spielklasse, Platzierung, Titel und Pokal.
   // Gewichtung nach Alter: letzte Saison voll, dann 18 Prozent weniger je Jahr, älter als 10 Jahre bleibt Tradition.

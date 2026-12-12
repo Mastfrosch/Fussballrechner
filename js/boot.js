@@ -6,7 +6,7 @@
   FR.onSaveState = UI.setSaveState;
   UI.bind();
   FR.load().then(function (st) {
-    if (FR.validState(st)) { FR.state = st; FR.invalidate(); }
+    if (FR.validState(st)) { FR.state = st; FR.invalidate(); FR.migrate(st); FR.invalidate(); }
     else { FR.newState(); FR.saveNow(); }
     UI.render();
   }).catch(function (e) {

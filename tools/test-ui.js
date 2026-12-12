@@ -29,8 +29,9 @@ function allPages(tag) {
   const s = FR.current(st);
   const bay = FR.TEAM_LIST.find(t => /Bayern München/.test(t.name)).id;
   const ids = [bay, s.leagues.BL3.teams[0], s.leagues.RGS.teams[5], FR.poolOf(s)[0]];
-  const routes = [['start'], ['woche'], ['woche', '1'], ['woche', '4'], ['woche', '8'], ['woche', '13'], ['woche', '52'], ['woche', '53'], ['woche', '54'], ['vereine'], ['ansehen'], ['abschluss'], ['einstellungen'],
+  const routes = [['start'], ['vereine'], ['ansehen'], ['abschluss'], ['einstellungen'],
     ['archiv'], ['archiv', 'meister'], ['archiv', 'pokal'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'saison', String(s.year), 'RGN']];
+  FR.LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
   FR.LEAGUES.forEach(l => ['tabelle', 'kreuz', 'verlauf', 'statistik', 'ewig', 'historie'].forEach(t => routes.push(['liga', l.id, t])));
   ['dfb', 'Bayern', 'Bremen'].forEach(k => ['runden', 'teilnehmer', 'sieger'].forEach(t => routes.push(['pokal', k, t])));
   ids.forEach(id => ['uebersicht', 'spiele', 'bilanz', 'gegner', 'rekorde', 'ansehen'].forEach(t => routes.push(['verein', id, t])));
@@ -73,7 +74,7 @@ FR.LEAGUES.forEach(l => { for (let md = 1; md <= 10; md++) FR.simLeagues(s1, l.i
 allPages('Saison 1 halb');
 FR.simSeason(s1);
 allPages('Saison 1 fertig');
-const woche = check(['woche', '54']);
+check(['liga', 'RGN', 'tabelle', '30']);
 FR.autoPicks(s1);
 const ab = check(['abschluss']);
 if (!/Neue Saison 2027\/28 starten<\/button>/.test(ab) || /starten<\/button>/.test(ab) && /data-act="startNext" disabled/.test(ab)) fails.push('Start-Knopf nicht frei');
@@ -83,6 +84,16 @@ FR.simSeason(FR.current(st)); FR.autoPicks(FR.current(st)); FR.nextSeason(st);
 FR.simSeason(FR.current(st));
 allPages('Saison 3 fertig');
 console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 40).join('\n') : 'Alle Seiten fehlerfrei (' + pagesRendered + ').');
+// Migration: Art der Anstoßzeit entfernen und wiederherstellen
+{
+  const s = FR.current(st);
+  s.leagues.BL.days[3].forEach(m => m.length = 6);
+  s.cups.dfb.rounds[0].ties.forEach(t => delete t.k);
+  FR.migrate(st);
+  if (!s.leagues.BL.days[3].every(m => m[6] != null) || !s.cups.dfb.rounds[0].ties.every(t => t.k != null)) fails.push('Migration');
+  const kinds = {}; s.leagues.BL.days[3].forEach(m => kinds[m[6]] = (kinds[m[6]] || 0) + 1);
+  console.log('Arten BL 4. Spieltag', JSON.stringify(kinds), fails.length ? fails.join('; ') : '');
+}
 const bay2 = FR.TEAM_LIST.find(t => /Bayern München/.test(t.name)).id;
 [['verein', bay2, 'uebersicht'], ['verein', bay2, 'rekorde'], ['abschluss'], ['start'], ['liga', 'BL', 'ewig']].forEach(r => {
   const h = UI.pages[r[0]](r); console.log(r.join('/'), h.length, /nicht gefunden/.test(h) ? 'NICHT GEFUNDEN' : '', h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300));

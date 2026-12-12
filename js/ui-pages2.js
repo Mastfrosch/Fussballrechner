@@ -112,7 +112,7 @@
         var r = g.w ? (g.w === id ? 'S' : 'N') : gf > ga ? 'S' : gf < ga ? 'N' : 'U';
         res = '<span class="form"><i class="' + r + '">' + r + '</i></span>';
       }
-      return '<tr><td class="l nowrap"><a href="#/woche/' + (g.wk + 1) + '">SW ' + (g.wk + 1) + '</a></td><td class="l nowrap muted">' + esc(g.d + ' ' + (g.t || '')) + '</td><td class="l"><span class="comp-tag">' + esc(g.comp) + '</span> ' + esc(g.rd) + '</td><td class="pair">' + UI.pairing(g.h, g.a, g.score || (g.hg == null ? '–:–' : g.hg + ':' + g.ag)) + '</td><td>' + res + '</td></tr>';
+      return '<tr><td class="l nowrap muted">' + esc((FR.WD_LONG[g.d] || g.d) + ' ' + (g.t || '')) + '</td><td class="l"><span class="comp-tag">' + esc(g.comp) + '</span> ' + esc(g.rd) + '</td><td class="pair">' + UI.pairing(g.h, g.a, g.score || (g.hg == null ? '–:–' : g.hg + ':' + g.ag)) + '</td><td>' + res + '</td></tr>';
     }).join('');
     var opts = FR.state.seasons.map(function (s) { return '<option value="#/verein/' + id + '/spiele/' + s.year + '"' + (s.year === y ? ' selected' : '') + '>' + s.name + '</option>'; }).reverse().join('');
     return '<div class="card"><div class="card-head"><h2>Spiele ' + season.name + '</h2><span class="grow"></span><select class="field" data-nav>' + opts + '</select></div><div class="card-body flush"><table class="t"><tbody>' + (body || '<tr><td class="empty">Keine Spiele.</td></tr>') + '</tbody></table></div></div>';
@@ -425,21 +425,7 @@
       '<div class="card"><div class="card-head"><h2>Spielregeln</h2></div><div class="card-body">' +
       '<p><b>Teilnehmer je Landespokal</b> (gilt ab der nächsten Saison)</p><div class="seg">' + sizes + '</div>' +
       '<p class="note">Teilnehmer sind die Vereine des Bundeslands ab der 3. Bundesliga abwärts, nach Liga und Ansehen. Bundesliga und 2. Bundesliga spielen nicht mit.</p>' +
-      '<p><b>Testwerkzeuge</b></p><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Knöpfe zum Auswürfeln anzeigen (zum Ausprobieren)</label></div></div></div>' + UI.seasonPlanCard();
-  };
-  // Übersicht über den Saisonablauf: was in welcher Spielwoche gespielt wird
-  UI.seasonPlanCard = function () {
-    var season = FR.current(FR.state);
-    var W = UI.weekPlan(season);
-    var rows = W.map(function (w) {
-      var lg = w.leagues.map(function (x) { return FR.L[x.lid].short + ' ' + x.md; }).join(' · ');
-      var cups = w.cups.map(function (x) { return 'DFB-Pokal ' + x.cup.names[x.ri]; });
-      if (w.land.length) { var nm = {}; w.land.forEach(function (x) { nm[x.cup.names[x.ri]] = 1; }); cups.push('Landespokale ' + Object.keys(nm).join('/')); }
-      if (w.rel.length) cups.push('Relegation ' + (w.rel[0].leg ? 'Rückspiele' : 'Hinspiele'));
-      return '<tr' + (w.type === 'MW' ? ' class="mw"' : '') + '><td class="pos"><a href="#/woche/' + w.n + '">' + w.n + '</a></td><td class="l muted">' + UI.weekType(w) + '</td><td class="l"><b>' + esc(cups.join(' · ')) + '</b></td><td class="l muted">' + esc(lg) + '</td><td>' + (w.isOpen ? '' : '✓') + '</td></tr>';
-    }).join('');
-    return '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Saisonablauf</h2><span class="note">' + W.length + ' Spielwochen. Die Zahl hinter der Liga ist ihr Spieltag. Ligen mit weniger Spieltagen sind dazwischen ab und zu spielfrei; am Ende spielen alle gleichzeitig.</span></div>' +
-      '<div class="card-body flush"><table class="t plan"><thead><tr><th>SW</th><th class="l">Wann</th><th class="l">Pokal / Relegation</th><th class="l">Ligen (Spieltag)</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      '<p><b>Testwerkzeuge</b></p><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Knöpfe zum Auswürfeln anzeigen (zum Ausprobieren)</label></div></div></div>';
   };
   UI.actions.landSize = function (b) { FR.state.settings.landSize = +b.getAttribute('data-n'); FR.save(); UI.render(); };
   UI.actions.tools = function (el) { FR.state.settings.tools = el.checked; FR.save(); UI.render(); };

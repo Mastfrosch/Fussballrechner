@@ -12,6 +12,31 @@
     return st;
   };
 
+  // Ältere Spielstände auffrischen: Anstoßzeiten mit Art (Topspiel, regional) nachtragen
+  FR.migrate = function (st) {
+    st.seasons.forEach(function (season) {
+      var rep = null;
+      FR.LEAGUES.forEach(function (l) {
+        var days = season.leagues[l.id].days, lastCount = l.level <= 3 ? 2 : 1;
+        days.forEach(function (day, d) {
+          if (day.every(function (m) { return m.length >= 7; })) return;
+          rep = rep || FR.ansehenAt(season.year);
+          var slots = FR.assignSlots(l.id, day.map(function (m) { return [m[0], m[1]]; }), d >= days.length - lastCount, rep);
+          day.forEach(function (m, i) { m[4] = slots[i][0]; m[5] = slots[i][1]; m[6] = slots[i][2]; });
+        });
+      });
+      FR.cupList(season).forEach(function (cup) {
+        cup.rounds.forEach(function (r) {
+          if (r.ties.every(function (t) { return t.k != null; })) return;
+          rep = rep || FR.ansehenAt(season.year);
+          FR.timeCupRound(cup, r.name, r.ties, rep);
+        });
+      });
+      Object.keys(season.relegation || {}).forEach(function (k) { season.relegation[k].legs.forEach(function (m) { if (m.length < 7) m[6] = 'top'; }); });
+    });
+    return st;
+  };
+
   function num(v) {
     if (v === '' || v == null) return null;
     var n = parseInt(v, 10);

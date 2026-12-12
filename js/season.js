@@ -11,7 +11,7 @@
     if (!pack) return out;
     pack.days.forEach(function (day, d) {
       day.forEach(function (m, i) {
-        out.push({ md: d + 1, i: i, h: m[0], a: m[1], hg: m[2], ag: m[3], wd: m[4], time: m[5], wk: pack.weeks ? pack.weeks[d] : d, lid: lid });
+        out.push({ md: d + 1, i: i, h: m[0], a: m[1], hg: m[2], ag: m[3], wd: m[4], time: m[5], kind: m[6] || '', wk: pack.weeks ? pack.weeks[d] : d, lid: lid });
       });
     });
     return out;
@@ -94,7 +94,7 @@
   };
 
   // ---------- Relegation zur 4. Liga ----------
-  // Ein Duell: legs = [[h,a,hg,ag,wochentag,zeit],[...]], ext = {eh,ea,ph,pa} nach dem Rückspiel
+  // Ein Duell: legs = [[h,a,hg,ag,wochentag,zeit,art],[...]], ext = {eh,ea,ph,pa} nach dem Rückspiel
   FR.tieWinner = function (tie) {
     if (!tie || !tie.legs || tie.legs.length < 2) return null;
     var l1 = tie.legs[0], l2 = tie.legs[1];
@@ -131,8 +131,8 @@
       var flip = FR.rng(FR.seedOf(target + season.year))() < 0.5;
       var h = flip ? b : a, g = flip ? a : b;
       season.relegation[target] = { a: a, b: b, legs: [
-        [h, g, null, null, 'Mi', '19:00'],
-        [g, h, null, null, 'So', '15:00']
+        [h, g, null, null, 'Mi', '19:00', 'top'],
+        [g, h, null, null, 'So', '15:00', 'top']
       ], ext: {} };
     });
   };

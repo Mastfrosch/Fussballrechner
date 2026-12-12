@@ -3,7 +3,6 @@
   'use strict';
 
   var DFB_ROUNDS = ['1. Runde', '2. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
-  var DFB_KEYS = ['r1', 'r2', 'af', 'vf', 'hf', 'final'];
 
   FR.roundNames = function (size) {
     var all = ['1. Runde', '2. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
@@ -63,35 +62,14 @@
   };
 
   // ---------- Anstoßzeiten ----------
-  function attractive(ties, rep) {
-    return ties.map(function (t, i) { return { t: t, s: (rep[t.h] || 0) + (rep[t.a] || 0), i: i }; })
-      .sort(function (a, b) { return b.s - a.s || a.i - b.i; });
-  }
-  // Wochentage: 1. Runde am Wochenende (Fr bis Mo), danach Di/Mi, Finale am Samstag
-  function timeDfb(ties, key, rep) {
-    var order = attractive(ties, rep);
-    if (key === 'r1') {
-      var slots = [['Fr', '20:45'], ['Sa', '18:30'], ['So', '18:30'], ['Mo', '20:45'], ['Fr', '18:00'], ['Fr', '18:00'], ['Mo', '18:00'], ['Mo', '18:00']];
-      for (var i = 0; i < 12; i++) slots.push(['Sa', '15:30']);
-      for (var j = 0; j < 8; j++) slots.push(['So', '15:30']);
-      for (var k = 0; k < 4; k++) slots.push(['Sa', '13:00']);
-      order.forEach(function (o, n) { var s = slots[n] || ['Sa', '15:30']; o.t.d = s[0]; o.t.t = s[1]; });
-    } else if (key === 'final') {
-      order.forEach(function (o) { o.t.d = 'Sa'; o.t.t = '20:00'; o.t.n = true; });
-    } else {
-      order.forEach(function (o, n) {
-        o.t.d = n % 2 === 0 ? 'Mi' : 'Di';
-        o.t.t = n < 2 || n % 4 < 2 ? '20:45' : '18:00';
-      });
-    }
-  }
-  function timeLand(ties, name, rep) {
-    var order = attractive(ties, rep);
-    order.forEach(function (o, n) {
-      if (name === 'Finale') { o.t.d = 'Sa'; o.t.t = ['12:15', '13:30', '14:45', '16:00'][FR.seedOf(o.t.h) % 4]; }
-      else { o.t.d = 'Mi'; o.t.t = n === 0 ? '19:30' : '19:00'; }
-    });
-  }
+  // Anstoßzeiten: 1. Runde am Wochenende, danach Di/Mi, Finale am Samstag. Art wie in der Liga (top, reg, konf).
+  FR.timeCupRound = function (cup, name, ties, rep) {
+    var finTime = ['12:15', '13:30', '14:45', '16:00'][FR.seedOf(cup.key) % 4]; // Finaltag der Amateure, je Land eigene Zeit
+    var list = cup.key === 'dfb' ? FR.CUP_SLOTS[name] : name === 'Finale' ? [['Sa', finTime, 'top', 1]] : FR.LAND_SLOTS;
+    var games = ties.map(function (t) { return [t.h, t.a]; });
+    var res = FR.fillSlots(games, list, rep);
+    ties.forEach(function (t, i) { t.d = res[i][0]; t.t = res[i][1]; t.k = res[i][2]; if (name === 'Finale' && cup.key === 'dfb') t.n = true; });
+  };
 
   // ---------- Auslosung ----------
   function lowerHome(a, b, season) {
@@ -121,8 +99,7 @@
       }
     }
     ties.forEach(function (t) { t.hg = null; t.ag = null; });
-    if (cup.key === 'dfb') timeDfb(ties, DFB_KEYS[DFB_ROUNDS.indexOf(name)], rep);
-    else timeLand(ties, name, rep);
+    FR.timeCupRound(cup, name, ties, rep);
     return { name: name, ties: ties };
   };
 

@@ -120,15 +120,21 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .games { display: flex; flex-direction: column; }
 .day-head { padding: 7px 14px; background: var(--soft); font-size: 12px; font-weight: 700; color: var(--mute); border-bottom: 1px solid var(--line); border-top: 1px solid var(--line); }
 .day-head:first-child { border-top: 0; }
-.game { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 3px 14px; border-bottom: 1px solid var(--line); min-height: 42px; }
+.game { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 3px 14px; border-bottom: 1px solid var(--line); min-height: 46px; }
 .game:last-child { border-bottom: 0; }
 .game:hover { background: #fafbfd; }
-.game .time { font-size: 12px; color: var(--mute); font-weight: 700; white-space: nowrap; }
 .game .home { justify-self: end; text-align: right; min-width: 0; }
 .game .away { justify-self: start; min-width: 0; display: flex; align-items: center; gap: 6px; }
 .game .home .club { flex-direction: row-reverse; }
 .game .res { display: flex; align-items: center; justify-content: center; }
 .game.done .club-name { font-weight: 700; }
+/* Anstoßzeit als Kopf über dem ersten Spiel; Topspiel golden, regional blau */
+.slot-head { display: flex; align-items: center; gap: 6px; padding: 4px 14px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: 12px; color: #3d4a5c; }
+.slot-head b { font-weight: 700; }
+.slot-head span { margin-left: auto; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .8; }
+.slot-head.k-top { background: #fbf1d4; color: #7d5d07; border-bottom-color: #f1dfa6; }
+.slot-head.k-reg { background: #e4eefa; color: #24578f; border-bottom-color: #c9dcf2; }
+.slot-head.k-gleich { background: #fde9d6; color: #9a4a00; }
 /* Ergebnis mit Plus/Minus: + oben, − unten, links Heim, rechts Gast */
 .sbox { display: inline-flex; align-items: center; gap: 6px; }
 .st { display: flex; flex-direction: column; gap: 2px; }
@@ -138,7 +144,11 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .sv { display: inline-block; min-width: 48px; text-align: center; font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .sv.open { color: #b5c0cc; font-weight: 700; }
 .sv.small { min-width: 36px; font-size: 14px; }
-.extra { display: flex; align-items: center; justify-content: center; gap: 8px; grid-column: 2 / 5; font-size: 12px; color: var(--mute); padding-bottom: 4px; }
+.core { display: flex; flex-direction: column; align-items: center; min-width: 52px; }
+.core small { display: block; height: 13px; font-size: 10.5px; line-height: 13px; color: var(--mute); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.core .hin { color: #6b7a8c; }
+.core .km { font-weight: 600; }
+.extra { display: flex; align-items: center; justify-content: center; gap: 8px; grid-column: 1 / -1; font-size: 12px; color: var(--mute); padding-bottom: 4px; }
 .extra .xl { font-weight: 700; margin-left: 8px; }
 .extra .st button { width: 20px; height: 15px; font-size: 12px; line-height: 13px; }
 .game .tag { font-size: 11px; color: var(--mute); }
@@ -219,14 +229,16 @@ td.pair { width: 62%; }
 .pairing .pc small { font-size: 11px; color: var(--mute); white-space: nowrap; }
 .pairing .club-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Spielwoche: Karten in zwei Spalten */
-.week-cols { columns: 2; column-gap: 16px; }
-.week-cols > .card { break-inside: avoid; margin-bottom: 16px; display: block; }
-.week-cols > .card.big { break-inside: auto; }
-.week-cols .card-head h3 a { color: inherit; }
-.t.plan tr.mw td { background: #fbfaf6; }
-.week-cols.single { columns: 1; }
-.week-cols.single .games { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0; }
-.week-cols.single .games .game:nth-child(odd) { border-right: 1px solid var(--line); }
-.week-cols.single .games .game:last-child { border-bottom: 1px solid var(--line); }
-.week-cols.single .games .day-head { grid-column: 1 / -1; }
+/* Tabelle links, Spieltag rechts, beide gleich groß */
+.twin { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.md-card { display: flex; flex-direction: column; }
+.md-card .card-head { gap: 6px; }
+.md-card .card-head select { min-width: 170px; }
+.games.fill { flex: 1; }
+.games.fill .game { flex: 1 1 auto; }
+.after { padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mute); }
+.after a { font-weight: 700; }
+/* Pokalrunden: Spiele zweispaltig, Anstoßzeit über die ganze Breite */
+.round .games.cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.round .games.cols2 .slot-head { grid-column: 1 / -1; }
+.round .games.cols2 .game:nth-child(even of .game) { border-left: 1px solid var(--line); }

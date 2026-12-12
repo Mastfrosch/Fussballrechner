@@ -70,27 +70,46 @@
     return '<table class="t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
   };
 
-  // Ergebnis mit Plus/Minus. key bestimmt das Spiel, pre den Teil (''=regulär, 'e'=n.V., 'p'=i.E.)
-  UI.scoreBox = function (key, h, a, editable, pre) {
+  // Ergebnis mit Plus/Minus. key bestimmt das Spiel, pre den Teil (''=regulär, 'e'=n.V., 'p'=i.E.).
+  // info: {hin: Hinspielergebnis, km: Entfernung} – klein über und unter dem Ergebnis
+  UI.scoreBox = function (key, h, a, editable, pre, info) {
     var val = h == null || a == null ? '–:–' : h + ':' + a;
     var cls = 'sv' + (h == null || a == null ? ' open' : '') + (pre ? ' small' : '');
-    if (!editable) return '<span class="' + cls + '">' + val + '</span>';
+    var core = '<span class="' + cls + '">' + val + '</span>';
+    if (info) core = '<span class="core"><small class="hin" title="Hinspiel">' + (info.hin ? esc(info.hin) : '') + '</small>' + core +
+      '<small class="km" title="Entfernung (Luftlinie)">' + (info.km != null ? FR.fmt(info.km) + ' km' : '') + '</small></span>';
+    if (!editable) return '<span class="sbox ro">' + core + '</span>';
     var btn = function (side, dir) {
       return '<button type="button" data-act="goal" data-k="' + esc(key) + '" data-p="' + (pre || '') + '" data-s="' + side + '" data-d="' + dir + '" aria-label="' +
         (side === 'h' ? 'Heim' : 'Gast') + 'tor ' + (dir > 0 ? 'mehr' : 'weniger') + '">' + (dir > 0 ? '+' : '−') + '</button>';
     };
-    return '<span class="sbox"><span class="st">' + btn('h', 1) + btn('h', -1) + '</span><span class="' + cls + '">' + val + '</span><span class="st">' + btn('a', 1) + btn('a', -1) + '</span></span>';
+    return '<span class="sbox"><span class="st">' + btn('h', 1) + btn('h', -1) + '</span>' + core + '<span class="st">' + btn('a', 1) + btn('a', -1) + '</span></span>';
   };
   UI.gameRow = function (o) {
-    // o: {h, a, hg, ag, key, editable, time, extra, winner, tag}
+    // o: {h, a, hg, ag, key, editable, extra, winner, tag, hin}
     var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a;
     return '<div class="game' + (o.hg != null ? ' done' : '') + '">' +
-      '<span class="time">' + esc(o.time || '') + '</span>' +
       '<span class="home' + (hw ? ' winner' : '') + '">' + UI.club(o.h) + '</span>' +
-      '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable) + '</span>' +
+      '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable, '', { hin: o.hin, km: FR.km(o.h, o.a) }) + '</span>' +
       '<span class="away' + (aw ? ' winner' : '') + '">' + UI.club(o.a) + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
       (o.extra || '') + '</div>';
   };
+  // Spiele nach Anstoßzeit gruppieren; die Zeit steht als Kopf über dem ersten Spiel. items: [{wd, time, kind, html}]
+  var KIND = { top: 'Topspiel', reg: 'Regional', konf: 'Konferenz', gleich: 'alle gleichzeitig' };
+  UI.slotList = function (items) {
+    var out = '', last = null;
+    items.slice().sort(function (a, b) { return FR.byKickoff(a, b) || a.n - b.n; }).forEach(function (it) {
+      var key = it.wd + '|' + it.time + '|' + (it.kind || '');
+      if (key !== last) {
+        out += '<div class="slot-head' + (it.kind ? ' k-' + it.kind : '') + '"><b>' + esc(FR.WD_LONG[it.wd] || it.wd || '') + '</b> ' + esc(it.time || '') + ' Uhr' +
+          (KIND[it.kind] ? '<span>' + KIND[it.kind] + '</span>' : '') + '</div>';
+        last = key;
+      }
+      out += it.html;
+    });
+    return out;
+  };
+
   // Spielpaarung in Tabellen: Name Wappen 2:1 Wappen Name, das Ergebnis immer in der Mitte
   UI.pairing = function (h, a, score, o) {
     o = o || {};
@@ -126,7 +145,7 @@
   };
   UI.go = function (hash) { if (location.hash === hash) UI.render(); else location.hash = hash; };
 
-  var MAIN = [['start', 'Start'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['woche', 'Spielwochen'], ['vereine', 'Vereine'],
+  var MAIN = [['start', 'Start'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['vereine', 'Vereine'],
     ['archiv', 'Archiv'], ['ansehen', 'Ansehen'], ['abschluss', 'Saisonabschluss'], ['einstellungen', 'Einstellungen']];
 
   function headerHTML(route) {
