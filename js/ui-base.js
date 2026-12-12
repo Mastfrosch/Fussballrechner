@@ -1,0 +1,254 @@
+/* Fußballrechner – Oberfläche: Grundgerüst, Navigation, Bausteine. */
+(function (FR) {
+  'use strict';
+  var UI = FR.UI = { pages: {}, viewIdx: null, opts: {} };
+  var esc = FR.esc;
+
+  UI.viewSeason = function () {
+    var s = FR.state.seasons;
+    if (UI.viewIdx == null || UI.viewIdx >= s.length) return s[s.length - 1];
+    return s[UI.viewIdx];
+  };
+  UI.isCurrentView = function () { return UI.viewSeason() === FR.current(FR.state); };
+
+  // ---------- Bausteine ----------
+  UI.crest = function (id, cls) {
+    var t = FR.team(id);
+    return t.crest ? '<img class="crest ' + (cls || '') + '" src="' + esc(t.crest) + '" alt="" loading="lazy">' : '<span class="crest ' + (cls || '') + '"></span>';
+  };
+  UI.club = function (id, o) {
+    o = o || {};
+    var name = o.short ? FR.shortName(id) : FR.nameOf(id);
+    return '<a class="club" href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id, o.cls) + '<span class="club-name">' + esc(name) + '</span></a>';
+  };
+  UI.leagueLink = function (lid, label) { return '<a href="#/liga/' + lid + '">' + esc(label || FR.L[lid].name) + '</a>'; };
+  UI.form = function (f) { return '<span class="form">' + (f || []).map(function (x) { return '<i class="' + x + '">' + x + '</i>'; }).join('') + '</span>'; };
+  // Zonen einer Tabelle: feste Zonen oben, darunter aus dem (vorläufigen) Wechselplan
+  var planMemo = {};
+  UI.planFor = function (season) {
+    var k = season.year + ':' + FR.version;
+    if (!planMemo[k]) planMemo = {}, planMemo[k] = FR.transitionPlan(season);
+    return planMemo[k];
+  };
+  UI.zonesFor = function (season, lid, rows) {
+    var out = {};
+    var z = FR.ZONES[lid];
+    if (z) {
+      rows.forEach(function (r) { for (var i = 0; i < z.length; i++) if (r.pl >= z[i][0] && r.pl <= z[i][1]) out[r.id] = z[i][2]; });
+      return out;
+    }
+    var plan = UI.planFor(season);
+    plan.moves.forEach(function (m) { if (m.from === lid) out[m.id] = m.type === 'up' ? 'up' : 'down'; });
+    if (FR.L[lid].level === 5) rows.forEach(function (r) { if (r.pl === 2 && !out[r.id]) out[r.id] = 'rel'; });
+    return out;
+  };
+  UI.legendFor = function (lid) {
+    var l = FR.L[lid];
+    var items = [];
+    if (lid === 'BL') items = [['var(--green)', 'Champions League'], ['var(--blue)', 'Europa League'], ['var(--violet)', 'Conference League'], ['var(--red)', 'Abstieg']];
+    else if (l.level <= 3) items = [['var(--green)', 'Aufstieg'], ['var(--red)', 'Abstieg']];
+    else if (l.level === 4) items = [['var(--green)', 'Aufstieg'], ['var(--red)', 'Abstieg (Anzahl hängt von der 3. Bundesliga ab)']];
+    else items = [['var(--green)', 'Aufstieg'], ['var(--amber)', 'Relegation zur 4. Liga'], ['var(--red)', 'Abstieg in die Amateurliga (Anzahl je nach Saison)']];
+    return '<div class="legend">' + items.map(function (i) { return '<span style="--c:' + i[0] + '">' + esc(i[1]) + '</span>'; }).join('') + '</div>';
+  };
+
+  UI.table = function (season, lid, rows, o) {
+    o = o || {};
+    var rep = FR.ansehenAt(season.year);
+    var head = '<tr><th>#</th><th class="l">Verein</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th>' +
+      (o.form ? '<th class="l">Form</th>' : '') + (o.rep ? '<th>Ansehen</th>' : '') + '</tr>';
+    var zones = o.noZones || o.side ? {} : UI.zonesFor(season, lid, FR.table(season, lid));
+    var body = rows.map(function (r) {
+      var z = zones[r.id] || '';
+      return '<tr class="' + (z ? 'z-' + z : '') + (o.mark && o.mark.indexOf(r.id) >= 0 ? ' mark' : '') + '">' +
+        '<td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td>' +
+        '<td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td>' +
+        '<td>' + r.tg + ':' + r.gt + '</td><td>' + FR.signed(r.tg - r.gt) + '</td><td class="pts">' + r.pkt + '</td>' +
+        (o.form ? '<td class="l">' + UI.form(r.form) + '</td>' : '') +
+        (o.rep ? '<td class="muted">' + FR.fmt(rep[r.id]) + '</td>' : '') + '</tr>';
+    }).join('');
+    return '<table class="t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+  };
+
+  // Ergebnis mit Plus/Minus. key bestimmt das Spiel, pre den Teil (''=regulär, 'e'=n.V., 'p'=i.E.)
+  UI.scoreBox = function (key, h, a, editable, pre) {
+    var val = h == null || a == null ? '–:–' : h + ':' + a;
+    var cls = 'sv' + (h == null || a == null ? ' open' : '') + (pre ? ' small' : '');
+    if (!editable) return '<span class="' + cls + '">' + val + '</span>';
+    var btn = function (side, dir) {
+      return '<button type="button" data-act="goal" data-k="' + esc(key) + '" data-p="' + (pre || '') + '" data-s="' + side + '" data-d="' + dir + '" aria-label="' +
+        (side === 'h' ? 'Heim' : 'Gast') + 'tor ' + (dir > 0 ? 'mehr' : 'weniger') + '">' + (dir > 0 ? '+' : '−') + '</button>';
+    };
+    return '<span class="sbox"><span class="st">' + btn('h', 1) + btn('h', -1) + '</span><span class="' + cls + '">' + val + '</span><span class="st">' + btn('a', 1) + btn('a', -1) + '</span></span>';
+  };
+  UI.gameRow = function (o) {
+    // o: {h, a, hg, ag, key, editable, time, extra, winner, tag}
+    var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a;
+    return '<div class="game' + (o.hg != null ? ' done' : '') + '">' +
+      '<span class="time">' + esc(o.time || '') + '</span>' +
+      '<span class="home' + (hw ? ' winner' : '') + '">' + UI.club(o.h) + '</span>' +
+      '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable) + '</span>' +
+      '<span class="away' + (aw ? ' winner' : '') + '">' + UI.club(o.a) + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
+      (o.extra || '') + '</div>';
+  };
+  // Spielpaarung in Tabellen: Name Wappen 2:1 Wappen Name, das Ergebnis immer in der Mitte
+  UI.pairing = function (h, a, score, o) {
+    o = o || {};
+    return '<span class="pairing"><span class="ph">' + UI.club(h, o) + '</span><span class="pc"><b>' + esc(score) + '</b>' + (o.extra ? '<small>' + esc(o.extra) + '</small>' : '') + '</span><span class="pa">' + UI.club(a, o) + '</span></span>';
+  };
+
+  UI.toast = function (text) {
+    var el = document.createElement('div');
+    el.className = 'toast'; el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2600);
+  };
+  UI.confirm = function (title, text, okLabel, cb) {
+    var back = document.createElement('div');
+    back.className = 'dialog-back';
+    back.innerHTML = '<div class="dialog" role="dialog" aria-modal="true"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' +
+      '<div class="actions"><button class="btn" data-x="no">Abbrechen</button><button class="btn pri" data-x="yes">' + esc(okLabel) + '</button></div></div>';
+    document.body.appendChild(back);
+    back.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-x]');
+      if (!b && e.target !== back) return;
+      back.remove();
+      if (b && b.getAttribute('data-x') === 'yes') cb();
+    });
+    back.querySelector('[data-x="yes"]').focus();
+  };
+
+  // ---------- Navigation ----------
+  UI.route = function () {
+    var h = decodeURIComponent((location.hash || '#/start').slice(2));
+    var parts = h.split('/').filter(Boolean);
+    return parts.length ? parts : ['start'];
+  };
+  UI.go = function (hash) { if (location.hash === hash) UI.render(); else location.hash = hash; };
+
+  var MAIN = [['start', 'Start'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['woche', 'Spielwochen'], ['vereine', 'Vereine'],
+    ['archiv', 'Archiv'], ['ansehen', 'Ansehen'], ['abschluss', 'Saisonabschluss'], ['einstellungen', 'Einstellungen']];
+
+  function headerHTML(route) {
+    var cur = FR.current(FR.state);
+    var done = cur.status === 'done';
+    var nav = MAIN.map(function (m) {
+      if (m[0] === 'abschluss' && !done && route[0] !== 'abschluss') return '';
+      var on = route[0] === m[0] || (m[0] === 'vereine' && route[0] === 'verein');
+      var href = m[0] === 'liga' ? '#/liga/' + (UI.lastLeague || 'BL') : m[0] === 'pokal' ? '#/pokal/' + encodeURIComponent(UI.lastCup || 'dfb') : '#/' + m[0];
+      return '<a href="' + href + '" class="' + (on ? 'on' : '') + (m[0] === 'abschluss' ? ' attn' : '') + '">' + m[1] + '</a>';
+    }).join('');
+    var opts = FR.state.seasons.map(function (s, i) {
+      var sel = UI.viewSeason() === s ? ' selected' : '';
+      return '<option value="' + i + '"' + sel + '>' + s.name + (i === FR.state.seasons.length - 1 ? ' (aktuell)' : '') + '</option>';
+    }).reverse().join('');
+    var sub = '';
+    if (route[0] === 'liga') {
+      sub = FR.LEAGUES.map(function (l) { return '<a href="#/liga/' + l.id + '/' + (route[2] || 'tabelle') + '" class="' + (route[1] === l.id ? 'on' : '') + '">' + esc(l.name) + '</a>'; }).join('');
+    } else if (route[0] === 'pokal') {
+      var s = UI.viewSeason();
+      sub = '<a href="#/pokal/dfb" class="' + (route[1] === 'dfb' || !route[1] ? 'on' : '') + '">DFB-Pokal</a><span class="sep"></span>' +
+        FR.STATES.filter(function (st) { return s.cups.land && s.cups.land[st]; }).map(function (st) {
+          return '<a href="#/pokal/' + encodeURIComponent(st) + '" class="' + (route[1] === st ? 'on' : '') + '">' + esc(st) + '</a>';
+        }).join('');
+    }
+    return '<div class="top-row"><a class="brand" href="#/start"><span class="brand-mark"></span>Fußballrechner</a>' +
+      '<nav class="mainnav">' + nav + '</nav>' +
+      '<div class="top-tools"><select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' +
+      '<span class="save-dot" id="saveDot">gespeichert</span></div></div>' +
+      (sub ? '<nav class="subnav">' + sub + '</nav>' : '');
+  }
+
+  UI.render = function () {
+    var route = UI.route();
+    if (route[0] === 'liga' && route[1]) UI.lastLeague = route[1];
+    if (route[0] === 'pokal' && route[1]) UI.lastCup = route[1];
+    var page = UI.pages[route[0] === 'verein' ? 'verein' : route[0]] || UI.pages.start;
+    var main = document.getElementById('main');
+    var html;
+    try { html = page(route); }
+    catch (e) { console.error(e); html = '<div class="card"><div class="empty">Diese Seite konnte nicht angezeigt werden: ' + esc(e.message) + '</div></div>'; }
+    document.getElementById('top').innerHTML = headerHTML(route);
+    main.innerHTML = html;
+    if (UI.after) { var fn = UI.after; UI.after = null; fn(); }
+    UI.setSaveState(UI.saveState || 'gespeichert');
+  };
+  UI.setSaveState = function (s) {
+    UI.saveState = s;
+    var el = document.getElementById('saveDot');
+    if (!el) return;
+    el.textContent = s === 'speichert' ? 'speichert…' : s === 'ungespeichert' ? 'ungespeichert' : s === 'fehler' ? 'Speichern fehlgeschlagen' : 'gespeichert';
+    el.className = 'save-dot' + (s === 'fehler' ? ' err' : s === 'gespeichert' ? '' : ' busy');
+  };
+
+  // ---------- Ergebnis-Eingabe ----------
+  UI.actions = {};
+  // Liefert [heim, gast, basisHeim, basisGast] und eine Funktion zum Setzen
+  function scoreTarget(key, pre) {
+    var p = key.split('|');
+    var season = FR.current(FR.state);
+    if (p[0] === 'L') {
+      var m = season.leagues[p[1]].days[+p[2] - 1][+p[3]];
+      return { v: [m[2], m[3], 0, 0], set: function (h, a) { FR.setLeagueResult(season, p[1], +p[2], +p[3], h, a); } };
+    }
+    if (p[0] === 'R') {
+      var tie = season.relegation[p[1]];
+      if (p[2] === 'x') {
+        var x = tie.ext || {}, l2 = tie.legs[1];
+        var v = pre === 'p' ? [x.ph, x.pa, 0, 0] : [x.eh, x.ea, l2[2], l2[3]];
+        return { v: v, set: function (h, a) { FR.setRelegationExtraPair(season, p[1], pre, h, a); } };
+      }
+      var leg = tie.legs[+p[2]];
+      return { v: [leg[2], leg[3], 0, 0], set: function (h, a) { FR.setRelegationResult(season, p[1], +p[2], h, a); } };
+    }
+    var cup = FR.cupByKey(season, p[1]), t = cup.rounds[+p[2]].ties[+p[3]];
+    var cv = pre === 'e' ? [t.eh, t.ea, t.hg, t.ag] : pre === 'p' ? [t.ph, t.pa, 0, 0] : [t.hg, t.ag, 0, 0];
+    return { v: cv, set: function (h, a) { FR.setCupPair(season, p[1], +p[2], +p[3], pre, h, a); } };
+  }
+  UI.bumpGoal = function (key, pre, side, dir) {
+    var tg = scoreTarget(key, pre);
+    var h = tg.v[0], a = tg.v[1], bh = tg.v[2] || 0, ba = tg.v[3] || 0;
+    if (h == null || a == null) {
+      if (dir < 0) return false;
+      h = bh; a = ba;
+    } else if (dir < 0 && (side === 'h' ? h <= bh : a <= ba)) {
+      // Minus auf dem Ausgangswert: Ergebnis wieder leeren, wenn beide Seiten dort stehen
+      if (h <= bh && a <= ba) { tg.set(null, null); return true; }
+      return false;
+    }
+    if (side === 'h') h = Math.min(99, h + dir); else a = Math.min(99, a + dir);
+    tg.set(h, a);
+    return true;
+  };
+  UI.actions.goal = function (b) {
+    var ok = UI.bumpGoal(b.getAttribute('data-k'), b.getAttribute('data-p'), b.getAttribute('data-s'), +b.getAttribute('data-d'));
+    if (!ok) return;
+    var y = window.scrollY;
+    UI.render();
+    window.scrollTo(0, y);
+  };
+
+  UI.bind = function () {
+    document.addEventListener('input', function (e) {
+      var el = e.target;
+      var f = el.getAttribute && el.getAttribute('data-filter');
+      if (f && UI.filters[f]) UI.filters[f](el);
+    });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]');
+      if (!b) return;
+      var act = UI.actions[b.getAttribute('data-act')];
+      if (act) { e.preventDefault(); act(b, e); }
+    });
+    document.addEventListener('change', function (e) {
+      var el = e.target;
+      var a = el.getAttribute('data-act-change');
+      if (a && UI.actions[a]) UI.actions[a](el, e);
+      var nav = el.getAttribute('data-nav');
+      if (nav != null) UI.go(el.value);
+    });
+    window.addEventListener('hashchange', function () { UI.render(); window.scrollTo(0, 0); });
+  };
+  UI.filters = {};
+  UI.actions.season = function (el) { UI.viewIdx = +el.value; UI.render(); };
+})(globalThis.FR = globalThis.FR || {});
