@@ -94,15 +94,15 @@
       '<span class="away' + (aw ? ' winner' : '') + '">' + UI.club(o.a) + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
       (o.extra || '') + '</div>';
   };
-  // Spiele nach Anstoßzeit gruppieren; die Zeit steht als Kopf über dem ersten Spiel. items: [{wd, time, kind, html}]
+  // Spiele nach Anstoßzeit gruppieren; die Zeit steht mittig als Kopf über dem ersten Spiel, die Farbe zeigt die Art
+  // (golden Topspiel, blau regional, orange alle gleichzeitig). items: [{wd, time, kind, html}]
   var KIND = { top: 'Topspiel', reg: 'Regional', konf: 'Konferenz', gleich: 'alle gleichzeitig' };
   UI.slotList = function (items) {
     var out = '', last = null;
     items.slice().sort(function (a, b) { return FR.byKickoff(a, b) || a.n - b.n; }).forEach(function (it) {
       var key = it.wd + '|' + it.time + '|' + (it.kind || '');
       if (key !== last) {
-        out += '<div class="slot-head' + (it.kind ? ' k-' + it.kind : '') + '"><b>' + esc(FR.WD_LONG[it.wd] || it.wd || '') + '</b> ' + esc(it.time || '') + ' Uhr' +
-          (KIND[it.kind] ? '<span>' + KIND[it.kind] + '</span>' : '') + '</div>';
+        out += '<div class="slot-head' + (it.kind ? ' k-' + it.kind : '') + '" title="' + (KIND[it.kind] || '') + '"><b>' + esc(FR.WD_LONG[it.wd] || it.wd || '') + '</b> ' + esc(it.time || '') + ' Uhr</div>';
         last = key;
       }
       out += it.html;

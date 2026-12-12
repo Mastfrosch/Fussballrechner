@@ -17,7 +17,7 @@ Die erste Saison 2026/27 startet aus der realen Platzierung (Tabellen vom Dezemb
 
 ## Spielplan und Eintragen
 
-Es gibt keine Kalenderdaten, nur Anstoßzeiten (Fr, Sa, So; im Pokal auch Di, Mi). Unter Ligen steht neben jeder Tabelle der Spieltag in gleicher Größe. Über den Spielen steht die Anstoßzeit, Topspiele golden, regionale Spiele (kurze Anreise) blau. Über dem Ergebnis steht klein das Hinspiel, darunter die Entfernung in km. Ergebnisse trägst du mit Plus und Minus ein; Minus bei 0:0 leert das Ergebnis wieder.
+Es gibt keine Kalenderdaten, nur Anstoßzeiten (Fr, Sa, So; im Pokal auch Di, Mi). Unter Ligen steht neben jeder Tabelle der Spieltag in gleicher Größe. Über den Spielen steht mittig die Anstoßzeit, Topspiele golden, regionale Spiele (kurze Anreise) blau, am letzten Spieltag (alle gleichzeitig) orange. Über dem Ergebnis steht klein das Hinspiel, darunter die Entfernung in km. Ergebnisse trägst du mit Plus und Minus ein; Minus bei 0:0 leert das Ergebnis wieder.
 
 Intern läuft die Saison in fester Reihenfolge: Die 3. Bundesliga und die Ligen darunter starten früher, die 1. Runde im DFB-Pokal ist vor dem 1. Bundesliga-Spieltag, alle Ligen haben ihren letzten Spieltag gleichzeitig. Bei jeder Pokalrunde steht, nach welchem Bundesliga-Spieltag sie dran ist, und unter einem Spieltag, welche Pokalrunde danach kommt.
 

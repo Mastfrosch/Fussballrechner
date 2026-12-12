@@ -129,9 +129,8 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .game .res { display: flex; align-items: center; justify-content: center; }
 .game.done .club-name { font-weight: 700; }
 /* Anstoßzeit als Kopf über dem ersten Spiel; Topspiel golden, regional blau */
-.slot-head { display: flex; align-items: center; gap: 6px; padding: 4px 14px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: 12px; color: #3d4a5c; }
+.slot-head { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 14px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: 12px; color: #3d4a5c; }
 .slot-head b { font-weight: 700; }
-.slot-head span { margin-left: auto; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .8; }
 .slot-head.k-top { background: #fbf1d4; color: #7d5d07; border-bottom-color: #f1dfa6; }
 .slot-head.k-reg { background: #e4eefa; color: #24578f; border-bottom-color: #c9dcf2; }
 .slot-head.k-gleich { background: #fde9d6; color: #9a4a00; }
