@@ -249,36 +249,59 @@
     return '<div class="card"><div class="card-head"><h2>Kreuztabelle</h2><span class="note">Zeile = Heimmannschaft, Spalte = Gast</span></div><div class="card-body flush" style="overflow-x:auto"><table class="t">' + head + body + '</table></div></div>';
   };
 
+  // 20 gut unterscheidbare Farben; jeder Verein einer Liga bekommt für die Saison eine feste Farbe
+  UI.TEAM_COLORS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#00a5c8', '#f032e6', '#8fbf00', '#e6a100', '#469990',
+    '#9a6324', '#800000', '#808000', '#000075', '#808080', '#000000', '#ff6f91', '#2f8f5b', '#6a5acd', '#c2185b'];
+  UI.leagueColors = function (season, lid) {
+    var out = {};
+    season.leagues[lid].teams.slice().sort(function (a, b) { return FR.nameOf(a).localeCompare(FR.nameOf(b), 'de'); })
+      .forEach(function (id, i) { out[id] = UI.TEAM_COLORS[i % UI.TEAM_COLORS.length]; });
+    return out;
+  };
   UI.leagueTabs.verlauf = function (season, lid) {
     var hist = FR.positionHistory(season, lid);
     var teams = FR.table(season, lid).map(function (r) { return r.id; });
-    var key = 'trend:' + lid + ':' + season.year;
-    var sel = UI.opts[key] || teams.slice(0, 4);
-    UI.opts[key] = sel;
-    var colors = ['#ff7a00', '#2b6db0', '#1e8a4b', '#c33a2c', '#7656c2', '#d98a00', '#0f8f8f', '#a33f8f'];
-    var W = 1000, H = 420, pl = 40, pr = 20, pt = 16, pb = 30, n = teams.length, days = hist.days;
-    var x = function (d) { return pl + (days > 1 ? (d - 1) * (W - pl - pr) / (days - 1) : 0); };
-    var y = function (p) { return pt + (p - 1) * (H - pt - pb) / Math.max(1, n - 1); };
+    var colors = UI.leagueColors(season, lid);
+    var key = 'hide:' + lid + ':' + season.year;
+    var hidden = UI.opts[key] || {};
+    var n = teams.length, days = hist.days;
+    var ROW = 27, CR = 22, W = 1800, pl = 78, pr = 52, pt = 18, pb = 34, H = pt + (n - 1) * ROW + pb;
+    var x = function (d) { return pl + (days > 1 ? (d - 1) * (W - pl - pr) / (days - 1) : (W - pl - pr) / 2); };
+    var y = function (p) { return pt + (p - 1) * ROW; };
     var grid = '';
-    for (var p = 1; p <= n; p++) grid += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(p) + '" y2="' + y(p) + '" stroke="#eef1f5"/><text x="' + (pl - 8) + '" y="' + (y(p) + 4) + '" text-anchor="end">' + p + '</text>';
-    for (var d = 1; d <= days; d++) if (d === 1 || d % 5 === 0 || d === days) grid += '<text x="' + x(d) + '" y="' + (H - 8) + '" text-anchor="middle">' + d + '</text>';
-    var lines = sel.map(function (id, i) {
-      var pts = (hist.rows[id] || []).map(function (pos, k) { return x(k + 1) + ',' + y(pos); }).join(' ');
-      return '<polyline points="' + pts + '" fill="none" stroke="' + colors[i % colors.length] + '" stroke-width="3" stroke-linejoin="round"/>';
+    for (var p = 1; p <= n; p++) grid += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(p) + '" y2="' + y(p) + '" stroke="#eef1f5"/><text x="18" y="' + (y(p) + 4) + '" text-anchor="end">' + p + '</text>';
+    for (var d = 1; d <= days; d++) if (days <= 20 || d === 1 || d % 5 === 0 || d === days) grid += '<text x="' + x(d) + '" y="' + (H - 8) + '" text-anchor="middle">' + d + '</text>';
+    var img = function (id, cx, cy) { return '<image href="' + esc(FR.team(id).crest) + '" x="' + (cx - CR / 2) + '" y="' + (cy - CR / 2) + '" width="' + CR + '" height="' + CR + '"/>'; };
+    var lines = teams.filter(function (id) { return !hidden[id]; }).map(function (id) {
+      var pos = hist.rows[id] || [];
+      if (!pos.length) return '';
+      var c = colors[id];
+      var pts = pos.map(function (pp, k) { return x(k + 1) + ',' + y(pp); }).join(' ');
+      var dots = pos.map(function (pp, k) { return '<circle cx="' + x(k + 1) + '" cy="' + y(pp) + '" r="3.5" fill="' + c + '"/>'; }).join('');
+      // Wappen am Anfang (links neben den Plätzen) und am Ende der Linie (aktueller Platz)
+      var ends = img(id, 46, y(pos[0])) + img(id, x(pos.length) + CR / 2 + 10, y(pos[pos.length - 1]));
+      return '<g class="ln"><title>' + esc(FR.nameOf(id)) + '</title><polyline points="' + pts + '" fill="none" stroke="' + c + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' + dots + ends + '</g>';
     }).join('');
-    var svg = days ? '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + grid + lines + '</svg>' : '<div class="empty">Noch kein Spieltag gespielt.</div>';
+    var svg = days ? '<svg class="chart trend" viewBox="0 0 ' + W + ' ' + H + '">' + grid + lines + '</svg>' : '<div class="empty">Noch kein Spieltag gespielt.</div>';
     var chips = teams.map(function (id) {
-      var i = sel.indexOf(id);
-      return '<button class="pick' + (i >= 0 ? ' on' : '') + '" data-act="trend" data-key="' + key + '" data-id="' + id + '" style="' + (i >= 0 ? 'border-color:' + colors[i % colors.length] : '') + '">' + UI.crest(id) + '<span class="club-name">' + esc(FR.shortName(id)) + '</span></button>';
+      var off = !!hidden[id];
+      return '<button class="pick' + (off ? ' off' : '') + '" data-act="trend" data-key="' + key + '" data-id="' + id + '"><i class="swatch" style="background:' + colors[id] + '"></i>' + UI.crest(id) + '<span class="club-name">' + esc(FR.shortName(id)) + '</span></button>';
     }).join('');
-    return '<div class="card"><div class="card-head"><h2>Tabellenverlauf</h2><span class="note">Platz nach jedem Spieltag. Vereine anklicken, um sie ein- oder auszublenden (bis zu 8).</span></div><div class="card-body">' + svg + '</div><div class="pick-grid">' + chips + '</div></div>';
+    return '<div class="card"><div class="card-head"><h2>Tabellenverlauf</h2><span class="note">Platz nach jedem Spieltag. Links das Wappen beim Startplatz, rechts beim aktuellen Platz. Mit der Maus über eine Linie fahren hebt sie hervor; Vereine unten anklicken blendet sie ein oder aus.</span><span class="grow"></span>' +
+      '<button class="btn small" data-act="trendAll" data-key="' + key + '" data-v="0">Alle zeigen</button><button class="btn small" data-act="trendAll" data-key="' + key + '" data-v="1" data-lid="' + lid + '">Alle ausblenden</button></div>' +
+      '<div class="card-body">' + svg + '</div><div class="pick-grid">' + chips + '</div></div>';
   };
   UI.actions.trend = function (b) {
     var key = b.getAttribute('data-key'), id = b.getAttribute('data-id');
-    var sel = UI.opts[key] || [];
-    var i = sel.indexOf(id);
-    if (i >= 0) sel.splice(i, 1); else if (sel.length < 8) sel.push(id);
-    UI.opts[key] = sel; UI.render();
+    var hidden = UI.opts[key] = UI.opts[key] || {};
+    if (hidden[id]) delete hidden[id]; else hidden[id] = 1;
+    var y = window.scrollY; UI.render(); window.scrollTo(0, y);
+  };
+  UI.actions.trendAll = function (b) {
+    var key = b.getAttribute('data-key'), hide = {};
+    if (b.getAttribute('data-v') === '1') UI.viewSeason().leagues[b.getAttribute('data-lid')].teams.forEach(function (id) { hide[id] = 1; });
+    UI.opts[key] = hide;
+    var y = window.scrollY; UI.render(); window.scrollTo(0, y);
   };
 
   // Eine Zeile mit Spielpaarung für Tabellen: [Info] [Name Wappen 2:1 Wappen Name]
