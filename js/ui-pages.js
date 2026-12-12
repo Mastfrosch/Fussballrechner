@@ -278,16 +278,21 @@
       var c = colors[id];
       var pts = pos.map(function (pp, k) { return x(k + 1) + ',' + y(pp); }).join(' ');
       var dots = pos.map(function (pp, k) { return '<circle cx="' + x(k + 1) + '" cy="' + y(pp) + '" r="3.5" fill="' + c + '"/>'; }).join('');
-      // Wappen am Anfang (links neben den Plätzen) und am Ende der Linie (aktueller Platz)
-      var ends = img(id, 46, y(pos[0])) + img(id, x(pos.length) + CR / 2 + 10, y(pos[pos.length - 1]));
-      return '<g class="ln"><title>' + esc(FR.nameOf(id)) + '</title><polyline points="' + pts + '" fill="none" stroke="' + c + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' + dots + ends + '</g>';
+      // Wappen am Ende der Linie (aktueller Platz); die Linie selbst beginnt beim 1. Spieltag
+      var end = img(id, x(pos.length) + CR / 2 + 10, y(pos[pos.length - 1]));
+      return '<g class="ln" data-id="' + id + '" data-hl="' + id + '"><title>' + esc(FR.nameOf(id)) + '</title><polyline points="' + pts + '" fill="none" stroke="' + c + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' + dots + end + '</g>';
     }).join('');
-    var svg = days ? '<svg class="chart trend" viewBox="0 0 ' + W + ' ' + H + '">' + grid + lines + '</svg>' : '<div class="empty">Noch kein Spieltag gespielt.</div>';
+    // Links neben den Plätzen: alle Vereine nach ihrem aktuellen Platz (anklicken blendet ein/aus)
+    var side = teams.map(function (id, k) {
+      return '<g class="side' + (hidden[id] ? ' off' : '') + '" data-act="trend" data-key="' + key + '" data-id="' + id + '" data-hl="' + id + '"><title>' + esc(FR.nameOf(id)) + '</title>' +
+        '<rect x="' + (46 - CR / 2 - 3) + '" y="' + (y(k + 1) - CR / 2 - 2) + '" width="' + (CR + 6) + '" height="' + (CR + 4) + '" rx="4" fill="' + colors[id] + '" opacity=".18"/>' + img(id, 46, y(k + 1)) + '</g>';
+    }).join('');
+    var svg = days ? '<svg class="chart trend" viewBox="0 0 ' + W + ' ' + H + '">' + grid + side + lines + '</svg>' : '<div class="empty">Noch kein Spieltag gespielt.</div>';
     var chips = teams.map(function (id) {
       var off = !!hidden[id];
-      return '<button class="pick' + (off ? ' off' : '') + '" data-act="trend" data-key="' + key + '" data-id="' + id + '"><i class="swatch" style="background:' + colors[id] + '"></i>' + UI.crest(id) + '<span class="club-name">' + esc(FR.shortName(id)) + '</span></button>';
+      return '<button class="pick' + (off ? ' off' : '') + '" data-act="trend" data-key="' + key + '" data-id="' + id + '" data-hl="' + id + '"><i class="swatch" style="background:' + colors[id] + '"></i>' + UI.crest(id) + '<span class="club-name">' + esc(FR.shortName(id)) + '</span></button>';
     }).join('');
-    return '<div class="card"><div class="card-head"><h2>Tabellenverlauf</h2><span class="note">Platz nach jedem Spieltag. Links das Wappen beim Startplatz, rechts beim aktuellen Platz. Mit der Maus über eine Linie fahren hebt sie hervor; Vereine unten anklicken blendet sie ein oder aus.</span><span class="grow"></span>' +
+    return '<div class="card"><div class="card-head"><h2>Tabellenverlauf</h2><span class="note">Platz nach jedem Spieltag. Links stehen die Vereine nach ihrem aktuellen Platz. Mit der Maus über ein Wappen oder eine Linie fahren hebt den Verlauf hervor; anklicken blendet ihn ein oder aus.</span><span class="grow"></span>' +
       '<button class="btn small" data-act="trendAll" data-key="' + key + '" data-v="0">Alle zeigen</button><button class="btn small" data-act="trendAll" data-key="' + key + '" data-v="1" data-lid="' + lid + '">Alle ausblenden</button></div>' +
       '<div class="card-body">' + svg + '</div><div class="pick-grid">' + chips + '</div></div>';
   };

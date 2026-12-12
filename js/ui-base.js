@@ -267,6 +267,17 @@
       if (nav != null) UI.go(el.value);
     });
     window.addEventListener('hashchange', function () { UI.render(); window.scrollTo(0, 0); });
+    // Tabellenverlauf: Verein unter der Maus hervorheben (Wappen links, Linie oder Eintrag unten)
+    document.addEventListener('mouseover', function (e) {
+      var el = e.target.closest && e.target.closest('[data-hl]');
+      var svg = document.querySelector('.chart.trend');
+      if (!svg) return;
+      Array.prototype.forEach.call(svg.querySelectorAll('.ln.on'), function (g) { g.classList.remove('on'); });
+      var id = el && el.getAttribute('data-hl');
+      var ln = id && svg.querySelector('.ln[data-id="' + id + '"]');
+      svg.classList.toggle('focus', !!ln);
+      if (ln) { ln.classList.add('on'); if (ln.nextSibling) ln.parentNode.appendChild(ln); }
+    });
   };
   UI.filters = {};
   UI.actions.season = function (el) { UI.viewIdx = +el.value; UI.render(); };
