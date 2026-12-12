@@ -265,11 +265,11 @@
     var key = 'hide:' + lid + ':' + season.year;
     var hidden = UI.opts[key] || {};
     var n = teams.length, days = hist.days;
-    var ROW = 27, CR = 22, W = 1800, pl = 78, pr = 52, pt = 18, pb = 34, H = pt + (n - 1) * ROW + pb;
+    var ROW = 27, CR = 22, W = 1800, pl = 78, pr = 44, pt = 18, pb = 34, H = pt + (n - 1) * ROW + pb;
     var x = function (d) { return pl + (days > 1 ? (d - 1) * (W - pl - pr) / (days - 1) : (W - pl - pr) / 2); };
     var y = function (p) { return pt + (p - 1) * ROW; };
     var grid = '';
-    for (var p = 1; p <= n; p++) grid += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(p) + '" y2="' + y(p) + '" stroke="#eef1f5"/><text x="18" y="' + (y(p) + 4) + '" text-anchor="end">' + p + '</text>';
+    for (var p = 1; p <= n; p++) grid += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(p) + '" y2="' + y(p) + '" stroke="#eef1f5"/><text x="18" y="' + (y(p) + 4) + '" text-anchor="end">' + p + '</text><text x="' + (W - 14) + '" y="' + (y(p) + 4) + '" text-anchor="end">' + p + '</text>';
     for (var d = 1; d <= days; d++) if (days <= 20 || d === 1 || d % 5 === 0 || d === days) grid += '<text x="' + x(d) + '" y="' + (H - 8) + '" text-anchor="middle">' + d + '</text>';
     var img = function (id, cx, cy) { return '<image href="' + esc(FR.team(id).crest) + '" x="' + (cx - CR / 2) + '" y="' + (cy - CR / 2) + '" width="' + CR + '" height="' + CR + '"/>'; };
     var lines = teams.filter(function (id) { return !hidden[id]; }).map(function (id) {
@@ -278,9 +278,8 @@
       var c = colors[id];
       var pts = pos.map(function (pp, k) { return x(k + 1) + ',' + y(pp); }).join(' ');
       var dots = pos.map(function (pp, k) { return '<circle cx="' + x(k + 1) + '" cy="' + y(pp) + '" r="3.5" fill="' + c + '"/>'; }).join('');
-      // Wappen am Ende der Linie (aktueller Platz); die Linie selbst beginnt beim 1. Spieltag
-      var end = img(id, x(pos.length) + CR / 2 + 10, y(pos[pos.length - 1]));
-      return '<g class="ln" data-id="' + id + '" data-hl="' + id + '"><title>' + esc(FR.nameOf(id)) + '</title><polyline points="' + pts + '" fill="none" stroke="' + c + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' + dots + end + '</g>';
+      // Die Linie beginnt beim 1. Spieltag
+      return '<g class="ln" data-id="' + id + '" data-hl="' + id + '"><title>' + esc(FR.nameOf(id)) + '</title><polyline points="' + pts + '" fill="none" stroke="' + c + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' + dots + '</g>';
     }).join('');
     // Links neben den Plätzen: alle Vereine nach ihrem aktuellen Platz (anklicken blendet ein/aus)
     var side = teams.map(function (id, k) {
