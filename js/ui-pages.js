@@ -284,7 +284,7 @@
     // Links neben den Plätzen: alle Vereine nach ihrem aktuellen Platz (anklicken blendet ein/aus)
     var side = teams.map(function (id, k) {
       return '<g class="side' + (hidden[id] ? ' off' : '') + '" data-act="trend" data-key="' + key + '" data-id="' + id + '" data-hl="' + id + '"><title>' + esc(FR.nameOf(id)) + '</title>' +
-        '<rect x="' + (46 - CR / 2 - 3) + '" y="' + (y(k + 1) - CR / 2 - 2) + '" width="' + (CR + 6) + '" height="' + (CR + 4) + '" rx="4" fill="' + colors[id] + '" opacity=".18"/>' + img(id, 46, y(k + 1)) + '</g>';
+        '<rect x="' + (46 - CR / 2 - 3) + '" y="' + (y(k + 1) - CR / 2 - 2) + '" width="' + (CR + 6) + '" height="' + (CR + 4) + '" fill="transparent"/>' + img(id, 46, y(k + 1)) + '</g>';
     }).join('');
     var svg = days ? '<svg class="chart trend" viewBox="0 0 ' + W + ' ' + H + '">' + grid + side + lines + '</svg>' : '<div class="empty">Noch kein Spieltag gespielt.</div>';
     var chips = teams.map(function (id) {
