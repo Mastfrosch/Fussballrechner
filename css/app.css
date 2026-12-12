@@ -83,8 +83,10 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .field:focus, .score:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
 
 /* Wappen und Vereinsverweise */
-.crest { width: 21px; height: 21px; object-fit: contain; flex: 0 0 21px; }
-.crest.lg { width: 34px; height: 34px; flex-basis: 34px; }
+.crest { width: 26px; height: 26px; object-fit: contain; flex: 0 0 26px; }
+.crest.lg { width: 40px; height: 40px; flex-basis: 40px; }
+.game .crest { width: 32px; height: 32px; flex-basis: 32px; }
+.t th .crest { width: 24px; height: 24px; flex-basis: 24px; }
 .crest.xl { width: 88px; height: 88px; flex-basis: 88px; }
 .club { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; }
 .club:hover .club-name { color: var(--blue); }
@@ -241,3 +243,4 @@ td.pair { width: 62%; }
 .round .games.cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .round .games.cols2 .slot-head { grid-column: 1 / -1; }
 .round .games.cols2 .game:nth-child(even of .game) { border-left: 1px solid var(--line); }
+.t td .club, .lc .row .crest { vertical-align: middle; }
