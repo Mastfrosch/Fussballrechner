@@ -40,7 +40,7 @@
   };
 
   // Anstoßzeiten je Liga. Reihenfolge = Attraktivität (erster Platz bekommt das Topspiel).
-  // d: Tag relativ zum Freitag des Spieltags (0 Fr, 1 Sa, 2 So, 3 Mo).
+  // d: Tag am Wochenende (0 Fr, 1 Sa, 2 So, 3 Mo).
   FR.SLOTS = {
     BL:  { normal: [[1, '18:30'], [2, '17:30'], [0, '20:30'], [2, '15:30'], [2, '19:30'], [1, '15:30'], [1, '15:30'], [1, '15:30'], [1, '15:30'], [1, '15:30']],
            final: [1, '15:30'] },
@@ -71,6 +71,6 @@
   };
 
   FR.WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-  FR.VERSION = 1;
+  FR.VERSION = 2;
   FR.STORE_KEY = 'fussballrechner-neu';
 })(globalThis.FR = globalThis.FR || {});

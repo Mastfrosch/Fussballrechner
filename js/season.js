@@ -11,7 +11,7 @@
     if (!pack) return out;
     pack.days.forEach(function (day, d) {
       day.forEach(function (m, i) {
-        out.push({ md: d + 1, i: i, h: m[0], a: m[1], hg: m[2], ag: m[3], date: m[4], time: m[5], lid: lid });
+        out.push({ md: d + 1, i: i, h: m[0], a: m[1], hg: m[2], ag: m[3], wd: m[4], time: m[5], wk: pack.weeks ? pack.weeks[d] : d, lid: lid });
       });
     });
     return out;
@@ -94,7 +94,7 @@
   };
 
   // ---------- Relegation zur 4. Liga ----------
-  // Ein Duell: legs = [[h,a,hg,ag,datum,zeit],[...]], ext = {eh,ea,ph,pa} nach dem Rückspiel
+  // Ein Duell: legs = [[h,a,hg,ag,wochentag,zeit],[...]], ext = {eh,ea,ph,pa} nach dem Rückspiel
   FR.tieWinner = function (tie) {
     if (!tie || !tie.legs || tie.legs.length < 2) return null;
     var l1 = tie.legs[0], l2 = tie.legs[1];
@@ -116,7 +116,6 @@
   // Relegation anlegen bzw. auffrischen, sobald beide Regionalligen fertig sind.
   FR.syncRelegation = function (season) {
     season.relegation = season.relegation || {};
-    var fin = FR.seasonFinalFriday(season.year);
     Object.keys(FR.RELEGATION).forEach(function (target) {
       var pair = FR.RELEGATION[target];
       var ready = pair.every(function (lid) { return FR.leagueDone(season, lid); });
@@ -132,8 +131,8 @@
       var flip = FR.rng(FR.seedOf(target + season.year))() < 0.5;
       var h = flip ? b : a, g = flip ? a : b;
       season.relegation[target] = { a: a, b: b, legs: [
-        [h, g, null, null, FR.addDays(fin, 5), '19:00'],
-        [g, h, null, null, FR.addDays(fin, 9), '15:00']
+        [h, g, null, null, 'Mi', '19:00'],
+        [g, h, null, null, 'So', '15:00']
       ], ext: {} };
     });
   };
@@ -257,12 +256,15 @@
   // ---------- Saison anlegen ----------
   FR.createSeason = function (y, compositions, prev) {
     var rep = FR.ansehenAt ? FR.ansehenAt(y) : {};
-    var season = { year: y, name: FR.seasonName(y), status: 'running', leagues: {}, relegation: {}, picks: {}, cups: {} };
+    var landSize = (FR.state && FR.state.settings && FR.state.settings.landSize) || 16;
+    var cal = FR.buildCalendar(Math.round(Math.log(landSize) / Math.LN2));
+    var season = { year: y, name: FR.seasonName(y), status: 'running', weeks: cal.weeks, relWeeks: cal.rel,
+      leagues: {}, relegation: {}, picks: {}, cups: {} };
     FR.LEAGUES.forEach(function (l) {
       var teams = compositions[l.id].slice();
-      season.leagues[l.id] = { teams: teams, days: FR.buildLeagueSchedule(l.id, teams, y, rep) };
+      season.leagues[l.id] = { teams: teams, weeks: cal.leagues[l.id], days: FR.buildLeagueSchedule(l.id, teams, y, rep) };
     });
-    if (FR.setupCups) FR.setupCups(season, prev, rep);
+    if (FR.setupCups) FR.setupCups(season, prev, rep, cal);
     return season;
   };
 

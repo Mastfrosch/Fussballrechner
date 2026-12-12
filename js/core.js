@@ -54,22 +54,7 @@
     return s.length > 22 ? s.slice(0, 21) + '…' : s;
   };
 
-  // ---------- Daten (immer UTC, damit keine Zeitzone stört) ----------
-  FR.date = function (y, m, d) { return new Date(Date.UTC(y, m - 1, d)); };
-  FR.iso = function (dt) { return dt.toISOString().slice(0, 10); };
-  FR.parse = function (s) { var p = String(s).split('-'); return FR.date(+p[0], +p[1], +p[2]); };
-  FR.addDays = function (s, n) { var d = FR.parse(s); d.setUTCDate(d.getUTCDate() + n); return FR.iso(d); };
-  FR.firstWeekday = function (y, m, d, wd) { // erster Wochentag wd (0=So) an oder nach Datum
-    var dt = FR.date(y, m, d);
-    while (dt.getUTCDay() !== wd) dt.setUTCDate(dt.getUTCDate() + 1);
-    return FR.iso(dt);
-  };
-  FR.weekday = function (s) { return FR.WEEKDAYS[FR.parse(s).getUTCDay()]; };
-  FR.dateLabel = function (s, withYear) {
-    if (!s) return '';
-    var p = s.split('-');
-    return FR.weekday(s) + ', ' + p[2] + '.' + p[1] + '.' + (withYear ? p[0] : '');
-  };
+  // ---------- Saisonname ----------
   FR.seasonName = function (y) { return y + '/' + String(y + 1).slice(-2); };
 
   // ---------- Zufall mit Startwert (für Auslosungen, nachvollziehbar) ----------

@@ -60,6 +60,26 @@
     changed(season);
   };
 
+  // Zwei Werte auf einmal setzen (für die Plus/Minus-Knöpfe). pre: '' regulär, 'e' nach Verlängerung, 'p' Elfmeterschießen
+  FR.setCupPair = function (season, key, ri, ti, pre, h, a) {
+    if (!FR.editable(season)) return;
+    var cup = FR.cupByKey(season, key);
+    if (ri !== cup.rounds.length - 1) return;
+    var t = cup.rounds[ri].ties[ti];
+    var f = pre === 'e' ? ['eh', 'ea'] : pre === 'p' ? ['ph', 'pa'] : ['hg', 'ag'];
+    t[f[0]] = num(h); t[f[1]] = num(a);
+    if (t.hg == null || t.ag == null || t.hg !== t.ag) { delete t.eh; delete t.ea; delete t.ph; delete t.pa; }
+    else if (t.eh == null || t.ea == null || t.eh !== t.ea) { delete t.ph; delete t.pa; }
+    changed(season);
+  };
+  FR.setRelegationExtraPair = function (season, target, pre, h, a) {
+    if (!FR.editable(season)) return;
+    var x = season.relegation[target].ext = season.relegation[target].ext || {};
+    if (pre === 'e') { x.eh = num(h); x.ea = num(a); if (x.eh == null || x.eh !== x.ea) { delete x.ph; delete x.pa; } }
+    else { x.ph = num(h); x.pa = num(a); }
+    changed(season);
+  };
+
   // ---------- Testwerkzeuge: Ergebnisse auswürfeln (nach Ansehen) ----------
   function poisson(l, rnd) { var L = Math.exp(-l), k = 0, p = 1; do { k++; p *= rnd(); } while (p > L); return Math.min(k - 1, 9); }
   FR.simGoals = function (h, a, rep, rnd) {

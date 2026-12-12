@@ -67,26 +67,30 @@
     return ties.map(function (t, i) { return { t: t, s: (rep[t.h] || 0) + (rep[t.a] || 0), i: i }; })
       .sort(function (a, b) { return b.s - a.s || a.i - b.i; });
   }
-  function timeDfb(ties, key, date, rep) {
+  // Wochentage: 1. Runde am Wochenende (Fr bis Mo), danach Di/Mi, Finale am Samstag
+  function timeDfb(ties, key, rep) {
     var order = attractive(ties, rep);
     if (key === 'r1') {
-      var slots = [[0, '20:45'], [1, '18:30'], [2, '18:30'], [3, '20:45'], [0, '18:00'], [0, '18:00'], [3, '18:00'], [3, '18:00']];
-      for (var i = 0; i < 12; i++) slots.push([1, '15:30']);
-      for (var j = 0; j < 8; j++) slots.push([2, '15:30']);
-      for (var k = 0; k < 4; k++) slots.push([1, '13:00']);
-      order.forEach(function (o, n) { var s = slots[n] || [1, '15:30']; o.t.d = FR.addDays(date, s[0]); o.t.t = s[1]; });
+      var slots = [['Fr', '20:45'], ['Sa', '18:30'], ['So', '18:30'], ['Mo', '20:45'], ['Fr', '18:00'], ['Fr', '18:00'], ['Mo', '18:00'], ['Mo', '18:00']];
+      for (var i = 0; i < 12; i++) slots.push(['Sa', '15:30']);
+      for (var j = 0; j < 8; j++) slots.push(['So', '15:30']);
+      for (var k = 0; k < 4; k++) slots.push(['Sa', '13:00']);
+      order.forEach(function (o, n) { var s = slots[n] || ['Sa', '15:30']; o.t.d = s[0]; o.t.t = s[1]; });
     } else if (key === 'final') {
-      order.forEach(function (o) { o.t.d = date; o.t.t = '20:00'; o.t.n = true; });
+      order.forEach(function (o) { o.t.d = 'Sa'; o.t.t = '20:00'; o.t.n = true; });
     } else {
       order.forEach(function (o, n) {
-        var wed = n % 2 === 0;
-        o.t.d = FR.addDays(date, wed ? 1 : 0);
+        o.t.d = n % 2 === 0 ? 'Mi' : 'Di';
         o.t.t = n < 2 || n % 4 < 2 ? '20:45' : '18:00';
       });
     }
   }
-  function timeLand(ties, name, date) {
-    ties.forEach(function (t) { t.d = date; t.t = name === 'Finale' ? '14:00' : '19:00'; });
+  function timeLand(ties, name, rep) {
+    var order = attractive(ties, rep);
+    order.forEach(function (o, n) {
+      if (name === 'Finale') { o.t.d = 'Sa'; o.t.t = ['12:15', '13:30', '14:45', '16:00'][FR.seedOf(o.t.h) % 4]; }
+      else { o.t.d = 'Mi'; o.t.t = n === 0 ? '19:30' : '19:00'; }
+    });
   }
 
   // ---------- Auslosung ----------
@@ -117,9 +121,8 @@
       }
     }
     ties.forEach(function (t) { t.hg = null; t.ag = null; });
-    var date = cup.dates[roundIdx];
-    if (cup.key === 'dfb') timeDfb(ties, DFB_KEYS[DFB_ROUNDS.indexOf(name)], date, rep);
-    else timeLand(ties, name, date);
+    if (cup.key === 'dfb') timeDfb(ties, DFB_KEYS[DFB_ROUNDS.indexOf(name)], rep);
+    else timeLand(ties, name, rep);
     return { name: name, ties: ties };
   };
 
@@ -182,11 +185,11 @@
     return field;
   };
 
-  FR.setupCups = function (season, prev, rep) {
-    var dates = FR.CUP_DATES(season.year);
+  FR.setupCups = function (season, prev, rep, cal) {
+    cal = cal || FR.buildCalendar();
     var dfbTeams = FR.dfbField(season, prev, rep);
     season.cups.dfb = { key: 'dfb', name: 'DFB-Pokal', teams: dfbTeams, names: DFB_ROUNDS.slice(),
-      dates: DFB_KEYS.map(function (k) { return dates.dfb[k]; }), rounds: [] };
+      weeks: cal.dfb.slice(), rounds: [] };
     season.cups.dfb.rounds.push(FR.drawRound(season, season.cups.dfb, dfbTeams, 0));
     season.cups.land = {};
     var size = (FR.state && FR.state.settings && FR.state.settings.landSize) || 16;
@@ -195,7 +198,7 @@
       if (teams.length < 2) return;
       var names = FR.roundNames(teams.length);
       var cup = { key: st, name: 'Landespokal ' + st, teams: teams, names: names,
-        dates: dates.land.slice(-names.length), rounds: [] };
+        weeks: cal.land.slice(-names.length), rounds: [] };
       cup.rounds.push(FR.drawRound(season, cup, teams, 0));
       season.cups.land[st] = cup;
     });

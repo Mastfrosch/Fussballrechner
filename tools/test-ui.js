@@ -13,7 +13,7 @@ function check(route) {
   const name = route.join('/');
   const t0 = Date.now();
   let html;
-  try { html = UI.pages[route[0] === 'verein' ? 'verein' : route[0]](route); }
+  try { html = UI.pages[route[0] === 'verein' ? 'verein' : route[0]](route); if (/konnte nicht|nicht gefunden/.test(html)) throw new Error('Fehlerseite'); }
   catch (e) { fails.push(name + ': ' + e.stack.split('\n').slice(0, 3).join(' | ')); return; }
   const ms = Date.now() - t0;
   pagesRendered++;
@@ -29,7 +29,7 @@ function allPages(tag) {
   const s = FR.current(st);
   const bay = FR.TEAM_LIST.find(t => /Bayern München/.test(t.name)).id;
   const ids = [bay, s.leagues.BL3.teams[0], s.leagues.RGS.teams[5], FR.poolOf(s)[0]];
-  const routes = [['start'], ['termine'], ['vereine'], ['ansehen'], ['abschluss'], ['einstellungen'],
+  const routes = [['start'], ['woche'], ['woche', '1'], ['woche', '4'], ['woche', '8'], ['woche', '13'], ['woche', '52'], ['woche', '53'], ['woche', '54'], ['vereine'], ['ansehen'], ['abschluss'], ['einstellungen'],
     ['archiv'], ['archiv', 'meister'], ['archiv', 'pokal'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'saison', String(s.year), 'RGN']];
   FR.LEAGUES.forEach(l => ['tabelle', 'kreuz', 'verlauf', 'statistik', 'ewig', 'historie'].forEach(t => routes.push(['liga', l.id, t])));
   ['dfb', 'Bayern', 'Bremen'].forEach(k => ['runden', 'teilnehmer', 'sieger'].forEach(t => routes.push(['pokal', k, t])));
@@ -41,13 +41,39 @@ function allPages(tag) {
 }
 // Leere Saison
 allPages('Saison 1 leer');
+// Plus/Minus
+{
+  const s = FR.current(st);
+  const k = 'L|BL|1|0';
+  UI.bumpGoal(k, '', 'h', 1); UI.bumpGoal(k, '', 'h', 1); UI.bumpGoal(k, '', 'a', 1);
+  const m = s.leagues.BL.days[0][0];
+  if (m[2] !== 2 || m[3] !== 1) fails.push('Plus: ' + m[2] + ':' + m[3]);
+  UI.bumpGoal(k, '', 'h', -1); UI.bumpGoal(k, '', 'h', -1); UI.bumpGoal(k, '', 'h', -1);
+  if (m[2] !== 0 || m[3] !== 1) fails.push('Minus: ' + m[2] + ':' + m[3]);
+  UI.bumpGoal(k, '', 'a', -1); UI.bumpGoal(k, '', 'a', -1);
+  if (m[2] !== null || m[3] !== null) fails.push('Leeren: ' + m[2] + ':' + m[3]);
+  // Pokal mit Verlängerung und Elfmeterschießen
+  const t = s.cups.dfb.rounds[0].ties[0];
+  const c = 'C|dfb|0|0';
+  UI.bumpGoal(c, '', 'h', 1); UI.bumpGoal(c, '', 'a', 1);
+  UI.bumpGoal(c, 'e', 'h', 1);
+  if (FR.cupWinner(t) !== t.h || t.eh !== 2 || t.ea !== 1) fails.push('n.V.: ' + JSON.stringify(t));
+  UI.bumpGoal(c, 'e', 'a', 1);
+  UI.bumpGoal(c, 'p', 'a', 1); UI.bumpGoal(c, 'p', 'a', 1); UI.bumpGoal(c, 'p', 'h', 1);
+  if (FR.cupWinner(t) !== t.a || FR.cupScore(t) !== '2:2 n.V., 1:2 i.E.') fails.push('i.E.: ' + FR.cupScore(t));
+  UI.bumpGoal(c, '', 'h', 1);
+  if (t.eh != null || FR.cupWinner(t) !== t.h) fails.push('Pokal zurück: ' + JSON.stringify(t));
+  UI.bumpGoal(c, '', 'h', -1); UI.bumpGoal(c, '', 'h', -1); UI.bumpGoal(c, '', 'a', -1); UI.bumpGoal(c, '', 'a', -1);
+  if (t.hg != null) fails.push('Pokal leeren: ' + JSON.stringify(t));
+  console.log('Plus/Minus geprüft');
+}
 // Halbe Saison: Ligen bis Spieltag 10 auswürfeln, erste Pokalrunde
 const s1 = FR.current(st);
 FR.LEAGUES.forEach(l => { for (let md = 1; md <= 10; md++) FR.simLeagues(s1, l.id, md); });
 allPages('Saison 1 halb');
 FR.simSeason(s1);
 allPages('Saison 1 fertig');
-const termine = check(['termine']);
+const woche = check(['woche', '54']);
 FR.autoPicks(s1);
 const ab = check(['abschluss']);
 if (!/Neue Saison 2027\/28 starten<\/button>/.test(ab) || /starten<\/button>/.test(ab) && /data-act="startNext" disabled/.test(ab)) fails.push('Start-Knopf nicht frei');

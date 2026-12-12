@@ -95,15 +95,16 @@
     // geplante und gespielte Spiele der Saison
     var list = [];
     FR.LEAGUES.forEach(function (l) {
-      FR.leagueGames(season, l.id).forEach(function (g) { if (g.h === id || g.a === id) list.push({ d: g.date, t: g.time, comp: l.short, rd: g.md + '. Sp.', h: g.h, a: g.a, hg: g.hg, ag: g.ag }); });
+      FR.leagueGames(season, l.id).forEach(function (g) { if (g.h === id || g.a === id) list.push({ wk: g.wk, d: g.wd, t: g.time, comp: l.short, rd: g.md + '. Sp.', h: g.h, a: g.a, hg: g.hg, ag: g.ag }); });
     });
     Object.keys(season.relegation || {}).forEach(function (k) {
-      season.relegation[k].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) list.push({ d: m[4], t: m[5], comp: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3] }); });
+      season.relegation[k].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) list.push({ wk: season.relWeeks[i], d: m[4], t: m[5], comp: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3] }); });
     });
     FR.cupList(season).forEach(function (cup) {
-      cup.rounds.forEach(function (r) { r.ties.forEach(function (t) { if (t.h === id || t.a === id) list.push({ d: t.d, t: t.t, comp: cup.key === 'dfb' ? 'DFB-Pokal' : 'Landespokal', rd: r.name, h: t.h, a: t.a, hg: t.hg, ag: t.ag, score: FR.cupScore(t), w: FR.cupWinner(t) }); }); });
+      cup.rounds.forEach(function (r, ri) { r.ties.forEach(function (t) { if (t.h === id || t.a === id) list.push({ wk: cup.weeks[ri], d: t.d, t: t.t, comp: cup.key === 'dfb' ? 'DFB-Pokal' : 'Landespokal', rd: r.name, h: t.h, a: t.a, hg: t.hg, ag: t.ag, score: FR.cupScore(t), w: FR.cupWinner(t) }); }); });
     });
-    list.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    list.forEach(function (g) { g.y = 0; });
+    list.sort(FR.byMatchTime);
     var body = list.map(function (g) {
       var res = '';
       if (g.hg != null) {
@@ -111,7 +112,7 @@
         var r = g.w ? (g.w === id ? 'S' : 'N') : gf > ga ? 'S' : gf < ga ? 'N' : 'U';
         res = '<span class="form"><i class="' + r + '">' + r + '</i></span>';
       }
-      return '<tr><td class="l nowrap">' + FR.dateLabel(g.d) + ' ' + esc(g.t || '') + '</td><td class="l"><span class="comp-tag">' + esc(g.comp) + '</span> ' + esc(g.rd) + '</td><td class="l team">' + UI.club(g.h) + '</td><td class="num"><b>' + (g.score || (g.hg == null ? '–:–' : g.hg + ':' + g.ag)) + '</b></td><td class="l team">' + UI.club(g.a) + '</td><td>' + res + '</td></tr>';
+      return '<tr><td class="l nowrap"><a href="#/woche/' + (g.wk + 1) + '">SW ' + (g.wk + 1) + '</a></td><td class="l nowrap muted">' + esc(g.d + ' ' + (g.t || '')) + '</td><td class="l"><span class="comp-tag">' + esc(g.comp) + '</span> ' + esc(g.rd) + '</td><td class="pair">' + UI.pairing(g.h, g.a, g.score || (g.hg == null ? '–:–' : g.hg + ':' + g.ag)) + '</td><td>' + res + '</td></tr>';
     }).join('');
     var opts = FR.state.seasons.map(function (s) { return '<option value="#/verein/' + id + '/spiele/' + s.year + '"' + (s.year === y ? ' selected' : '') + '>' + s.name + '</option>'; }).reverse().join('');
     return '<div class="card"><div class="card-head"><h2>Spiele ' + season.name + '</h2><span class="grow"></span><select class="field" data-nav>' + opts + '</select></div><div class="card-body flush"><table class="t"><tbody>' + (body || '<tr><td class="empty">Keine Spiele.</td></tr>') + '</tbody></table></div></div>';
@@ -159,7 +160,7 @@
     var win = best(ms, function (m) { var r = FR.resultFor(m, id); return r.gf > r.ga ? (r.gf - r.ga) * 100 + r.gf : -1; });
     var loss = best(ms, function (m) { var r = FR.resultFor(m, id); return r.ga > r.gf ? (r.ga - r.gf) * 100 + r.ga : -1; });
     var goals = best(ms, function (m) { return m.hg + m.ag; });
-    var line = function (title, m) { return '<tr><td class="l"><b>' + title + '</b></td>' + (m ? '<td class="l muted">' + FR.seasonName(m.y) + ' · ' + esc(FR.compLabel(m)) + ' · ' + esc(m.rd) + '</td><td class="l team">' + UI.club(m.h) + '</td><td class="num"><b>' + m.hg + ':' + m.ag + '</b></td><td class="l team">' + UI.club(m.a) + '</td>' : '<td colspan="4" class="l muted">–</td>') + '</tr>'; };
+    var line = function (title, m) { return '<tr><td class="l"><b>' + title + '</b></td>' + (m ? '<td class="l muted">' + FR.seasonName(m.y) + ' · ' + esc(FR.compLabel(m)) + ' · ' + esc(m.rd) + '</td><td class="pair">' + UI.pairing(m.h, m.a, m.hg + ':' + m.ag) + '</td>' : '<td colspan="2" class="l muted">–</td>') + '</tr>'; };
     var st = FR.streaks(id);
     var sline = function (title, s) { return '<tr><td class="l"><b>' + title + '</b></td><td class="num"><b>' + (s ? s.n : 0) + '</b> ' + (s && s.n === 1 ? 'Spiel' : 'Spiele') + '</td><td class="l muted">' + (s ? FR.seasonName(s.from.y) + ', ' + esc(s.from.rd) + ' bis ' + FR.seasonName(s.to.y) + ', ' + esc(s.to.rd) : '') + '</td></tr>'; };
     var seasons = FR.clubSeasons(id).filter(function (r) { return r.sp; });
@@ -404,7 +405,7 @@
     UI.confirm('Neue Saison starten?', 'Die Saison ' + season.name + ' wird abgeschlossen und kann danach nicht mehr geändert werden. Auf- und Abstieg, Pokalteilnehmer und Ansehen werden übernommen.', 'Saison ' + FR.seasonName(season.year + 1) + ' starten', function () {
       var ns = FR.nextSeason(FR.state);
       if (!ns) { UI.toast('Das ging nicht. Sind alle Aufsteiger gewählt?'); return; }
-      UI.viewIdx = null; UI.opts = { autoAdvance: UI.opts.autoAdvance };
+      UI.viewIdx = null; UI.opts = {};
       FR.saveNow();
       UI.go('#/start');
       UI.toast('Willkommen in der Saison ' + ns.name);
@@ -424,12 +425,24 @@
       '<div class="card"><div class="card-head"><h2>Spielregeln</h2></div><div class="card-body">' +
       '<p><b>Teilnehmer je Landespokal</b> (gilt ab der nächsten Saison)</p><div class="seg">' + sizes + '</div>' +
       '<p class="note">Teilnehmer sind die Vereine des Bundeslands ab der 3. Bundesliga abwärts, nach Liga und Ansehen. Bundesliga und 2. Bundesliga spielen nicht mit.</p>' +
-      '<p><b>Eingabe</b></p><label class="inline"><input type="checkbox" data-act-change="autoAdvance"' + (UI.opts.autoAdvance !== false ? ' checked' : '') + '> Nach jeder Ziffer ins nächste Feld springen</label><p class="note">Zweistellige Torzahl: ins Feld klicken, Ende drücken und die zweite Ziffer tippen.</p>' +
-      '<p><b>Testwerkzeuge</b></p><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Knöpfe zum Auswürfeln anzeigen (zum Ausprobieren)</label></div></div></div>';
+      '<p><b>Testwerkzeuge</b></p><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Knöpfe zum Auswürfeln anzeigen (zum Ausprobieren)</label></div></div></div>' + UI.seasonPlanCard();
+  };
+  // Übersicht über den Saisonablauf: was in welcher Spielwoche gespielt wird
+  UI.seasonPlanCard = function () {
+    var season = FR.current(FR.state);
+    var W = UI.weekPlan(season);
+    var rows = W.map(function (w) {
+      var lg = w.leagues.map(function (x) { return FR.L[x.lid].short + ' ' + x.md; }).join(' · ');
+      var cups = w.cups.map(function (x) { return 'DFB-Pokal ' + x.cup.names[x.ri]; });
+      if (w.land.length) { var nm = {}; w.land.forEach(function (x) { nm[x.cup.names[x.ri]] = 1; }); cups.push('Landespokale ' + Object.keys(nm).join('/')); }
+      if (w.rel.length) cups.push('Relegation ' + (w.rel[0].leg ? 'Rückspiele' : 'Hinspiele'));
+      return '<tr' + (w.type === 'MW' ? ' class="mw"' : '') + '><td class="pos"><a href="#/woche/' + w.n + '">' + w.n + '</a></td><td class="l muted">' + UI.weekType(w) + '</td><td class="l"><b>' + esc(cups.join(' · ')) + '</b></td><td class="l muted">' + esc(lg) + '</td><td>' + (w.isOpen ? '' : '✓') + '</td></tr>';
+    }).join('');
+    return '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Saisonablauf</h2><span class="note">' + W.length + ' Spielwochen. Die Zahl hinter der Liga ist ihr Spieltag. Ligen mit weniger Spieltagen sind dazwischen ab und zu spielfrei; am Ende spielen alle gleichzeitig.</span></div>' +
+      '<div class="card-body flush"><table class="t plan"><thead><tr><th>SW</th><th class="l">Wann</th><th class="l">Pokal / Relegation</th><th class="l">Ligen (Spieltag)</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   };
   UI.actions.landSize = function (b) { FR.state.settings.landSize = +b.getAttribute('data-n'); FR.save(); UI.render(); };
   UI.actions.tools = function (el) { FR.state.settings.tools = el.checked; FR.save(); UI.render(); };
-  UI.actions.autoAdvance = function (el) { UI.opts.autoAdvance = el.checked; try { localStorage.setItem('fr-auto', el.checked ? '1' : '0'); } catch (e) {} };
   UI.actions['export'] = function () {
     FR.exportBlob().then(function (blob) {
       var a = document.createElement('a');

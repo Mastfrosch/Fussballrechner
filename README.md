@@ -15,6 +15,10 @@ Deine eigene Fußballwelt: Du trägst alle Ergebnisse selbst ein, der Rechner f�
 
 Die erste Saison 2026/27 startet aus der realen Platzierung (Tabellen vom Dezember 2026). RB Leipzig und zweite Mannschaften sind nicht dabei, außer SSV Jeddeloh II. Greuther Fürth heißt SpVgg Fürth.
 
+## Spielwochen
+
+Es gibt keine Kalenderdaten. Die Saison besteht aus Spielwochen, am Wochenende (Fr, Sa, So) oder unter der Woche (Di, Mi für Pokalrunden). Die 3. Bundesliga und die Ligen darunter starten drei Wochen vor der Bundesliga, die 2. Bundesliga zwei. Am 4. Wochenende ist die 1. Runde im DFB-Pokal. Alle Ligen haben ihren letzten Spieltag in derselben Woche, danach kommen Relegation und Pokalfinals. Ergebnisse trägst du mit Plus und Minus ein; Minus bei 0:0 leert das Ergebnis wieder.
+
 ## Pokale
 
 DFB-Pokal mit 64 Vereinen: Bundesliga und 2. Bundesliga, die besten der 3. Bundesliga und die Landespokalsieger. In der 1. Runde treffen die 32 stärksten auf die übrigen 32. Landespokale je Bundesland mit den Vereinen ab der 3. Bundesliga abwärts (Größe in den Einstellungen). Neue Runden lost du nach jeder fertigen Runde aus.

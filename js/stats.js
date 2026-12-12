@@ -11,7 +11,7 @@
     FR.LEAGUES.forEach(function (l) {
       FR.leagueGames(season, l.id).forEach(function (g) {
         if (g.hg == null) return;
-        out.push({ y: season.year, c: 'L', lid: l.id, cn: l.name, level: l.level, rd: g.md + '. Spieltag', md: g.md, d: g.date, t: g.time,
+        out.push({ y: season.year, c: 'L', lid: l.id, cn: l.name, level: l.level, rd: g.md + '. Spieltag', md: g.md, wk: g.wk, d: g.wd, t: g.time,
           h: g.h, a: g.a, hg: g.hg, ag: g.ag, w: g.hg > g.ag ? g.h : g.ag > g.hg ? g.a : null });
       });
     });
@@ -20,17 +20,17 @@
       var winner = FR.tieWinner(tie);
       tie.legs.forEach(function (m, i) {
         if (!FR.played(m)) return;
-        var rec = { y: season.year, c: 'REL', lid: target, cn: 'Relegation ' + FR.L[target].name, rd: i ? 'Rückspiel' : 'Hinspiel', d: m[4], t: m[5],
+        var rec = { y: season.year, c: 'REL', lid: target, cn: 'Relegation ' + FR.L[target].name, rd: i ? 'Rückspiel' : 'Hinspiel', wk: (season.relWeeks || [998, 999])[i], d: m[4], t: m[5],
           h: m[0], a: m[1], hg: m[2], ag: m[3], w: m[2] > m[3] ? m[0] : m[3] > m[2] ? m[1] : null };
         if (i === 1 && tie.ext && tie.ext.eh != null) { rec.eh = tie.ext.eh; rec.ea = tie.ext.ea; rec.ph = tie.ext.ph; rec.pa = tie.ext.pa; rec.tieW = winner; }
         out.push(rec);
       });
     });
     FR.cupList(season).forEach(function (cup) {
-      cup.rounds.forEach(function (r) {
+      cup.rounds.forEach(function (r, ri) {
         r.ties.forEach(function (t) {
           if (t.hg == null) return;
-          out.push({ y: season.year, c: cup.key === 'dfb' ? 'DFB' : 'LP', ck: cup.key, cn: cup.name, rd: r.name, d: t.d, t: t.t,
+          out.push({ y: season.year, c: cup.key === 'dfb' ? 'DFB' : 'LP', ck: cup.key, cn: cup.name, rd: r.name, wk: cup.weeks ? cup.weeks[ri] : ri, d: t.d, t: t.t,
             h: t.h, a: t.a, hg: t.hg, ag: t.ag, eh: t.eh, ea: t.ea, ph: t.ph, pa: t.pa, w: FR.cupWinner(t), n: !!t.n });
         });
       });
@@ -38,11 +38,15 @@
     return out;
   }
 
+  // Zeitliche Reihenfolge: Saison, Spielwoche, Wochentag, Anstoß
+  FR.byMatchTime = function (a, b) {
+    return a.y - b.y || a.wk - b.wk || (FR.WD_ORDER[a.d] || 9) - (FR.WD_ORDER[b.d] || 9) || (a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
+  };
   FR.allMatches = function () {
     return memo('all', function () {
       var out = [];
       FR.state.seasons.forEach(function (s) { out = out.concat(seasonMatches(s)); });
-      out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.t < b.t ? -1 : a.t > b.t ? 1 : 0); });
+      out.sort(FR.byMatchTime);
       return out;
     });
   };
@@ -280,27 +284,30 @@
         games.forEach(function (g) { if (g.hg == null) { remain[g.h] = (remain[g.h] || 0) + 1; remain[g.a] = (remain[g.a] || 0) + 1; } });
         if (tab.length > 1 && tab[0].sp > 0) {
           var maxSecond = tab[1].pkt + 3 * (remain[tab[1].id] || 0);
-          if (tab[0].pkt > maxSecond) items.push({ kind: 'meister', lid: l.id, id: tab[0].id, text: FR.nameOf(tab[0].id) + ' ist Meister der ' + l.name + '.' });
+          var lastWk = games.reduce(function (m, g) { return g.hg != null && g.wk > m ? g.wk : m; }, 0);
+          if (tab[0].pkt > maxSecond) items.push({ kind: 'meister', lid: l.id, wk: lastWk, id: tab[0].id, text: FR.nameOf(tab[0].id) + ' ist Meister der ' + l.name + '.' });
         }
         var big = games.filter(function (g) { return g.hg != null && Math.abs(g.hg - g.ag) >= 5; });
-        big.forEach(function (g) { items.push({ kind: 'kantersieg', lid: l.id, d: g.date, id: g.hg > g.ag ? g.h : g.a,
+        big.forEach(function (g) { items.push({ kind: 'kantersieg', lid: l.id, wk: g.wk, id: g.hg > g.ag ? g.h : g.a,
           text: 'Kantersieg: ' + FR.nameOf(g.h) + ' – ' + FR.nameOf(g.a) + ' ' + g.hg + ':' + g.ag + ' (' + l.short + ', ' + g.md + '. Spieltag)' }); });
         void left;
       });
       FR.cupList(season).forEach(function (cup) {
-        cup.rounds.forEach(function (r) {
+        cup.rounds.forEach(function (r, ri) {
           r.ties.forEach(function (t) {
             var w = FR.cupWinner(t);
             if (!w) return;
             var loser = w === t.h ? t.a : t.h;
             var lw = FR.levelOf(season, w), ll = FR.levelOf(season, loser);
-            if (lw - ll >= 2) items.push({ kind: 'sensation', d: t.d, id: w,
+            if (lw - ll >= 2) items.push({ kind: 'sensation', wk: cup.weeks[ri], id: w,
               text: 'Pokalsensation im ' + cup.name + ' (' + r.name + '): ' + FR.nameOf(w) + ' schlägt ' + FR.nameOf(loser) + ' ' + FR.cupScore(t) + '.' });
           });
         });
         var champ = FR.cupChampion(cup);
-        if (champ) items.push({ kind: 'pokalsieg', id: champ, text: FR.nameOf(champ) + ' gewinnt den ' + cup.name + '.' });
+        if (champ) items.push({ kind: 'pokalsieg', wk: cup.weeks[cup.weeks.length - 1], id: champ, text: FR.nameOf(champ) + ' gewinnt den ' + cup.name + '.' });
       });
+      items.forEach(function (it, i) { it.i = i; });
+      items.sort(function (a, b) { return (a.wk || 0) - (b.wk || 0) || a.i - b.i; });
       return items;
     });
   };

@@ -120,20 +120,27 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .games { display: flex; flex-direction: column; }
 .day-head { padding: 7px 14px; background: var(--soft); font-size: 12px; font-weight: 700; color: var(--mute); border-bottom: 1px solid var(--line); border-top: 1px solid var(--line); }
 .day-head:first-child { border-top: 0; }
-.game { display: grid; grid-template-columns: 64px minmax(0, 1fr) 96px minmax(0, 1fr); align-items: center; gap: 10px; padding: 3px 14px; border-bottom: 1px solid var(--line); min-height: 34px; }
+.game { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 3px 14px; border-bottom: 1px solid var(--line); min-height: 42px; }
 .game:last-child { border-bottom: 0; }
-.game .time { font-size: 12px; color: var(--mute); font-weight: 700; }
-.game .home { justify-self: end; text-align: right; }
+.game:hover { background: #fafbfd; }
+.game .time { font-size: 12px; color: var(--mute); font-weight: 700; white-space: nowrap; }
+.game .home { justify-self: end; text-align: right; min-width: 0; }
+.game .away { justify-self: start; min-width: 0; display: flex; align-items: center; gap: 6px; }
 .game .home .club { flex-direction: row-reverse; }
-.game .res { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.game .res { display: flex; align-items: center; justify-content: center; }
 .game.done .club-name { font-weight: 700; }
-.score { width: 36px; height: 28px; text-align: center; border: 1px solid #cfd8e3; border-radius: 5px; font-weight: 700; font-size: 15px; background: #fff; }
-.score.filled { background: #fff3e4; border-color: #ffc488; }
-.score[readonly] { background: transparent; border-color: transparent; }
-.res .colon { color: var(--mute); font-weight: 700; }
-.res-static { font-weight: 700; font-size: 15px; min-width: 60px; text-align: center; }
-.extra { display: flex; align-items: center; justify-content: center; gap: 4px; grid-column: 2 / 5; font-size: 12px; color: var(--mute); padding-bottom: 4px; }
-.extra .score { width: 32px; height: 26px; font-size: 13px; }
+/* Ergebnis mit Plus/Minus: + oben, − unten, links Heim, rechts Gast */
+.sbox { display: inline-flex; align-items: center; gap: 6px; }
+.st { display: flex; flex-direction: column; gap: 2px; }
+.st button { width: 22px; height: 17px; padding: 0; border: 1px solid #ffb066; border-radius: 4px; background: #fff; color: var(--ink); font-family: inherit; font-weight: 700; font-size: 13px; line-height: 15px; cursor: pointer; user-select: none; }
+.st button:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.st button:active { transform: translateY(1px); }
+.sv { display: inline-block; min-width: 48px; text-align: center; font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.sv.open { color: #b5c0cc; font-weight: 700; }
+.sv.small { min-width: 36px; font-size: 14px; }
+.extra { display: flex; align-items: center; justify-content: center; gap: 8px; grid-column: 2 / 5; font-size: 12px; color: var(--mute); padding-bottom: 4px; }
+.extra .xl { font-weight: 700; margin-left: 8px; }
+.extra .st button { width: 20px; height: 15px; font-size: 12px; line-height: 13px; }
 .game .tag { font-size: 11px; color: var(--mute); }
 .winner .club-name { color: var(--green); }
 .comp-tag { display: inline-block; padding: 1px 6px; border-radius: 3px; background: var(--soft); border: 1px solid var(--line); font-size: 11px; font-weight: 700; color: var(--mute); }
@@ -200,3 +207,26 @@ details.state summary small { color: var(--mute); font-weight: 400; }
 .empty { padding: 30px; text-align: center; color: var(--mute); }
 .scroll-y { max-height: 70vh; overflow-y: auto; }
 .inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Spielpaarung in Tabellen: Name Wappen 2:1 Wappen Name, Ergebnis immer mittig */
+td.pair { width: 62%; }
+.pairing { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; }
+.pairing .ph { justify-self: end; min-width: 0; }
+.pairing .ph .club { flex-direction: row-reverse; }
+.pairing .pa { justify-self: start; min-width: 0; }
+.pairing .pc { display: flex; flex-direction: column; align-items: center; min-width: 48px; }
+.pairing .pc b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.pairing .pc small { font-size: 11px; color: var(--mute); white-space: nowrap; }
+.pairing .club-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Spielwoche: Karten in zwei Spalten */
+.week-cols { columns: 2; column-gap: 16px; }
+.week-cols > .card { break-inside: avoid; margin-bottom: 16px; display: block; }
+.week-cols > .card.big { break-inside: auto; }
+.week-cols .card-head h3 a { color: inherit; }
+.t.plan tr.mw td { background: #fbfaf6; }
+.week-cols.single { columns: 1; }
+.week-cols.single .games { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0; }
+.week-cols.single .games .game:nth-child(odd) { border-right: 1px solid var(--line); }
+.week-cols.single .games .game:last-child { border-bottom: 1px solid var(--line); }
+.week-cols.single .games .day-head { grid-column: 1 / -1; }

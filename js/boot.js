@@ -2,7 +2,6 @@
 (function (FR) {
   'use strict';
   var UI = FR.UI;
-  try { if (localStorage.getItem('fr-auto') === '0') UI.opts.autoAdvance = false; } catch (e) {}
   FR.initTeams();
   FR.onSaveState = UI.setSaveState;
   UI.bind();

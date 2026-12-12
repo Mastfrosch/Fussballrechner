@@ -70,14 +70,16 @@
     return '<table class="t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
   };
 
-  // Ergebnisfelder. key bestimmt, wohin das Ergebnis geschrieben wird.
-  UI.scoreInputs = function (key, hg, ag, editable, pre) {
-    pre = pre || '';
-    if (!editable) return '<span class="res-static">' + (hg == null ? '–:–' : hg + ':' + ag) + '</span>';
-    var f = function (side, v) {
-      return '<input class="score' + (v != null ? ' filled' : '') + '" data-k="' + esc(key + '|' + side) + '" inputmode="numeric" maxlength="2" autocomplete="off" value="' + (v == null ? '' : v) + '" aria-label="Tore">';
+  // Ergebnis mit Plus/Minus. key bestimmt das Spiel, pre den Teil (''=regulär, 'e'=n.V., 'p'=i.E.)
+  UI.scoreBox = function (key, h, a, editable, pre) {
+    var val = h == null || a == null ? '–:–' : h + ':' + a;
+    var cls = 'sv' + (h == null || a == null ? ' open' : '') + (pre ? ' small' : '');
+    if (!editable) return '<span class="' + cls + '">' + val + '</span>';
+    var btn = function (side, dir) {
+      return '<button type="button" data-act="goal" data-k="' + esc(key) + '" data-p="' + (pre || '') + '" data-s="' + side + '" data-d="' + dir + '" aria-label="' +
+        (side === 'h' ? 'Heim' : 'Gast') + 'tor ' + (dir > 0 ? 'mehr' : 'weniger') + '">' + (dir > 0 ? '+' : '−') + '</button>';
     };
-    return f(pre + 'h', hg) + '<span class="colon">:</span>' + f(pre + 'a', ag);
+    return '<span class="sbox"><span class="st">' + btn('h', 1) + btn('h', -1) + '</span><span class="' + cls + '">' + val + '</span><span class="st">' + btn('a', 1) + btn('a', -1) + '</span></span>';
   };
   UI.gameRow = function (o) {
     // o: {h, a, hg, ag, key, editable, time, extra, winner, tag}
@@ -85,9 +87,14 @@
     return '<div class="game' + (o.hg != null ? ' done' : '') + '">' +
       '<span class="time">' + esc(o.time || '') + '</span>' +
       '<span class="home' + (hw ? ' winner' : '') + '">' + UI.club(o.h) + '</span>' +
-      '<span class="res">' + UI.scoreInputs(o.key, o.hg, o.ag, o.editable) + '</span>' +
+      '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable) + '</span>' +
       '<span class="away' + (aw ? ' winner' : '') + '">' + UI.club(o.a) + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
       (o.extra || '') + '</div>';
+  };
+  // Spielpaarung in Tabellen: Name Wappen 2:1 Wappen Name, das Ergebnis immer in der Mitte
+  UI.pairing = function (h, a, score, o) {
+    o = o || {};
+    return '<span class="pairing"><span class="ph">' + UI.club(h, o) + '</span><span class="pc"><b>' + esc(score) + '</b>' + (o.extra ? '<small>' + esc(o.extra) + '</small>' : '') + '</span><span class="pa">' + UI.club(a, o) + '</span></span>';
   };
 
   UI.toast = function (text) {
@@ -119,7 +126,7 @@
   };
   UI.go = function (hash) { if (location.hash === hash) UI.render(); else location.hash = hash; };
 
-  var MAIN = [['start', 'Start'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['termine', 'Termine'], ['vereine', 'Vereine'],
+  var MAIN = [['start', 'Start'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['woche', 'Spielwochen'], ['vereine', 'Vereine'],
     ['archiv', 'Archiv'], ['ansehen', 'Ansehen'], ['abschluss', 'Saisonabschluss'], ['einstellungen', 'Einstellungen']];
 
   function headerHTML(route) {
@@ -176,60 +183,57 @@
 
   // ---------- Ergebnis-Eingabe ----------
   UI.actions = {};
-  function scoreKeys() { return Array.prototype.map.call(document.querySelectorAll('.score[data-k]'), function (el) { return el.getAttribute('data-k'); }); }
-  function focusKey(k, select) {
-    var el = document.querySelector('.score[data-k="' + CSS.escape(k) + '"]');
-    if (el) { el.focus(); if (select) el.select(); }
-    return el;
-  }
-  UI.applyScore = function (key, value) {
+  // Liefert [heim, gast, basisHeim, basisGast] und eine Funktion zum Setzen
+  function scoreTarget(key, pre) {
     var p = key.split('|');
     var season = FR.current(FR.state);
-    var side = p[p.length - 1];
     if (p[0] === 'L') {
       var m = season.leagues[p[1]].days[+p[2] - 1][+p[3]];
-      FR.setLeagueResult(season, p[1], +p[2], +p[3], side === 'h' ? value : m[2], side === 'a' ? value : m[3]);
-    } else if (p[0] === 'R') {
-      var tie = season.relegation[p[1]];
-      if (p[2] === 'x') FR.setRelegationExtra(season, p[1], side, value);
-      else { var leg = tie.legs[+p[2]]; FR.setRelegationResult(season, p[1], +p[2], side === 'h' ? value : leg[2], side === 'a' ? value : leg[3]); }
-    } else if (p[0] === 'C') {
-      var fieldMap = { h: 'hg', a: 'ag', eh: 'eh', ea: 'ea', ph: 'ph', pa: 'pa' };
-      FR.setCupResult(season, p[1], +p[2], +p[3], fieldMap[side], value);
+      return { v: [m[2], m[3], 0, 0], set: function (h, a) { FR.setLeagueResult(season, p[1], +p[2], +p[3], h, a); } };
     }
+    if (p[0] === 'R') {
+      var tie = season.relegation[p[1]];
+      if (p[2] === 'x') {
+        var x = tie.ext || {}, l2 = tie.legs[1];
+        var v = pre === 'p' ? [x.ph, x.pa, 0, 0] : [x.eh, x.ea, l2[2], l2[3]];
+        return { v: v, set: function (h, a) { FR.setRelegationExtraPair(season, p[1], pre, h, a); } };
+      }
+      var leg = tie.legs[+p[2]];
+      return { v: [leg[2], leg[3], 0, 0], set: function (h, a) { FR.setRelegationResult(season, p[1], +p[2], h, a); } };
+    }
+    var cup = FR.cupByKey(season, p[1]), t = cup.rounds[+p[2]].ties[+p[3]];
+    var cv = pre === 'e' ? [t.eh, t.ea, t.hg, t.ag] : pre === 'p' ? [t.ph, t.pa, 0, 0] : [t.hg, t.ag, 0, 0];
+    return { v: cv, set: function (h, a) { FR.setCupPair(season, p[1], +p[2], +p[3], pre, h, a); } };
+  }
+  UI.bumpGoal = function (key, pre, side, dir) {
+    var tg = scoreTarget(key, pre);
+    var h = tg.v[0], a = tg.v[1], bh = tg.v[2] || 0, ba = tg.v[3] || 0;
+    if (h == null || a == null) {
+      if (dir < 0) return false;
+      h = bh; a = ba;
+    } else if (dir < 0 && (side === 'h' ? h <= bh : a <= ba)) {
+      // Minus auf dem Ausgangswert: Ergebnis wieder leeren, wenn beide Seiten dort stehen
+      if (h <= bh && a <= ba) { tg.set(null, null); return true; }
+      return false;
+    }
+    if (side === 'h') h = Math.min(99, h + dir); else a = Math.min(99, a + dir);
+    tg.set(h, a);
+    return true;
+  };
+  UI.actions.goal = function (b) {
+    var ok = UI.bumpGoal(b.getAttribute('data-k'), b.getAttribute('data-p'), b.getAttribute('data-s'), +b.getAttribute('data-d'));
+    if (!ok) return;
+    var y = window.scrollY;
+    UI.render();
+    window.scrollTo(0, y);
   };
 
   UI.bind = function () {
     document.addEventListener('input', function (e) {
       var el = e.target;
-      if (el.classList && el.classList.contains('score')) {
-        var v = el.value.replace(/\D/g, '').slice(0, 2);
-        el.value = v;
-        var key = el.getAttribute('data-k');
-        UI.applyScore(key, v);
-        var advance = v.length >= 1 && UI.opts.autoAdvance !== false && !(v === '1' && UI.opts.twoDigits);
-        UI.render();
-        var keys = scoreKeys();
-        var i = keys.indexOf(key);
-        if (advance && i >= 0 && i + 1 < keys.length) focusKey(keys[i + 1], true);
-        else focusKey(key, false);
-        return;
-      }
       var f = el.getAttribute && el.getAttribute('data-filter');
       if (f && UI.filters[f]) UI.filters[f](el);
     });
-    document.addEventListener('keydown', function (e) {
-      var el = e.target;
-      if (!el.classList || !el.classList.contains('score')) return;
-      if (e.key === 'Enter' || e.key === 'ArrowRight' && el.selectionStart === el.value.length) {
-        var keys = scoreKeys(), i = keys.indexOf(el.getAttribute('data-k'));
-        if (i + 1 < keys.length) { e.preventDefault(); focusKey(keys[i + 1], true); }
-      } else if (e.key === 'ArrowLeft' && el.selectionStart === 0) {
-        var ks = scoreKeys(), j = ks.indexOf(el.getAttribute('data-k'));
-        if (j > 0) { e.preventDefault(); focusKey(ks[j - 1], true); }
-      }
-    });
-    document.addEventListener('focusin', function (e) { if (e.target.classList && e.target.classList.contains('score')) e.target.select(); });
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act]');
       if (!b) return;

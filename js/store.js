@@ -34,7 +34,7 @@
   }
 
   FR.validState = function (st) {
-    return st && st.v && Array.isArray(st.seasons) && st.seasons.length &&
+    return st && st.v === FR.VERSION && Array.isArray(st.seasons) && st.seasons.length &&
       st.seasons.every(function (s) { return s.leagues && s.leagues.BL && s.cups; });
   };
 
