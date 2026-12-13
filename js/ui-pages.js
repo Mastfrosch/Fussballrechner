@@ -190,7 +190,7 @@
   UI.actions.simCups = function () { FR.simCups(FR.current(FR.state)); UI.render(); };
 
   // ---------- Liga ----------
-  var LEAGUE_TABS = [['tabelle', 'Tabelle & Spieltag'], ['kreuz', 'Kreuztabelle'], ['verlauf', 'Tabellenverlauf'], ['statistik', 'Statistik'], ['ewig', 'Ewige Tabelle'], ['historie', 'Meister & Historie']];
+  var LEAGUE_TABS = [['tabelle', 'Tabelle & Spieltag'], ['heimaus', 'Heim/Auswärts'], ['hinrueck', 'Hin-/Rückrunde'], ['kreuz', 'Kreuztabelle'], ['verlauf', 'Tabellenverlauf'], ['statistik', 'Statistik'], ['ewig', 'Ewige Tabelle'], ['historie', 'Meister & Historie']];
   UI.pages.liga = function (route) {
     var lid = FR.L[route[1]] ? route[1] : 'BL';
     var tab = route[2] || 'tabelle';
@@ -415,14 +415,19 @@
     var gamesBox = '<div class="grid cols-2" style="margin-top:16px">' +
       gameTop('Höchste Siege', wins, function (g) { return Math.abs(g.hg - g.ag) * 100 + Math.max(g.hg, g.ag); }, function (g) { return '+' + Math.abs(g.hg - g.ag); }) +
       gameTop('Torreichste Spiele', games, function (g) { return g.hg + g.ag; }, function (g) { var n = g.hg + g.ag; return n + (n === 1 ? ' Tor' : ' Tore'); }) + '</div>';
-    // Teiltabellen
+    return kpi + cats + gamesBox;
+  };
+
+  // Teiltabellen: Heim/Auswärts und Hin-/Rückrunde, je zwei nebeneinander
+  function subTable(season, lid, title, o) {
+    return '<div class="card"><div class="card-head"><h2>' + title + '</h2></div><div class="card-body flush">' + UI.table(season, lid, FR.table(season, lid, o), { noZones: true }) + '</div></div>';
+  }
+  UI.leagueTabs.heimaus = function (season, lid) {
+    return '<div class="twin">' + subTable(season, lid, 'Heimtabelle', { side: 'home' }) + subTable(season, lid, 'Auswärtstabelle', { side: 'away' }) + '</div>';
+  };
+  UI.leagueTabs.hinrueck = function (season, lid) {
     var half = season.leagues[lid].days.length / 2;
-    var sub = function (title, o) {
-      return '<div class="card"><div class="card-head"><h3>' + title + '</h3></div><div class="card-body flush">' + UI.table(season, lid, FR.table(season, lid, o), { noZones: true }) + '</div></div>';
-    };
-    var tables = '<div class="grid cols-2" style="margin-top:16px">' + sub('Heimtabelle', { side: 'home' }) + sub('Auswärtstabelle', { side: 'away' }) + '</div>' +
-      '<div class="grid cols-2" style="margin-top:16px">' + sub('Hinrunde', { to: half }) + sub('Rückrunde', { from: half + 1 }) + '</div>';
-    return kpi + cats + gamesBox + tables;
+    return '<div class="twin">' + subTable(season, lid, 'Hinrunde', { to: half }) + subTable(season, lid, 'Rückrunde', { from: half + 1 }) + '</div>';
   };
 
   UI.leagueTabs.ewig = function (season, lid) {
