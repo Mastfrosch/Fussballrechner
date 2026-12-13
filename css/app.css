@@ -330,3 +330,10 @@ span.koflag { cursor: default; }
 .t th.c { text-align: center; }
 .pairing .club.noid .club-name { font-weight: 700; }
 .cuphist .pairing .pc { min-width: 104px; }
+/* DFB-Pokal-Töpfe */
+.pot-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 24px; align-items: start; }
+.pot-group h3 { font-size: 13px; margin: 0 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.card-head .tag { font-size: 12px; color: var(--mute); font-weight: 700; }
+.grid.pots { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 1250px) { .grid.pots { grid-template-columns: minmax(0, 1fr); } }
+.pots .pot-groups { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }

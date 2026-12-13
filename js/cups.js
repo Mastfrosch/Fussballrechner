@@ -78,6 +78,20 @@
   };
 
   // ---------- Auslosung ----------
+  // DFB-Pokal: stärkste Vereine nach Liga, bei gleicher Liga nach Ansehen
+  FR.dfbSort = function (season, teams, rep) {
+    rep = rep || FR.ansehenAt(season.year);
+    return teams.slice().sort(function (a, b) {
+      return FR.levelOf(season, a) - FR.levelOf(season, b) || (rep[b] || 0) - (rep[a] || 0);
+    });
+  };
+  // Töpfe der 1. Runde: Profitopf (die besten 32) und Amateurtopf, aus der echten Auslosung, sonst neu berechnet
+  FR.dfbPots = function (season, cup) {
+    var r = cup.rounds[0], n = cup.teams.length / 2;
+    var pots = r && r.ties.length === n ? { pro: r.ties.map(function (t) { return t.a; }), am: r.ties.map(function (t) { return t.h; }) } : null;
+    if (!pots) { var all = FR.dfbSort(season, cup.teams); pots = { pro: all.slice(0, n), am: all.slice(n) }; }
+    return { pro: FR.dfbSort(season, pots.pro), am: FR.dfbSort(season, pots.am) };
+  };
   function lowerHome(a, b, season) {
     var la = FR.levelOf(season, a), lb = FR.levelOf(season, b);
     if (lb > la && lb >= 3) return [b, a];
@@ -89,9 +103,7 @@
     var rnd = FR.rng(FR.seedOf(season.year + cup.key + roundIdx + ':' + (cup.reroll || 0)));
     var ties = [];
     if (cup.key === 'dfb' && roundIdx === 0) {
-      var sorted = teams.slice().sort(function (a, b) {
-        return FR.levelOf(season, a) - FR.levelOf(season, b) || (rep[b] || 0) - (rep[a] || 0);
-      });
+      var sorted = FR.dfbSort(season, teams, rep);
       var potA = FR.shuffle(sorted.slice(0, teams.length / 2), rnd);
       var potB = FR.shuffle(sorted.slice(teams.length / 2), rnd);
       potA.forEach(function (a, i) { ties.push({ h: potB[i], a: a }); });

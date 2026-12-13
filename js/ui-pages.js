@@ -545,13 +545,25 @@
       (champ ? '<span class="badge gold" style="background:var(--accent2);padding:6px 12px;border-radius:14px;font-weight:700">Pokalsieger: ' + esc(FR.nameOf(champ)) + '</span>' : '') + '</div>' +
       '<div class="tabs"><a href="' + base + '" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a><a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
     if (tab === 'teilnehmer') {
-      var by = {};
-      cup.teams.forEach(function (id) { var lv = FR.leagueOf(season, id) || 'AM'; (by[lv] || (by[lv] = [])).push(id); });
       var order = FR.LEAGUES.map(function (l) { return l.id; }).concat(['AM']);
-      return head + '<div class="grid cols-auto">' + order.filter(function (k) { return by[k]; }).map(function (k) {
-        return '<div class="card"><div class="card-head"><h3>' + esc(k === 'AM' ? 'Amateurliga' : FR.L[k].name) + '</h3><span class="muted">' + by[k].length + '</span></div><div class="card-body">' +
-          by[k].map(function (id) { return '<div style="padding:3px 0">' + UI.club(id) + '</div>'; }).join('') + '</div></div>';
-      }).join('') + '</div>';
+      // Vereine nach Liga gruppiert
+      var groups = function (list) {
+        var by = {};
+        list.forEach(function (id) { var lv = FR.leagueOf(season, id) || 'AM'; (by[lv] || (by[lv] = [])).push(id); });
+        return order.filter(function (k) { return by[k]; }).map(function (k) {
+          return '<div class="pot-group"><h3>' + esc(k === 'AM' ? 'Amateurliga' : FR.L[k].name) + ' <span class="muted">' + by[k].length + '</span></h3>' +
+            by[k].map(function (id) { return '<div style="padding:3px 0">' + UI.club(id) + '</div>'; }).join('') + '</div>';
+        }).join('');
+      };
+      if (key === 'dfb') {
+        var pots = FR.dfbPots(season, cup);
+        var pot = function (title, list, note) {
+          return '<div class="card"><div class="card-head"><h2>' + title + '</h2><span class="tag">' + list.length + ' Vereine</span><span class="note">' + note + '</span></div><div class="card-body pot-groups">' + groups(list) + '</div></div>';
+        };
+        return head + '<div class="grid pots">' + pot('Profitopf', pots.pro, 'Die besten ' + pots.pro.length + ' nach Liga, bei gleicher Liga nach Ansehen.') +
+          pot('Amateurtopf', pots.am, 'Alle übrigen. In der 1. Runde trifft jeder auf einen Verein aus dem Profitopf und hat Heimrecht.') + '</div>';
+      }
+      return head + '<div class="card"><div class="card-body pot-groups">' + groups(cup.teams) + '</div></div>';
     }
     if (tab === 'sieger') {
       var wins = FR.cupWinners(key);
