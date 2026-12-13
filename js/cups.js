@@ -19,6 +19,15 @@
     if (t.ph != null && t.pa != null && t.ph !== t.pa) return t.ph > t.pa ? t.h : t.a;
     return null;
   };
+  // Ergebnis aus Sicht eines Vereins (seine Tore zuerst)
+  FR.cupScoreFor = function (t, id) {
+    if (t.hg == null) return '–:–';
+    var home = t.h === id, a = home ? t.hg : t.ag, b = home ? t.ag : t.hg;
+    var s = a + ':' + b;
+    if (t.hg === t.ag && t.ph != null && t.pa != null) s += ' n.V., ' + (home ? t.ph : t.pa) + ':' + (home ? t.pa : t.ph) + ' i.E.';
+    else if (t.nv) s += ' n.V.';
+    return s;
+  };
   FR.cupScore = function (t) {
     if (t.hg == null) return '–:–';
     var s = t.hg + ':' + t.ag;

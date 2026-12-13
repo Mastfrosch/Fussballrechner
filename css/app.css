@@ -282,3 +282,20 @@ span.koflag { cursor: default; }
 .pen-row .colon { font-weight: 800; font-size: 18px; }
 .pen-err { color: var(--red); font-size: 13px; text-align: center; margin: 4px 0 0; }
 .dialog .actions .grow { flex: 1; }
+
+/* Startseite: Knöpfe im Hinweis-Band, Chronik mit Reitern */
+.banner .btn:not(.pri) { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .35); color: #fff; }
+.banner .btn:not(.pri):hover { background: rgba(255, 255, 255, .22); }
+.chron-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.chron-tabs button { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 13px; background: #fff; font: inherit; font-size: 12px; font-weight: 700; color: #3d4a5c; cursor: pointer; }
+.chron-tabs button:hover { border-color: var(--accent); }
+.chron-tabs button.on { background: var(--navy2); border-color: var(--navy2); color: #fff; }
+.chron-tabs button.none { color: #b0bac6; }
+.feed.chron { max-height: 520px; overflow-y: auto; }
+.feed.chron li { display: flex; align-items: center; gap: 10px; }
+.feed.chron .when { flex: 0 0 auto; font-size: 11.5px; color: var(--mute); white-space: nowrap; }
+.feed.chron .when b { color: #3d4a5c; }
+.feed.chron .k-aufstieg .ic { color: var(--green); }
+.feed.chron .k-abstieg .ic { color: var(--red); }
+.feed.chron .k-fuehrung .ic { color: #c99a06; }
+.feed.chron li .grow { flex: 1; min-width: 0; }
