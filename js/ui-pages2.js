@@ -68,12 +68,28 @@
   UI.clubTabs = {};
   UI.clubTabs.uebersicht = function (id) {
     var rows = FR.clubSeasons(id).slice().reverse();
+    var real = FR.realHistory(id);
+    var lvl = function (n) { return ' <span class="lvl">(' + n + ')</span>'; };
     var body = rows.map(function (r) {
       var mv = r.move === 'up' ? '<span class="trend-up">▲ Aufstieg' + (r.via ? ' (' + esc(r.via) + ')' : '') + '</span>' : r.move === 'down' ? '<span class="trend-down">▼ Abstieg</span>' : '';
-      return '<tr><td class="l">' + r.name + (r.live ? ' <span class="comp-tag">läuft</span>' : '') + '</td><td class="l">' + (r.lid ? UI.leagueLink(r.lid) : 'Amateurliga') + '</td>' +
+      var level = r.lid ? FR.L[r.lid].level : FR.AMATEUR_LEVEL;
+      return '<tr><td class="l">' + r.name + (r.live ? ' <span class="comp-tag">läuft</span>' : '') + '</td><td class="l">' + (r.lid ? UI.leagueLink(r.lid) : 'Amateurliga') + lvl(level) + '</td>' +
         '<td>' + (r.pl ? r.pl + '.' : '–') + '</td><td>' + (r.sp != null ? r.sp : '') + '</td><td>' + (r.sp != null ? r.s + '-' + r.u + '-' + r.nn : '') + '</td><td>' + (r.sp != null ? r.tg + ':' + r.gt : '') + '</td><td class="pts">' + (r.pkt != null ? r.pkt : '') + '</td>' +
         '<td class="l">' + mv + '</td><td class="l">' + esc(r.dfb) + '</td><td class="l">' + esc(r.land) + '</td></tr>';
     }).join('');
+    // Reale Saisons darunter, eigener Abschnitt; Auf-/Abstieg aus der Ligahöhe im Folgejahr
+    var realBody = real.map(function (r, i) {
+      var newer = i > 0 ? real[i - 1] : null;
+      // 2008 kam die 3. Liga dazu: alles darunter rutschte eine Ebene tiefer. Wer seine Liga hielt, ist nicht abgestiegen.
+      var d = newer && newer.year === r.year + 1 ? newer.level - r.level - (r.year === 2007 ? 1 : 0) : 0;
+      var mv = d < 0 ? '<span class="trend-up">▲ Aufstieg</span>' : d > 0 ? '<span class="trend-down">▼ Abstieg</span>' : (newer && newer.year === 2008 && r.year === 2007 && newer.level !== r.level ? '<span class="muted">Ligareform</span>' : '');
+      return '<tr class="real"><td class="l">' + FR.seasonName(r.year) + '</td><td class="l">' + esc(r.liga) + lvl(r.level) + '</td><td>' + r.pl + '.<small class="muted"> /' + r.n + '</small></td>' +
+        '<td colspan="4"></td><td class="l">' + mv + '</td><td colspan="2"></td></tr>';
+    }).join('');
+    var head = '<tr><th class="l">Saison</th><th class="l">Liga (Ligahöhe)</th><th>Platz</th><th>Sp</th><th>S-U-N</th><th>Tore</th><th>Pkt</th><th class="l">Wechsel</th><th class="l">DFB-Pokal</th><th class="l">Landespokal</th></tr>';
+    var table = '<table class="t hist"><thead>' + head + '</thead><tbody>' +
+      '<tr class="sec"><td colspan="10">Im Rechner</td></tr>' + body +
+      '<tr class="sec real"><td colspan="10">Real seit 2000/01' + (real.length ? '' : ': keine Daten') + '</td></tr>' + realBody + '</tbody></table>';
     var t = FR.clubTitles(id);
     var per = {};
     FR.clubSeasons(id).forEach(function (r) { per[r.league] = (per[r.league] || 0) + 1; });
@@ -82,10 +98,17 @@
     if (t.dfb.length) ers.push('<tr><td class="l">DFB-Pokalsieger</td><td class="l">' + t.dfb.join(', ') + '</td></tr>');
     if (t.land.length) ers.push('<tr><td class="l">Landespokalsieger</td><td class="l">' + t.land.join(', ') + '</td></tr>');
     ers.push('<tr><td class="l">Aufstiege / Abstiege</td><td class="l">' + t.ups + ' / ' + t.downs + '</td></tr>');
+    // reale Meisterschaften (Platz 1) seit 2000/01
+    var realChamp = {};
+    real.forEach(function (r) { if (r.pl === 1) (realChamp[r.liga] = realChamp[r.liga] || []).push(FR.seasonName(r.year)); });
+    Object.keys(realChamp).forEach(function (k) { ers.push('<tr class="real"><td class="l">Meister ' + esc(k) + ' <span class="comp-tag">real</span></td><td class="l">' + realChamp[k].reverse().join(', ') + '</td></tr>'); });
     var member = Object.keys(per).map(function (k) { return '<tr><td class="l">' + esc(k) + '</td><td class="num"><b>' + per[k] + '</b> ' + (per[k] === 1 ? 'Saison' : 'Saisons') + '</td></tr>'; }).join('');
-    return '<div class="grid cols-2"><div class="card"><div class="card-head"><h2>Saisons im Rechner</h2></div><div class="card-body flush"><table class="t"><thead><tr><th class="l">Saison</th><th class="l">Liga</th><th>Platz</th><th>Sp</th><th>S-U-N</th><th>Tore</th><th>Pkt</th><th class="l">Wechsel</th><th class="l">DFB-Pokal</th><th class="l">Landespokal</th></tr></thead><tbody>' + body + '</tbody></table></div></div>' +
+    var byLevel = {};
+    real.forEach(function (r) { byLevel[r.level] = (byLevel[r.level] || 0) + 1; });
+    var realMember = Object.keys(byLevel).sort().map(function (k) { return '<tr class="real"><td class="l">Ligahöhe ' + k + ' <span class="comp-tag">real</span></td><td class="num"><b>' + byLevel[k] + '</b> ' + (byLevel[k] === 1 ? 'Saison' : 'Saisons') + '</td></tr>'; }).join('');
+    return '<div class="grid cols-2"><div class="card"><div class="card-head"><h2>Saisonhistorie</h2><span class="note">In Klammern die Ligahöhe: real bis 2007/08 war die Regionalliga die 3. Liga, danach die 3. Liga Ebene 3, die Regionalliga Ebene 4.</span></div><div class="card-body flush">' + table + '</div></div>' +
       '<div class="grid" style="align-content:start"><div class="card"><div class="card-head"><h2>Erfolge</h2></div><div class="card-body flush"><table class="t"><tbody>' + ers.join('') + '</tbody></table></div></div>' +
-      '<div class="card"><div class="card-head"><h2>Ligazugehörigkeit</h2></div><div class="card-body flush"><table class="t"><tbody>' + member + '</tbody></table></div><p class="note" style="padding:0 14px 8px">Die Amateurliga ist das Sammelbecken unter den Regionalligen und hat keine Ligaspiele.</p></div></div></div>';
+      '<div class="card"><div class="card-head"><h2>Ligazugehörigkeit</h2></div><div class="card-body flush"><table class="t"><tbody>' + member + realMember + '</tbody></table></div><p class="note" style="padding:0 14px 8px">Die Amateurliga ist das Sammelbecken unter den Regionalligen und hat keine Ligaspiele.</p></div></div></div>';
   };
   UI.clubTabs.spiele = function (id, route) {
     var years = FR.state.seasons.map(function (s) { return s.year; });
@@ -178,16 +201,19 @@
     var season = FR.current(FR.state);
     var lines = FR.ansehenLines(id, season.year);
     var total = lines.reduce(function (s, l) { return s + l.val; }, 0);
-    var hist = FR.state.seasons.map(function (s) { return { name: s.name, v: FR.ansehenOf(id, s.year) }; });
+    // Ansehen zu Beginn jeder Saison: real ab 2001/02 (aus den Vorjahren), dann im Rechner
+    var hist = [];
+    for (var y = 2001; y < FR.state.seasons[0].year; y++) hist.push({ name: FR.seasonName(y), short: String(y).slice(2), v: FR.ansehenOf(id, y), real: true });
+    FR.state.seasons.forEach(function (s) { hist.push({ name: s.name, short: String(s.year).slice(2), v: FR.ansehenOf(id, s.year) }); });
     var max = Math.max.apply(null, hist.map(function (h) { return h.v; }).concat([1]));
-    var bars = '<div style="display:flex;align-items:flex-end;gap:6px;height:160px;padding:10px 14px">' + hist.map(function (h) {
-      return '<div style="flex:1;text-align:center;font-size:11px" title="' + FR.fmt(h.v) + '"><div style="background:var(--accent);height:' + Math.max(2, 130 * h.v / max) + 'px;border-radius:3px 3px 0 0"></div>' + h.name + '</div>';
-    }).join('') + '</div>';
-    var body = lines.filter(function (l) { return l.val >= 0.5; }).map(function (l) {
-      return '<tr><td class="l">' + FR.seasonName(l.year) + (l.real ? ' <span class="comp-tag">real</span>' : '') + '</td><td class="l">' + esc(l.label) + '</td><td>' + FR.fmt(l.pts) + '</td><td>' + Math.round(l.w * 100) + ' %</td><td class="pts">' + FR.fmt(l.val) + '</td></tr>';
+    var bars = '<div class="rep-bars">' + hist.map(function (h) {
+      return '<div title="' + h.name + ': ' + FR.fmt(h.v) + (h.real ? ' (real)' : '') + '"><i class="' + (h.real ? 'real' : '') + '" style="height:' + Math.max(2, 150 * h.v / max) + 'px"></i><span>' + h.short + '</span></div>';
+    }).join('') + '</div><p class="note" style="padding:0 14px">Grau: Ansehen zu Beginn der realen Saisons, orange: im Rechner.</p>';
+    var body = lines.filter(function (l) { return l.val > 0; }).map(function (l) {
+      return '<tr' + (l.real ? ' class="real"' : '') + '><td class="l">' + FR.seasonName(l.year) + (l.real ? ' <span class="comp-tag">real</span>' : '') + '</td><td class="l">' + esc(l.label) + '</td><td>' + UI.num1(l.pts) + '</td><td>×' + String(l.w).replace('.', ',') + '</td><td class="pts">' + UI.num1(l.val) + '</td></tr>';
     }).join('');
     return '<div class="grid cols-2"><div class="card"><div class="card-head"><h2>Zusammensetzung</h2><span class="grow"></span><b>' + FR.fmt(total) + '</b></div><div class="card-body flush scroll-y"><table class="t"><thead><tr><th class="l">Saison</th><th class="l">Grund</th><th>Punkte</th><th>Gewicht</th><th>Wert</th></tr></thead><tbody>' + body + '</tbody></table></div></div>' +
-      '<div class="card"><div class="card-head"><h2>Ansehen zu Saisonbeginn</h2></div>' + bars + '<p class="note" style="padding:0 14px 10px">Die letzte abgeschlossene Saison zählt voll, jede ältere 18 % weniger. Nach zehn Jahren bleiben 4 % als Tradition. Eine Saison zählt erst, wenn die nächste gestartet ist.</p></div></div>';
+      '<div class="card"><div class="card-head"><h2>Ansehen zu Saisonbeginn</h2></div>' + bars + '<p class="note" style="padding:0 14px 10px">Jede Saison bringt Punkte nach Ligahöhe und Platz. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, alle älteren einfach. Eine Saison zählt erst, wenn die nächste gestartet ist.</p></div></div>';
   };
 
   // ---------- Archiv ----------
@@ -291,11 +317,16 @@
       '<input class="field" placeholder="Verein suchen" data-filter="rep" style="width:220px"><select class="field" data-act-change="repFilter">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>' +
       '<div class="grid cols-2"><div class="card"><div class="card-body flush"><table class="t" id="repTable"><thead><tr><th>#</th><th>±</th><th class="l">Verein</th><th class="l">Liga</th><th class="l">Bundesland</th><th>Ansehen</th><th>Änderung</th></tr></thead><tbody>' + body + '</tbody></table></div></div>' +
       '<div class="card" style="align-self:start"><div class="card-head"><h2>So entsteht das Ansehen</h2></div><div class="card-body">' +
-      '<p>Jede Saison bringt Punkte nach Spielklasse und Platz: Bundesliga 1.000, 2. Bundesliga 560, 3. Bundesliga 320, 4. Liga 190, Regionalliga 110, Amateurliga 60 (mal 0,7 für den Letzten bis 1,3 für den Meister).</p>' +
-      '<p>Dazu kommen Titel (Deutscher Meister +600) und der Pokal: DFB-Pokal von 15 Punkten (1. Runde) bis 450 (Sieg), Landespokal bis 60.</p>' +
-      '<p>Die letzte abgeschlossene Saison zählt voll, jede ältere 18 % weniger. Saisons, die länger als zehn Jahre her sind, bleiben mit 4 % als Tradition erhalten. Zum Start fließen die realen Platzierungen seit 2000/01 ein.</p>' +
+      '<p>Jede Saison bringt Punkte nach Ligahöhe und Platz, real ab 2000/01 und jede Saison im Rechner. Der Meister bekommt den oberen Wert, der Letzte den unteren, dazwischen gleichmäßig:</p>' +
+      '<table class="t"><thead><tr><th class="l">Ligahöhe</th><th>Meister</th><th>Letzter</th></tr></thead><tbody>' +
+      Object.keys(FR.ANSEHEN.levels).slice(0, 6).map(function (k) { var r = FR.ANSEHEN.levels[k]; return '<tr><td class="l">' + k + ' · ' + esc(UI.levelNames[k] || '') + '</td><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') +
+      '<tr><td class="l">Amateurliga im Rechner</td><td colspan="2">' + FR.ANSEHEN.pool + '</td></tr></tbody></table>' +
+      '<p>Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, alle älteren einfach.</p>' +
+      '<p>Im Rechner kommen Pokalrunden dazu: DFB-Pokal von 1 (1. Runde) bis 16 (Sieg), Landespokal bis 3.</p>' +
       '<p class="note">Das Ansehen wird erst aktualisiert, wenn die nächste Saison startet. Es bestimmt die Topspiele bei den Anstoßzeiten, die Töpfe im DFB-Pokal und die Teilnehmer der Landespokale.</p></div></div></div>';
   };
+  UI.levelNames = { 1: 'Bundesliga', 2: '2. Bundesliga', 3: '3. Bundesliga · real 3. Liga, bis 2008 Regionalliga', 4: '4. Liga · real Regionalliga, bis 2008 Oberliga', 5: 'Regionalliga · real Oberliga', 6: 'Verbands- und Landesligen' };
+  UI.num1 = function (v) { return (Math.round(v * 10) / 10).toLocaleString('de-DE', { maximumFractionDigits: 1 }); };
   UI.actions.repFilter = function (el) { UI.opts.repFilter = el.value; UI.render(); };
   UI.filters.rep = function (el) {
     var q = el.value.trim().toLowerCase();

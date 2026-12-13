@@ -1,4 +1,5 @@
-/* Fußballrechner – Ansehen: aus realer Vorgeschichte und den gespielten Saisons.
+/* Fußballrechner – Ansehen: Punkte je Saison nach Ligahöhe und Platz, real ab 2000/01 und im Rechner.
+   Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, ältere einfach.
    Eine Saison zählt erst, wenn sie abgeschlossen und die nächste gestartet ist. */
 (function (FR) {
   'use strict';
@@ -7,22 +8,19 @@
   FR.version = 0;
   FR.invalidate = function () { FR.version++; memo = {}; seasonMemo = {}; if (FR.statsReset) FR.statsReset(); };
 
+  // Punkte einer Saison nach Ligahöhe und Platz
   FR.leaguePoints = function (level, pl, n) {
-    var base = A.base[level] || 2;
-    if (pl == null || !n) return { pts: base * 0.85, champ: 0 };
-    var f = n > 1 ? 0.7 + 0.6 * (n - pl) / (n - 1) : 1;
-    var champ = pl === 1 ? (A.champion[level] || 0) : 0;
-    return { pts: base * f + champ, champ: champ };
+    var r = A.levels[level] || [1, 1];
+    if (pl == null || !n) return { pts: A.pool };
+    var f = n > 1 ? (pl - 1) / (n - 1) : 0;
+    return { pts: Math.round((r[0] - (r[0] - r[1]) * f) * 10) / 10 };
   };
+  // Gewicht nach Alter (1 = letzte abgeschlossene Saison)
   FR.weightFor = function (age) {
     if (age < 1) return 0;
-    if (age <= A.window) return Math.pow(A.decay, age - 1);
-    return A.tradition;
+    for (var i = 0; i < A.weights.length; i++) if (age <= A.weights[i][0]) return A.weights[i][1];
+    return A.rest;
   };
-
-  var DFB_PTS = { '1. Runde': A.dfb.r1, '2. Runde': A.dfb.r2, 'Achtelfinale': A.dfb.af, 'Viertelfinale': A.dfb.vf,
-    'Halbfinale': A.dfb.hf, 'Finale': A.dfb.final, 'Sieger': A.dfb.win };
-  var LAND_PTS = { 'Halbfinale': A.land.hf, 'Finale': A.land.final, 'Sieger': A.land.win };
 
   // Punkte-Zeilen einer abgeschlossenen Saison je Verein
   function seasonLines(season) {
@@ -34,16 +32,15 @@
       var tab = FR.table(season, l.id);
       tab.forEach(function (r) {
         inLeague[r.id] = 1;
-        var p = FR.leaguePoints(l.level, r.pl, tab.length);
-        push(r.id, { year: season.year, kind: 'liga', label: l.name + ', Platz ' + r.pl + (r.pl === 1 ? ' (Meister)' : ''), pts: p.pts });
+        push(r.id, { year: season.year, kind: 'liga', label: l.name + ' (' + l.level + '), ' + r.pl + '. Platz', pts: FR.leaguePoints(l.level, r.pl, tab.length).pts });
       });
     });
     FR.TEAM_LIST.forEach(function (t) {
-      if (!inLeague[t.id]) push(t.id, { year: season.year, kind: 'liga', label: 'Amateurliga', pts: FR.leaguePoints(FR.AMATEUR_LEVEL, null, 0).pts });
+      if (!inLeague[t.id]) push(t.id, { year: season.year, kind: 'liga', label: 'Amateurliga (' + FR.AMATEUR_LEVEL + ')', pts: A.pool });
     });
     FR.cupList(season).forEach(function (cup) {
       var reach = FR.cupReach(cup);
-      var table = cup.key === 'dfb' ? DFB_PTS : LAND_PTS;
+      var table = cup.key === 'dfb' ? A.dfb : A.land;
       Object.keys(reach).forEach(function (id) {
         var pts = table[reach[id]];
         if (pts) push(id, { year: season.year, kind: cup.key === 'dfb' ? 'dfb' : 'land', label: cup.name + ': ' + reach[id], pts: pts });
@@ -53,13 +50,17 @@
     return out;
   }
 
-  function historyLines(id) {
+  // Reale Ligahistorie eines Vereins ab 2000/01: [{year, level, pl, n, liga}] (neueste zuerst)
+  FR.realHistory = function (id) {
     var H = (globalThis.window || globalThis).FR_HIST;
     var rows = H && H.rows[id];
     if (!rows) return [];
-    return rows.map(function (r) {
-      var p = FR.leaguePoints(r[1], r[2], r[3]);
-      return { year: r[0], kind: 'liga', real: true, label: (H.ligas[r[4]] || 'Liga') + ', Platz ' + r[2], pts: p.pts };
+    return rows.map(function (r) { return { year: r[0], level: r[1], pl: r[2], n: r[3], liga: H.ligas[r[4]] || 'Liga' }; })
+      .sort(function (a, b) { return b.year - a.year; });
+  };
+  function historyLines(id) {
+    return FR.realHistory(id).map(function (r) {
+      return { year: r.year, kind: 'liga', real: true, label: r.liga + ' (' + r.level + '), ' + r.pl + '. Platz', pts: FR.leaguePoints(r.level, r.pl, r.n).pts };
     });
   }
 

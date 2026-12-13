@@ -65,14 +65,15 @@
 
   // Ansehen: Punkte je Saison nach Spielklasse, Platzierung, Titel und Pokal.
   // Gewichtung nach Alter: letzte Saison voll, dann 18 Prozent weniger je Jahr, älter als 10 Jahre bleibt Tradition.
+  // Ansehen: Punkte je Saison nach Spielklasse (Ligahöhe) und Platz. [Meister, Letzter], dazwischen gleichmäßig.
+  // Zählt ab 2000/01 (real) und alle Saisons im Rechner. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, alle älteren einfach.
   FR.ANSEHEN = {
-    base: { 1: 1000, 2: 560, 3: 320, 4: 190, 5: 110, 6: 60, 7: 32, 8: 16, 9: 8, 10: 4 },
-    champion: { 1: 600, 2: 160, 3: 100, 4: 70, 5: 45, 6: 20, 7: 10 },
-    dfb: { r1: 15, r2: 35, af: 70, vf: 120, hf: 190, final: 280, win: 450 },
-    land: { hf: 15, final: 30, win: 60 },
-    decay: 0.82,
-    window: 10,
-    tradition: 0.04
+    levels: { 1: [100, 50], 2: [50, 30], 3: [30, 18], 4: [18, 11], 5: [11, 7], 6: [7, 4], 7: [4, 2], 8: [2, 1] },
+    pool: 5, // Amateurliga im Rechner (ohne Platz)
+    weights: [[5, 2], [10, 1.5]], rest: 1,
+    // nur im Rechner: Pokalrunden
+    dfb: { '1. Runde': 1, '2. Runde': 2, 'Achtelfinale': 4, 'Viertelfinale': 6, 'Halbfinale': 9, 'Finale': 12, 'Sieger': 16 },
+    land: { 'Halbfinale': 1, 'Finale': 2, 'Sieger': 3 }
   };
 
   FR.WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];

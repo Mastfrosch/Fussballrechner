@@ -129,7 +129,7 @@
   // ---------- Testwerkzeuge: Ergebnisse auswürfeln (nach Ansehen) ----------
   function poisson(l, rnd) { var L = Math.exp(-l), k = 0, p = 1; do { k++; p *= rnd(); } while (p > L); return Math.min(k - 1, 9); }
   FR.simGoals = function (h, a, rep, rnd) {
-    var sh = (rep[h] || 0) + 300, sa = (rep[a] || 0) + 300;
+    var sh = (rep[h] || 0) + 150, sa = (rep[a] || 0) + 150;
     var r = Math.pow(sh / sa, 0.5);
     return [poisson(1.42 * r, rnd), poisson(1.12 / r, rnd)];
   };
