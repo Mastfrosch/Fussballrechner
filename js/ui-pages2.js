@@ -369,34 +369,59 @@
       return head + '<div class="card"><div class="empty">Der Saisonabschluss öffnet sich, wenn alle Spiele gespielt sind. Offen: ' + esc(open.join(', ')) + '.</div></div>';
     }
     var plan = FR.transitionPlan(season);
-    // Pyramide: Karten je Liga, dazwischen wer auf- und wer absteigt
-    var card = function (lid) {
-      var l = FR.L[lid], tab = FR.table(season, lid);
-      var mv = plan.moves.filter(function (m) { return m.from === lid && m.to !== lid; });
-      var rows = [tab[0]].concat(mv.map(function (m) { return tab[m.pl - 1]; })).filter(function (r, i, a) { return r && a.indexOf(r) === i; }).sort(function (x, y) { return x.pl - y.pl; });
-      return '<div class="card"><div class="card-head"><h3>' + esc(l.name) + '</h3></div><div class="card-body flush"><table class="t"><tbody>' + rows.map(function (r) {
-        var m = mv.filter(function (x) { return x.id === r.id; })[0];
-        var arrow = m ? (m.type === 'up' ? '<span class="trend-up">▲</span>' : '<span class="trend-down">▼</span>') : '🏆';
-        return '<tr' + (r.pl === 1 ? ' class="mark"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="l muted">' + (m && m.via && /Relegation/.test(m.via) ? esc(m.via) : '') + '</td><td>' + arrow + '</td></tr>';
-      }).join('') + '</tbody></table></div></div>';
+    // Pyramide: je Liga Meister, wer die Liga verlässt und wer neu dazukommt
+    var levelName = function (lv) { return lv === 4 ? '4. Liga' : lv === 5 ? 'Regionalliga' : ''; };
+    var into = function (ids) {
+      // Zielname: eine Liga -> ihr Name, mehrere -> Ebene ("4. Liga", "Regionalliga")
+      var u = ids.filter(function (x, i) { return ids.indexOf(x) === i; });
+      if (u.length === 1) return u[0] === 'AM' ? 'Amateurliga' : FR.L[u[0]].name;
+      return levelName(FR.L[u[0]].level);
     };
-    var who = function (m) { return '<span class="pyr-club">' + UI.crest(m.id, 'sm') + esc(FR.shortName(m.id)) + (m.via === 'Relegation' ? ' <small>(Rel.)</small>' : '') + '</span>'; };
-    // upper: Ligen oben, lower: Ligen unten
-    var conn = function (upper, lower) {
-      var ups = plan.moves.filter(function (m) { return m.type === 'up' && lower.indexOf(m.from) >= 0 && upper.indexOf(m.to) >= 0; });
-      var downs = plan.moves.filter(function (m) { return m.type === 'down' && upper.indexOf(m.from) >= 0 && lower.indexOf(m.to) >= 0; });
-      if (!ups.length && !downs.length) return '<div class="pyr-conn"></div>';
-      return '<div class="pyr-conn">' + (ups.length ? '<div class="up"><b>▲</b>' + ups.map(who).join('') + '</div>' : '') + (downs.length ? '<div class="down"><b>▼</b>' + downs.map(who).join('') + '</div>' : '') + '</div>';
+    var short = function (lid) { return lid === 'AM' ? 'Amateurliga' : FR.L[lid].short; };
+    var entry = function (m, pl, tag) {
+      return '<div class="mv-row"><span class="mv-pl">' + (pl ? pl + '.' : '') + '</span>' + UI.club(m.id) +
+        (m.via === 'Relegation' ? '<span class="mv-tag rel">Relegation</span>' : '') + (tag ? '<span class="mv-tag">' + esc(tag) + '</span>' : '') + '</div>';
+    };
+    var group = function (cls, icon, title, list, tagOf) {
+      if (!list.length) return '';
+      return '<div class="mv-group ' + cls + '"><div class="mv-head"><span class="mv-ic">' + icon + '</span>' + title + ' <span class="mv-n">' + list.length + '</span></div>' +
+        list.map(function (x) { return entry(x.m, x.pl, tagOf ? tagOf(x.m) : ''); }).join('') + '</div>';
+    };
+    var card = function (lid, width) {
+      var l = FR.L[lid], tab = FR.table(season, lid), pl = {};
+      tab.forEach(function (r) { pl[r.id] = r.pl; });
+      var out = plan.moves.filter(function (m) { return m.from === lid && m.to !== lid; });
+      var inn = plan.moves.filter(function (m) { return m.to === lid && m.from !== lid; });
+      var byPl = function (a, b2) { return (a.pl || 99) - (b2.pl || 99); };
+      var outUp = out.filter(function (m) { return m.type === 'up'; }).map(function (m) { return { m: m, pl: m.pl }; }).sort(byPl);
+      var outDown = out.filter(function (m) { return m.type === 'down'; }).map(function (m) { return { m: m, pl: m.pl }; }).sort(byPl);
+      var inDown = inn.filter(function (m) { return m.type === 'down'; }).map(function (m) { return { m: m, pl: m.pl }; }).sort(byPl);
+      var inUp = inn.filter(function (m) { return m.type === 'up'; }).map(function (m) { return { m: m, pl: m.from === 'AM' ? 0 : m.pl }; }).sort(byPl);
+      var multi = function (list, key) { var u = {}; list.forEach(function (x) { u[x.m[key]] = 1; }); return Object.keys(u).length > 1; };
+      var tagTo = multi(outDown, 'to') ? function (m) { return short(m.to); } : null;
+      var tagFrom = multi(inUp, 'from') ? function (m) { return short(m.from); } : null;
+      var tagFromD = multi(inDown, 'from') ? function (m) { return short(m.from); } : null;
+      var leave = group('up', '▲', 'Aufstieg in die ' + (outUp.length ? into(outUp.map(function (x) { return x.m.to; })) : ''), outUp) +
+        group('down', '▼', 'Abstieg in die ' + (outDown.length ? into(outDown.map(function (x) { return x.m.to; })) : ''), outDown, tagTo);
+      var need = plan.need[lid] || 0, chosen = inUp.filter(function (x) { return x.m.from === 'AM'; }).length;
+      var come = group('down', '▼', 'Absteiger aus der ' + (inDown.length ? into(inDown.map(function (x) { return x.m.from; })) : ''), inDown, tagFromD) +
+        group('up', '▲', 'Aufsteiger aus der ' + (inUp.length ? into(inUp.map(function (x) { return x.m.from; })) : ''), inUp, tagFrom) +
+        (need > chosen ? '<div class="mv-open">Noch ' + (need - chosen) + ' ' + (need - chosen === 1 ? 'Aufsteiger' : 'Aufsteiger') + ' aus der Amateurliga offen – <a href="#picks" data-act="toPicks">unten wählen</a></div>' : '');
+      var champ = tab[0].id;
+      return '<div class="card mv-card" style="width:' + width + '"><div class="mv-top"><span class="mv-level">' + l.level + '</span><h3>' + esc(l.name) + '</h3><span class="grow"></span>' +
+        '<span class="mv-champ" title="Meister">🏆 ' + UI.club(champ) + '</span></div>' +
+        '<div class="mv-cols"><div class="mv-col"><div class="mv-colhead">Verlässt die Liga</div>' + (leave || '<div class="mv-none">–</div>') + '</div>' +
+        '<div class="mv-col"><div class="mv-colhead">Neu in der Liga</div>' + (come || '<div class="mv-none">–</div>') + '</div></div></div>';
     };
     var row = function (cls, cells) { return '<div class="pyr-row ' + cls + '">' + cells.map(function (c) { return '<div class="pyr-cell">' + c + '</div>'; }).join('') + '</div>'; };
-    var cards = '<div class="pyr">' +
-      row('one', [card('BL')]) + row('one', [conn(['BL'], ['BL2'])]) +
-      row('one', [card('BL2')]) + row('one', [conn(['BL2'], ['BL3'])]) +
-      row('one', [card('BL3')]) + row('two', [conn(['BL3'], ['L4NO']), conn(['BL3'], ['L4SW'])]) +
-      row('two', [card('L4NO'), card('L4SW')]) + row('two', [conn(['L4NO'], ['RGN', 'RGNO']), conn(['L4SW'], ['RGW', 'RGS'])]) +
-      row('four', [card('RGN'), card('RGNO'), card('RGW'), card('RGS')]) +
-      row('four', ['RGN', 'RGNO', 'RGW', 'RGS'].map(function (rg) { return conn([rg], ['AM']); })) +
-      '<div class="pyr-am">Amateurliga</div></div>';
+    var cards = '<p class="note" style="margin:-4px 0 12px">Je Liga steht oben der Meister, links wer die Liga verlässt, rechts wer neu dazukommt. Die Zahl vor dem Verein ist sein Platz in dieser Saison.</p>' +
+      '<div class="pyr">' +
+      row('one', [card('BL', 'min(100%, 760px)')]) +
+      row('one', [card('BL2', 'min(100%, 900px)')]) +
+      row('one', [card('BL3', 'min(100%, 1040px)')]) +
+      row('two', [card('L4NO', '100%'), card('L4SW', '100%')]) +
+      row('four', [card('RGN', '100%'), card('RGNO', '100%'), card('RGW', '100%'), card('RGS', '100%')]) +
+      '</div>';
     var cups = FR.cupList(season).map(function (c) { return '<div class="inline" style="padding:3px 0"><span class="muted" style="width:230px">' + esc(c.name) + '</span>' + UI.club(FR.cupChampion(c)) + '<span class="muted">gegen ' + esc(FR.shortName(FR.cupFinalist(c))) + ', ' + esc(FR.cupScoreFor(c.rounds[c.rounds.length - 1].ties[0], FR.cupChampion(c))) + '</span></div>'; }).join('');
     // Ansehen-Vorschau
     var before = FR.ansehenAt(season.year), after = FR.ansehenPreview(season);
@@ -439,9 +464,10 @@
       '<h2 style="margin:6px 0 10px">Meister, Auf- und Absteiger</h2>' + cards +
       '<h2 style="margin:18px 0 10px">Pokalsieger</h2><div class="card"><div class="card-body">' + cups + '</div></div>' +
       '<h2 style="margin:18px 0 10px">Ansehen</h2><p class="note">So ändert sich das Ansehen, wenn die neue Saison startet.</p><div class="grid cols-2">' + repTable('Top 30 Gewinner', up) + repTable('Top 30 Verlierer', down) + '</div>' +
-      '<h2 style="margin:18px 0 10px">Aufsteiger aus der Amateurliga</h2><p class="note">Die Amateurliga ist das Sammelbecken unter den Regionalligen. Wähle je Regionalliga so viele Vereine aus ihren Bundesländern, wie Plätze frei sind.</p>' +
+      '<h2 id="picks" style="margin:18px 0 10px">Aufsteiger aus der Amateurliga</h2><p class="note">Die Amateurliga ist das Sammelbecken unter den Regionalligen. Wähle je Regionalliga so viele Vereine aus ihren Bundesländern, wie Plätze frei sind.</p>' +
       '<input class="field" placeholder="Verein suchen" data-filter="picks" value="' + esc(UI.opts.pickQuery || '') + '" style="width:280px;margin-bottom:12px">' + picks;
   };
+  UI.actions.toPicks = function () { var el = document.getElementById('picks'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   UI.actions.pick = function (b) {
     var season = FR.current(FR.state);
     var rg = b.getAttribute('data-rg'), id = b.getAttribute('data-id');
