@@ -348,3 +348,21 @@ span.koflag { cursor: default; }
 .quali-t td.team .club { max-width: 100%; }
 .quali-t td.det { white-space: normal; line-height: 1.3; padding-top: 5px; padding-bottom: 5px; }
 .quali-t td.det small { display: block; font-size: 11.5px; }
+/* Saisonabschluss als Pyramide */
+.pyr { display: grid; gap: 0; margin-bottom: 18px; }
+.pyr-row { display: grid; gap: 16px; }
+.pyr-row.one { grid-template-columns: minmax(0, 1fr); }
+.pyr-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pyr-row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pyr-cell { display: flex; justify-content: center; align-items: flex-start; min-width: 0; }
+.pyr-cell > .card { width: min(100%, 460px); }
+.pyr-conn { width: min(100%, 460px); min-height: 18px; padding: 6px 0; display: flex; flex-direction: column; align-items: center; gap: 3px; position: relative; font-size: 12.5px; }
+.pyr-conn::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px dashed #c9d2dd; z-index: 0; }
+.pyr-conn .up, .pyr-conn .down { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 3px 12px; }
+.pyr-conn .up b { color: var(--green); }
+.pyr-conn .down b { color: var(--red); }
+.pyr-club { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: #2d3a4b; }
+.pyr-club .crest { width: 18px; height: 18px; flex-basis: 18px; }
+.pyr-club small { font-weight: 400; color: var(--mute); }
+.pyr-am { justify-self: center; margin-top: 2px; padding: 5px 16px; border-radius: 14px; background: #e6ebf1; color: #3d4a5c; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+@media (max-width: 1250px) { .pyr-row.two, .pyr-row.four { grid-template-columns: minmax(0, 1fr); } }
