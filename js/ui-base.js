@@ -122,10 +122,10 @@
     return '<span class="pairing"><span class="ph">' + UI.club(h, o) + '</span><span class="pc"><b>' + esc(score) + '</b>' + (o.extra ? '<small>' + esc(o.extra) + '</small>' : '') + '</span><span class="pa">' + UI.club(a, o) + '</span></span>';
   };
 
-  // Ergebnis teilen: "1:1 n.V., 4:3 i.E." -> groß "1:1", klein "n.V., 4:3 i.E."
+  // Ergebnis teilen: "1:1, 4:3 i.E." -> groß "1:1", klein "4:3 i.E."
   // Klein darunter nur das Entscheidende: "n.V." oder "4:3 i.E." (bzw. "Wdh. 1:0")
   UI.splitScore = function (score) {
-    var m = /^(\S+)\s+(.*)$/.exec(score || '');
+    var m = /^(\S+?),?\s+(.*)$/.exec(score || '');
     return m ? [m[1], m[2].replace(/^n\.V\.,\s*/, '')] : [score || '', ''];
   };
   // Paarung aus der realen Historie: Name Wappen 3:2 Wappen Name, Vereine ohne Platz im Rechner nur mit Namen

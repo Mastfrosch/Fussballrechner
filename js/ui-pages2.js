@@ -380,7 +380,7 @@
         return '<tr' + (r.pl === 1 ? ' class="mark"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="l muted">' + (m && m.via && /Relegation/.test(m.via) ? esc(m.via) : '') + '</td><td>' + arrow + '</td></tr>';
       }).join('') + '</tbody></table>' + (inn.length ? '<p class="note" style="padding:0 14px">Neu: ' + inn.map(function (m) { return esc(FR.shortName(m.id)); }).join(', ') + '</p>' : '') + '</div></div>';
     }).join('');
-    var cups = FR.cupList(season).map(function (c) { return '<div class="inline" style="padding:3px 0"><span class="muted" style="width:230px">' + esc(c.name) + '</span>' + UI.club(FR.cupChampion(c)) + '<span class="muted">gegen ' + esc(FR.shortName(FR.cupFinalist(c))) + ', ' + esc(FR.cupScore(c.rounds[c.rounds.length - 1].ties[0])) + '</span></div>'; }).join('');
+    var cups = FR.cupList(season).map(function (c) { return '<div class="inline" style="padding:3px 0"><span class="muted" style="width:230px">' + esc(c.name) + '</span>' + UI.club(FR.cupChampion(c)) + '<span class="muted">gegen ' + esc(FR.shortName(FR.cupFinalist(c))) + ', ' + esc(FR.cupScoreFor(c.rounds[c.rounds.length - 1].ties[0], FR.cupChampion(c))) + '</span></div>'; }).join('');
     // Ansehen-Vorschau
     var before = FR.ansehenAt(season.year), after = FR.ansehenPreview(season);
     var diffs = FR.TEAM_LIST.map(function (t) { return { id: t.id, b: before[t.id] || 0, a: after[t.id] || 0 }; }).map(function (x) { x.d = x.a - x.b; return x; });

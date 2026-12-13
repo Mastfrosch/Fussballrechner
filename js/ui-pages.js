@@ -326,7 +326,7 @@
 
   // Eine Zeile mit Spielpaarung für Tabellen: [Info] [Name Wappen 2:1 Wappen Name]
   function matchLine(m, showSeason) {
-    var extra = m.ph != null ? 'n.V., ' + m.ph + ':' + m.pa + ' i.E.' : m.nv ? 'n.V.' : '';
+    var extra = m.ph != null ? m.ph + ':' + m.pa + ' i.E.' : m.nv ? 'n.V.' : '';
     return '<tr><td class="l muted">' + (showSeason ? FR.seasonName(m.y) + ', ' : '') + esc(m.rd) + '</td><td class="pair">' + UI.pairing(m.h, m.a, m.hg + ':' + m.ag, { extra: extra }) + '</td></tr>';
   }
   UI.matchLine = matchLine;

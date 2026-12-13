@@ -59,7 +59,7 @@ allPages('Saison 1 leer');
   UI.bumpGoal(c, '', 'h', 1); UI.bumpGoal(c, '', 'a', 1);
   if (FR.cupWinner(t) != null) fails.push('Gleichstand ohne Sieger erwartet');
   FR.setCupPens(s, 'dfb', 0, 0, 5, 4);
-  if (FR.cupWinner(t) !== t.h || FR.cupScore(t) !== '1:1 n.V., 5:4 i.E.') fails.push('i.E.: ' + FR.cupScore(t));
+  if (FR.cupWinner(t) !== t.h || FR.cupScore(t) !== '1:1, 5:4 i.E.') fails.push('i.E.: ' + FR.cupScore(t));
   UI.bumpGoal(c, '', 'h', 1);
   if (t.ph != null || FR.cupWinner(t) !== t.h || FR.cupScore(t) !== '2:1 n.V.') fails.push('Pokal n.V.: ' + JSON.stringify(t));
   FR.setCupFlag(s, 'dfb', 0, 0, false);
