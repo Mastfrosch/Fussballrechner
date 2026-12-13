@@ -122,6 +122,21 @@
     return '<span class="pairing"><span class="ph">' + UI.club(h, o) + '</span><span class="pc"><b>' + esc(score) + '</b>' + (o.extra ? '<small>' + esc(o.extra) + '</small>' : '') + '</span><span class="pa">' + UI.club(a, o) + '</span></span>';
   };
 
+  // Ergebnis teilen: "1:1 n.V., 4:3 i.E." -> groß "1:1", klein "n.V., 4:3 i.E."
+  UI.splitScore = function (score) {
+    var m = /^(\S+)\s+(.*)$/.exec(score || '');
+    return m ? [m[1], m[2]] : [score || '', ''];
+  };
+  // Paarung aus der realen Historie: Name Wappen 3:2 Wappen Name, Vereine ohne Platz im Rechner nur mit Namen
+  UI.realPairing = function (hName, hId, aName, aId, score) {
+    var sc = UI.splitScore(score);
+    return '<span class="pairing"><span class="ph">' + UI.realClub(hName, hId) + '</span><span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span><span class="pa">' + UI.realClub(aName, aId) + '</span></span>';
+  };
+  UI.finalPairing = function (w) {
+    var sc = UI.splitScore(FR.cupScoreFor(w.tie, w.id));
+    return UI.pairing(w.id, w.fin, sc[0], { extra: sc[1] });
+  };
+
   UI.toast = function (text) {
     var el = document.createElement('div');
     el.className = 'toast'; el.textContent = text;
