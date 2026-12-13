@@ -496,24 +496,26 @@
     R.fdgb.forEach(function (f) { (by[f[0]] = by[f[0]] || {}).f = f; });
     var years = Object.keys(by).map(Number).sort(function (a, b) { return b - a; });
     var fdgbFrom = R.fdgb[R.fdgb.length - 1][0], fdgbTo = R.fdgb[0][0];
-    var cells = function (f) { return '<td class="pair">' + UI.realPairing(f[2], f[3], f[5], f[6], f[4]) + '</td>'; };
-    var none = '<td class="muted pair">nicht ausgetragen</td>';
-    var blank = '<td class="split"></td><td class="pair"></td>';
     var lab = function (y) { return FR.seasonName(y - 1); };
-    var calc = wins.map(function (w) {
-      return '<tr><td class="l">' + w.name + '</td><td class="pair">' + UI.finalPairing(w) + '</td>' + blank + '</tr>';
-    }).join('');
-    var real = years.map(function (y) {
-      var e = by[y], inF = y >= fdgbFrom && y <= fdgbTo;
-      var left = '<td class="l">' + lab(y) + '</td>' + (e.d ? cells(e.d) : none);
-      var right = !inF ? blank : e.f ? '<td class="l split">' + esc(e.f[1]) + '</td>' + cells(e.f) : '<td class="split"></td>' + none;
-      return '<tr>' + left + right + '</tr>';
+    var half = function (f) { return '<td class="pair half">' + UI.realPairing(f[2], f[3], f[5], f[6], f[4]) + '</td>'; };
+    var none = '<td class="muted pair half">nicht ausgetragen</td>';
+    // nur DFB-Pokal: Paarung über die ganze Breite
+    var full = function (label, pairing) { return '<tr><td class="l">' + label + '</td><td class="pair" colspan="3">' + pairing + '</td></tr>'; };
+    var dfbRow = function (y) { var f = by[y].d; return full(lab(y), UI.realPairing(f[2], f[3], f[5], f[6], f[4])); };
+    var calc = wins.map(function (w) { return full(w.name, UI.finalPairing(w)); }).join('');
+    var newer = years.filter(function (y) { return y > fdgbTo; }), older = years.filter(function (y) { return y < fdgbFrom; });
+    var both = years.filter(function (y) { return y >= fdgbFrom && y <= fdgbTo; });
+    var bothRows = both.map(function (y) {
+      var e = by[y];
+      return '<tr><td class="l">' + lab(y) + '</td>' + (e.d ? half(e.d) : none) + (e.f ? '<td class="l split">' + esc(e.f[1]) + '</td>' + half(e.f) : '<td class="split"></td>' + none) + '</tr>';
     }).join('');
     var sec = function (txt) { return '<tr class="sec"><td colspan="4">' + txt + '</td></tr>'; };
-    var table = '<table class="t hist cuphist"><thead><tr class="grp"><th class="l" colspan="2">DFB-Pokal</th><th class="l split" colspan="2">FDGB-Pokal (DDR) ' + R.fdgb[R.fdgb.length - 1][1] + '–' + R.fdgb[0][1] + '</th></tr>' +
-      '<tr><th class="l">Saison</th><th class="c">Sieger – Finalgegner</th><th class="l split">Spielzeit</th><th class="c">Sieger – Finalgegner</th></tr></thead><tbody>' +
+    var table = '<table class="t hist cuphist"><thead><tr><th class="l">Saison</th><th class="c" colspan="3">Sieger – Finalgegner</th></tr></thead><tbody>' +
       sec('Im Rechner') + (calc || '<tr><td class="l muted" colspan="4">Noch kein Pokalsieger im Rechner.</td></tr>') +
-      sec('Real ' + lab(years[years.length - 1]) + '–' + lab(years[0])) + real + '</tbody></table>';
+      sec('DFB-Pokal ' + lab(newer[newer.length - 1]) + '–' + lab(newer[0])) + newer.map(dfbRow).join('') +
+      sec('DFB-Pokal und FDGB-Pokal (DDR) ' + lab(both[both.length - 1]) + '–' + lab(both[0])) +
+      '<tr class="sub"><th class="l">Saison</th><th class="c">DFB-Pokal</th><th class="l split">Spielzeit</th><th class="c">FDGB-Pokal (DDR)</th></tr>' + bothRows +
+      sec('DFB-Pokal ' + lab(older[older.length - 1]) + '–' + lab(older[0])) + older.map(dfbRow).join('') + '</tbody></table>';
     // Pokalsiege je Verein
     var cnt = {};
     var get = function (name, id) { var k = id || 'n:' + name; return cnt[k] || (cnt[k] = { name: id ? FR.nameOf(id) : name, id: id, calc: 0, real: 0, fdgb: 0 }); };
@@ -523,11 +525,11 @@
     var list = Object.keys(cnt).map(function (k) { return cnt[k]; }).sort(function (a, b) {
       return (b.calc + b.real + b.fdgb) - (a.calc + a.real + a.fdgb) || (b.calc + b.real) - (a.calc + a.real) || a.name.localeCompare(b.name, 'de');
     });
-    var tally = '<table class="t"><thead><tr><th class="l">Verein</th><th>Rechner</th><th>DFB real</th><th>FDGB</th><th>Gesamt</th></tr></thead><tbody>' + list.map(function (r) {
-      return '<tr><td class="l team">' + (r.id ? UI.club(r.id) : UI.realClub(r.name, '')) + '</td><td>' + (r.calc || '') + '</td><td>' + (r.real || '') + '</td><td>' + (r.fdgb || '') + '</td><td class="num"><b>' + (r.calc + r.real + r.fdgb) + '</b></td></tr>';
+    var tally = '<table class="t top"><thead><tr><th class="l">Verein</th><th>DFB</th><th>FDGB</th><th>Ges.</th></tr></thead><tbody>' + list.map(function (r) {
+      return '<tr><td class="l team">' + (r.id ? UI.club(r.id) : UI.realClub(r.name, '')) + '</td><td>' + (r.calc + r.real || '') + '</td><td>' + (r.fdgb || '') + '</td><td class="num"><b>' + (r.calc + r.real + r.fdgb) + '</b></td></tr>';
     }).join('') + '</tbody></table>';
     return '<div class="grid side"><div class="card"><div class="card-head"><h2>Endspiele</h2><span class="note">Real seit 1934/35. Ergebnis aus Sicht des Siegers. Vereine, die es im Rechner nicht gibt, stehen ohne Wappen da.</span></div><div class="card-body flush scroll-x">' + table + '</div></div>' +
-      '<div class="card" style="align-self:start"><div class="card-head"><h2>Pokalsiege je Verein</h2></div><div class="card-body flush">' + tally + '</div></div></div>';
+      '<div class="card" style="align-self:start"><div class="card-head"><h2>Pokalsiege je Verein</h2><span class="note">DFB: Rechner und real</span></div><div class="card-body flush">' + tally + '</div></div></div>';
   };
 
   // ---------- Pokal ----------

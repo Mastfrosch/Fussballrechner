@@ -323,7 +323,9 @@ span.koflag { cursor: default; }
 .t td.score { text-align: center; font-weight: 700; }
 .club.noid .club-name { color: #3d4a5c; }
 .t td.wrap { white-space: normal; line-height: 1.45; padding-top: 5px; padding-bottom: 5px; }
-.t.cuphist td.pair { width: 46%; padding-top: 4px; padding-bottom: 4px; }
+.t.cuphist td.pair { padding-top: 4px; padding-bottom: 4px; }
+.t.cuphist td.pair.half { width: 46%; }
+.t tr.sub th { position: static; }
 .t td.pair.muted { text-align: center; }
 .t th.c { text-align: center; }
 .pairing .club.noid .club-name { font-weight: 700; }
