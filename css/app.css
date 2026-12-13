@@ -299,3 +299,6 @@ span.koflag { cursor: default; }
 .feed.chron .k-abstieg .ic { color: var(--red); }
 .feed.chron .k-fuehrung .ic { color: #c99a06; }
 .feed.chron li .grow { flex: 1; min-width: 0; }
+.feed.chron .grow .club { vertical-align: middle; gap: 5px; }
+.feed.chron .grow .crest { width: 22px; height: 22px; flex-basis: 22px; }
+.feed.chron li { line-height: 1.7; }

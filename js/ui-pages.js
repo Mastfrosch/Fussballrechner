@@ -180,6 +180,10 @@
   UI.chronComps = function () {
     return [['all', 'Alle']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.short]; })).concat([['dfb', 'DFB-Pokal'], ['land', 'Landespokale'], ['rel', 'Relegation']]);
   };
+  // Text der Chronik: {{id}} wird zu Wappen und Vereinsname
+  UI.chronText = function (text) {
+    return esc(text).replace(/\{\{([^}]+)\}\}/g, function (m, id) { return FR.TEAMS[id] ? UI.club(id, { cls: 'sm' }) : esc(id); });
+  };
   UI.chronicleCard = function (season) {
     var all = FR.chronicle(season);
     var cur = UI.opts.chron || 'all';
@@ -192,7 +196,7 @@
     var list = (cur === 'all' ? all : all.filter(function (c) { return c.comp === cur; })).slice().reverse();
     var label = function (c) { return c.comp === 'dfb' ? 'DFB' : c.comp === 'land' ? 'LP' : c.comp === 'rel' ? 'Rel.' : FR.L[c.comp].short; };
     var body = list.length ? '<ul class="feed chron">' + list.slice(0, cur === 'all' ? 60 : 400).map(function (c) {
-      return '<li class="k-' + c.kind + '"><span class="ic">' + (CHRON_ICON[c.kind] || '•') + '</span><span class="grow">' + esc(c.text) + '</span>' +
+      return '<li class="k-' + c.kind + '"><span class="ic">' + (CHRON_ICON[c.kind] || '•') + '</span><span class="grow">' + UI.chronText(c.text) + '</span>' +
         '<span class="when">' + (cur === 'all' ? '<b>' + esc(label(c)) + '</b> ' : '') + esc(c.at || '') + '</span></li>';
     }).join('') + '</ul>' : '<div class="empty">Hier ist noch nichts passiert.</div>';
     return '<div class="card"><div class="card-head"><h3>Chronik der Saison</h3><span class="grow"></span><span class="muted">' + list.length + ' Ereignisse</span></div>' + tabs + body + '</div>';

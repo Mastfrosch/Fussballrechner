@@ -276,6 +276,8 @@
   // Chronik einer Saison: Ereignisse je Liga und Wettbewerb in zeitlicher Reihenfolge.
   // Jedes Ereignis: {comp: Liga-ID | 'dfb' | 'land' | 'rel', kind, wk (interne Woche), at (Spieltag/Runde), id, text}
   FR.chronicle = function (season) {
+    // Vereine stehen als {{id}} im Text; die Oberfläche setzt Wappen und Namen ein
+    var N = function (id) { return '{{' + id + '}}'; };
     return memo('chron:' + season.year + ':' + FR.version, function () {
       var items = [];
       var push = function (o) { o.i = items.length; items.push(o); };
@@ -299,25 +301,25 @@
           tab.forEach(function (r, k) { pos[r.id] = k + 1; });
           // Tabellenführung
           var leader = tab[0].id;
-          if (leader !== prevLeader) ev('fuehrung', leader, prevLeader ? FR.nameOf(leader) + ' übernimmt die Tabellenführung von ' + FR.nameOf(prevLeader) + '.' : FR.nameOf(leader) + ' ist der erste Tabellenführer.');
+          if (leader !== prevLeader) ev('fuehrung', leader, prevLeader ? N(leader) + ' übernimmt die Tabellenführung von ' + N(prevLeader) + '.' : N(leader) + ' ist der erste Tabellenführer.');
           prevLeader = leader;
-          if (md === half && tab.every(function (r) { return r.sp === half; })) ev('herbst', leader, FR.nameOf(leader) + ' ist Herbstmeister.');
+          if (md === half && tab.every(function (r) { return r.sp === half; })) ev('herbst', leader, N(leader) + ' ist Herbstmeister.');
           // Meister rechnerisch sicher
           if (!done.meister && (finished || tab.slice(1).every(function (r) { return max[r.id] < tab[0].pkt; }))) {
             done.meister = true;
-            ev('meister', leader, FR.nameOf(leader) + (finished ? ' ist Meister der ' : ' ist vorzeitig Meister der ') + l.name + (l.level > 1 ? ' und steigt auf.' : '.'));
+            ev('meister', leader, N(leader) + (finished ? ' ist Meister der ' : ' ist vorzeitig Meister der ') + l.name + (l.level > 1 ? ' und steigt auf.' : '.'));
           }
           // Aufstiegsplätze sicher (ohne den Meister, der hat ein eigenes Ereignis)
           if (l.up > 1) tab.slice(0, l.up).forEach(function (r) {
             if (done.up[r.id] || (done.meister && r.id === leader)) return;
             var threats = tab.filter(function (o) { return o.id !== r.id && max[o.id] >= r.pkt; }).length;
-            if (finished || threats < l.up) { done.up[r.id] = true; ev('aufstieg', r.id, FR.nameOf(r.id) + (finished ? ' steigt auf.' : ' steht als Aufsteiger fest.')); }
+            if (finished || threats < l.up) { done.up[r.id] = true; ev('aufstieg', r.id, N(r.id) + (finished ? ' steigt auf.' : ' steht als Aufsteiger fest.')); }
           });
           // Abstieg sicher (nur bei fester Absteigerzahl)
           if (typeof l.down === 'number' && l.down > 0) tab.slice(n - l.down).forEach(function (r) {
             if (done.down[r.id]) return;
             var safeAbove = tab.filter(function (o) { return o.id !== r.id && o.pkt > max[r.id]; }).length;
-            if (finished || safeAbove >= n - l.down) { done.down[r.id] = true; ev('abstieg', r.id, FR.nameOf(r.id) + (finished ? ' steigt ab.' : ' steht als Absteiger fest.')); }
+            if (finished || safeAbove >= n - l.down) { done.down[r.id] = true; ev('abstieg', r.id, N(r.id) + (finished ? ' steigt ab.' : ' steht als Absteiger fest.')); }
           });
         }
         // Kantersiege und Serien (nach Spieltag)
@@ -326,12 +328,12 @@
         played.forEach(function (g) {
           var w = g.hg > g.ag ? g.h : g.ag > g.hg ? g.a : null;
           if (Math.abs(g.hg - g.ag) >= 5) push({ comp: l.id, kind: 'kantersieg', wk: wkOf(g.md), md: g.md, at: at(g.md), id: w,
-            text: 'Kantersieg: ' + FR.nameOf(g.h) + ' – ' + FR.nameOf(g.a) + ' ' + g.hg + ':' + g.ag + '.' });
+            text: 'Kantersieg: ' + N(g.h) + ' – ' + N(g.a) + ' ' + g.hg + ':' + g.ag + '.' });
           [g.h, g.a].forEach(function (id) {
             var r = run[id] = run[id] || { s: 0, x: 0 };
             if (w === id) { r.s++; r.x = 0; } else { r.s = 0; r.x++; }
-            if (r.s === 5 || r.s === 10) push({ comp: l.id, kind: 'serie', wk: wkOf(g.md), md: g.md, at: at(g.md), id: id, text: FR.nameOf(id) + ' gewinnt zum ' + r.s + '. Mal in Folge.' });
-            if (r.x === 10 || r.x === 20) push({ comp: l.id, kind: 'sieglos', wk: wkOf(g.md), md: g.md, at: at(g.md), id: id, text: FR.nameOf(id) + ' ist seit ' + r.x + ' Spielen ohne Sieg.' });
+            if (r.s === 5 || r.s === 10) push({ comp: l.id, kind: 'serie', wk: wkOf(g.md), md: g.md, at: at(g.md), id: id, text: N(id) + ' gewinnt zum ' + r.s + '. Mal in Folge.' });
+            if (r.x === 10 || r.x === 20) push({ comp: l.id, kind: 'sieglos', wk: wkOf(g.md), md: g.md, at: at(g.md), id: id, text: N(id) + ' ist seit ' + r.x + ' Spielen ohne Sieg.' });
           });
         });
       });
@@ -345,14 +347,14 @@
             var loser = w === t.h ? t.a : t.h;
             var lw = FR.levelOf(season, w), ll = FR.levelOf(season, loser);
             if (lw - ll >= 2 && r.name !== 'Finale') push({ comp: comp, kind: 'sensation', wk: cup.weeks[ri], at: r.name, id: w,
-              text: pre + 'Pokalsensation: ' + FR.nameOf(w) + ' schlägt ' + FR.nameOf(loser) + ' ' + FR.cupScoreFor(t, w).replace(/\.$/, '') + '.' });
+              text: pre + 'Pokalsensation: ' + N(w) + ' schlägt ' + N(loser) + ' ' + FR.cupScoreFor(t, w).replace(/\.$/, '') + '.' });
           });
           if (r.name === 'Finale' && r.ties[0]) {
             var f = r.ties[0];
-            push({ comp: comp, kind: 'finale', wk: cup.weeks[ri], at: r.name, id: f.h, text: pre + 'Im Finale stehen ' + FR.nameOf(f.h) + ' und ' + FR.nameOf(f.a) + '.' });
+            push({ comp: comp, kind: 'finale', wk: cup.weeks[ri], at: r.name, id: f.h, text: pre + 'Im Finale stehen ' + N(f.h) + ' und ' + N(f.a) + '.' });
             var champ = FR.cupWinner(f);
             if (champ) push({ comp: comp, kind: 'pokalsieg', wk: cup.weeks[ri], at: r.name, id: champ,
-              text: FR.nameOf(champ) + ' gewinnt den ' + cup.name + ' (' + FR.cupScoreFor(f, champ) + ' gegen ' + FR.nameOf(champ === f.h ? f.a : f.h) + ').' });
+              text: N(champ) + ' gewinnt den ' + cup.name + ' (' + FR.cupScoreFor(f, champ) + ' gegen ' + N(champ === f.h ? f.a : f.h) + ').' });
           }
         });
       });
@@ -365,7 +367,7 @@
         var gw = (l1[0] === w ? l1[2] : l1[3]) + (l2[0] === w ? l2[2] : l2[3]), go = (l1[0] === w ? l1[3] : l1[2]) + (l2[0] === w ? l2[3] : l2[2]);
         var pens = x.ph != null ? ', ' + (l2[0] === w ? x.ph : x.pa) + ':' + (l2[0] === w ? x.pa : x.ph) + ' i.E.' : '';
         push({ comp: 'rel', kind: 'aufstieg', wk: (season.relWeeks || [0, 0])[1], at: 'Rückspiel', id: w,
-          text: FR.nameOf(w) + ' setzt sich in der Relegation gegen ' + FR.nameOf(other) + ' durch (insgesamt ' + gw + ':' + go + pens + ') und steigt in die ' + FR.L[target].name + ' auf.' });
+          text: N(w) + ' setzt sich in der Relegation gegen ' + N(other) + ' durch (insgesamt ' + gw + ':' + go + pens + ') und steigt in die ' + FR.L[target].name + ' auf.' });
       });
       items.sort(function (a, b) { return (a.wk || 0) - (b.wk || 0) || a.i - b.i; });
       return items;
