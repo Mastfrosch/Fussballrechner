@@ -315,34 +315,112 @@
   }
   UI.matchLine = matchLine;
 
+  // Bestenliste mit Gleichstand: die ersten n, dazu alle, die genauso viel haben wie der n-te.
+  // Gleiche Werte teilen sich den Platz (1., 2., 2., 4., …); der Platz steht nur beim ersten.
+  UI.topTies = function (list, val, desc, n) {
+    n = n || 5;
+    var sorted = list.slice().sort(function (a, b) { return desc ? val(b) - val(a) : val(a) - val(b); });
+    if (!sorted.length) return [];
+    var cut = val(sorted[Math.min(n, sorted.length) - 1]);
+    var out = [], prev = null;
+    sorted.forEach(function (x, i) {
+      var v = val(x);
+      if (i >= n && v !== cut) return;
+      if (out.length && i >= n && out[out.length - 1].i !== i - 1) return;
+      out.push({ x: x, i: i, v: v, rank: prev === v ? null : i + 1 });
+      prev = v;
+    });
+    return out;
+  };
+  // Längste Serien je Verein in den Ligaspielen einer Saison (nach Spieltag)
+  UI.seasonStreaks = function (season, lid) {
+    var by = {};
+    season.leagues[lid].teams.forEach(function (id) { by[id] = []; });
+    FR.leagueGames(season, lid).filter(function (g) { return g.hg != null; }).sort(function (a, b) { return a.md - b.md; }).forEach(function (g) {
+      var r = g.hg > g.ag ? 'S' : g.hg < g.ag ? 'N' : 'U';
+      by[g.h].push({ r: r, md: g.md });
+      by[g.a].push({ r: r === 'S' ? 'N' : r === 'N' ? 'S' : 'U', md: g.md });
+    });
+    var out = {};
+    Object.keys(by).forEach(function (id) {
+      var best = { S: null, U: null, winless: null };
+      var run = { S: null, U: null, winless: null };
+      by[id].forEach(function (x) {
+        var hit = { S: x.r === 'S', U: x.r === 'U', winless: x.r !== 'S' };
+        Object.keys(hit).forEach(function (k) {
+          if (hit[k]) { run[k] = run[k] ? { n: run[k].n + 1, from: run[k].from, to: x.md } : { n: 1, from: x.md, to: x.md }; if (!best[k] || run[k].n > best[k].n) best[k] = run[k]; }
+          else run[k] = null;
+        });
+      });
+      out[id] = best;
+    });
+    return out;
+  };
   UI.leagueTabs.statistik = function (season, lid) {
     var games = FR.leagueGames(season, lid).filter(function (g) { return g.hg != null; });
     var tab = FR.table(season, lid);
     if (!games.length) return '<div class="card"><div class="empty">Noch keine Spiele in dieser Saison.</div></div>';
     var goals = games.reduce(function (s, g) { return s + g.hg + g.ag; }, 0);
     var hw = games.filter(function (g) { return g.hg > g.ag; }).length, dr = games.filter(function (g) { return g.hg === g.ag; }).length;
-    var kpi = '<div class="kpi"><div class="card"><b>' + (goals / games.length).toFixed(2).replace('.', ',') + '</b><span>Tore pro Spiel (' + goals + ' Tore)</span></div>' +
+    var kpi = '<div class="kpi"><div class="card"><b>' + (goals / games.length).toFixed(2).replace('.', ',') + '</b><span>Tore pro Spiel (' + goals + ' Tore in ' + games.length + ' Spielen)</span></div>' +
       '<div class="card"><b>' + Math.round(100 * hw / games.length) + ' %</b><span>Heimsiege</span></div>' +
       '<div class="card"><b>' + Math.round(100 * dr / games.length) + ' %</b><span>Unentschieden</span></div>' +
       '<div class="card"><b>' + Math.round(100 * (games.length - hw - dr) / games.length) + ' %</b><span>Auswärtssiege</span></div></div>';
-    var top = function (title, list, val) {
-      return '<div class="card"><div class="card-head"><h3>' + title + '</h3></div><div class="card-body flush"><table class="t"><tbody>' + list.slice(0, 5).map(function (r, i) {
-        return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="num"><b>' + val(r) + '</b></td></tr>';
+    var pos = {};
+    tab.forEach(function (r, i) { pos[r.id] = i; });
+    var rows = tab.slice(); // bei Gleichstand in Tabellenreihenfolge
+    var list = function (title, items, fmt, note) {
+      return '<div class="card"><div class="card-head"><h3>' + title + '</h3></div><div class="card-body flush"><table class="t top"><tbody>' + items.map(function (t) {
+        return '<tr' + (t.rank ? ' class="grp"' : '') + '><td class="pos">' + (t.rank ? t.rank + '.' : '') + '</td><td class="l team">' + UI.club(t.id) + '</td>' +
+          (note ? '<td class="l muted small">' + (note(t) || '') + '</td>' : '') + '<td class="num"><b>' + fmt(t.v) + '</b></td></tr>';
       }).join('') + '</tbody></table></div></div>';
     };
-    var by = function (fn, desc) { return tab.slice().sort(function (a, b) { return desc ? fn(b) - fn(a) : fn(a) - fn(b); }); };
-    var big = games.slice().sort(function (a, b) { return Math.abs(b.hg - b.ag) - Math.abs(a.hg - a.ag) || (b.hg + b.ag) - (a.hg + a.ag); }).slice(0, 8);
-    var bigBox = '<div class="card"><div class="card-head"><h3>Höchste Siege der Saison</h3></div><div class="card-body flush"><table class="t"><tbody>' +
-      big.map(function (g) { return matchLine({ rd: g.md + '. Spieltag', h: g.h, a: g.a, hg: g.hg, ag: g.ag }); }).join('') + '</tbody></table></div></div>';
-    var home = FR.table(season, lid, { side: 'home' }), away = FR.table(season, lid, { side: 'away' });
-    return kpi + '<div class="grid cols-3">' +
-      top('Beste Offensive', by(function (r) { return r.tg; }, true), function (r) { return r.tg + ' Tore'; }) +
-      top('Beste Defensive', by(function (r) { return r.gt; }, false), function (r) { return r.gt + ' Gegentore'; }) +
-      top('Meiste Siege', by(function (r) { return r.s; }, true), function (r) { return r.s; }) +
-      top('Beste Heimmannschaft', home, function (r) { return r.pkt + ' Pkt.'; }) +
-      top('Beste Auswärtsmannschaft', away, function (r) { return r.pkt + ' Pkt.'; }) +
-      top('Meiste Unentschieden', by(function (r) { return r.u; }, true), function (r) { return r.u; }) +
-      '</div><div style="margin-top:16px">' + bigBox + '</div>';
+    var teamTop = function (title, fn, desc, unit) {
+      var items = UI.topTies(rows, fn, desc).map(function (t) { return { id: t.x.id, v: t.v, rank: t.rank }; });
+      return list(title, items, function (v) { return v + (unit ? ' ' + unit(v) : ''); });
+    };
+    var plural = function (one, many) { return function (v) { return v === 1 ? one : many; }; };
+    var st = UI.seasonStreaks(season, lid);
+    var streakTop = function (title, k) {
+      var arr = rows.map(function (r) { return { id: r.id, s: st[r.id][k] }; });
+      var items = UI.topTies(arr, function (x) { return x.s ? x.s.n : 0; }, true).map(function (t) { return { id: t.x.id, v: t.v, rank: t.rank, s: t.x.s }; });
+      return list(title, items, function (v) { return v + ' ' + (v === 1 ? 'Spiel' : 'Spiele'); },
+        function (t) { return t.s ? (t.s.from === t.s.to ? t.s.from + '. Sp.' : t.s.from + '.–' + t.s.to + '. Sp.') : ''; });
+    };
+    var cats = '<div class="grid stat-grid">' +
+      teamTop('Beste Offensive', function (r) { return r.tg; }, true, plural('Tor', 'Tore')) +
+      teamTop('Schlechteste Offensive', function (r) { return r.tg; }, false, plural('Tor', 'Tore')) +
+      teamTop('Beste Defensive', function (r) { return r.gt; }, false, plural('Gegentor', 'Gegentore')) +
+      teamTop('Schlechteste Defensive', function (r) { return r.gt; }, true, plural('Gegentor', 'Gegentore')) +
+      teamTop('Meiste Siege', function (r) { return r.s; }, true) +
+      teamTop('Meiste Unentschieden', function (r) { return r.u; }, true) +
+      teamTop('Meiste Niederlagen', function (r) { return r.n; }, true) +
+      streakTop('Meiste Siege in Folge', 'S') +
+      streakTop('Keine Siege in Folge', 'winless') +
+      streakTop('Unentschieden in Folge', 'U') +
+      '</div>';
+    // Spiele: höchste Siege (Tordifferenz, dann Tore des Siegers) und torreichste Spiele
+    var gameTop = function (title, list2, val, desc) {
+      var items = UI.topTies(list2, val, true);
+      var more = 0;
+      if (items.length > 15) { more = items.length - 15; items = items.slice(0, 15); }
+      return '<div class="card"><div class="card-head"><h3>' + title + '</h3></div><div class="card-body flush"><table class="t top"><tbody>' + items.map(function (t) {
+        var g = t.x;
+        return '<tr' + (t.rank ? ' class="grp"' : '') + '><td class="pos">' + (t.rank ? t.rank + '.' : '') + '</td><td class="l muted small">' + g.md + '. Spieltag</td><td class="pair">' + UI.pairing(g.h, g.a, g.hg + ':' + g.ag) + '</td><td class="num muted">' + desc(g) + '</td></tr>';
+      }).join('') + '</tbody></table>' + (more ? '<p class="note" style="padding:0 14px">… und ' + more + ' weitere Spiele mit gleichem Wert.</p>' : '') + '</div></div>';
+    };
+    var wins = games.filter(function (g) { return g.hg !== g.ag; });
+    var gamesBox = '<div class="grid cols-2" style="margin-top:16px">' +
+      gameTop('Höchste Siege', wins, function (g) { return Math.abs(g.hg - g.ag) * 100 + Math.max(g.hg, g.ag); }, function (g) { return '+' + Math.abs(g.hg - g.ag); }) +
+      gameTop('Torreichste Spiele', games, function (g) { return g.hg + g.ag; }, function (g) { var n = g.hg + g.ag; return n + (n === 1 ? ' Tor' : ' Tore'); }) + '</div>';
+    // Teiltabellen
+    var half = season.leagues[lid].days.length / 2;
+    var sub = function (title, o) {
+      return '<div class="card"><div class="card-head"><h3>' + title + '</h3></div><div class="card-body flush">' + UI.table(season, lid, FR.table(season, lid, o), { noZones: true }) + '</div></div>';
+    };
+    var tables = '<div class="grid cols-2" style="margin-top:16px">' + sub('Heimtabelle', { side: 'home' }) + sub('Auswärtstabelle', { side: 'away' }) + '</div>' +
+      '<div class="grid cols-2" style="margin-top:16px">' + sub('Hinrunde', { to: half }) + sub('Rückrunde', { from: half + 1 }) + '</div>';
+    return kpi + cats + gamesBox + tables;
   };
 
   UI.leagueTabs.ewig = function (season, lid) {

@@ -254,3 +254,13 @@ td.pair { width: 62%; }
 .round .games.cols2 .slot-head { grid-column: 1 / -1; }
 .round .games.cols2 .game:nth-child(even of .game) { border-left: 1px solid var(--line); }
 .t td .club, .lc .row .crest { vertical-align: middle; }
+
+/* Liga-Statistik: Bestenlisten */
+.stat-grid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+.t.top td { padding-top: 4px; padding-bottom: 4px; }
+.t.top tr.grp:not(:first-child) td { border-top: 1px solid #dfe5ec; }
+.t.top tr:not(.grp) td { border-top: 0; }
+.t td.small { font-size: 12px; }
+.t.top td.team { width: 100%; max-width: 0; }
+.t.top td.team .club { max-width: 100%; }
+.t.top .club-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
