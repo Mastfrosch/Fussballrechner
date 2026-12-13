@@ -568,7 +568,7 @@
           if (!list.length) return '';
           return '<div class="pot-group"><h3>' + w[1] + ' <span class="muted">' + list.length + '</span></h3>' + list.map(function (id) {
             var lid = FR.leagueOf(season, id);
-            return '<div class="via">' + UI.club(id) + '<small>' + esc((via[id] || {}).d || '') + ' · jetzt ' + esc(lid ? FR.L[lid].short : 'Amateurliga') + '</small></div>';
+            return '<div class="via" title="' + esc((via[id] || {}).d || '') + '">' + UI.club(id) + '<span class="comp-tag">' + esc(lid ? FR.L[lid].short : 'Amateurliga') + '</span></div>';
           }).join('') + '</div>';
         }).join('');
         var amCard = '<div class="card"><div class="card-head"><h2>Amateurtopf</h2><span class="tag">' + pots.am.length + ' Vereine</span><span class="note">In der 1. Runde trifft jeder auf einen Verein aus dem Profitopf und hat Heimrecht.</span></div><div class="card-body pot-groups">' + ways + '</div></div>';
