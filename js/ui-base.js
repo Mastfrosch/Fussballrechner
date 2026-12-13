@@ -195,11 +195,17 @@
     }
     return '<div class="top-row"><a class="brand" href="#/start"><span class="brand-mark"></span>Fußballrechner</a>' +
       '<nav class="mainnav">' + nav + '</nav>' +
-      '<div class="top-tools"><select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' +
+      '<div class="top-tools">' + topButtons() + '<select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' +
       '<span class="save-dot" id="saveDot">gespeichert</span></div></div>' +
       (sub ? '<nav class="subnav">' + sub + '</nav>' : '');
   }
 
+  // Kopfleiste: alle offenen Spiele simulieren, in die neue Saison (erst wenn alles gespielt ist)
+  function topButtons() {
+    var cur = FR.current(FR.state), done = FR.progress(cur).done;
+    return '<button class="top-btn" data-act="simAll"' + (done ? ' disabled title="Alle Spiele sind gespielt"' : '') + '>Alle Spiele simulieren</button>' +
+      '<button class="top-btn pri" data-act="toNext"' + (done ? '' : ' disabled title="Geht erst, wenn alle Spiele gespielt sind"') + '>In die neue Saison</button>';
+  }
   UI.render = function () {
     var route = UI.route();
     if (route[0] === 'liga' && route[1]) UI.lastLeague = route[1];
@@ -224,6 +230,27 @@
 
   // ---------- Ergebnis-Eingabe ----------
   UI.actions = {};
+  UI.actions.simAll = function () {
+    var cur = FR.current(FR.state);
+    if (FR.progress(cur).done) return;
+    UI.confirm('Alle Spiele simulieren?', 'Alle noch offenen Liga-, Relegations- und Pokalspiele der Saison ' + cur.name + ' werden ausgewürfelt. Schon eingetragene Ergebnisse bleiben.', 'Simulieren', function () {
+      FR.simSeason(cur);
+      FR.invalidate(); FR.save();
+      UI.render();
+      UI.toast('Alle Spiele der Saison ' + cur.name + ' simuliert');
+    });
+  };
+  UI.actions.toNext = function () {
+    var cur = FR.current(FR.state);
+    if (!FR.progress(cur).done) { UI.toast('Erst wenn alle Spiele gespielt sind'); return; }
+    if (!FR.transitionPlan(cur).complete) {
+      UI.go('#/abschluss');
+      UI.toast('Erst die Aufsteiger aus der Amateurliga wählen');
+      return;
+    }
+    UI.actions.startNext();
+  };
+
   // Liefert [heim, gast, basisHeim, basisGast] und eine Funktion zum Setzen
   function scoreTarget(key, pre) {
     var p = key.split('|');
