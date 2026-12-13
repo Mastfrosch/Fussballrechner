@@ -1,6 +1,6 @@
 /* Fußballrechner – Ansehen: Punkte je Saison nach Ligahöhe und Platz, real ab 2000/01 und im Rechner.
    Gewicht: Saisons 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr bleibt nur für
-   Ligahöhe 1–3 und DFB-Pokal-Finale/-Sieg der Grundwert 0,25, alles andere zählt 0.
+   Ligahöhe 1–3, DFB-Pokal-Finale/-Sieg und Landespokal-Sieg der Grundwert 0,25, alles andere zählt 0.
    Eine Saison zählt erst, wenn sie abgeschlossen und die nächste gestartet ist. */
 (function (FR) {
   'use strict';
@@ -47,7 +47,7 @@
       var table = cup.key === 'dfb' ? A.dfb : A.land;
       Object.keys(reach).forEach(function (id) {
         var pts = table[reach[id]];
-        if (pts) push(id, { year: season.year, kind: cup.key === 'dfb' ? 'dfb' : 'land', keep: cup.key === 'dfb' && A.keepDfb.indexOf(reach[id]) >= 0, label: cup.name + ': ' + reach[id], pts: pts });
+        if (pts) push(id, { year: season.year, kind: cup.key === 'dfb' ? 'dfb' : 'land', keep: (cup.key === 'dfb' ? A.keepDfb : A.keepLand).indexOf(reach[id]) >= 0, label: cup.name + ': ' + reach[id], pts: pts });
       });
     });
     seasonMemo[season.year] = out;
