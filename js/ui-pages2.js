@@ -372,7 +372,7 @@
     // Pyramide: je Liga eine Kachel mit Meister, Aufsteigern und Absteigern; Linien zeigen, wie die Ligen verbunden sind
     var short = function (lid) { return lid === 'AM' ? 'Amateurliga' : FR.L[lid].short; };
     var person = function (m, tag) {
-      return '<div class="pt-row"><span class="pt-pl">' + (m.from !== 'AM' && m.pl ? m.pl + '.' : '') + '</span>' + UI.club(m.id, { short: true }) +
+      return '<div class="pt-row"><span class="pt-pl">' + (m.from !== 'AM' && m.pl ? m.pl + '.' : '') + '</span>' + UI.club(m.id, { short: true }) + (m.from !== 'AM' && m.pl === 1 ? '<span class="pt-cupmini" title="Meister">🏆</span>' : '') +
         (m.via === 'Relegation' ? '<span class="pt-tag rel">Rel.</span>' : '') + (tag ? '<span class="pt-tag">' + esc(tag) + '</span>' : '') + '</div>';
     };
     var col = function (cls, label, list, tagOf) {
@@ -385,8 +385,10 @@
       var out = plan.moves.filter(function (m) { return m.from === lid && m.to !== lid; }).sort(function (x, y) { return x.pl - y.pl; });
       var ups = out.filter(function (m) { return m.type === 'up'; }), downs = out.filter(function (m) { return m.type === 'down'; });
       var toTag = function (list) { return mixed(list) ? function (m) { return short(m.to); } : null; };
-      return '<div class="pt"><div class="pt-head"><span class="pt-lv">' + l.level + '</span><b>' + esc(l.name) + '</b></div>' +
-        '<div class="pt-champ"><span class="pt-cup">🏆</span>' + UI.club(champ) + '<span class="pt-ml">Meister</span></div>' +
+      // Meister nur im Kopf, wenn er in keiner Liste steht (z. B. Bundesliga)
+      var listed = out.some(function (m) { return m.id === champ; });
+      return '<div class="pt"><div class="pt-head"><span class="pt-lv">' + l.level + '</span><b>' + esc(l.name) + '</b>' +
+        (listed ? '' : '<span class="pt-hchamp" title="Meister">🏆 ' + UI.club(champ, { short: true }) + '</span>') + '</div>' +
         '<div class="pt-body">' + col('up', '▲ Aufsteiger', ups, toTag(ups)) + col('down', '▼ Absteiger', downs, toTag(downs)) + '</div></div>';
     };
     var amTile = function () {
