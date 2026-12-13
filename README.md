@@ -31,10 +31,20 @@ Jede Saison bringt Punkte nach Ligahöhe und Platz, real ab 2000/01 und jede Sai
 
 Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regionalliga = Ebene 3) steht auf jeder Vereinsseite unter den Saisons im Rechner.
 
+Reale Titel zählen mit demselben Altersgewicht: jedes DFB-Pokal-Endspiel seit 1934/35 (Finale 12, Sieg 16), der FDGB-Pokal der DDR genauso, jeder Landespokalsieg (3) und jede Deutsche Meisterschaft vor 2000/01 wie ein 1. Platz in der Bundesliga (100). Zweitvertretungen geben dem Verein keinen Titel.
+
+## Reale Historie
+
+- DFB-Pokal → Siegerliste: alle Endspiele, oben die aus dem Rechner, 1949–1991 der FDGB-Pokal daneben.
+- Bundesliga → Meister & Historie: alle Bundesliga-Meister und die Deutschen Meister vor der Bundesliga.
+- Vereine, die es im Rechner nicht gibt, stehen ohne Wappen da. Historische Namen zeigen das Wappen des heutigen Vereins (z. B. VfB Leipzig → 1. FC Lokomotive Leipzig, Hertha BSC Amateure → Hertha BSC).
+- Landespokale: keine Siegerliste, aber jeder Verein im Rechner hat seine realen Titel (Vereinsseite, Titelsammler im Archiv).
+
 ## Dateien
 
 - `data.js`, `koordinaten.js`, `wappen/`: Vereine, Sitz, Stadion, Wappen
 - `js/historie.js`, `js/start.js`: reale Platzierungen und Startaufstellung (erzeugt mit `tools/build-history.js` und `tools/build-start.js`)
+- `js/titel.js`: reale Endspiele und Titel (erzeugt mit `tools/build-titles.js` aus `tools/landespokal-real.js` und `tools/meister-real.json`)
 - `js/config.js` … `js/game.js`: Regeln, Spielpläne, Tabellen, Pokale, Ansehen, Statistik, Speichern
 - `js/ui-*.js`, `css/app.css`: Oberfläche
 - `tools/test-core.js`, `tools/test-ui.js`: Prüfungen mit Node (`node tools/test-core.js 5`)

@@ -239,10 +239,10 @@
   };
 
   // Rekordmeister / Titelsammler über alle Saisons
-  FR.titleRanking = function () {
-    return memo('titles', function () {
+  FR.titleRanking = function (withReal) {
+    return memo('titles:' + (withReal ? 1 : 0), function () {
       var by = {};
-      var get = function (id) { return by[id] || (by[id] = { id: id, bl: 0, leagues: 0, dfb: 0, land: 0 }); };
+      var get = function (id) { return by[id] || (by[id] = { id: id, bl: 0, leagues: 0, dfb: 0, fdgb: 0, land: 0 }); };
       FR.state.seasons.forEach(function (s) {
         if (s.status !== 'closed') return;
         FR.LEAGUES.forEach(function (l) {
@@ -253,8 +253,14 @@
         if (s.cups.dfb) { var d = FR.cupChampion(s.cups.dfb); if (d) get(d).dfb++; }
         Object.keys(s.cups.land || {}).forEach(function (k) { var w = FR.cupChampion(s.cups.land[k]); if (w) get(w).land++; });
       });
+      if (withReal) FR.TEAM_LIST.forEach(function (t) {
+        var r = FR.realTitles(t.id);
+        if (!r.dm.length && !r.dfb.length && !r.fdgb.length && !r.land.length) return;
+        var g = get(t.id);
+        g.bl += r.dm.length; g.dfb += r.dfb.length; g.fdgb += r.fdgb.length; g.land += r.land.length;
+      });
       return Object.keys(by).map(function (k) { return by[k]; })
-        .sort(function (a, b) { return b.bl - a.bl || b.dfb - a.dfb || b.leagues - a.leagues || b.land - a.land; });
+        .sort(function (a, b) { return b.bl - a.bl || b.dfb - a.dfb || b.fdgb - a.fdgb || b.leagues - a.leagues || b.land - a.land || FR.nameOf(a.id).localeCompare(FR.nameOf(b.id), 'de'); });
     });
   };
 

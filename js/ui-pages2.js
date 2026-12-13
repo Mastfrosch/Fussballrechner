@@ -50,12 +50,14 @@
     var t = FR.team(id), season = FR.current(FR.state);
     var lid = FR.leagueOf(season, id);
     var rank = FR.ansehenRanking(season.year).filter(function (r) { return r.id === id; })[0];
-    var titles = FR.clubTitles(id);
+    var titles = FR.clubTitles(id), rt = FR.realTitles(id);
     var badges = [];
-    if (titles.leagues.BL) badges.push('<span class="badge gold">' + titles.leagues.BL.length + '× Deutscher Meister</span>');
-    if (titles.dfb.length) badges.push('<span class="badge gold">' + titles.dfb.length + '× DFB-Pokal</span>');
+    var nDm = (titles.leagues.BL || []).length + rt.dm.length, nDfb = titles.dfb.length + rt.dfb.length, nLand = titles.land.length + rt.land.length;
+    if (nDm) badges.push('<span class="badge gold">' + nDm + '× Deutscher Meister</span>');
+    if (nDfb) badges.push('<span class="badge gold">' + nDfb + '× DFB-Pokal</span>');
+    if (rt.fdgb.length) badges.push('<span class="badge gold">' + rt.fdgb.length + '× FDGB-Pokal</span>');
     Object.keys(titles.leagues).forEach(function (k) { if (k !== 'BL') badges.push('<span class="badge">' + titles.leagues[k].length + '× Meister ' + esc(FR.L[k].short) + '</span>'); });
-    if (titles.land.length) badges.push('<span class="badge">' + titles.land.length + '× Landespokal</span>');
+    if (nLand) badges.push('<span class="badge">' + nLand + '× Landespokal</span>');
     var row = (lid ? FR.table(season, lid).filter(function (r) { return r.id === id; })[0] : null);
     var hero = '<div class="club-hero">' + UI.crest(id, 'xl') + '<div style="flex:1;min-width:0"><h1>' + esc(t.name) + '</h1><div class="facts">' +
       '<span>Liga<b>' + esc(lid ? FR.L[lid].name : 'Amateurliga') + (row ? ' · ' + row.pl + '. Platz' : '') + '</b></span>' +
@@ -98,10 +100,28 @@
     if (t.dfb.length) ers.push('<tr><td class="l">DFB-Pokalsieger</td><td class="l">' + t.dfb.join(', ') + '</td></tr>');
     if (t.land.length) ers.push('<tr><td class="l">Landespokalsieger</td><td class="l">' + t.land.join(', ') + '</td></tr>');
     ers.push('<tr><td class="l">Aufstiege / Abstiege</td><td class="l">' + t.ups + ' / ' + t.downs + '</td></tr>');
-    // reale Meisterschaften (Platz 1) seit 2000/01
+    // reale Titel: Deutsche Meister, DFB-/FDGB-Pokal, Landespokale; dazu Meisterschaften unterhalb der Bundesliga seit 2000/01
+    var rt = FR.realTitles(id), now = FR.nameOf(id);
+    var seasons = function (list) {
+      var groups = [], last = null;
+      list.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (x) {
+        if (!last || last.as !== x.as) groups.push(last = { as: x.as, sn: [] });
+        last.sn.push(x.sn);
+      });
+      return groups.map(function (g) { return g.sn.join(', ') + (g.as !== now ? ' <span class="muted">(als ' + esc(g.as) + ')</span>' : ''); }).join(', ');
+    };
+    var realRow = function (label, list) { if (list.length) ers.push('<tr class="real"><td class="l">' + label + ' <span class="comp-tag">real</span></td><td class="l wrap">' + seasons(list) + '</td></tr>'); };
+    realRow('Deutscher Meister', rt.dm);
+    realRow('DFB-Pokalsieger', rt.dfb);
+    realRow('DFB-Pokal-Finalist', rt.dfbFinal);
+    realRow('FDGB-Pokalsieger', rt.fdgb);
+    realRow('FDGB-Pokal-Finalist', rt.fdgbFinal);
+    var byAssoc = {};
+    rt.land.forEach(function (x) { (byAssoc[x.assoc] = byAssoc[x.assoc] || []).push(x); });
+    Object.keys(byAssoc).forEach(function (k) { realRow('Landespokal ' + esc(k) + ' <b>' + byAssoc[k].length + '×</b>', byAssoc[k].map(function (x) { return { y: x.y, sn: x.sn, as: now }; })); });
     var realChamp = {};
-    real.forEach(function (r) { if (r.pl === 1) (realChamp[r.liga] = realChamp[r.liga] || []).push(FR.seasonName(r.year)); });
-    Object.keys(realChamp).forEach(function (k) { ers.push('<tr class="real"><td class="l">Meister ' + esc(k) + ' <span class="comp-tag">real</span></td><td class="l">' + realChamp[k].reverse().join(', ') + '</td></tr>'); });
+    real.forEach(function (r) { if (r.pl === 1 && r.level > 1) (realChamp[r.liga] = realChamp[r.liga] || []).push(FR.seasonName(r.year)); });
+    Object.keys(realChamp).forEach(function (k) { ers.push('<tr class="real"><td class="l">Meister ' + esc(k) + ' <span class="comp-tag">real</span></td><td class="l wrap">' + realChamp[k].reverse().join(', ') + '</td></tr>'); });
     var member = Object.keys(per).map(function (k) { return '<tr><td class="l">' + esc(k) + '</td><td class="num"><b>' + per[k] + '</b> ' + (per[k] === 1 ? 'Saison' : 'Saisons') + '</td></tr>'; }).join('');
     var byLevel = {};
     real.forEach(function (r) { byLevel[r.level] = (byLevel[r.level] || 0) + 1; });
@@ -213,7 +233,7 @@
       return '<tr' + (l.real ? ' class="real"' : '') + '><td class="l">' + FR.seasonName(l.year) + (l.real ? ' <span class="comp-tag">real</span>' : '') + '</td><td class="l">' + esc(l.label) + '</td><td>' + UI.num1(l.pts) + '</td><td>×' + (Math.round(l.w * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + '</td><td class="pts">' + UI.num1(l.val) + '</td></tr>';
     }).join('');
     return '<div class="grid cols-2"><div class="card"><div class="card-head"><h2>Zusammensetzung</h2><span class="grow"></span><b>' + FR.fmt(total) + '</b></div><div class="card-body flush scroll-y"><table class="t"><thead><tr><th class="l">Saison</th><th class="l">Grund</th><th>Punkte</th><th>Gewicht</th><th>Wert</th></tr></thead><tbody>' + body + '</tbody></table></div></div>' +
-      '<div class="card"><div class="card-head"><h2>Ansehen zu Saisonbeginn</h2></div>' + bars + '<p class="note" style="padding:0 14px 10px">Jede Saison bringt Punkte nach Ligahöhe und Platz. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach. Danach zählt jede Saison jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga, ein DFB-Pokal-Finale oder -Sieg und ein Landespokal-Sieg den Grundwert 0,25, alles andere zählt dann nicht mehr. Eine Saison zählt erst, wenn die nächste gestartet ist.</p></div></div>';
+      '<div class="card"><div class="card-head"><h2>Ansehen zu Saisonbeginn</h2></div>' + bars + '<p class="note" style="padding:0 14px 10px">Jede Saison bringt Punkte nach Ligahöhe und Platz. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach. Danach zählt jede Saison jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga, ein DFB-Pokal-Finale oder -Sieg und ein Landespokal-Sieg den Grundwert 0,25, alles andere zählt dann nicht mehr. Real zählen außerdem alle DFB- und FDGB-Pokal-Endspiele, alle Landespokalsiege und die Deutschen Meisterschaften vor 2000/01. Eine Saison zählt erst, wenn die nächste gestartet ist.</p></div></div>';
   };
 
   // ---------- Archiv ----------
@@ -287,10 +307,12 @@
   };
   UI.actions.recScope = function (el) { UI.opts.recScope = el.value; UI.render(); };
   UI.archTabs.titel = function () {
-    var list = FR.titleRanking();
-    if (!list.length) return '<div class="card"><div class="empty">Noch keine Titel vergeben.</div></div>';
-    return '<div class="card"><div class="card-body flush"><table class="t"><thead><tr><th>#</th><th class="l">Verein</th><th>Deutscher Meister</th><th>DFB-Pokal</th><th>Ligatitel gesamt</th><th>Landespokal</th></tr></thead><tbody>' +
-      list.map(function (r, i) { return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="pts">' + r.bl + '</td><td>' + r.dfb + '</td><td>' + r.leagues + '</td><td>' + r.land + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    var scope = UI.opts.titelScope || 'alle';
+    var list = FR.titleRanking(scope === 'alle');
+    var sw = '<div class="inline" style="margin-bottom:12px">' + UI.seg('titelScope', [['alle', 'Rechner und Realität'], ['rechner', 'Nur Rechner']], scope) + '<span class="note">Real: Deutsche Meister seit 1902/03, DFB-Pokal seit 1934/35, FDGB-Pokal 1949–1991 und alle Landespokalsiege.</span></div>';
+    if (!list.length) return sw + '<div class="card"><div class="empty">Noch keine Titel vergeben.</div></div>';
+    return sw + '<div class="card"><div class="card-body flush"><table class="t"><thead><tr><th>#</th><th class="l">Verein</th><th>Deutscher Meister</th><th>DFB-Pokal</th><th>FDGB-Pokal</th><th>Landespokal</th><th>Ligatitel im Rechner</th></tr></thead><tbody>' +
+      list.slice(0, 500).map(function (r, i) { return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="pts">' + (r.bl || '') + '</td><td>' + (r.dfb || '') + '</td><td>' + (r.fdgb || '') + '</td><td>' + (r.land || '') + '</td><td>' + (r.leagues || '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   };
 
   // ---------- Ansehen ----------
@@ -323,6 +345,7 @@
       '<tr><td class="l">Amateurliga im Rechner</td><td colspan="2">' + FR.ANSEHEN.pool + '</td></tr></tbody></table>' +
       '<p>Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach. Danach zählt jede Saison jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga, ein DFB-Pokal-Finale oder -Sieg und ein Landespokal-Sieg den Grundwert 0,25, alles andere zählt dann nicht mehr.</p>' +
       '<p>Im Rechner kommen Pokalrunden dazu: DFB-Pokal von 1 (1. Runde) bis 16 (Sieg), Landespokal bis 3.</p>' +
+      '<p>Aus der Realität zählen außerdem alle Titel und Endspiele, mit demselben Gewicht nach Alter: jedes DFB-Pokal-Endspiel seit 1934/35 (Finale 12, Sieg 16), der FDGB-Pokal der DDR genauso, jeder Landespokalsieg (3) und jede Deutsche Meisterschaft vor 2000/01 wie ein 1. Platz in der Bundesliga (100). Ab 2000/01 steckt die Meisterschaft schon in der Ligahistorie.</p>' +
       '<p class="note">Das Ansehen wird erst aktualisiert, wenn die nächste Saison startet. Es bestimmt die Topspiele bei den Anstoßzeiten, die Töpfe im DFB-Pokal und die Teilnehmer der Landespokale.</p></div></div></div>';
   };
   UI.levelNames = { 1: 'Bundesliga', 2: '2. Bundesliga', 3: '3. Bundesliga · real 3. Liga, bis 2008 Regionalliga', 4: '4. Liga · real Regionalliga, bis 2008 Oberliga', 5: 'Regionalliga · real Oberliga', 6: 'Verbands- und Landesligen' };

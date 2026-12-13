@@ -313,3 +313,14 @@ span.koflag { cursor: default; }
 .rep-bars > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 10px; color: var(--mute); }
 .rep-bars i { display: block; width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
 .rep-bars i.real { background: #9aa8b8; }
+
+/* Reale Historie: DFB-/FDGB-Pokal-Endspiele, Meister */
+.scroll-x { overflow-x: auto; }
+.grid.side { grid-template-columns: minmax(0, 1fr) 390px; }
+@media (max-width: 1250px) { .grid.side { grid-template-columns: minmax(0, 1fr); } }
+.t tr.grp th { position: static; background: #eef2f6; color: #3d4a5c; }
+.t td.split, .t th.split { border-left: 2px solid #d5dce5; }
+.t td.score { text-align: center; font-weight: 700; }
+.cuphist td.team .club { max-width: 245px; }
+.club.noid .club-name { color: #3d4a5c; }
+.t td.wrap { white-space: normal; line-height: 1.45; padding-top: 5px; padding-bottom: 5px; }

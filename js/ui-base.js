@@ -21,6 +21,12 @@
     var name = o.short ? FR.shortName(id) : FR.nameOf(id);
     return '<a class="club" href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id, o.cls) + '<span class="club-name">' + esc(name) + '</span></a>';
   };
+  // Verein aus der realen Historie: Wappen des Vereins im Rechner mit dem damaligen Namen, sonst nur der Name
+  UI.realClub = function (name, id, cls) {
+    if (!id || !FR.TEAMS[id]) return '<span class="club noid"><span class="club-name">' + esc(name) + '</span></span>';
+    var now = FR.nameOf(id);
+    return '<a class="club" href="#/verein/' + id + '" title="' + esc(name === now ? now : name + ' – heute ' + now) + '">' + UI.crest(id, cls) + '<span class="club-name">' + esc(name) + '</span></a>';
+  };
   UI.leagueLink = function (lid, label) { return '<a href="#/liga/' + lid + '">' + esc(label || FR.L[lid].name) + '</a>'; };
   UI.form = function (f) { return '<span class="form">' + (f || []).map(function (x) { return '<i class="' + x + '">' + x + '</i>'; }).join('') + '</span>'; };
   // Zonen einer Tabelle: feste Zonen oben, darunter aus dem (vorläufigen) Wechselplan
