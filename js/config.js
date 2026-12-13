@@ -71,8 +71,9 @@
     // Der Letzte einer Liga hat immer mehr als der Meister der Liga darunter
     levels: { 1: [100, 51], 2: [50, 31], 3: [30, 19], 4: [18, 12], 5: [11, 8], 6: [7, 5], 7: [4, 3], 8: [2, 1] },
     pool: 6, // Amateurliga im Rechner (ohne Platz)
-    // Gewicht nach Alter: 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger bis zum Grundwert 0,25
-    weights: [[5, 2], [10, 1.5], [20, 1]], fade: 0.05, floor: 0.25,
+    // Gewicht nach Alter: 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten nur
+    // Saisons bis zur 3. Liga (Ligahöhe 1–3) und DFB-Pokal-Finale/-Sieg den Grundwert 0,25, alles andere zählt 0.
+    weights: [[5, 2], [10, 1.5], [20, 1]], fade: 0.05, floor: 0.25, floorFrom: 35, keepLevel: 3, keepDfb: ['Finale', 'Sieger'],
     // nur im Rechner: Pokalrunden
     dfb: { '1. Runde': 1, '2. Runde': 2, 'Achtelfinale': 4, 'Viertelfinale': 6, 'Halbfinale': 9, 'Finale': 12, 'Sieger': 16 },
     land: { 'Halbfinale': 1, 'Finale': 2, 'Sieger': 3 }

@@ -1,5 +1,6 @@
 /* Fußballrechner – Ansehen: Punkte je Saison nach Ligahöhe und Platz, real ab 2000/01 und im Rechner.
-   Gewicht: Saisons 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger bis zum Grundwert 0,25.
+   Gewicht: Saisons 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr bleibt nur für
+   Ligahöhe 1–3 und DFB-Pokal-Finale/-Sieg der Grundwert 0,25, alles andere zählt 0.
    Eine Saison zählt erst, wenn sie abgeschlossen und die nächste gestartet ist. */
 (function (FR) {
   'use strict';
@@ -16,9 +17,11 @@
     return { pts: Math.round((r[0] - (r[0] - r[1]) * f) * 10) / 10 };
   };
   // Gewicht nach Alter (1 = letzte abgeschlossene Saison)
-  FR.weightFor = function (age) {
+  // keep: Saison bleibt mit Grundwert erhalten (Ligahöhe 1–3, DFB-Pokal-Finale oder -Sieg)
+  FR.weightFor = function (age, keep) {
     if (age < 1) return 0;
     for (var i = 0; i < A.weights.length; i++) if (age <= A.weights[i][0]) return A.weights[i][1];
+    if (age >= A.floorFrom) return keep ? A.floor : 0;
     var last = A.weights[A.weights.length - 1];
     return Math.max(A.floor, Math.round((last[1] - A.fade * (age - last[0])) * 100) / 100);
   };
@@ -33,7 +36,7 @@
       var tab = FR.table(season, l.id);
       tab.forEach(function (r) {
         inLeague[r.id] = 1;
-        push(r.id, { year: season.year, kind: 'liga', label: l.name + ' (' + l.level + '), ' + r.pl + '. Platz', pts: FR.leaguePoints(l.level, r.pl, tab.length).pts });
+        push(r.id, { year: season.year, kind: 'liga', keep: l.level <= A.keepLevel, label: l.name + ' (' + l.level + '), ' + r.pl + '. Platz', pts: FR.leaguePoints(l.level, r.pl, tab.length).pts });
       });
     });
     FR.TEAM_LIST.forEach(function (t) {
@@ -44,7 +47,7 @@
       var table = cup.key === 'dfb' ? A.dfb : A.land;
       Object.keys(reach).forEach(function (id) {
         var pts = table[reach[id]];
-        if (pts) push(id, { year: season.year, kind: cup.key === 'dfb' ? 'dfb' : 'land', label: cup.name + ': ' + reach[id], pts: pts });
+        if (pts) push(id, { year: season.year, kind: cup.key === 'dfb' ? 'dfb' : 'land', keep: cup.key === 'dfb' && A.keepDfb.indexOf(reach[id]) >= 0, label: cup.name + ': ' + reach[id], pts: pts });
       });
     });
     seasonMemo[season.year] = out;
@@ -61,7 +64,7 @@
   };
   function historyLines(id) {
     return FR.realHistory(id).map(function (r) {
-      return { year: r.year, kind: 'liga', real: true, label: r.liga + ' (' + r.level + '), ' + r.pl + '. Platz', pts: FR.leaguePoints(r.level, r.pl, r.n).pts };
+      return { year: r.year, kind: 'liga', real: true, keep: r.level <= A.keepLevel, label: r.liga + ' (' + r.level + '), ' + r.pl + '. Platz', pts: FR.leaguePoints(r.level, r.pl, r.n).pts };
     });
   }
 
@@ -86,7 +89,7 @@
   FR.ansehenLines = function (id, refYear) {
     var lines = historyLines(id).filter(function (l) { return l.year < refYear; });
     closedSeasons(refYear).forEach(function (s) { (seasonLines(s)[id] || []).forEach(function (l) { lines.push(l); }); });
-    lines.forEach(function (l) { l.age = refYear - l.year; l.w = FR.weightFor(l.age); l.val = l.pts * l.w; });
+    lines.forEach(function (l) { l.age = refYear - l.year; l.w = FR.weightFor(l.age, l.keep); l.val = l.pts * l.w; });
     lines.sort(function (a, b) { return b.year - a.year || b.pts - a.pts; });
     return lines;
   };
@@ -108,11 +111,11 @@
       var rows = H && H.rows[t.id];
       if (rows) rows.forEach(function (r) {
         if (r[0] >= refYear) return;
-        v += FR.leaguePoints(r[1], r[2], r[3]).pts * FR.weightFor(refYear - r[0]);
+        v += FR.leaguePoints(r[1], r[2], r[3]).pts * FR.weightFor(refYear - r[0], r[1] <= A.keepLevel);
       });
       seasons.forEach(function (map, i) {
-        var w = FR.weightFor(refYear - closed[i].year);
-        (map[t.id] || []).forEach(function (l) { v += l.pts * w; });
+        var age = refYear - closed[i].year;
+        (map[t.id] || []).forEach(function (l) { v += l.pts * FR.weightFor(age, l.keep); });
       });
       out[t.id] = v;
     });
