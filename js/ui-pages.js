@@ -543,7 +543,22 @@
     var champ = FR.cupChampion(cup);
     var head = '<div class="page-head"><h1>' + esc(cup.name) + '</h1><span class="sub">' + season.name + ' · ' + cup.teams.length + ' Teilnehmer</span><span class="grow"></span>' +
       (champ ? '<span class="badge gold" style="background:var(--accent2);padding:6px 12px;border-radius:14px;font-weight:700">Pokalsieger: ' + esc(FR.nameOf(champ)) + '</span>' : '') + '</div>' +
-      '<div class="tabs"><a href="' + base + '" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a><a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
+      '<div class="tabs"><a href="' + base + '" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + (key === 'dfb' ? '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a>' : '') + '<a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
+    if (tab === 'quali' && key === 'dfb') {
+      // Amateurtopf: wer über die Liga, den Landespokalsieg oder das Landespokal-Finale dabei ist
+      var am = FR.dfbPots(season, cup).am, via = FR.dfbVia(season);
+      var WAYS = [['liga', 'Über die Liga'], ['sieger', 'Landespokalsieger'], ['finale', 'Über das Landespokal-Finale'], ['nach', 'Nachgerückt']];
+      var card = function (w) {
+        var list = am.filter(function (id) { return (via[id] || { t: 'nach' }).t === w[0]; });
+        if (!list.length) return '';
+        return '<div class="card"><div class="card-head"><h2>' + w[1] + '</h2><span class="tag">' + list.length + '</span></div><div class="card-body flush"><table class="t quali-t"><tbody>' + list.map(function (id) {
+          var v = via[id] || {}, lid = FR.leagueOf(season, id);
+          return '<tr><td class="l team">' + UI.club(id) + '</td><td class="l det">' + esc(v.d || '') + (v.n ? '<small class="muted">' + esc(v.n) + '</small>' : '') + '</td><td><span class="comp-tag">' + esc(lid ? FR.L[lid].short : 'Amateurliga') + '</span></td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+      };
+      return head + '<p class="note">Die ' + am.length + ' Vereine aus dem Amateurtopf und wie sie in den Pokal gekommen sind. Rechts die Liga, in der sie jetzt spielen.</p><div class="grid quali">' +
+        card(WAYS[0]) + card(WAYS[1]) + '<div class="grid" style="align-content:start">' + card(WAYS[2]) + card(WAYS[3]) + '</div></div>';
+    }
     if (tab === 'teilnehmer') {
       var order = FR.LEAGUES.map(function (l) { return l.id; }).concat(['AM']);
       // Vereine nach Liga gruppiert

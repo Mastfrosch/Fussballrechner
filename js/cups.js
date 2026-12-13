@@ -187,7 +187,7 @@
     var idx = FR.state.seasons.indexOf(season), prev = idx > 0 ? FR.state.seasons[idx - 1] : null;
     var inField = {};
     cup.teams.forEach(function (id) { inField[id] = 1; });
-    var set = function (id, t, d) { if (inField[id] && !out[id]) out[id] = { t: t, d: d }; };
+    var set = function (id, t, d, n) { if (inField[id] && !out[id]) out[id] = { t: t, d: d, n: n || '' }; };
     if (!prev) {
       var R = (globalThis.window || globalThis).FR_DFB_2627 || { ids: [], via: {} };
       var real = {};
@@ -195,10 +195,10 @@
       var H = (globalThis.window || globalThis).FR_HIST;
       cup.teams.forEach(function (id) {
         var v = (R.via || {})[id];
-        if (v) return set(id, v[0], v[0] === 'liga' ? v[1] : v[0] === 'sieger' ? 'Landespokal ' + v[1] : 'Landespokal-Finale ' + v[1]);
+        if (v) { var part = v[1].split(' – '); return set(id, v[0], part[0], part[1]); }
         var h = H && (H.rows[id] || []).filter(function (r) { return r[0] === season.year - 1; })[0];
         if (real[id] && h && h[1] <= 2) return set(id, 'liga', (h[1] === 1 ? 'Bundesliga ' : '2. Bundesliga ') + FR.seasonName(season.year - 1));
-        set(id, 'nach', real[id] ? 'reales Teilnehmerfeld' : 'nachgerückt für einen Verein, den es im Rechner nicht gibt');
+        set(id, 'nach', real[id] ? 'reales Teilnehmerfeld' : 'für einen Verein, den es im Rechner nicht gibt');
       });
       return out;
     }
@@ -215,12 +215,12 @@
       var champ = FR.cupChampion(lc), fin = FR.cupFinalist(lc), need = extra.indexOf(st) >= 0 ? 2 : 1, got = 0;
       [champ, fin].forEach(function (id) {
         if (got >= need || !id || !inField[id] || out[id]) return;
-        if (id === champ) set(id, 'sieger', 'Landespokal ' + st);
-        else set(id, 'finale', 'Landespokal-Finale ' + st + (need === 2 ? ' – zweiter Platz des Landes' : ' – Sieger ' + FR.nameOf(champ) + ' schon dabei'));
+        if (id === champ) set(id, 'sieger', st);
+        else set(id, 'finale', st, out[champ] && out[champ].t !== 'sieger' ? 'Sieger ' + FR.nameOf(champ) + ' schon dabei' : 'zweiter Startplatz des Landes');
         got++;
       });
     });
-    cup.teams.forEach(function (id) { set(id, 'nach', 'nachgerückt nach Liga und Ansehen'); });
+    cup.teams.forEach(function (id) { set(id, 'nach', 'freier Platz, nach Liga und Ansehen'); });
     return out;
   };
 
