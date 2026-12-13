@@ -68,8 +68,9 @@
   // Ansehen: Punkte je Saison nach Spielklasse (Ligahöhe) und Platz. [Meister, Letzter], dazwischen gleichmäßig.
   // Zählt ab 2000/01 (real) und alle Saisons im Rechner. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, alle älteren einfach.
   FR.ANSEHEN = {
-    levels: { 1: [100, 50], 2: [50, 30], 3: [30, 18], 4: [18, 11], 5: [11, 7], 6: [7, 4], 7: [4, 2], 8: [2, 1] },
-    pool: 5, // Amateurliga im Rechner (ohne Platz)
+    // Der Letzte einer Liga hat immer mehr als der Meister der Liga darunter
+    levels: { 1: [100, 51], 2: [50, 31], 3: [30, 19], 4: [18, 12], 5: [11, 8], 6: [7, 5], 7: [4, 3], 8: [2, 1] },
+    pool: 6, // Amateurliga im Rechner (ohne Platz)
     weights: [[5, 2], [10, 1.5]], rest: 1,
     // nur im Rechner: Pokalrunden
     dfb: { '1. Runde': 1, '2. Runde': 2, 'Achtelfinale': 4, 'Viertelfinale': 6, 'Halbfinale': 9, 'Finale': 12, 'Sieger': 16 },

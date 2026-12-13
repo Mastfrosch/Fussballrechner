@@ -27,7 +27,7 @@ DFB-Pokal mit 64 Vereinen: Bundesliga und 2. Bundesliga, die besten der 3. Bunde
 
 ## Ansehen
 
-Jede Saison bringt Punkte nach Ligahöhe und Platz, real ab 2000/01 und jede Saison im Rechner: Ligahöhe 1 von 100 (Meister) bis 50 (Letzter), 2 von 50 bis 30, 3 von 30 bis 18, 4 von 18 bis 11, 5 von 11 bis 7, 6 von 7 bis 4; Amateurliga im Rechner 5. Im Rechner zählen dazu Pokalrunden (DFB-Pokal bis 16, Landespokal bis 3). Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, alle älteren einfach. Das Ansehen ändert sich erst, wenn die neue Saison startet. Es bestimmt Topspiele bei den Anstoßzeiten, Pokaltöpfe und Landespokal-Teilnehmer.
+Jede Saison bringt Punkte nach Ligahöhe und Platz, real ab 2000/01 und jede Saison im Rechner: Ligahöhe 1 von 100 (Meister) bis 51 (Letzter), 2 von 50 bis 31, 3 von 30 bis 19, 4 von 18 bis 12, 5 von 11 bis 8, 6 von 7 bis 5; Amateurliga im Rechner 6. Der Letzte einer Liga hat immer mehr als der Meister der Liga darunter. Im Rechner zählen dazu Pokalrunden (DFB-Pokal bis 16, Landespokal bis 3). Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, alle älteren einfach. Das Ansehen ändert sich erst, wenn die neue Saison startet. Es bestimmt Topspiele bei den Anstoßzeiten, Pokaltöpfe und Landespokal-Teilnehmer.
 
 Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regionalliga = Ebene 3) steht auf jeder Vereinsseite unter den Saisons im Rechner.
 
