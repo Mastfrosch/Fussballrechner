@@ -1,5 +1,5 @@
 /* Fußballrechner – Ansehen: Punkte je Saison nach Ligahöhe und Platz, real ab 2000/01 und im Rechner.
-   Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, ältere einfach.
+   Gewicht: Saisons 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger bis zum Grundwert 0,25.
    Eine Saison zählt erst, wenn sie abgeschlossen und die nächste gestartet ist. */
 (function (FR) {
   'use strict';
@@ -19,7 +19,8 @@
   FR.weightFor = function (age) {
     if (age < 1) return 0;
     for (var i = 0; i < A.weights.length; i++) if (age <= A.weights[i][0]) return A.weights[i][1];
-    return A.rest;
+    var last = A.weights[A.weights.length - 1];
+    return Math.max(A.floor, Math.round((last[1] - A.fade * (age - last[0])) * 100) / 100);
   };
 
   // Punkte-Zeilen einer abgeschlossenen Saison je Verein

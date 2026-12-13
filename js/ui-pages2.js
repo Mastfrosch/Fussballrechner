@@ -210,10 +210,10 @@
       return '<div title="' + h.name + ': ' + FR.fmt(h.v) + (h.real ? ' (real)' : '') + '"><i class="' + (h.real ? 'real' : '') + '" style="height:' + Math.max(2, 150 * h.v / max) + 'px"></i><span>' + h.short + '</span></div>';
     }).join('') + '</div><p class="note" style="padding:0 14px">Grau: Ansehen zu Beginn der realen Saisons, orange: im Rechner.</p>';
     var body = lines.filter(function (l) { return l.val > 0; }).map(function (l) {
-      return '<tr' + (l.real ? ' class="real"' : '') + '><td class="l">' + FR.seasonName(l.year) + (l.real ? ' <span class="comp-tag">real</span>' : '') + '</td><td class="l">' + esc(l.label) + '</td><td>' + UI.num1(l.pts) + '</td><td>×' + String(l.w).replace('.', ',') + '</td><td class="pts">' + UI.num1(l.val) + '</td></tr>';
+      return '<tr' + (l.real ? ' class="real"' : '') + '><td class="l">' + FR.seasonName(l.year) + (l.real ? ' <span class="comp-tag">real</span>' : '') + '</td><td class="l">' + esc(l.label) + '</td><td>' + UI.num1(l.pts) + '</td><td>×' + (Math.round(l.w * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + '</td><td class="pts">' + UI.num1(l.val) + '</td></tr>';
     }).join('');
     return '<div class="grid cols-2"><div class="card"><div class="card-head"><h2>Zusammensetzung</h2><span class="grow"></span><b>' + FR.fmt(total) + '</b></div><div class="card-body flush scroll-y"><table class="t"><thead><tr><th class="l">Saison</th><th class="l">Grund</th><th>Punkte</th><th>Gewicht</th><th>Wert</th></tr></thead><tbody>' + body + '</tbody></table></div></div>' +
-      '<div class="card"><div class="card-head"><h2>Ansehen zu Saisonbeginn</h2></div>' + bars + '<p class="note" style="padding:0 14px 10px">Jede Saison bringt Punkte nach Ligahöhe und Platz. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, alle älteren einfach. Eine Saison zählt erst, wenn die nächste gestartet ist.</p></div></div>';
+      '<div class="card"><div class="card-head"><h2>Ansehen zu Saisonbeginn</h2></div>' + bars + '<p class="note" style="padding:0 14px 10px">Jede Saison bringt Punkte nach Ligahöhe und Platz. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach. Danach zählt jede Saison jedes Jahr 0,05 weniger, bis zum Grundwert 0,25. So wird nichts ganz vergessen. Eine Saison zählt erst, wenn die nächste gestartet ist.</p></div></div>';
   };
 
   // ---------- Archiv ----------
@@ -321,7 +321,7 @@
       '<table class="t"><thead><tr><th class="l">Ligahöhe</th><th>Meister</th><th>Letzter</th></tr></thead><tbody>' +
       Object.keys(FR.ANSEHEN.levels).slice(0, 6).map(function (k) { var r = FR.ANSEHEN.levels[k]; return '<tr><td class="l">' + k + ' · ' + esc(UI.levelNames[k] || '') + '</td><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') +
       '<tr><td class="l">Amateurliga im Rechner</td><td colspan="2">' + FR.ANSEHEN.pool + '</td></tr></tbody></table>' +
-      '<p>Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, alle älteren einfach.</p>' +
+      '<p>Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach. Danach zählt jede Saison jedes Jahr 0,05 weniger, bis zum Grundwert 0,25. So wird nichts ganz vergessen.</p>' +
       '<p>Im Rechner kommen Pokalrunden dazu: DFB-Pokal von 1 (1. Runde) bis 16 (Sieg), Landespokal bis 3.</p>' +
       '<p class="note">Das Ansehen wird erst aktualisiert, wenn die nächste Saison startet. Es bestimmt die Topspiele bei den Anstoßzeiten, die Töpfe im DFB-Pokal und die Teilnehmer der Landespokale.</p></div></div></div>';
   };
