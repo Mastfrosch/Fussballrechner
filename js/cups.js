@@ -180,6 +180,50 @@
     return field;
   };
 
+  // Weg in den DFB-Pokal je Verein: {t: liga|sieger|finale|nach, d: Text}. Folgt der Reihenfolge von FR.dfbField.
+  FR.dfbVia = function (season) {
+    var cup = season.cups.dfb, out = {};
+    if (!cup) return out;
+    var idx = FR.state.seasons.indexOf(season), prev = idx > 0 ? FR.state.seasons[idx - 1] : null;
+    var inField = {};
+    cup.teams.forEach(function (id) { inField[id] = 1; });
+    var set = function (id, t, d) { if (inField[id] && !out[id]) out[id] = { t: t, d: d }; };
+    if (!prev) {
+      var R = (globalThis.window || globalThis).FR_DFB_2627 || { ids: [], via: {} };
+      var real = {};
+      R.ids.forEach(function (id) { real[id] = 1; });
+      var H = (globalThis.window || globalThis).FR_HIST;
+      cup.teams.forEach(function (id) {
+        var v = (R.via || {})[id];
+        if (v) return set(id, v[0], v[0] === 'liga' ? v[1] : v[0] === 'sieger' ? 'Landespokal ' + v[1] : 'Landespokal-Finale ' + v[1]);
+        var h = H && (H.rows[id] || []).filter(function (r) { return r[0] === season.year - 1; })[0];
+        if (real[id] && h && h[1] <= 2) return set(id, 'liga', (h[1] === 1 ? 'Bundesliga ' : '2. Bundesliga ') + FR.seasonName(season.year - 1));
+        set(id, 'nach', real[id] ? 'reales Teilnehmerfeld' : 'nachgerückt für einen Verein, den es im Rechner nicht gibt');
+      });
+      return out;
+    }
+    season.leagues.BL.teams.forEach(function (id) { set(id, 'liga', FR.L.BL.name + ' ' + season.name); });
+    season.leagues.BL2.teams.forEach(function (id) { set(id, 'liga', FR.L.BL2.name + ' ' + season.name); });
+    var n = Object.keys(out).length;
+    FR.table(prev, 'BL3').forEach(function (r) {
+      if (n < 44 && inField[r.id] && !out[r.id]) { set(r.id, 'liga', FR.L.BL3.name + ' ' + prev.name + ', Platz ' + r.pl); n++; }
+    });
+    var extra = ['Bayern', 'Nordrhein-Westfalen', 'Niedersachsen', 'Baden-Württemberg'];
+    FR.STATES.forEach(function (st) {
+      var lc = prev.cups.land && prev.cups.land[st];
+      if (!lc) return;
+      var champ = FR.cupChampion(lc), fin = FR.cupFinalist(lc), need = extra.indexOf(st) >= 0 ? 2 : 1, got = 0;
+      [champ, fin].forEach(function (id) {
+        if (got >= need || !id || !inField[id] || out[id]) return;
+        if (id === champ) set(id, 'sieger', 'Landespokal ' + st);
+        else set(id, 'finale', 'Landespokal-Finale ' + st + (need === 2 ? ' – zweiter Platz des Landes' : ' – Sieger ' + FR.nameOf(champ) + ' schon dabei'));
+        got++;
+      });
+    });
+    cup.teams.forEach(function (id) { set(id, 'nach', 'nachgerückt nach Liga und Ansehen'); });
+    return out;
+  };
+
   FR.setupCups = function (season, prev, rep, cal) {
     cal = cal || FR.buildCalendar();
     var dfbTeams = FR.dfbField(season, prev, rep);
