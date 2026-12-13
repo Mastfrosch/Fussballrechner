@@ -560,19 +560,8 @@
         var pot = function (title, list, note) {
           return '<div class="card"><div class="card-head"><h2>' + title + '</h2><span class="tag">' + list.length + ' Vereine</span><span class="note">' + note + '</span></div><div class="card-body pot-groups">' + groups(list) + '</div></div>';
         };
-        // Amateurtopf nach dem Weg in den Pokal: Liga, Landespokalsieg, Landespokal-Finale
-        var via = FR.dfbVia(season);
-        var WAYS = [['liga', 'Über die Liga'], ['sieger', 'Landespokalsieger'], ['finale', 'Über das Landespokal-Finale'], ['nach', 'Nachgerückt']];
-        var ways = WAYS.map(function (w) {
-          var list = pots.am.filter(function (id) { return (via[id] || { t: 'nach' }).t === w[0]; });
-          if (!list.length) return '';
-          return '<div class="pot-group"><h3>' + w[1] + ' <span class="muted">' + list.length + '</span></h3>' + list.map(function (id) {
-            var lid = FR.leagueOf(season, id);
-            return '<div class="via" title="' + esc((via[id] || {}).d || '') + '">' + UI.club(id) + '<span class="comp-tag">' + esc(lid ? FR.L[lid].short : 'Amateurliga') + '</span></div>';
-          }).join('') + '</div>';
-        }).join('');
-        var amCard = '<div class="card"><div class="card-head"><h2>Amateurtopf</h2><span class="tag">' + pots.am.length + ' Vereine</span><span class="note">In der 1. Runde trifft jeder auf einen Verein aus dem Profitopf und hat Heimrecht.</span></div><div class="card-body pot-groups">' + ways + '</div></div>';
-        return head + '<div class="grid pots">' + pot('Profitopf', pots.pro, 'Die besten ' + pots.pro.length + ' nach Liga, bei gleicher Liga nach Ansehen.') + amCard + '</div>';
+        return head + '<div class="grid pots">' + pot('Profitopf', pots.pro, 'Die besten ' + pots.pro.length + ' nach Liga, bei gleicher Liga nach Ansehen.') +
+          pot('Amateurtopf', pots.am, 'Alle übrigen. In der 1. Runde trifft jeder auf einen Verein aus dem Profitopf und hat Heimrecht.') + '</div>';
       }
       return head + '<div class="card"><div class="card-body pot-groups">' + groups(cup.teams) + '</div></div>';
     }

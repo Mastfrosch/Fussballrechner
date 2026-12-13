@@ -337,5 +337,3 @@ span.koflag { cursor: default; }
 .grid.pots { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 @media (max-width: 1250px) { .grid.pots { grid-template-columns: minmax(0, 1fr); } }
 .pots .pot-groups { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-.via { padding: 3px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.via .comp-tag { flex: none; }
