@@ -33,6 +33,22 @@
         });
       });
       Object.keys(season.relegation || {}).forEach(function (k) { season.relegation[k].legs.forEach(function (m) { if (m.length < 7) m[6] = 'top'; }); });
+      // früheres Modell mit eigenem Ergebnis nach Verlängerung (eh/ea) umstellen
+      FR.cupList(season).forEach(function (cup) {
+        cup.rounds.forEach(function (r) {
+          r.ties.forEach(function (t) {
+            if (t.eh != null && t.ea != null) { t.hg = t.eh; t.ag = t.ea; t.nv = true; }
+            if (t.hg == null || t.hg !== t.ag) { delete t.ph; delete t.pa; }
+            delete t.eh; delete t.ea;
+          });
+        });
+      });
+      Object.keys(season.relegation || {}).forEach(function (k) {
+        var tie = season.relegation[k], x = tie.ext || {};
+        if (x.eh != null && x.ea != null) { tie.legs[1][2] = x.eh; tie.legs[1][3] = x.ea; x.nv = true; }
+        delete x.eh; delete x.ea;
+        tie.ext = x;
+      });
     });
     return st;
   };
@@ -63,45 +79,50 @@
     if (!FR.editable(season)) return;
     var tie = season.relegation[target];
     tie.legs[leg][2] = num(hg); tie.legs[leg][3] = num(ag);
-    if (!FR.tieNeedsExtra(tie)) tie.ext = {};
+    tie.ext = tie.ext || {};
+    if (!FR.tieNeedsExtra(tie)) { delete tie.ext.ph; delete tie.ext.pa; }
     changed(season);
   };
-  FR.setRelegationExtra = function (season, target, field, v) {
+  FR.setRelegationFlag = function (season, target, nv) {
     if (!FR.editable(season)) return;
     var tie = season.relegation[target];
     tie.ext = tie.ext || {};
-    tie.ext[field] = num(v);
+    tie.ext.nv = !!nv;
     changed(season);
   };
-  // Pokal: field = hg|ag|eh|ea|ph|pa
-  FR.setCupResult = function (season, key, ri, ti, field, v) {
+  FR.setRelegationPens = function (season, target, ph, pa) {
     if (!FR.editable(season)) return;
-    var cup = FR.cupByKey(season, key);
-    if (ri !== cup.rounds.length - 1) return; // nur die laufende Runde
-    var t = cup.rounds[ri].ties[ti];
-    t[field] = num(v);
-    if (t.hg == null || t.ag == null || t.hg !== t.ag) { delete t.eh; delete t.ea; delete t.ph; delete t.pa; }
-    else if (t.eh == null || t.ea == null || t.eh !== t.ea) { delete t.ph; delete t.pa; }
+    var tie = season.relegation[target];
+    tie.ext = tie.ext || {};
+    tie.ext.ph = num(ph); tie.ext.pa = num(pa);
+    if (tie.ext.ph == null || tie.ext.pa == null) { delete tie.ext.ph; delete tie.ext.pa; }
     changed(season);
   };
-
-  // Zwei Werte auf einmal setzen (für die Plus/Minus-Knöpfe). pre: '' regulär, 'e' nach Verlängerung, 'p' Elfmeterschießen
+  function cupTie(season, key, ri, ti) {
+    var cup = FR.cupByKey(season, key);
+    if (!FR.editable(season) || ri !== cup.rounds.length - 1) return null; // nur die laufende Runde
+    return cup.rounds[ri].ties[ti];
+  }
+  // Pokal: Endergebnis setzen; bei Sieg entfällt ein Elfmeterschießen
   FR.setCupPair = function (season, key, ri, ti, pre, h, a) {
-    if (!FR.editable(season)) return;
-    var cup = FR.cupByKey(season, key);
-    if (ri !== cup.rounds.length - 1) return;
-    var t = cup.rounds[ri].ties[ti];
-    var f = pre === 'e' ? ['eh', 'ea'] : pre === 'p' ? ['ph', 'pa'] : ['hg', 'ag'];
-    t[f[0]] = num(h); t[f[1]] = num(a);
-    if (t.hg == null || t.ag == null || t.hg !== t.ag) { delete t.eh; delete t.ea; delete t.ph; delete t.pa; }
-    else if (t.eh == null || t.ea == null || t.eh !== t.ea) { delete t.ph; delete t.pa; }
+    var t = cupTie(season, key, ri, ti);
+    if (!t) return;
+    t.hg = num(h); t.ag = num(a);
+    if (t.hg == null || t.ag == null || t.hg !== t.ag) { delete t.ph; delete t.pa; }
     changed(season);
   };
-  FR.setRelegationExtraPair = function (season, target, pre, h, a) {
-    if (!FR.editable(season)) return;
-    var x = season.relegation[target].ext = season.relegation[target].ext || {};
-    if (pre === 'e') { x.eh = num(h); x.ea = num(a); if (x.eh == null || x.eh !== x.ea) { delete x.ph; delete x.pa; } }
-    else { x.ph = num(h); x.pa = num(a); }
+  FR.setCupFlag = function (season, key, ri, ti, nv) {
+    var t = cupTie(season, key, ri, ti);
+    if (!t) return;
+    if (nv) t.nv = true; else delete t.nv;
+    changed(season);
+  };
+  FR.setCupPens = function (season, key, ri, ti, ph, pa) {
+    var t = cupTie(season, key, ri, ti);
+    if (!t) return;
+    t.ph = num(ph); t.pa = num(pa);
+    if (t.ph == null || t.pa == null) { delete t.ph; delete t.pa; }
+    else t.nv = true;
     changed(season);
   };
 
@@ -123,21 +144,26 @@
     });
     changed(season);
   };
-  function simTie(t, rep, rnd) {
+  // Pokalspiel auswürfeln: bei Gleichstand Verlängerung, dann Elfmeterschießen
+  FR.simCupTie = function (t, rep, rnd) {
+    rnd = rnd || Math.random;
     var g = FR.simGoals(t.h, t.a, rep, rnd); t.hg = g[0]; t.ag = g[1];
+    delete t.nv; delete t.ph; delete t.pa;
     if (t.hg === t.ag) {
+      t.nv = true;
       var e = FR.simGoals(t.h, t.a, rep, rnd);
-      t.eh = t.hg + (e[0] > 1 ? 1 : 0); t.ea = t.ag + (e[1] > 1 ? 1 : 0);
-      if (t.eh === t.ea) { t.ph = 3 + Math.floor(rnd() * 3); t.pa = t.ph + (rnd() < 0.5 ? 1 : -1); if (t.pa < 0) t.pa = t.ph + 1; }
+      if (e[0] > 1 && e[1] <= 1) t.hg++; else if (e[1] > 1 && e[0] <= 1) t.ag++;
+      if (t.hg === t.ag) { t.ph = 3 + Math.floor(rnd() * 3); t.pa = t.ph + (rnd() < 0.5 ? 1 : -1); if (t.pa < 0) t.pa = t.ph + 1; }
     }
-  }
+  };
+  var simTie = FR.simCupTie;
   FR.simCups = function (season) {
     var rep = FR.ansehenAt(season.year), rnd = Math.random;
     FR.cupList(season).forEach(function (cup) {
       var guard = 0;
       while (guard++ < 10) {
         var r = cup.rounds[cup.rounds.length - 1];
-        r.ties.forEach(function (t) { if (!FR.cupWinner(t)) { delete t.eh; delete t.ea; delete t.ph; delete t.pa; simTie(t, rep, rnd); } });
+        r.ties.forEach(function (t) { if (!FR.cupWinner(t)) simTie(t, rep, rnd); });
         if (!FR.drawNext(season, cup.key)) break;
       }
     });
@@ -149,10 +175,7 @@
     Object.keys(season.relegation || {}).forEach(function (k) {
       var tie = season.relegation[k];
       tie.legs.forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(m[0], m[1], rep, rnd); m[2] = g[0]; m[3] = g[1]; } });
-      if (FR.tieNeedsExtra(tie) && !FR.tieWinner(tie)) {
-        var l2 = tie.legs[1];
-        tie.ext = { eh: l2[2], ea: l2[3] + 1 };
-      }
+      if (FR.tieNeedsExtra(tie) && !FR.tieWinner(tie)) tie.ext = { nv: true, ph: 5, pa: 4 };
     });
     changed(season);
   };

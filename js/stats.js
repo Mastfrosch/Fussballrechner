@@ -22,7 +22,7 @@
         if (!FR.played(m)) return;
         var rec = { y: season.year, c: 'REL', lid: target, cn: 'Relegation ' + FR.L[target].name, rd: i ? 'Rückspiel' : 'Hinspiel', wk: (season.relWeeks || [998, 999])[i], d: m[4], t: m[5],
           h: m[0], a: m[1], hg: m[2], ag: m[3], w: m[2] > m[3] ? m[0] : m[3] > m[2] ? m[1] : null };
-        if (i === 1 && tie.ext && tie.ext.eh != null) { rec.eh = tie.ext.eh; rec.ea = tie.ext.ea; rec.ph = tie.ext.ph; rec.pa = tie.ext.pa; rec.tieW = winner; }
+        if (i === 1 && tie.ext) { rec.nv = !!tie.ext.nv || tie.ext.ph != null; rec.ph = tie.ext.ph; rec.pa = tie.ext.pa; rec.tieW = winner; }
         out.push(rec);
       });
     });
@@ -31,7 +31,7 @@
         r.ties.forEach(function (t) {
           if (t.hg == null) return;
           out.push({ y: season.year, c: cup.key === 'dfb' ? 'DFB' : 'LP', ck: cup.key, cn: cup.name, rd: r.name, wk: cup.weeks ? cup.weeks[ri] : ri, d: t.d, t: t.t,
-            h: t.h, a: t.a, hg: t.hg, ag: t.ag, eh: t.eh, ea: t.ea, ph: t.ph, pa: t.pa, w: FR.cupWinner(t), n: !!t.n });
+            h: t.h, a: t.a, hg: t.hg, ag: t.ag, nv: !!t.nv || t.ph != null, ph: t.ph, pa: t.pa, w: FR.cupWinner(t), n: !!t.n });
         });
       });
     });

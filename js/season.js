@@ -94,16 +94,16 @@
   };
 
   // ---------- Relegation zur 4. Liga ----------
-  // Ein Duell: legs = [[h,a,hg,ag,wochentag,zeit,art],[...]], ext = {eh,ea,ph,pa} nach dem Rückspiel
+  // Ein Duell: legs = [[h,a,hg,ag,wochentag,zeit,art],[...]]. Das Rückspiel ist das Endergebnis (nach Verlängerung,
+  // wenn ext.nv). Steht es insgesamt unentschieden (Auswärtstore zählen nicht), entscheidet das Elfmeterschießen ext.ph/ext.pa.
   FR.tieWinner = function (tie) {
     if (!tie || !tie.legs || tie.legs.length < 2) return null;
     var l1 = tie.legs[0], l2 = tie.legs[1];
     if (!FR.played(l1) || !FR.played(l2)) return null;
     var a = l1[0], b = l1[1];
     var ga = l1[2] + l2[3], gb = l1[3] + l2[2];
-    var x = tie.ext || {};
-    if (x.eh != null && x.ea != null) { ga = l1[2] + x.ea; gb = l1[3] + x.eh; }
     if (ga !== gb) return ga > gb ? a : b;
+    var x = tie.ext || {};
     if (x.ph != null && x.pa != null && x.ph !== x.pa) return x.ph > x.pa ? l2[0] : l2[1];
     return null;
   };

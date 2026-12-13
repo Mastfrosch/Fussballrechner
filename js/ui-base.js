@@ -76,8 +76,8 @@
     var val = h == null || a == null ? '–:–' : h + ':' + a;
     var cls = 'sv' + (h == null || a == null ? ' open' : '') + (pre ? ' small' : '');
     var core = '<span class="' + cls + '">' + val + '</span>';
-    if (info) core = '<span class="core"><small class="hin" title="Hinspiel">' + (info.hin ? esc(info.hin) : '') + '</small>' + core +
-      '<small class="km" title="Entfernung (Luftlinie)">' + (info.km != null ? FR.fmt(info.km) + ' km' : '') + '</small></span>';
+    if (info) core = '<span class="core"><small class="hin"' + (info.top ? '' : ' title="Hinspiel"') + '>' + (info.top || (info.hin ? esc(info.hin) : '')) + '</small>' + core +
+      '<small class="km"' + (info.bottom ? '' : ' title="Entfernung (Luftlinie)"') + '>' + (info.bottom ? esc(info.bottom) : info.km != null ? FR.fmt(info.km) + ' km' : '') + '</small></span>';
     if (!editable) return '<span class="sbox ro">' + core + '</span>';
     var btn = function (side, dir) {
       return '<button type="button" data-act="goal" data-k="' + esc(key) + '" data-p="' + (pre || '') + '" data-s="' + side + '" data-d="' + dir + '" aria-label="' +
@@ -86,11 +86,11 @@
     return '<span class="sbox"><span class="st">' + btn('h', 1) + btn('h', -1) + '</span>' + core + '<span class="st">' + btn('a', 1) + btn('a', -1) + '</span></span>';
   };
   UI.gameRow = function (o) {
-    // o: {h, a, hg, ag, key, editable, extra, winner, tag, hin}
+    // o: {h, a, hg, ag, key, editable, extra, winner, tag, hin, flag (HTML über dem Ergebnis), bottom (Text darunter statt km)}
     var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a;
     return '<div class="game' + (o.hg != null ? ' done' : '') + '">' +
       '<span class="home' + (hw ? ' winner' : '') + '">' + UI.club(o.h) + '</span>' +
-      '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable, '', { hin: o.hin, km: FR.km(o.h, o.a) }) + '</span>' +
+      '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable, '', { hin: o.hin, km: FR.km(o.h, o.a), top: o.flag, bottom: o.bottom }) + '</span>' +
       '<span class="away' + (aw ? ' winner' : '') + '">' + UI.club(o.a) + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
       (o.extra || '') + '</div>';
   };
@@ -211,18 +211,11 @@
       return { v: [m[2], m[3], 0, 0], set: function (h, a) { FR.setLeagueResult(season, p[1], +p[2], +p[3], h, a); } };
     }
     if (p[0] === 'R') {
-      var tie = season.relegation[p[1]];
-      if (p[2] === 'x') {
-        var x = tie.ext || {}, l2 = tie.legs[1];
-        var v = pre === 'p' ? [x.ph, x.pa, 0, 0] : [x.eh, x.ea, l2[2], l2[3]];
-        return { v: v, set: function (h, a) { FR.setRelegationExtraPair(season, p[1], pre, h, a); } };
-      }
-      var leg = tie.legs[+p[2]];
+      var leg = season.relegation[p[1]].legs[+p[2]];
       return { v: [leg[2], leg[3], 0, 0], set: function (h, a) { FR.setRelegationResult(season, p[1], +p[2], h, a); } };
     }
-    var cup = FR.cupByKey(season, p[1]), t = cup.rounds[+p[2]].ties[+p[3]];
-    var cv = pre === 'e' ? [t.eh, t.ea, t.hg, t.ag] : pre === 'p' ? [t.ph, t.pa, 0, 0] : [t.hg, t.ag, 0, 0];
-    return { v: cv, set: function (h, a) { FR.setCupPair(season, p[1], +p[2], +p[3], pre, h, a); } };
+    var t = FR.cupByKey(season, p[1]).rounds[+p[2]].ties[+p[3]];
+    return { v: [t.hg, t.ag, 0, 0], set: function (h, a) { FR.setCupPair(season, p[1], +p[2], +p[3], '', h, a); } };
   }
   UI.bumpGoal = function (key, pre, side, dir) {
     var tg = scoreTarget(key, pre);
@@ -245,6 +238,78 @@
     var y = window.scrollY;
     UI.render();
     window.scrollTo(0, y);
+  };
+
+  // ---------- K.-o.-Spiele: n.V. und Elfmeterschießen ----------
+  // key: 'C|pokal|runde|spiel' oder 'R|liga|1' (Rückspiel der Relegation)
+  function koTarget(key) {
+    var p = key.split('|'), season = FR.current(FR.state);
+    if (p[0] === 'R') {
+      var tie = season.relegation[p[1]], x = tie.ext || {}, l2 = tie.legs[1];
+      return { h: l2[0], a: l2[1], nv: !!x.nv, ph: x.ph, pa: x.pa, level: FR.tieNeedsExtra(tie), played: FR.played(l2),
+        flag: function (v) { FR.setRelegationFlag(season, p[1], v); }, pens: function (ph, pa) { FR.setRelegationPens(season, p[1], ph, pa); } };
+    }
+    var t = FR.cupByKey(season, p[1]).rounds[+p[2]].ties[+p[3]];
+    return { h: t.h, a: t.a, nv: !!t.nv, ph: t.ph, pa: t.pa, level: t.hg != null && t.ag != null && t.hg === t.ag, played: t.hg != null && t.ag != null,
+      flag: function (v) { FR.setCupFlag(season, p[1], +p[2], +p[3], v); }, pens: function (ph, pa) { FR.setCupPens(season, p[1], +p[2], +p[3], ph, pa); } };
+  }
+  // Schalter über dem Ergebnis: n.V. (an/aus); bei Gleichstand i.E. (öffnet das Elfmeterschießen)
+  UI.koFlag = function (key, o, editable) {
+    // o: {level, nv, ph, pa}
+    var pens = o.ph != null && o.pa != null;
+    var label, cls, act;
+    if (o.level) { label = pens ? o.ph + ':' + o.pa + ' i.E.' : 'i.E.'; cls = pens ? 'on' : 'need'; act = 'pens'; }
+    else { label = 'n.V.'; cls = o.nv ? 'on' : ''; act = 'nv'; }
+    if (!editable) return cls === 'on' ? '<span class="koflag on">' + esc(label) + '</span>' : '';
+    return '<button type="button" class="koflag ' + cls + '" data-act="' + act + '" data-k="' + esc(key) + '" title="' +
+      (act === 'nv' ? 'Nach Verlängerung an/aus' : 'Elfmeterschießen eintragen') + '">' + esc(label) + '</button>';
+  };
+  function rerender() { var y = window.scrollY; UI.render(); window.scrollTo(0, y); }
+  UI.actions.nv = function (b) { var k = koTarget(b.getAttribute('data-k')); k.flag(!k.nv); rerender(); };
+  UI.actions.pens = function (b) { UI.penDialog(b.getAttribute('data-k')); };
+  UI.penDialog = function (key) {
+    var k = koTarget(key);
+    var ph = k.ph != null ? k.ph : 0, pa = k.pa != null ? k.pa : 0;
+    var back = document.createElement('div');
+    back.className = 'dialog-back';
+    var col = function (side) {
+      return '<span class="st"><button type="button" data-pen="' + side + '" data-d="1" aria-label="mehr">+</button><button type="button" data-pen="' + side + '" data-d="-1" aria-label="weniger">−</button></span>';
+    };
+    back.innerHTML = '<div class="dialog pen" role="dialog" aria-modal="true" aria-label="Elfmeterschießen"><h3>Elfmeterschießen</h3>' +
+      '<div class="pen-row"><span class="pen-name r">' + UI.club(k.h) + '</span>' + col('h') +
+      '<input class="pen-in" data-v="h" inputmode="numeric" maxlength="2" value="' + ph + '" aria-label="Elfmeter Heim"><span class="colon">:</span>' +
+      '<input class="pen-in" data-v="a" inputmode="numeric" maxlength="2" value="' + pa + '" aria-label="Elfmeter Gast">' + col('a') +
+      '<span class="pen-name">' + UI.club(k.a) + '</span></div><p class="pen-err" hidden>Im Elfmeterschießen gibt es kein Unentschieden.</p>' +
+      '<div class="actions">' + (k.ph != null ? '<button class="btn" data-x="del">Löschen</button><span class="grow"></span>' : '') +
+      '<button class="btn" data-x="no">Abbrechen</button><button class="btn pri" data-x="yes">Übernehmen</button></div></div>';
+    document.body.appendChild(back);
+    var inH = back.querySelector('[data-v="h"]'), inA = back.querySelector('[data-v="a"]'), err = back.querySelector('.pen-err');
+    var val = function (el) { var n = parseInt(el.value, 10); return isNaN(n) ? 0 : Math.max(0, Math.min(99, n)); };
+    var close = function () { back.remove(); document.removeEventListener('keydown', onKey); };
+    var apply = function () {
+      var h = val(inH), a = val(inA);
+      if (h === a) { err.hidden = false; return; }
+      close(); k.pens(h, a); rerender();
+    };
+    var onKey = function (e) { if (e.key === 'Escape') close(); else if (e.key === 'Enter') { e.preventDefault(); apply(); } };
+    document.addEventListener('keydown', onKey);
+    back.addEventListener('click', function (e) {
+      var pb = e.target.closest('[data-pen]');
+      if (pb) {
+        var el = pb.getAttribute('data-pen') === 'h' ? inH : inA;
+        el.value = Math.max(0, Math.min(99, val(el) + (+pb.getAttribute('data-d'))));
+        err.hidden = true;
+        return;
+      }
+      var b = e.target.closest('[data-x]');
+      if (!b && e.target !== back) return;
+      var x = b && b.getAttribute('data-x');
+      if (x === 'yes') return apply();
+      close();
+      if (x === 'del') { k.pens(null, null); rerender(); }
+    });
+    back.addEventListener('focusin', function (e) { if (e.target.classList.contains('pen-in')) e.target.select(); });
+    inH.focus();
   };
 
   UI.bind = function () {

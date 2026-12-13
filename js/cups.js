@@ -12,21 +12,18 @@
     return all.slice(6 - k);
   };
 
-  // Sieger eines Pokalspiels (90 Min., Verlängerung, Elfmeterschießen)
+  // Pokalspiel: hg/ag ist das Endergebnis (nach Verlängerung, wenn nv), ph/pa das Elfmeterschießen bei Gleichstand
   FR.cupWinner = function (t) {
     if (!t || t.hg == null || t.ag == null) return null;
     if (t.hg !== t.ag) return t.hg > t.ag ? t.h : t.a;
-    if (t.eh != null && t.ea != null && t.eh !== t.ea) return t.eh > t.ea ? t.h : t.a;
-    if (t.eh != null && t.ea != null && t.ph != null && t.pa != null && t.ph !== t.pa) return t.ph > t.pa ? t.h : t.a;
+    if (t.ph != null && t.pa != null && t.ph !== t.pa) return t.ph > t.pa ? t.h : t.a;
     return null;
   };
   FR.cupScore = function (t) {
     if (t.hg == null) return '–:–';
     var s = t.hg + ':' + t.ag;
-    if (t.hg === t.ag && t.eh != null) {
-      s = t.eh + ':' + t.ea + ' n.V.';
-      if (t.eh === t.ea && t.ph != null) s += ', ' + t.ph + ':' + t.pa + ' i.E.';
-    }
+    if (t.hg === t.ag && t.ph != null && t.pa != null) s += ' n.V., ' + t.ph + ':' + t.pa + ' i.E.';
+    else if (t.nv) s += ' n.V.';
     return s;
   };
 

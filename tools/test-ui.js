@@ -53,19 +53,25 @@ allPages('Saison 1 leer');
   if (m[2] !== 0 || m[3] !== 1) fails.push('Minus: ' + m[2] + ':' + m[3]);
   UI.bumpGoal(k, '', 'a', -1); UI.bumpGoal(k, '', 'a', -1);
   if (m[2] !== null || m[3] !== null) fails.push('Leeren: ' + m[2] + ':' + m[3]);
-  // Pokal mit Verlängerung und Elfmeterschießen
+  // Pokal: Endergebnis, n.V.-Schalter, Elfmeterschießen
   const t = s.cups.dfb.rounds[0].ties[0];
   const c = 'C|dfb|0|0';
   UI.bumpGoal(c, '', 'h', 1); UI.bumpGoal(c, '', 'a', 1);
-  UI.bumpGoal(c, 'e', 'h', 1);
-  if (FR.cupWinner(t) !== t.h || t.eh !== 2 || t.ea !== 1) fails.push('n.V.: ' + JSON.stringify(t));
-  UI.bumpGoal(c, 'e', 'a', 1);
-  UI.bumpGoal(c, 'p', 'a', 1); UI.bumpGoal(c, 'p', 'a', 1); UI.bumpGoal(c, 'p', 'h', 1);
-  if (FR.cupWinner(t) !== t.a || FR.cupScore(t) !== '2:2 n.V., 1:2 i.E.') fails.push('i.E.: ' + FR.cupScore(t));
+  if (FR.cupWinner(t) != null) fails.push('Gleichstand ohne Sieger erwartet');
+  FR.setCupPens(s, 'dfb', 0, 0, 5, 4);
+  if (FR.cupWinner(t) !== t.h || FR.cupScore(t) !== '1:1 n.V., 5:4 i.E.') fails.push('i.E.: ' + FR.cupScore(t));
   UI.bumpGoal(c, '', 'h', 1);
-  if (t.eh != null || FR.cupWinner(t) !== t.h) fails.push('Pokal zurück: ' + JSON.stringify(t));
-  UI.bumpGoal(c, '', 'h', -1); UI.bumpGoal(c, '', 'h', -1); UI.bumpGoal(c, '', 'a', -1); UI.bumpGoal(c, '', 'a', -1);
+  if (t.ph != null || FR.cupWinner(t) !== t.h || FR.cupScore(t) !== '2:1 n.V.') fails.push('Pokal n.V.: ' + JSON.stringify(t));
+  FR.setCupFlag(s, 'dfb', 0, 0, false);
+  if (FR.cupScore(t) !== '2:1') fails.push('n.V. aus: ' + FR.cupScore(t));
+  UI.bumpGoal(c, '', 'h', -1); UI.bumpGoal(c, '', 'h', -1); UI.bumpGoal(c, '', 'a', -1); UI.bumpGoal(c, '', 'h', -1);
   if (t.hg != null) fails.push('Pokal leeren: ' + JSON.stringify(t));
+  // Migration vom alten Modell (eh/ea)
+  const t2 = s.cups.dfb.rounds[0].ties[1];
+  Object.assign(t2, { hg: 1, ag: 1, eh: 2, ea: 2, ph: 3, pa: 4 });
+  FR.migrate(st);
+  if (t2.hg !== 2 || t2.ag !== 2 || !t2.nv || t2.eh != null || FR.cupWinner(t2) !== t2.a) fails.push('Migration Pokal: ' + JSON.stringify(t2));
+  ['hg', 'ag', 'nv', 'ph', 'pa'].forEach(k => delete t2[k]); t2.hg = null; t2.ag = null;
   console.log('Plus/Minus geprüft');
 }
 // Halbe Saison: Ligen bis Spieltag 10 auswürfeln, erste Pokalrunde

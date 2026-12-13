@@ -109,13 +109,8 @@
   UI.cupGame = function (season, cup, ri, ti, t) {
     var editable = FR.editable(season) && ri === cup.rounds.length - 1;
     var key = 'C|' + cup.key + '|' + ri + '|' + ti;
-    var extra = '';
-    if (t.hg != null && t.ag != null && t.hg === t.ag) {
-      extra = '<div class="extra"><span class="xl">n.V.</span>' + UI.scoreBox(key, t.eh, t.ea, editable, 'e');
-      if (t.eh != null && t.ea != null && t.eh === t.ea) extra += '<span class="xl">i.E.</span>' + UI.scoreBox(key, t.ph, t.pa, editable, 'p');
-      extra += '</div>';
-    }
-    return UI.gameRow({ h: t.h, a: t.a, hg: t.hg, ag: t.ag, key: key, editable: editable, extra: extra, winner: FR.cupWinner(t), tag: t.n ? 'neutral' : '' });
+    var flag = UI.koFlag(key, { level: t.hg != null && t.ag != null && t.hg === t.ag, nv: t.nv, ph: t.ph, pa: t.pa }, editable);
+    return UI.gameRow({ h: t.h, a: t.a, hg: t.hg, ag: t.ag, key: key, editable: editable, flag: flag, winner: FR.cupWinner(t), tag: t.n ? 'neutral' : '' });
   };
   UI.cupRoundGames = function (season, cup, ri) {
     return UI.slotList(cup.rounds[ri].ties.map(function (t, ti) {
@@ -129,20 +124,19 @@
     if (!tie) return '<div class="card">' + head + '<div class="card-body note">Die Relegation wird angesetzt, sobald beide Regionalligen fertig gespielt sind. Sie kommt nach dem letzten Spieltag.</div></div>';
     var editable = FR.editable(season);
     var rows = UI.slotList(tie.legs.map(function (m, i) {
-      var hin = i === 1 && FR.played(tie.legs[0]) ? tie.legs[0][3] + ':' + tie.legs[0][2] : '';
-      return { n: i, wd: m[4], time: m[5], kind: m[6] || '', html: UI.gameRow({ h: m[0], a: m[1], hg: m[2], ag: m[3], key: 'R|' + target + '|' + i, editable: editable, hin: hin, tag: i ? 'Rückspiel' : 'Hinspiel' }) };
+      var o = { h: m[0], a: m[1], hg: m[2], ag: m[3], key: 'R|' + target + '|' + i, editable: editable, tag: i ? 'Rückspiel' : 'Hinspiel' };
+      if (i === 1) {
+        // Rückspiel: oben n.V./i.E., unten das Hinspiel
+        var x = tie.ext || {};
+        o.flag = UI.koFlag(o.key, { level: FR.tieNeedsExtra(tie), nv: x.nv, ph: x.ph, pa: x.pa }, editable);
+        if (FR.played(tie.legs[0])) o.bottom = 'Hinspiel ' + tie.legs[0][3] + ':' + tie.legs[0][2];
+      }
+      return { n: i, wd: m[4], time: m[5], kind: m[6] || '', html: UI.gameRow(o) };
     }));
-    var extra = '';
-    if (FR.tieNeedsExtra(tie)) {
-      var x = tie.ext || {};
-      extra = '<div class="card-body inline"><span class="muted">Rückspiel nach Verlängerung</span>' + UI.scoreBox('R|' + target + '|x', x.eh, x.ea, editable, 'e');
-      if (x.eh != null && x.ea != null && x.eh === x.ea) extra += '<span class="muted">Elfmeterschießen</span>' + UI.scoreBox('R|' + target + '|x', x.ph, x.pa, editable, 'p');
-      extra += '</div>';
-    }
     var w = FR.tieWinner(tie);
     var res = w ? '<div class="card-body"><b>' + esc(FR.nameOf(w)) + '</b> steigt in die ' + esc(FR.L[target].name) + ' auf.</div>' : '';
     if (tie.stale) res += '<div class="card-body note">Achtung: Die Regionalliga-Tabellen haben sich geändert. Die Paarung passt nicht mehr zu den Zweiten. Lösche die Relegationsergebnisse, dann wird neu angesetzt.</div>';
-    return '<div class="card">' + head + '<div class="games">' + rows + '</div>' + extra + res + '</div>';
+    return '<div class="card">' + head + '<div class="games">' + rows + '</div>' + res + '</div>';
   };
 
   // ---------- Start ----------
@@ -310,7 +304,7 @@
 
   // Eine Zeile mit Spielpaarung für Tabellen: [Info] [Name Wappen 2:1 Wappen Name]
   function matchLine(m, showSeason) {
-    var extra = m.eh != null ? 'n.V. ' + m.eh + ':' + m.ea + (m.ph != null ? ', i.E. ' + m.ph + ':' + m.pa : '') : '';
+    var extra = m.ph != null ? 'n.V., ' + m.ph + ':' + m.pa + ' i.E.' : m.nv ? 'n.V.' : '';
     return '<tr><td class="l muted">' + (showSeason ? FR.seasonName(m.y) + ', ' : '') + esc(m.rd) + '</td><td class="pair">' + UI.pairing(m.h, m.a, m.hg + ':' + m.ag, { extra: extra }) + '</td></tr>';
   }
   UI.matchLine = matchLine;
@@ -507,8 +501,7 @@
 
   function simTie(t, rep) {
     if (FR.cupWinner(t)) return;
-    var g = FR.simGoals(t.h, t.a, rep, Math.random); t.hg = g[0]; t.ag = g[1];
-    if (t.hg === t.ag) { t.eh = t.hg + (Math.random() < 0.5 ? 1 : 0); t.ea = t.ag; if (t.eh === t.ea) { t.ph = 5; t.pa = 4; } }
+    FR.simCupTie(t, rep, Math.random);
   }
   function afterSim(s) { FR.syncRelegation(s); s.status = FR.progress(s).done ? 'done' : 'running'; FR.invalidate(); FR.save(); UI.render(); }
 })(globalThis.FR = globalThis.FR || {});

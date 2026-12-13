@@ -144,7 +144,7 @@
       var h = FR.h2h(id, opp), s = h.sum;
       right = '<div class="card"><div class="card-head"><h2>' + esc(FR.shortName(id)) + ' gegen ' + esc(FR.shortName(opp)) + '</h2><span class="grow"></span><a class="btn small" href="#/verein/' + opp + '/gegner/' + id + '">Umdrehen</a></div>' +
         '<div class="kpi" style="padding:12px 14px 0"><div class="card"><b>' + s.sp + '</b><span>Spiele</span></div><div class="card"><b class="trend-up">' + s.s + '</b><span>Siege</span></div><div class="card"><b>' + s.u + '</b><span>Unentschieden</span></div><div class="card"><b class="trend-down">' + s.n + '</b><span>Niederlagen · Tore ' + s.tg + ':' + s.gt + '</span></div></div>' +
-        '<div class="card-body flush"><table class="t"><tbody>' + (h.list.map(function (m) { return UI.matchLine({ rd: FR.seasonName(m.y) + ' · ' + FR.compLabel(m) + ' · ' + m.rd, h: m.h, a: m.a, hg: m.hg, ag: m.ag, eh: m.eh, ea: m.ea, ph: m.ph, pa: m.pa }); }).join('') || '<tr><td class="empty">Noch nie gegeneinander gespielt.</td></tr>') + '</tbody></table></div></div>';
+        '<div class="card-body flush"><table class="t"><tbody>' + (h.list.map(function (m) { return UI.matchLine({ rd: FR.seasonName(m.y) + ' · ' + FR.compLabel(m) + ' · ' + m.rd, h: m.h, a: m.a, hg: m.hg, ag: m.ag, nv: m.nv, ph: m.ph, pa: m.pa }); }).join('') || '<tr><td class="empty">Noch nie gegeneinander gespielt.</td></tr>') + '</tbody></table></div></div>';
     }
     return '<div class="grid cols-2">' + left + right + '</div>';
   };
@@ -248,7 +248,7 @@
     var r = FR.records(scope, 10);
     var opts = [['all', 'Alle Ligen']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['DFB', 'DFB-Pokal']]);
     var mtable = function (title, list) {
-      return '<div class="card"><div class="card-head"><h3>' + title + '</h3></div><div class="card-body flush"><table class="t"><tbody>' + (list.map(function (m) { return UI.matchLine({ rd: FR.seasonName(m.y) + ' · ' + (m.c === 'L' ? FR.L[m.lid].short : 'DFB') + ' · ' + m.rd, h: m.h, a: m.a, hg: m.hg, ag: m.ag, eh: m.eh, ea: m.ea, ph: m.ph, pa: m.pa }); }).join('') || '<tr><td class="empty">–</td></tr>') + '</tbody></table></div></div>';
+      return '<div class="card"><div class="card-head"><h3>' + title + '</h3></div><div class="card-body flush"><table class="t"><tbody>' + (list.map(function (m) { return UI.matchLine({ rd: FR.seasonName(m.y) + ' · ' + (m.c === 'L' ? FR.L[m.lid].short : 'DFB') + ' · ' + m.rd, h: m.h, a: m.a, hg: m.hg, ag: m.ag, nv: m.nv, ph: m.ph, pa: m.pa }); }).join('') || '<tr><td class="empty">–</td></tr>') + '</tbody></table></div></div>';
     };
     var stable = function (title, list, val) {
       return '<div class="card"><div class="card-head"><h3>' + title + '</h3></div><div class="card-body flush"><table class="t"><tbody>' + (list.map(function (x, i) { return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(x.id) + '</td><td class="l muted">' + x.name + ' · ' + esc(FR.L[x.lid].short) + ', ' + x.pl + '.</td><td class="num"><b>' + val(x) + '</b></td></tr>'; }).join('') || '<tr><td class="empty">Erst nach einer fertigen Saison.</td></tr>') + '</tbody></table></div></div>';
