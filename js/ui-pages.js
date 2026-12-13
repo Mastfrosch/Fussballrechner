@@ -370,19 +370,21 @@
     tab.forEach(function (r, i) { pos[r.id] = i; });
     var rows = tab.slice(); // bei Gleichstand in Tabellenreihenfolge
     var list = function (title, items, fmt, note) {
-      return '<div class="card"><div class="card-head"><h3>' + title + '</h3></div><div class="card-body flush"><table class="t top"><tbody>' + items.map(function (t) {
+      return '<div class="card"><div class="card-head"><h3>' + title + '</h3></div><div class="card-body flush"><table class="t top"><tbody>' + (items.map(function (t) {
         return '<tr' + (t.rank ? ' class="grp"' : '') + '><td class="pos">' + (t.rank ? t.rank + '.' : '') + '</td><td class="l team">' + UI.club(t.id) + '</td>' +
           (note ? '<td class="l muted small">' + (note(t) || '') + '</td>' : '') + '<td class="num"><b>' + fmt(t.v) + '</b></td></tr>';
-      }).join('') + '</tbody></table></div></div>';
+      }).join('') || '<tr><td class="l muted" style="padding:10px 14px">Noch niemand</td></tr>') + '</tbody></table></div></div>';
     };
     var teamTop = function (title, fn, desc, unit) {
-      var items = UI.topTies(rows, fn, desc).map(function (t) { return { id: t.x.id, v: t.v, rank: t.rank }; });
+      // Bei „meiste …“ zählen nur Vereine mit mindestens 1; eine 0 steht nicht in der Liste
+      var src = desc ? rows.filter(function (r) { return fn(r) > 0; }) : rows;
+      var items = UI.topTies(src, fn, desc).map(function (t) { return { id: t.x.id, v: t.v, rank: t.rank }; });
       return list(title, items, function (v) { return v + (unit ? ' ' + unit(v) : ''); });
     };
     var plural = function (one, many) { return function (v) { return v === 1 ? one : many; }; };
     var st = UI.seasonStreaks(season, lid);
     var streakTop = function (title, k) {
-      var arr = rows.map(function (r) { return { id: r.id, s: st[r.id][k] }; });
+      var arr = rows.map(function (r) { return { id: r.id, s: st[r.id][k] }; }).filter(function (x) { return x.s && x.s.n > 0; });
       var items = UI.topTies(arr, function (x) { return x.s ? x.s.n : 0; }, true).map(function (t) { return { id: t.x.id, v: t.v, rank: t.rank, s: t.x.s }; });
       return list(title, items, function (v) { return v + ' ' + (v === 1 ? 'Spiel' : 'Spiele'); },
         function (t) { return t.s ? (t.s.from === t.s.to ? t.s.from + '. Sp.' : t.s.from + '.–' + t.s.to + '. Sp.') : ''; });
