@@ -8,7 +8,16 @@
   var A = FR.ANSEHEN;
   var memo = {}, seasonMemo = {};
   FR.version = 0;
-  FR.invalidate = function () { FR.version++; memo = {}; seasonMemo = {}; if (FR.statsReset) FR.statsReset(); };
+  FR.invalidate = function () {
+    if (FR.state !== permState) { permState = FR.state; FR.permGen++; perm = {}; }
+    FR.version++; memo = {}; seasonMemo = {}; if (FR.statsReset) FR.statsReset();
+  };
+  // Dauerhafter Zwischenspeicher für abgeschlossene Saisons. Die ändern sich nicht mehr, deshalb gilt er,
+  // bis sich die Menge der abgeschlossenen Saisons ändert (neue Saison, Saisonwechsel zurück, anderer Spielstand).
+  var perm = {}, permState = null;
+  FR.permGen = 0;
+  FR.perm = function (key, fn) { if (!(key in perm)) perm[key] = fn(); return perm[key]; };
+  FR.invalidateAll = function () { FR.permGen++; perm = {}; FR.invalidate(); };
 
   // Punkte einer Saison nach Ligahöhe und Platz
   FR.leaguePoints = function (level, pl, n) {
@@ -29,7 +38,11 @@
 
   // Punkte-Zeilen einer abgeschlossenen Saison je Verein
   function seasonLines(season) {
-    if (seasonMemo[season.year]) return seasonMemo[season.year];
+    if (season.status === 'closed') return FR.perm('lines:' + season.year, function () { return buildLines(season); });
+    if (!seasonMemo[season.year]) seasonMemo[season.year] = buildLines(season);
+    return seasonMemo[season.year];
+  }
+  function buildLines(season) {
     var out = {};
     var push = function (id, line) { (out[id] || (out[id] = [])).push(line); };
     var inLeague = {};
@@ -51,7 +64,6 @@
         if (pts) push(id, { year: season.year, kind: cup.key === 'dfb' ? 'dfb' : 'land', keep: (cup.key === 'dfb' ? A.keepDfb : A.keepLand).indexOf(reach[id]) >= 0, label: cup.name + ': ' + reach[id], pts: pts });
       });
     });
-    seasonMemo[season.year] = out;
     return out;
   }
 
@@ -112,13 +124,11 @@
   }
   // Vorschau: Ansehen, als wäre die laufende (fertige) Saison schon abgeschlossen
   FR.ansehenPreview = function (season) {
+    var key = 'preview:' + season.year;
+    if (memo[key]) return memo[key];
     extraSeason = season;
-    var key = (season.year + 1) + ':' + FR.version;
-    delete memo[key];
-    var out = FR.ansehenAt(season.year + 1);
-    delete memo[key];
-    extraSeason = null;
-    return out;
+    try { memo[key] = computeAnsehen(season.year + 1); } finally { extraSeason = null; }
+    return memo[key];
   };
 
   // Detaillierte Zeilen eines Vereins mit Gewicht
@@ -134,10 +144,13 @@
   };
 
   // Ansehen aller Vereine zum Beginn der Saison refYear
+  // Hängt nur an abgeschlossenen Saisons, deshalb im dauerhaften Zwischenspeicher
   FR.ansehenAt = function (refYear) {
     if (refYear == null) refYear = FR.state ? FR.current(FR.state).year : 2026;
-    var key = refYear + ':' + FR.version;
-    if (memo[key]) return memo[key];
+    if (extraSeason) return computeAnsehen(refYear);
+    return FR.perm('rep:' + refYear, function () { return computeAnsehen(refYear); });
+  };
+  function computeAnsehen(refYear) {
     var out = {};
     var H = (globalThis.window || globalThis).FR_HIST;
     var seasons = closedSeasons(refYear).map(seasonLines);
@@ -156,9 +169,8 @@
       });
       out[t.id] = v;
     });
-    memo[key] = out;
     return out;
-  };
+  }
 
   // Rangliste
   FR.ansehenRanking = function (refYear) {

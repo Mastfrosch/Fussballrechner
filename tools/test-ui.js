@@ -1,7 +1,7 @@
 // Oberflächentest ohne Browser: jede Seite als HTML erzeugen und auf Fehler prüfen.
 global.window = { scrollY: 0, scrollTo() {} };
 ['../data.js', '../koordinaten.js', '../dfb-2026.js', '../js/historie.js', '../js/titel.js', '../js/start.js', '../js/config.js', '../js/core.js', '../js/schedule.js',
-  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/ui-base.js', '../js/ui-pages.js', '../js/ui-pages2.js'].forEach(f => require(f));
+  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/store.js', '../js/ui-base.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/ui-runde.js'].forEach(f => require(f));
 FR.save = function () {};
 FR.initTeams();
 const UI = FR.UI;
@@ -29,7 +29,7 @@ function allPages(tag) {
   const s = FR.current(st);
   const bay = FR.TEAM_LIST.find(t => /Bayern München/.test(t.name)).id;
   const ids = [bay, s.leagues.BL3.teams[0], s.leagues.RGS.teams[5], FR.poolOf(s)[0]];
-  const routes = [['start'], ['vereine'], ['ansehen'], ['abschluss'], ['einstellungen'],
+  const routes = [['start'], ['runde'], ['runde', '0'], ['runde', '20'], ['runde', '45'], ['vereine'], ['ansehen'], ['abschluss'], ['einstellungen'],
     ['archiv'], ['archiv', 'meister'], ['archiv', 'pokal'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'saison', String(s.year), 'RGN']];
   FR.LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
   FR.LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'ewig', 'historie'].forEach(t => routes.push(['liga', l.id, t])));

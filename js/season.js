@@ -74,6 +74,9 @@
   FR.table = function (season, lid, opts) {
     var pack = season.leagues[lid];
     if (!pack) return [];
+    if (season.status === 'closed' && !opts && FR.perm) {
+      return FR.perm('tab:' + season.year + ':' + lid, function () { return FR.computeTable(pack.teams, FR.leagueGames(season, lid)); });
+    }
     return FR.computeTable(pack.teams, FR.leagueGames(season, lid), opts);
   };
 
@@ -176,6 +179,10 @@
 
   // Plan für den Wechsel in die nächste Saison. Setzt fertige Tabellen voraus.
   FR.transitionPlan = function (season) {
+    if (season.status === 'closed' && FR.perm) return FR.perm('plan:' + season.year, function () { return buildPlan(season); });
+    return buildPlan(season);
+  };
+  function buildPlan(season) {
     var t = {};
     FR.LEAGUES.forEach(function (l) { t[l.id] = FR.table(season, l.id).map(function (r) { return r.id; }); });
     var moves = [], next = {};
@@ -241,7 +248,7 @@
       });
     });
     return { moves: moves, next: next, need: need, complete: ok };
-  };
+  }
 
   // Amateur-Kandidaten für eine Regionalliga: Sammelbecken der Bundesländer dieser Region
   FR.amateurCandidates = function (season, rg) {
@@ -276,11 +283,30 @@
       if (plan.next[l.id].length !== l.size) throw new Error('Ligagröße ' + l.id + ' ' + plan.next[l.id].length);
     });
     cur.status = 'closed';
-    FR.invalidate();
+    FR.invalidateAll();
     var season = FR.createSeason(cur.year + 1, plan.next, cur);
     state.seasons.push(season);
     FR.invalidate();
     return season;
+  };
+
+  // Saisonwechsel zurücknehmen: geht, solange in der neuen Saison noch nichts eingetragen oder ausgelost ist
+  FR.canUndoSeason = function (state) {
+    if (!state || state.seasons.length < 2) return false;
+    var s = FR.current(state);
+    if (FR.LEAGUES.some(function (l) { return s.leagues[l.id].days.some(function (d) { return d.some(FR.played); }); })) return false;
+    if (FR.cupList(s).some(function (c) { return c.rounds.length > 1 || c.rounds.some(function (r) { return r.ties.some(function (t) { return t.hg != null; }); }); })) return false;
+    return !Object.keys(s.relegation || {}).length;
+  };
+  FR.undoSeason = function (state) {
+    if (!FR.canUndoSeason(state)) return null;
+    state.seasons.pop();
+    var prev = FR.current(state);
+    prev.status = 'running';
+    FR.invalidateAll();
+    prev.status = FR.progress(prev).done ? 'done' : 'running';
+    FR.invalidate();
+    return prev;
   };
 
   FR.current = function (state) { return state.seasons[state.seasons.length - 1]; };

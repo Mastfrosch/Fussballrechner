@@ -179,10 +179,93 @@
     });
     changed(season);
   };
+  // Offenes Pokalspiel auswürfeln. Steht schon ein Unentschieden drin, kommt nur das Elfmeterschießen dazu.
+  function simCupOpen(t, rep, rnd) {
+    if (FR.cupWinner(t)) return 0;
+    if (t.hg != null && t.ag != null) { t.nv = true; t.ph = 3 + Math.floor(rnd() * 3); t.pa = t.ph + (rnd() < 0.5 ? 1 : -1); return 1; }
+    FR.simCupTie(t, rep, rnd);
+    return 1;
+  }
+  function simLegs(season, k, legs, rep, rnd) {
+    var tie = season.relegation[k], n = 0;
+    tie.legs.forEach(function (m, i) {
+      if (legs.indexOf(i) < 0 || FR.played(m)) return;
+      var g = FR.simGoals(m[0], m[1], rep, rnd); m[2] = g[0]; m[3] = g[1]; n++;
+    });
+    if (legs.indexOf(1) >= 0 && FR.tieNeedsExtra(tie) && !FR.tieWinner(tie)) {
+      var ph = 3 + Math.floor(rnd() * 3);
+      tie.ext = { nv: true, ph: ph, pa: ph + (rnd() < 0.5 ? 1 : -1) };
+      n++;
+    }
+    return n;
+  }
+  // Laufende Runde eines Pokals auswürfeln
+  FR.simCupRound = function (season, key) {
+    var cup = FR.cupByKey(season, key), rep = FR.ansehenAt(season.year), n = 0;
+    cup.rounds[cup.rounds.length - 1].ties.forEach(function (t) { n += simCupOpen(t, rep, Math.random); });
+    changed(season);
+    return n;
+  };
+  // Alle offenen Spiele einer Spielwoche (Runde) auswürfeln: Ligen, ausgeloste Pokalrunden, Relegation
+  FR.simWeek = function (season, wk) {
+    var rep = FR.ansehenAt(season.year), rnd = Math.random, n = 0;
+    FR.LEAGUES.forEach(function (l) {
+      var pack = season.leagues[l.id];
+      pack.weeks.forEach(function (w, d) {
+        if (w !== wk) return;
+        pack.days[d].forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(m[0], m[1], rep, rnd); m[2] = g[0]; m[3] = g[1]; n++; } });
+      });
+    });
+    FR.cupList(season).forEach(function (cup) {
+      cup.weeks.forEach(function (w, ri) {
+        var r = cup.rounds[ri];
+        if (w !== wk || !r || ri !== cup.rounds.length - 1) return;
+        r.ties.forEach(function (t) { n += simCupOpen(t, rep, rnd); });
+      });
+    });
+    FR.syncRelegation(season);
+    var legs = [];
+    (season.relWeeks || []).forEach(function (w, leg) { if (w === wk) legs.push(leg); });
+    if (legs.length) Object.keys(season.relegation || {}).forEach(function (k) { n += simLegs(season, k, legs, rep, rnd); });
+    changed(season);
+    return n;
+  };
+  // Alle Pokalrunden einer Spielwoche auslosen, deren Runde davor fertig ist
+  FR.drawWeek = function (season, wk) {
+    var n = 0;
+    FR.cupList(season).forEach(function (cup) {
+      var ri = cup.rounds.length;
+      if (cup.weeks[ri] === wk && FR.drawNext(season, cup.key)) n++;
+    });
+    FR.invalidate();
+    FR.save();
+    return n;
+  };
+
   FR.simSeason = function (season) {
     FR.simLeagues(season);
     FR.simRelegation(season);
     FR.simCups(season);
+  };
+  // Offene Plätze der Amateur-Aufsteiger nach Ansehen auffüllen, schon Gewähltes bleibt. Liefert die Zahl der neuen.
+  FR.fillPicks = function (season) {
+    var plan = FR.transitionPlan(season), rep = FR.ansehenAt(season.year), n = 0;
+    season.picks = season.picks || {};
+    Object.keys(plan.need).forEach(function (rg) {
+      var list = (season.picks[rg] || []).filter(function (id) { return FR.TEAMS[id]; }).slice(0, plan.need[rg]);
+      FR.amateurCandidates(season, rg).sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); }).forEach(function (id) {
+        if (list.length < plan.need[rg] && list.indexOf(id) < 0) { list.push(id); n++; }
+      });
+      season.picks[rg] = list;
+    });
+    FR.invalidate();
+    FR.save();
+    return n;
+  };
+  FR.openPicks = function (season) {
+    var plan = FR.transitionPlan(season), n = 0;
+    Object.keys(plan.need).forEach(function (rg) { n += Math.max(0, plan.need[rg] - ((season.picks || {})[rg] || []).length); });
+    return n;
   };
   // Test: Amateur-Aufsteiger automatisch nach Ansehen wählen
   FR.autoPicks = function (season) {

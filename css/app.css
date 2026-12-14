@@ -381,3 +381,24 @@ span.koflag { cursor: default; }
 .pt.am .pt-label { grid-column: 1 / -1; }
 .pt-open { margin: 0 14px 12px; padding: 7px 10px; border-radius: 8px; background: #fff7e6; color: #8a5a00; font-size: 12.5px; font-weight: 700; }
 @media (max-width: 1250px) { .pt-rowline.n2, .pt-rowline.n4 { grid-template-columns: minmax(0, 1fr); gap: 12px; } .pt-link { display: none; } .pt-rowline { margin-bottom: 12px; } }
+hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+.t.backups td { padding: 6px 10px; }
+/* Spielrunde */
+.round-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: 16px; flex-wrap: wrap; }
+.round-bar select { min-width: 420px; }
+.round-bar .btn.off { opacity: .4; pointer-events: none; }
+.runde > .grid { margin-bottom: 16px; }
+.runde-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 1250px) { .runde-grid { grid-template-columns: minmax(0, 1fr); } }
+.runde .card-head h2 a { color: inherit; }
+.runde .card-head h2 a:hover { color: var(--accent); }
+.sec-title { font-size: 18px; margin: 6px 0 10px; }
+.sec-title .muted { font-size: 14px; }
+.t.champs { table-layout: fixed; width: 100%; }
+.t.champs td.team { max-width: none; overflow: hidden; }
+.t.champs .club { max-width: 100%; gap: 6px; }
+.newtag { display: inline-block; font-size: 9px; margin-left: 6px; vertical-align: middle; font-style: normal; }
+.newtag.up { color: var(--green); }
+.newtag.down { color: var(--red); }
+.legend .nt::before { display: none; }
+.legend .nt .newtag { margin: 0 2px 0 0; }

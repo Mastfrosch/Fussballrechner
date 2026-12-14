@@ -48,14 +48,27 @@
     if (FR.L[lid].level === 5) rows.forEach(function (r) { if (r.pl === 2 && !out[r.id]) out[r.id] = 'rel'; });
     return out;
   };
-  UI.legendFor = function (lid) {
+  // Neu in der Liga: kleines Dreieck hinter dem Namen (Aufsteiger grün, Absteiger rot), aus dem Wechsel der Saison davor
+  UI.newcomers = function (season, lid) {
+    var idx = FR.state.seasons.indexOf(season), prev = idx > 0 ? FR.state.seasons[idx - 1] : null, out = {};
+    if (!prev || prev.status !== 'closed') return out;
+    FR.transitionPlan(prev).moves.forEach(function (m) {
+      if (m.to !== lid) return;
+      var from = m.from === 'AM' ? 'der Amateurliga' : 'der ' + FR.L[m.from].name;
+      out[m.id] = m.type === 'up' ? '<span class="newtag up" title="Aufsteiger aus ' + esc(from) + (m.via === 'Relegation' ? ' (Relegation)' : '') + '">▲</span>'
+        : '<span class="newtag down" title="Absteiger aus ' + esc(from) + '">▼</span>';
+    });
+    return out;
+  };
+  UI.legendFor = function (lid, news) {
     var l = FR.L[lid];
     var items = [];
     if (lid === 'BL') items = [['var(--green)', 'Champions League'], ['var(--blue)', 'Europa League'], ['var(--violet)', 'Conference League'], ['var(--red)', 'Abstieg']];
     else if (l.level <= 3) items = [['var(--green)', 'Aufstieg'], ['var(--red)', 'Abstieg']];
     else if (l.level === 4) items = [['var(--green)', 'Aufstieg'], ['var(--red)', 'Abstieg (Anzahl hängt von der 3. Bundesliga ab)']];
     else items = [['var(--green)', 'Aufstieg'], ['var(--amber)', 'Relegation zur 4. Liga'], ['var(--red)', 'Abstieg in die Amateurliga (Anzahl je nach Saison)']];
-    return '<div class="legend">' + items.map(function (i) { return '<span style="--c:' + i[0] + '">' + esc(i[1]) + '</span>'; }).join('') + '</div>';
+    return '<div class="legend">' + items.map(function (i) { return '<span style="--c:' + i[0] + '">' + esc(i[1]) + '</span>'; }).join('') +
+      (news && Object.keys(news).length ? '<span class="nt"><i class="newtag up">▲</i><i class="newtag down">▼</i> neu in der Liga: Aufsteiger, Absteiger</span>' : '') + '</div>';
   };
 
   UI.table = function (season, lid, rows, o) {
@@ -67,7 +80,7 @@
     var body = rows.map(function (r) {
       var z = zones[r.id] || '';
       return '<tr class="' + (z ? 'z-' + z : '') + (o.mark && o.mark.indexOf(r.id) >= 0 ? ' mark' : '') + '">' +
-        '<td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td>' +
+        '<td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + (o.news && o.news[r.id] ? o.news[r.id] : '') + '</td>' +
         '<td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td>' +
         '<td>' + r.tg + ':' + r.gt + '</td><td>' + FR.signed(r.tg - r.gt) + '</td><td class="pts">' + r.pkt + '</td>' +
         (o.form ? '<td class="l">' + UI.form(r.form) + '</td>' : '') +
@@ -144,7 +157,7 @@
     document.body.appendChild(el);
     setTimeout(function () { el.remove(); }, 2600);
   };
-  UI.confirm = function (title, text, okLabel, cb) {
+  UI.confirm = function (title, text, okLabel, cb, onNo) {
     var back = document.createElement('div');
     back.className = 'dialog-back';
     back.innerHTML = '<div class="dialog" role="dialog" aria-modal="true"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' +
@@ -154,7 +167,7 @@
       var b = e.target.closest('[data-x]');
       if (!b && e.target !== back) return;
       back.remove();
-      if (b && b.getAttribute('data-x') === 'yes') cb();
+      if (b && b.getAttribute('data-x') === 'yes') cb(); else if (onNo) onNo();
     });
     back.querySelector('[data-x="yes"]').focus();
   };
@@ -167,7 +180,7 @@
   };
   UI.go = function (hash) { if (location.hash === hash) UI.render(); else location.hash = hash; };
 
-  var MAIN = [['start', 'Start'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['vereine', 'Vereine'],
+  var MAIN = [['start', 'Start'], ['runde', 'Spielrunde'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['vereine', 'Vereine'],
     ['archiv', 'Archiv'], ['ansehen', 'Ansehen'], ['abschluss', 'Saisonabschluss'], ['einstellungen', 'Einstellungen']];
 
   function headerHTML(route) {
@@ -233,7 +246,9 @@
   UI.actions.simAll = function () {
     var cur = FR.current(FR.state);
     if (FR.progress(cur).done) return;
-    UI.confirm('Alle Spiele simulieren?', 'Alle noch offenen Liga-, Relegations- und Pokalspiele der Saison ' + cur.name + ' werden ausgewürfelt. Schon eingetragene Ergebnisse bleiben.', 'Simulieren', function () {
+    UI.confirm('Alle Spiele simulieren?', 'Alle noch offenen Liga-, Relegations- und Pokalspiele der Saison ' + cur.name + ' werden ausgewürfelt. Schon eingetragene Ergebnisse bleiben. Der Stand davor wird im Browser gesichert (Einstellungen).', 'Simulieren', function () {
+      FR.backup('Vor „Alle Spiele simulieren“ ' + cur.name);
+      UI.backupList = null;
       FR.simSeason(cur);
       FR.invalidate(); FR.save();
       UI.render();
@@ -244,8 +259,10 @@
     var cur = FR.current(FR.state);
     if (!FR.progress(cur).done) { UI.toast('Erst wenn alle Spiele gespielt sind'); return; }
     if (!FR.transitionPlan(cur).complete) {
-      UI.go('#/abschluss');
-      UI.toast('Erst die Aufsteiger aus der Amateurliga wählen');
+      var open = FR.openPicks(cur), next = FR.seasonName(cur.year + 1);
+      if (!open) { UI.go('#/abschluss'); UI.toast('Bei den Aufsteigern aus der Amateurliga stimmt die Zahl nicht'); return; }
+      UI.confirm('Saison ' + next + ' starten?', (open === 1 ? 'Ein Aufsteiger' : open + ' Aufsteiger') + ' aus der Amateurliga ' + (open === 1 ? 'ist' : 'sind') + ' noch nicht gewählt. Die freien Plätze werden mit den Vereinen mit dem meisten Ansehen aufgefüllt. Selbst wählen kannst du im Saisonabschluss.',
+        'Auffüllen und starten', function () { FR.fillPicks(cur); UI.startNextSeason(); }, function () {});
       return;
     }
     UI.actions.startNext();

@@ -83,7 +83,7 @@
     var realBody = real.map(function (r, i) {
       var newer = i > 0 ? real[i - 1] : null;
       // 2008 kam die 3. Liga dazu: alles darunter rutschte eine Ebene tiefer. Wer seine Liga hielt, ist nicht abgestiegen.
-      var d = newer && newer.year === r.year + 1 ? newer.level - r.level - (r.year === 2007 ? 1 : 0) : 0;
+      var d = newer && newer.year === r.year + 1 ? newer.level - r.level - (r.year === 2007 && r.level >= 3 ? 1 : 0) : 0;
       var mv = d < 0 ? '<span class="trend-up">▲ Aufstieg</span>' : d > 0 ? '<span class="trend-down">▼ Abstieg</span>' : (newer && newer.year === 2008 && r.year === 2007 && newer.level !== r.level ? '<span class="muted">Ligareform</span>' : '');
       return '<tr class="real"><td class="l">' + FR.seasonName(r.year) + '</td><td class="l">' + esc(r.liga) + lvl(r.level) + '</td><td>' + r.pl + '.<small class="muted"> /' + r.n + '</small></td>' +
         '<td colspan="4"></td><td class="l">' + mv + '</td><td colspan="2"></td></tr>';
@@ -241,7 +241,7 @@
   UI.pages.archiv = function (route) {
     var tab = route[1] || 'saisons';
     if (tab === 'saison') return UI.archivSeason(route);
-    var head = '<div class="page-head"><h1>Archiv</h1><span class="sub">' + FR.state.seasons.length + ' Saisons</span></div><div class="tabs">' +
+    var head = '<div class="page-head"><h1>Archiv</h1><span class="sub">' + FR.state.seasons.length + (FR.state.seasons.length === 1 ? ' Saison' : ' Saisons') + '</span></div><div class="tabs">' +
       ARCH_TABS.map(function (t) { return '<a href="#/archiv/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div>';
     return head + (UI.archTabs[tab] || UI.archTabs.saisons)(route);
   };
@@ -278,7 +278,7 @@
     var body = closed.map(function (s) {
       return '<tr><td class="l"><a href="#/archiv/saison/' + s.year + '">' + s.name + '</a></td>' + FR.LEAGUES.map(function (l) { return '<td class="l team">' + UI.club(FR.table(s, l.id)[0].id, { short: true }) + '</td>'; }).join('') + '</tr>';
     }).join('');
-    return '<div class="card"><div class="card-head"><h2>Meister aller Ligen</h2></div><div class="card-body flush" style="overflow-x:auto"><table class="t">' + head + body + '</table></div></div>';
+    return '<div class="card"><div class="card-head"><h2>Meister aller Ligen</h2></div><div class="card-body flush"><table class="t champs"><colgroup><col style="width:84px">' + FR.LEAGUES.map(function () { return '<col>'; }).join('') + '</colgroup>' + head + body + '</table></div></div>';
   };
   UI.archTabs.pokal = function () {
     var seasons = FR.state.seasons.slice().reverse();
@@ -395,7 +395,7 @@
       Object.keys(plan.need).forEach(function (rg) { open += Math.max(0, plan.need[rg] - ((season.picks || {})[rg] || []).length); });
       return '<div class="pt am"><div class="pt-head"><span class="pt-lv">' + FR.AMATEUR_LEVEL + '</span><b>Amateurliga</b></div>' +
         '<div class="pt-body">' + col('up', '▲ Aufsteiger in die Regionalligen', ups, function (m) { return short(m.to); }) + '</div>' +
-        (open ? '<div class="pt-open">Noch ' + open + ' Aufsteiger offen · <a href="#picks" data-act="toPicks">jetzt wählen</a></div>' : '') + '</div>';
+        (open ? '<div class="pt-open">Noch ' + open + ' Aufsteiger offen · <a href="#picks" data-act="toPicks">jetzt wählen</a> oder <a href="#picks" data-act="fillPicks">nach Ansehen auffüllen</a></div>' : '') + '</div>';
     };
     // Verbindungslinien: x-Positionen in Prozent oben und unten
     var link = function (top, bottom) {
@@ -457,7 +457,8 @@
       '<h2 style="margin:18px 0 10px">Pokalsieger</h2><div class="card"><div class="card-body">' + cups + '</div></div>' +
       '<h2 style="margin:18px 0 10px">Ansehen</h2><p class="note">So ändert sich das Ansehen, wenn die neue Saison startet.</p><div class="grid cols-2">' + repTable('Top 30 Gewinner', up) + repTable('Top 30 Verlierer', down) + '</div>' +
       '<h2 id="picks" style="margin:18px 0 10px">Aufsteiger aus der Amateurliga</h2><p class="note">Die Amateurliga ist das Sammelbecken unter den Regionalligen. Wähle je Regionalliga so viele Vereine aus ihren Bundesländern, wie Plätze frei sind.</p>' +
-      '<input class="field" placeholder="Verein suchen" data-filter="picks" value="' + esc(UI.opts.pickQuery || '') + '" style="width:280px;margin-bottom:12px">' + picks;
+      '<div class="inline" style="margin-bottom:12px"><input class="field" placeholder="Verein suchen" data-filter="picks" value="' + esc(UI.opts.pickQuery || '') + '" style="width:280px">' +
+      (FR.openPicks(season) ? '<button class="btn" data-act="fillPicks">Freie Plätze nach Ansehen auffüllen</button><span class="note">Nimmt je Regionalliga die Vereine mit dem meisten Ansehen, deine Auswahl bleibt.</span>' : '') + '</div>' + picks;
   };
   UI.actions.toPicks = function () { var el = document.getElementById('picks'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   UI.actions.pick = function (b) {
@@ -478,6 +479,11 @@
     UI.render(); window.scrollTo(0, y);
   };
   UI.actions.autoPick = function () { FR.autoPicks(FR.current(FR.state)); UI.render(); };
+  UI.actions.fillPicks = function () {
+    var n = FR.fillPicks(FR.current(FR.state));
+    var y = window.scrollY; UI.render(); window.scrollTo(0, y);
+    UI.toast(n === 1 ? '1 Aufsteiger ergänzt' : n + ' Aufsteiger ergänzt');
+  };
   var pickTimer = null;
   UI.filters.picks = function (el) {
     clearTimeout(pickTimer);
@@ -491,14 +497,22 @@
   };
   UI.actions.startNext = function () {
     var season = FR.current(FR.state);
-    UI.confirm('Neue Saison starten?', 'Die Saison ' + season.name + ' wird abgeschlossen und kann danach nicht mehr geändert werden. Auf- und Abstieg, Pokalteilnehmer und Ansehen werden übernommen.', 'Saison ' + FR.seasonName(season.year + 1) + ' starten', function () {
-      var ns = FR.nextSeason(FR.state);
-      if (!ns) { UI.toast('Das ging nicht. Sind alle Aufsteiger gewählt?'); return; }
-      UI.viewIdx = null; UI.opts = {};
-      FR.saveNow();
-      UI.go('#/start');
-      UI.toast('Willkommen in der Saison ' + ns.name);
+    UI.confirm('Neue Saison starten?', 'Die Saison ' + season.name + ' wird abgeschlossen. Auf- und Abstieg, Pokalteilnehmer und Ansehen werden übernommen. Solange in der neuen Saison nichts eingetragen ist, kannst du das unter Einstellungen zurücknehmen.', 'Saison ' + FR.seasonName(season.year + 1) + ' starten', function () {
+      UI.startNextSeason();
     });
+  };
+  // Neue Saison starten (ohne Rückfrage), vorher im Browser sichern
+  UI.startNextSeason = function () {
+    var season = FR.current(FR.state);
+    FR.backup('Vor dem Start der Saison ' + FR.seasonName(season.year + 1));
+    UI.backupList = null;
+    var ns;
+    try { ns = FR.nextSeason(FR.state); } catch (e) { console.error(e); ns = null; }
+    if (!ns) { UI.toast('Das ging nicht. Sind alle Aufsteiger gewählt?'); return; }
+    UI.viewIdx = null; UI.opts = {};
+    FR.saveNow();
+    UI.go('#/start');
+    UI.toast('Willkommen in der Saison ' + ns.name);
   };
 
   // ---------- Einstellungen ----------
@@ -509,23 +523,82 @@
       '<div class="card"><div class="card-head"><h2>Spielstand</h2></div><div class="card-body">' +
       '<p>Dein Spielstand wird automatisch in diesem Browser gespeichert. Sichere ihn ab und zu als Datei, dann geht nichts verloren.</p>' +
       '<div class="inline"><button class="btn pri" data-act="export">Als Datei sichern</button><button class="btn" data-act="import">Datei laden</button><input type="file" id="importFile" accept=".json,.gz,application/json,application/gzip" hidden></div>' +
-      '<p class="note">Gestartet am ' + esc((FR.state.created || '').slice(0, 10)) + ' · ' + FR.state.seasons.length + ' Saisons · ' + FR.fmt(FR.allMatches().length) + ' Spiele</p>' +
-      '<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><button class="btn danger" data-act="reset">Alles löschen und neu beginnen</button></div></div>' +
+      '<p class="note">Gestartet am ' + esc((FR.state.created || '').slice(0, 10)) + ' · ' + FR.state.seasons.length + (FR.state.seasons.length === 1 ? ' Saison' : ' Saisons') + ' · ' + FR.fmt(FR.allMatches().length) + ' Spiele' +
+      (UI.persisted === false ? '<br>Der Browser darf den Speicher bei Platzmangel leeren. Eine Datei-Sicherung ab und zu schadet deshalb nicht.' : '') + '</p>' +
+      (FR.canUndoSeason(FR.state) ? '<hr class="sep"><p><b>Saisonwechsel zurücknehmen</b></p><p class="note">In der Saison ' + FR.current(FR.state).name + ' ist noch nichts eingetragen. Du kannst zurück in den Saisonabschluss der Saison ' + FR.state.seasons[FR.state.seasons.length - 2].name + ' und dort noch Ergebnisse oder Aufsteiger ändern.</p><button class="btn" data-act="undoSeason">Zurück zur Saison ' + FR.state.seasons[FR.state.seasons.length - 2].name + '</button>' : '') +
+      '<hr class="sep"><button class="btn danger" data-act="reset">Alles löschen und neu beginnen</button></div></div>' +
       '<div class="card"><div class="card-head"><h2>Spielregeln</h2></div><div class="card-body">' +
       '<p><b>Teilnehmer je Landespokal</b> (gilt ab der nächsten Saison)</p><div class="seg">' + sizes + '</div>' +
       '<p class="note">Teilnehmer sind die Vereine des Bundeslands ab der 3. Bundesliga abwärts, nach Liga und Ansehen. Bundesliga und 2. Bundesliga spielen nicht mit.</p>' +
-      '<p><b>Testwerkzeuge</b></p><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Knöpfe zum Auswürfeln anzeigen (zum Ausprobieren)</label></div></div></div>';
+      '<p><b>Testwerkzeuge</b></p><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Knöpfe zum Auswürfeln anzeigen (zum Ausprobieren)</label></div></div></div>' +
+      UI.backupCard();
+  };
+  // Sicherungen im Browser: Liste wird nachgeladen
+  UI.backupCard = function () {
+    var list = UI.backupList;
+    if (!list) {
+      FR.listBackups().then(function (l) { UI.backupList = l; if (globalThis.location && UI.route()[0] === 'einstellungen') { var y = window.scrollY; UI.render(); window.scrollTo(0, y); } });
+      list = [];
+    }
+    var when = function (iso) { var d = new Date(iso); return d.toLocaleDateString('de-DE') + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; };
+    var rows = list.map(function (m) {
+      return '<tr><td class="l"><b>' + esc(m.label) + '</b></td><td class="l muted">' + esc(when(m.at)) + '</td><td class="l">Saison ' + esc(m.season) + ' <span class="muted">(' + m.seasons + (m.seasons === 1 ? ' Saison' : ' Saisons') + ' im Rechner)</span></td>' +
+        '<td class="r"><button class="btn small" data-act="restoreBackup" data-key="' + esc(m.key) + '">Wiederherstellen</button> <button class="btn small" data-act="downloadBackup" data-key="' + esc(m.key) + '">Herunterladen</button></td></tr>';
+    }).join('');
+    return '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Sicherungen im Browser</h2><span class="note">Automatisch vor jedem Saisonstart, vor „Alle Spiele simulieren“, vor dem Laden oder Löschen und einmal am Tag beim Öffnen. Die neuesten 10 bleiben.</span><span class="grow"></span>' +
+      '<button class="btn small" data-act="backupNow">Jetzt sichern</button></div>' +
+      '<div class="card-body flush">' + (rows ? '<table class="t backups"><tbody>' + rows + '</tbody></table>' : '<div class="empty">Noch keine Sicherung.</div>') + '</div></div>';
+  };
+  function download(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+  // Spielstand ersetzen (Datei, Sicherung): auffrischen und alles neu berechnen
+  UI.replaceState = function (st, msg) {
+    FR.state = st; FR.invalidate(); FR.migrate(st); FR.invalidateAll(); FR.saveNow();
+    UI.viewIdx = null; UI.opts = {}; UI.backupList = null;
+    UI.go('#/start'); UI.toast(msg);
+  };
+  UI.actions.backupNow = function () {
+    FR.backup('Von Hand gesichert').then(function (m) { UI.backupList = null; UI.render(); UI.toast(m ? 'Gesichert' : 'Sichern ging nicht'); });
+  };
+  UI.actions.restoreBackup = function (b) {
+    var key = b.getAttribute('data-key');
+    var m = (UI.backupList || []).filter(function (x) { return x.key === key; })[0];
+    if (!m) return;
+    UI.confirm('Sicherung wiederherstellen?', 'Der Stand „' + m.label + '“ (Saison ' + m.season + ') ersetzt deinen aktuellen Spielstand. Der aktuelle Stand wird vorher selbst gesichert.', 'Wiederherstellen', function () {
+      FR.readBackup(key).then(function (st) {
+        return FR.backup('Vor dem Wiederherstellen').then(function () { UI.replaceState(st, 'Sicherung wiederhergestellt'); });
+      }).catch(function (e) { UI.toast(e.message || 'Wiederherstellen ging nicht'); });
+    });
+  };
+  UI.actions.downloadBackup = function (b) {
+    var key = b.getAttribute('data-key');
+    var m = (UI.backupList || []).filter(function (x) { return x.key === key; })[0] || { season: '', at: '' };
+    FR.backupBlob(key).then(function (blob) {
+      var gz = blob.type !== 'application/json';
+      download(blob, 'fussballrechner-sicherung-' + m.season.replace('/', '-') + '-' + m.at.slice(0, 10) + (gz ? '.json.gz' : '.json'));
+    }).catch(function (e) { UI.toast(e.message || 'Herunterladen ging nicht'); });
+  };
+  UI.actions.undoSeason = function () {
+    var st = FR.state, cur = FR.current(st), prev = st.seasons[st.seasons.length - 2];
+    UI.confirm('Saisonwechsel zurücknehmen?', 'Die Saison ' + cur.name + ' wird gelöscht, eingetragen ist darin noch nichts. Du bist wieder im Saisonabschluss der Saison ' + prev.name + '.', 'Zurück zur Saison ' + prev.name, function () {
+      if (!FR.undoSeason(st)) { UI.toast('Das geht nicht mehr, in der neuen Saison ist schon etwas eingetragen'); return; }
+      UI.viewIdx = null; UI.opts = {};
+      FR.saveNow();
+      UI.go('#/abschluss');
+      UI.toast('Zurück in der Saison ' + prev.name);
+    });
   };
   UI.actions.landSize = function (b) { FR.state.settings.landSize = +b.getAttribute('data-n'); FR.save(); UI.render(); };
   UI.actions.tools = function (el) { FR.state.settings.tools = el.checked; FR.save(); UI.render(); };
   UI.actions['export'] = function () {
     FR.exportBlob().then(function (blob) {
-      var a = document.createElement('a');
       var gz = blob.type !== 'application/json';
-      a.href = URL.createObjectURL(blob);
-      a.download = 'fussballrechner-' + FR.current(FR.state).name.replace('/', '-') + (gz ? '.json.gz' : '.json');
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      download(blob, 'fussballrechner-' + FR.current(FR.state).name.replace('/', '-') + (gz ? '.json.gz' : '.json'));
     });
   };
   UI.actions['import'] = function () {
@@ -534,16 +607,16 @@
       var f = inp.files[0];
       if (!f) return;
       FR.importFile(f).then(function (st) {
-        UI.confirm('Spielstand ersetzen?', 'Der geladene Stand hat ' + st.seasons.length + ' Saisons. Dein aktueller Stand wird ersetzt.', 'Ersetzen', function () {
-          FR.state = st; FR.invalidate(); FR.saveNow(); UI.viewIdx = null; UI.go('#/start'); UI.toast('Spielstand geladen');
+        UI.confirm('Spielstand ersetzen?', 'Der geladene Stand hat ' + st.seasons.length + ' Saisons. Dein aktueller Stand wird ersetzt, vorher aber im Browser gesichert.', 'Ersetzen', function () {
+          FR.backup('Vor dem Laden einer Datei').then(function () { UI.replaceState(st, 'Spielstand geladen'); });
         });
       }).catch(function (e) { UI.toast(e.message || 'Datei nicht lesbar'); });
     };
     inp.click();
   };
   UI.actions.reset = function () {
-    UI.confirm('Wirklich alles löschen?', 'Alle Saisons und Ergebnisse werden gelöscht. Sichere vorher eine Datei, wenn du den Stand behalten willst.', 'Alles löschen', function () {
-      FR.clearSaved().then(function () { FR.newState(); FR.saveNow(); UI.viewIdx = null; UI.go('#/start'); UI.toast('Neue Fußballwelt angelegt'); });
+    UI.confirm('Wirklich alles löschen?', 'Alle Saisons und Ergebnisse werden gelöscht. Der jetzige Stand bleibt unten bei den Sicherungen, bis er von neueren verdrängt wird.', 'Alles löschen', function () {
+      FR.backup('Vor dem Löschen').then(FR.clearSaved).then(function () { FR.newState(); FR.saveNow(); UI.viewIdx = null; UI.opts = {}; UI.backupList = null; UI.go('#/start'); UI.toast('Neue Fußballwelt angelegt'); });
     });
   };
 })(globalThis.FR = globalThis.FR || {});

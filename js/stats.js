@@ -42,21 +42,26 @@
   FR.byMatchTime = function (a, b) {
     return a.y - b.y || a.wk - b.wk || (FR.WD_ORDER[a.d] || 9) - (FR.WD_ORDER[b.d] || 9) || (a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
   };
+  // Spiele abgeschlossener Saisons ändern sich nicht mehr: einmal sammeln und sortieren, dann nur die laufende dazu
+  function part(closed) {
+    var out = [];
+    FR.state.seasons.forEach(function (s) { if ((s.status === 'closed') === closed) out = out.concat(seasonMatches(s)); });
+    return out.sort(FR.byMatchTime);
+  }
+  function closedMatches() { return FR.perm('matches:closed', function () { return part(true); }); }
+  function openMatches() { return memo('open', function () { return part(false); }); }
+  function byClub(list) {
+    var map = {};
+    list.forEach(function (m) { (map[m.h] || (map[m.h] = [])).push(m); (map[m.a] || (map[m.a] = [])).push(m); });
+    return map;
+  }
   FR.allMatches = function () {
-    return memo('all', function () {
-      var out = [];
-      FR.state.seasons.forEach(function (s) { out = out.concat(seasonMatches(s)); });
-      out.sort(FR.byMatchTime);
-      return out;
-    });
+    return memo('all', function () { return closedMatches().concat(openMatches()); });
   };
   FR.clubMatches = function (id) {
-    var idx = memo('byClub', function () {
-      var map = {};
-      FR.allMatches().forEach(function (m) { (map[m.h] || (map[m.h] = [])).push(m); (map[m.a] || (map[m.a] = [])).push(m); });
-      return map;
-    });
-    return idx[id] || [];
+    var a = FR.perm('byClub:closed', function () { return byClub(closedMatches()); })[id] || [];
+    var b = memo('byClub:open', function () { return byClub(openMatches()); })[id] || [];
+    return b.length ? a.concat(b) : a;
   };
   FR.resultFor = function (m, id) {
     var home = m.h === id;

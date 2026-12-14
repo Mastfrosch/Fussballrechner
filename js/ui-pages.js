@@ -148,7 +148,8 @@
     var banner = '';
     if (season.status === 'done') banner = '<div class="banner"><div class="grow"><strong>Alle Spiele der Saison ' + season.name + ' sind gespielt.</strong><br>Im Saisonabschluss siehst du Auf- und Absteiger, wählst die Amateur-Aufsteiger und startest die neue Saison.</div><a class="btn pri" href="#/abschluss">Zum Saisonabschluss</a></div>';
     else if (next.length) banner = '<div class="banner"><div class="grow"><strong>Als Nächstes dran</strong><br>' + next.map(function (x) { return esc(x.label); }).join(' · ') + '</div>' +
-      next.slice(0, 3).map(function (x, i) { return '<a class="btn' + (i ? '' : ' pri') + '" href="' + x.href + '">' + esc(x.label) + '</a>'; }).join('') + '</div>';
+      (FR.canUndoSeason(FR.state) ? '<button class="btn" data-act="undoSeason" title="Geht, solange in der neuen Saison nichts eingetragen ist">Saisonwechsel zurücknehmen</button>' : '') +
+      '<a class="btn pri" href="#/runde">Zur Spielrunde</a></div>';
     var kpi = '<div class="kpi">' +
       '<div class="card"><b>' + season.name + '</b><span>Saison ' + (FR.state.seasons.length) + ' im Rechner</span></div>' +
       '<div class="card"><b>' + pct + ' %</b><span>Ligaspiele gespielt (' + FR.fmt(p.leagues) + ' von ' + FR.fmt(p.leaguesTotal) + ')</span></div>' +
@@ -228,9 +229,10 @@
     var md = +(route[3] || UI.opts[mdKey] || FR.currentMatchday(season, lid));
     md = Math.max(1, Math.min(days.length, md));
     UI.opts[mdKey] = md;
+    var news = UI.newcomers(season, lid);
     var left = '<div class="card"><div class="card-head"><h2>Tabelle</h2><span class="grow"></span>' +
       seg('side', [['all', 'Gesamt'], ['home', 'Heim'], ['away', 'Auswärts'], ['h1', 'Hinrunde'], ['h2', 'Rückrunde']], side) + '</div>' +
-      '<div class="card-body flush">' + UI.table(season, lid, rows, { form: true, rep: true, side: side !== 'all' }) + '</div>' + UI.legendFor(lid) + '</div>';
+      '<div class="card-body flush">' + UI.table(season, lid, rows, { form: true, rep: true, side: side !== 'all', news: news }) + '</div>' + UI.legendFor(lid, news) + '</div>';
     var list = UI.leagueDayGames(season, lid, md);
     var opts = days.map(function (d, i) {
       var done = d.every(FR.played);

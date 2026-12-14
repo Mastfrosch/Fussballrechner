@@ -21,9 +21,21 @@ Es gibt keine Kalenderdaten, nur Anstoßzeiten (Fr, Sa, So; im Pokal auch Di, Mi
 
 Intern läuft die Saison in fester Reihenfolge: Die 3. Bundesliga und die Ligen darunter starten früher, die 1. Runde im DFB-Pokal ist vor dem 1. Bundesliga-Spieltag, alle Ligen haben ihren letzten Spieltag gleichzeitig. Bei jeder Pokalrunde steht, nach welchem Bundesliga-Spieltag sie dran ist, und unter einem Spieltag, welche Pokalrunde danach kommt.
 
+## Spielrunde
+
+Unter „Spielrunde“ steht alles, was gerade dran ist, auf einer Seite: die Spieltage aller Ligen, die in dieser Runde gespielt werden, dazu Pokalrunden und Relegation. Du trägst dort direkt ein, simulierst einzelne Ligen oder Pokale oder alle offenen Spiele der Runde und lost alle fälligen Pokalrunden mit einem Klick aus. Mit „Vorherige“/„Nächste“ oder den Pfeiltasten ← → blätterst du durch die Saison, die Auswahlliste zeigt jede Runde mit ✓, wenn sie fertig ist. Die Startseite führt mit „Zur Spielrunde“ immer zur ersten Runde mit offenen Spielen.
+
+## Saisonwechsel
+
+Sind alle Spiele gespielt, zeigt der Saisonabschluss Meister, Auf- und Absteiger und wie sich das Ansehen ändert. Die Aufsteiger aus der Amateurliga wählst du selbst oder füllst die freien Plätze nach Ansehen auf („In die neue Saison“ in der Kopfleiste fragt danach). In der neuen Saison stehen Auf- und Absteiger mit einem kleinen ▲ oder ▼ in der Tabelle. Solange in der neuen Saison noch nichts eingetragen ist, lässt sich der Saisonwechsel zurücknehmen (Startseite oder Einstellungen).
+
+## Sicherungen
+
+Der Spielstand liegt im Browser (IndexedDB, gepackt). Zusätzlich legt der Rechner Sicherungen im Browser an: vor jedem Saisonstart, vor „Alle Spiele simulieren“, vor dem Laden einer Datei oder dem Löschen und einmal am Tag beim Öffnen. Die neuesten 10 stehen unter Einstellungen zum Wiederherstellen oder Herunterladen. Abgeschlossene Saisons werden intern zwischengespeichert, damit der Rechner auch nach vielen Jahren schnell bleibt.
+
 ## Pokale
 
-DFB-Pokal mit 64 Vereinen: Bundesliga und 2. Bundesliga, die besten der 3. Bundesliga und die Landespokalsieger. In der 1. Runde treffen die 32 stärksten auf die übrigen 32. Landespokale je Bundesland mit den Vereinen ab der 3. Bundesliga abwärts (Größe in den Einstellungen). Neue Runden lost du nach jeder fertigen Runde aus.
+DFB-Pokal mit 64 Vereinen: Bundesliga und 2. Bundesliga, die besten der 3. Bundesliga und die Landespokalsieger. In der 1. Runde treffen die 32 stärksten auf die übrigen 32. Landespokale je Bundesland mit den Vereinen ab der 3. Bundesliga abwärts (Größe in den Einstellungen). Neue Runden lost du nach jeder fertigen Runde aus, einzeln beim Pokal oder alle auf einmal in der Spielrunde.
 
 ## Ansehen
 
@@ -46,5 +58,5 @@ Reale Titel zählen mit demselben Altersgewicht: jedes DFB-Pokal-Endspiel seit 1
 - `js/historie.js`, `js/start.js`: reale Platzierungen und Startaufstellung (erzeugt mit `tools/build-history.js` und `tools/build-start.js`)
 - `js/titel.js`: reale Endspiele und Titel (erzeugt mit `tools/build-titles.js` aus `tools/landespokal-real.js` und `tools/meister-real.json`)
 - `js/config.js` … `js/game.js`: Regeln, Spielpläne, Tabellen, Pokale, Ansehen, Statistik, Speichern
-- `js/ui-*.js`, `css/app.css`: Oberfläche
+- `js/ui-*.js`, `css/app.css`: Oberfläche (`js/ui-runde.js`: Spielrunde)
 - `tools/test-core.js`, `tools/test-ui.js`: Prüfungen mit Node (`node tools/test-core.js 5`)
