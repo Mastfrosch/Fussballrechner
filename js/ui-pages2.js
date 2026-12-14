@@ -381,14 +381,11 @@
     };
     var mixed = function (list) { var u = {}; list.forEach(function (m) { u[m.to] = 1; }); return Object.keys(u).length > 1; };
     var tile = function (lid) {
-      var l = FR.L[lid], champ = FR.table(season, lid)[0].id;
+      var l = FR.L[lid];
       var out = plan.moves.filter(function (m) { return m.from === lid && m.to !== lid; }).sort(function (x, y) { return x.pl - y.pl; });
       var ups = out.filter(function (m) { return m.type === 'up'; }), downs = out.filter(function (m) { return m.type === 'down'; });
       var toTag = function (list) { return mixed(list) ? function (m) { return short(m.to); } : null; };
-      // Meister nur im Kopf, wenn er in keiner Liste steht (z. B. Bundesliga)
-      var listed = out.some(function (m) { return m.id === champ; });
-      return '<div class="pt"><div class="pt-head"><span class="pt-lv">' + l.level + '</span><b>' + esc(l.name) + '</b>' +
-        (listed ? '' : '<span class="pt-hchamp" title="Meister">🏆 ' + UI.club(champ, { short: true }) + '</span>') + '</div>' +
+      return '<div class="pt"><div class="pt-head"><span class="pt-lv">' + l.level + '</span><b>' + esc(l.name) + '</b></div>' +
         '<div class="pt-body">' + col('up', '▲ Aufsteiger', ups, toTag(ups)) + col('down', '▼ Absteiger', downs, toTag(downs)) + '</div></div>';
     };
     var amTile = function () {
