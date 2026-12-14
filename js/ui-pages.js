@@ -168,13 +168,34 @@
       (champ ? '<b>Pokalsieger: </b>' + UI.club(champ) : '<b>' + esc(lastR.name) + '</b> (' + UI.cupTiming(season, dfb, dfb.rounds.length - 1) + ') · ' + lastR.ties.filter(function (t) { return FR.cupWinner(t); }).length + ' von ' + lastR.ties.length + ' Spielen entschieden' +
         (FR.cupRoundDone(lastR) ? ' · <button class="btn small pri" data-act="drawNext" data-key="dfb">' + esc(dfb.names[dfb.rounds.length]) + ' auslosen</button>' : '')) + '</div></div>';
     var feed = UI.chronicleCard(season);
+    var mine = UI.favCard(season);
     var rank = FR.ansehenRanking(season.year).slice(0, 10);
     var rep = '<div class="card"><div class="card-head"><h3>Ansehen: Top 10</h3><span class="grow"></span><a class="btn small" href="#/ansehen">Rangliste</a></div><div class="card-body flush"><table class="t"><tbody>' +
       rank.map(function (r) { return '<tr><td class="pos">' + r.rank + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="num">' + FR.fmt(r.v) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
     var tools = FR.state.settings.tools ? '<div class="card" style="margin-top:16px"><div class="card-head"><h3>Testwerkzeuge</h3></div><div class="card-body inline">' +
       '<button class="btn" data-act="simSeason">Ganze Saison auswürfeln</button><button class="btn" data-act="simLeagues">Nur Ligen auswürfeln</button><button class="btn" data-act="simCups">Pokale auswürfeln</button>' +
       '<span class="note">Würfelt alle offenen Spiele nach Ansehen aus. Nur zum Testen.</span></div></div>' : '';
-    return banner + kpi + '<div class="grid cols-2"><div><div class="league-cards">' + cards + '</div>' + tools + '</div><div class="grid">' + cupBox + feed + rep + '</div></div>';
+    return banner + kpi + '<div class="grid cols-2"><div><div class="league-cards">' + cards + '</div>' + tools + '</div><div class="grid">' + mine + cupBox + feed + rep + '</div></div>';
+  };
+  // Startseite: Mein Verein mit Platz, Form, letztem und nächstem Spiel
+  UI.favCard = function (season) {
+    var id = UI.fav();
+    if (!id) return '';
+    var lid = FR.leagueOf(season, id), row = lid ? FR.table(season, lid).filter(function (r) { return r.id === id; })[0] : null;
+    var games = FR.clubSchedule(season, id);
+    var last = games.filter(function (g) { return g.hg != null; }).pop(), next = games.filter(function (g) { return g.hg == null; })[0];
+    var line = function (g, label) {
+      if (!g) return '';
+      var home = g.h === id, opp = home ? g.a : g.h;
+      var score = g.hg == null ? '' : '<b>' + esc(g.score || (home ? g.hg + ':' + g.ag : g.ag + ':' + g.hg)) + '</b> ';
+      var link = g.hg == null && FR.editable(season) ? ' <a class="btn small" href="#/runde/' + g.wk + '">Eintragen</a>' : '';
+      return '<div class="fav-line"><span class="muted fav-l">' + label + '</span><span class="grow">' + score + (home ? 'gegen ' : 'bei ') + UI.club(opp, { cls: 'sm' }) +
+        ' <span class="muted">· ' + esc(g.comp) + ', ' + esc(g.rd) + (g.hg == null ? ', ' + esc((FR.WD_LONG[g.d] || g.d || '') + ' ' + (g.t || '')) + ' Uhr' : '') + '</span></span>' + link + '</div>';
+    };
+    var pos = row ? '<b>' + row.pl + '. Platz</b> in der ' + esc(FR.L[lid].name) + ' · ' + row.pkt + ' Punkte · ' + row.tg + ':' + row.gt + ' Tore ' + UI.form(row.form) : 'Amateurliga, keine Ligaspiele';
+    return '<div class="card fav-card"><div class="card-head">' + UI.crest(id) + '<h3><a href="#/verein/' + id + '">' + esc(FR.nameOf(id)) + '</a></h3><span class="tag">Mein Verein</span><span class="grow"></span><a class="btn small" href="#/verein/' + id + '/spiele">Alle Spiele</a></div>' +
+      '<div class="card-body"><div class="fav-pos">' + pos + '</div>' + line(last, 'Zuletzt') + line(next, 'Als Nächstes') +
+      (!next && !last ? '<div class="muted">In dieser Saison keine Spiele.</div>' : '') + '</div></div>';
   };
   // Chronik mit Reitern: Alle, jede Liga, DFB-Pokal, Landespokale, Relegation
   var CHRON_ICON = { meister: '🏆', pokalsieg: '🏆', herbst: '🍂', fuehrung: '★', aufstieg: '▲', abstieg: '▼', sensation: '⚡', kantersieg: '💥', serie: '🔥', sieglos: '❄', finale: '🎟' };

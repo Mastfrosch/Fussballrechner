@@ -59,13 +59,21 @@
     Object.keys(titles.leagues).forEach(function (k) { if (k !== 'BL') badges.push('<span class="badge">' + titles.leagues[k].length + '× Meister ' + esc(FR.L[k].short) + '</span>'); });
     if (nLand) badges.push('<span class="badge">' + nLand + '× Landespokal</span>');
     var row = (lid ? FR.table(season, lid).filter(function (r) { return r.id === id; })[0] : null);
+    var isFav = UI.fav() === id;
+    var favBtn = '<button class="btn fav-btn' + (isFav ? ' on' : '') + '" data-act="fav" data-id="' + id + '" title="' + (isFav ? 'Nicht mehr als meinen Verein führen' : 'Wird auf der Startseite gezeigt und überall hervorgehoben') + '">' + (isFav ? '★ Mein Verein' : '☆ Als meinen Verein merken') + '</button>';
     var hero = '<div class="club-hero">' + UI.crest(id, 'xl') + '<div style="flex:1;min-width:0"><h1>' + esc(t.name) + '</h1><div class="facts">' +
       '<span>Liga<b>' + esc(lid ? FR.L[lid].name : 'Amateurliga') + (row ? ' · ' + row.pl + '. Platz' : '') + '</b></span>' +
       '<span>Bundesland<b>' + esc(t.bl || '–') + '</b></span><span>Stadion<b>' + esc(t.stadium || '–') + '</b></span>' +
       '<span>Ansehen<b>' + FR.fmt(rank ? rank.v : 0) + ' · Rang ' + (rank ? rank.rank : '–') + '</b></span></div>' +
-      (badges.length ? '<div class="badges">' + badges.join('') + '</div>' : '') + '</div></div>';
+      (badges.length ? '<div class="badges">' + badges.join('') + '</div>' : '') + '</div>' + favBtn + '</div>';
     var tabs = '<div class="tabs">' + CLUB_TABS.map(function (x) { return '<a href="#/verein/' + id + '/' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</a>'; }).join('') + '</div>';
     return hero + tabs + (UI.clubTabs[tab] || UI.clubTabs.uebersicht)(id, route);
+  };
+  UI.actions.fav = function (b) {
+    var id = b.getAttribute('data-id');
+    FR.state.settings.fav = UI.fav() === id ? null : id;
+    FR.save(); UI.render();
+    UI.toast(FR.state.settings.fav ? FR.nameOf(id) + ' ist jetzt dein Verein' : 'Kein Verein mehr gemerkt');
   };
   UI.clubTabs = {};
   UI.clubTabs.uebersicht = function (id) {

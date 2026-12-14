@@ -71,6 +71,23 @@
   };
   FR.compLabel = function (m) { return m.c === 'L' ? m.cn : m.c === 'DFB' ? 'DFB-Pokal' : m.c === 'LP' ? 'Landespokal' : 'Relegation'; };
 
+  // Alle Spiele eines Vereins in einer Saison (geplant und gespielt), zeitlich sortiert
+  FR.clubSchedule = function (season, id) {
+    var list = [];
+    FR.LEAGUES.forEach(function (l) {
+      FR.leagueGames(season, l.id).forEach(function (g) { if (g.h === id || g.a === id) list.push({ y: 0, wk: g.wk, d: g.wd, t: g.time, comp: l.name, rd: g.md + '. Spieltag', h: g.h, a: g.a, hg: g.hg, ag: g.ag }); });
+    });
+    Object.keys(season.relegation || {}).forEach(function (k) {
+      season.relegation[k].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) list.push({ y: 0, wk: season.relWeeks[i], d: m[4], t: m[5], comp: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3] }); });
+    });
+    FR.cupList(season).forEach(function (cup) {
+      cup.rounds.forEach(function (r, ri) {
+        r.ties.forEach(function (t) { if (t.h === id || t.a === id) list.push({ y: 0, wk: cup.weeks[ri], d: t.d, t: t.t, comp: cup.key === 'dfb' ? 'DFB-Pokal' : 'Landespokal', rd: r.name, h: t.h, a: t.a, hg: t.hg, ag: t.ag, score: FR.cupScoreFor(t, id), w: FR.cupWinner(t) }); });
+      });
+    });
+    return list.sort(FR.byMatchTime);
+  };
+
   // Bilanz je Wettbewerb
   FR.clubSummary = function (id) {
     var by = {}, order = [];

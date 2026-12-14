@@ -66,7 +66,7 @@
       (cur >= 0 && cur !== i ? '<a class="btn small" href="#/runde">Zur aktuellen Runde</a>' : '') +
       '<span class="muted" title="Mit den Pfeiltasten ← → blätterst du durch die Runden">' + (w.open ? w.open + (w.open === 1 ? ' Spiel offen' : ' Spiele offen') : w.pending ? 'noch nicht alles ausgelost' : 'alles gespielt') + '</span><span class="grow"></span>' +
       (editable && draws.length ? '<button class="btn small pri" data-act="drawRound" data-w="' + i + '">' + (draws.length === 1 ? esc(draws[0].cup.name) + ' auslosen' : draws.length + ' Pokale auslosen') + '</button>' : '') +
-      (editable && w.open ? '<button class="btn small" data-act="simRoundAll" data-w="' + i + '">Offene Spiele dieser Runde simulieren</button>' : '') + '</div>';
+      (editable && (w.open || draws.length) ? '<button class="btn small" data-act="simRoundAll" data-w="' + i + '">' + (draws.length ? 'Auslosen und alles simulieren' : 'Offene Spiele dieser Runde simulieren') + '</button>' : '') + '</div>';
 
     var head = '<div class="page-head"><h1>Spielrunde</h1><span class="sub">' + season.name + ' · ' + esc(UI.roundLabel(season, w)) + '</span></div>';
     var doneBanner = '';
@@ -145,7 +145,9 @@
   UI.actions.simLeagueDay = function (b) { FR.simLeagues(FR.current(FR.state), b.getAttribute('data-lid'), +b.getAttribute('data-md')); rerender(); };
   UI.actions.simCupRound = function (b) { FR.simCupRound(FR.current(FR.state), b.getAttribute('data-key')); rerender(); };
   UI.actions.simRoundAll = function (b) {
-    var s = FR.current(FR.state), n = FR.simWeek(s, +b.getAttribute('data-w'));
+    var s = FR.current(FR.state), wk = +b.getAttribute('data-w');
+    FR.drawWeek(s, wk); // fällige Pokalrunden dieser Runde zuerst auslosen
+    var n = FR.simWeek(s, wk);
     rerender();
     UI.toast(n + (n === 1 ? ' Spiel' : ' Spiele') + ' simuliert');
   };

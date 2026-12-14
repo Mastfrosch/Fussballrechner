@@ -27,6 +27,8 @@
     var now = FR.nameOf(id);
     return '<a class="club" href="#/verein/' + id + '" title="' + esc(name === now ? now : name + ' – heute ' + now) + '">' + UI.crest(id, cls) + '<span class="club-name">' + esc(name) + '</span></a>';
   };
+  // Mein Verein (Einstellung): wird in Tabellen und Spielen hervorgehoben
+  UI.fav = function () { var s = FR.state && FR.state.settings; return s && s.fav && FR.TEAMS[s.fav] ? s.fav : null; };
   UI.leagueLink = function (lid, label) { return '<a href="#/liga/' + lid + '">' + esc(label || FR.L[lid].name) + '</a>'; };
   UI.form = function (f) { return '<span class="form">' + (f || []).map(function (x) { return '<i class="' + x + '">' + x + '</i>'; }).join('') + '</span>'; };
   // Zonen einer Tabelle: feste Zonen oben, darunter aus dem (vorläufigen) Wechselplan
@@ -79,7 +81,7 @@
     var zones = o.noZones || o.side ? {} : UI.zonesFor(season, lid, FR.table(season, lid));
     var body = rows.map(function (r) {
       var z = zones[r.id] || '';
-      return '<tr class="' + (z ? 'z-' + z : '') + (o.mark && o.mark.indexOf(r.id) >= 0 ? ' mark' : '') + '">' +
+      return '<tr class="' + (z ? 'z-' + z : '') + (o.mark && o.mark.indexOf(r.id) >= 0 ? ' mark' : '') + (r.id === UI.fav() ? ' fav' : '') + '">' +
         '<td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + (o.news && o.news[r.id] ? o.news[r.id] : '') + '</td>' +
         '<td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td>' +
         '<td>' + r.tg + ':' + r.gt + '</td><td>' + FR.signed(r.tg - r.gt) + '</td><td class="pts">' + r.pkt + '</td>' +
@@ -106,8 +108,8 @@
   };
   UI.gameRow = function (o) {
     // o: {h, a, hg, ag, key, editable, extra, winner, tag, hin, flag (HTML über dem Ergebnis), bottom (Text darunter statt km)}
-    var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a;
-    return '<div class="game' + (o.hg != null ? ' done' : '') + '">' +
+    var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a, fav = UI.fav();
+    return '<div class="game' + (o.hg != null ? ' done' : '') + (fav && (o.h === fav || o.a === fav) ? ' fav' : '') + '">' +
       '<span class="home' + (hw ? ' winner' : '') + '">' + UI.club(o.h) + '</span>' +
       '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable, '', { hin: o.hin, km: FR.km(o.h, o.a), top: o.flag, bottom: o.bottom }) + '</span>' +
       '<span class="away' + (aw ? ' winner' : '') + '">' + UI.club(o.a) + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +

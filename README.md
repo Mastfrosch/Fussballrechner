@@ -23,7 +23,11 @@ Intern läuft die Saison in fester Reihenfolge: Die 3. Bundesliga und die Ligen 
 
 ## Spielrunde
 
-Unter „Spielrunde“ steht alles, was gerade dran ist, auf einer Seite: die Spieltage aller Ligen, die in dieser Runde gespielt werden, dazu Pokalrunden und Relegation. Du trägst dort direkt ein, simulierst einzelne Ligen oder Pokale oder alle offenen Spiele der Runde und lost alle fälligen Pokalrunden mit einem Klick aus. Mit „Vorherige“/„Nächste“ oder den Pfeiltasten ← → blätterst du durch die Saison, die Auswahlliste zeigt jede Runde mit ✓, wenn sie fertig ist. Die Startseite führt mit „Zur Spielrunde“ immer zur ersten Runde mit offenen Spielen.
+Unter „Spielrunde“ steht alles, was gerade dran ist, auf einer Seite: die Spieltage aller Ligen, die in dieser Runde gespielt werden, dazu Pokalrunden und Relegation. Du trägst dort direkt ein, simulierst einzelne Ligen oder Pokale oder alle offenen Spiele der Runde und lost alle fälligen Pokalrunden mit einem Klick aus („Auslosen und alles simulieren“ macht beides). Mit „Vorherige“/„Nächste“ oder den Pfeiltasten ← → blätterst du durch die Saison, die Auswahlliste zeigt jede Runde mit ✓, wenn sie fertig ist. Die Startseite führt mit „Zur Spielrunde“ immer zur ersten Runde mit offenen Spielen.
+
+## Mein Verein
+
+Auf jeder Vereinsseite kannst du einen Verein als deinen merken (☆). Er steht dann oben rechts auf der Startseite mit Platz, Form, letztem und nächstem Spiel („Eintragen“ führt in die passende Spielrunde) und ist in Tabellen und Spielen farbig hervorgehoben.
 
 ## Saisonwechsel
 
