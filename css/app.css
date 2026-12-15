@@ -416,3 +416,6 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .fav-line .fav-l { width: 92px; flex: none; }
 .fav-line .club { vertical-align: middle; }
 .round-bar { position: sticky; top: 60px; z-index: 15; box-shadow: 0 3px 10px rgba(16, 32, 56, .10); }
+.club-games + .club-games { margin-top: 16px; }
+.club-games-t { table-layout: fixed; }
+.club-games-t .c-when { width: 170px; } .club-games-t .c-rd { width: 190px; } .club-games-t .c-res { width: 56px; }
