@@ -519,7 +519,7 @@
     R.fdgb.forEach(function (f) { (by[f[0]] = by[f[0]] || {}).f = f; });
     var years = Object.keys(by).map(Number).sort(function (a, b) { return b - a; });
     var fdgbFrom = R.fdgb[R.fdgb.length - 1][0], fdgbTo = R.fdgb[0][0];
-    var lab = function (y) { return FR.seasonName(y - 1); };
+    var lab = function (y) { return y <= 1943 ? String(y) : FR.seasonName(y - 1); }; // Tschammerpokal je Kalenderjahr
     var half = function (f) { return '<td class="pair half">' + UI.realPairing(f[2], f[3], f[5], f[6], f[4]) + '</td>'; };
     var none = '<td class="muted pair half">nicht ausgetragen</td>';
     // nur DFB-Pokal: Paarung über die ganze Breite
@@ -538,7 +538,7 @@
       sec('DFB-Pokal ' + lab(newer[newer.length - 1]) + '–' + lab(newer[0])) + newer.map(dfbRow).join('') +
       sec('DFB-Pokal und FDGB-Pokal (DDR) ' + lab(both[both.length - 1]) + '–' + lab(both[0])) +
       '<tr class="sub"><th class="l">Saison</th><th class="c">DFB-Pokal</th><th class="l split">Spielzeit</th><th class="c">FDGB-Pokal (DDR)</th></tr>' + bothRows +
-      sec('DFB-Pokal ' + lab(older[older.length - 1]) + '–' + lab(older[0])) + older.map(dfbRow).join('') + '</tbody></table>';
+      sec('Tschammerpokal ' + lab(older[older.length - 1]) + '–' + lab(older[0]) + ', Vorläufer des DFB-Pokals (vom DFB mitgezählt)') + older.map(dfbRow).join('') + '</tbody></table>';
     // Pokalsiege je Verein
     var cnt = {};
     var get = function (name, id) { var k = id || 'n:' + name; return cnt[k] || (cnt[k] = { name: id ? FR.nameOf(id) : name, id: id, calc: 0, real: 0, fdgb: 0 }); };
@@ -551,7 +551,7 @@
     var tally = '<table class="t top"><thead><tr><th class="l">Verein</th><th>DFB</th><th>FDGB</th><th>Ges.</th></tr></thead><tbody>' + list.map(function (r) {
       return '<tr><td class="l team">' + (r.id ? UI.club(r.id) : UI.realClub(r.name, '')) + '</td><td>' + (r.calc + r.real || '') + '</td><td>' + (r.fdgb || '') + '</td><td class="num"><b>' + (r.calc + r.real + r.fdgb) + '</b></td></tr>';
     }).join('') + '</tbody></table>';
-    return '<div class="grid side"><div class="card"><div class="card-head"><h2>Endspiele</h2><span class="note">Real seit 1934/35. Ergebnis aus Sicht des Siegers. Vereine, die es im Rechner nicht gibt, stehen ohne Wappen da.</span></div><div class="card-body flush scroll-x">' + table + '</div></div>' +
+    return '<div class="grid side"><div class="card"><div class="card-head"><h2>Endspiele</h2><span class="note">Real seit 1935. Ergebnis aus Sicht des Siegers, bei Elfmeterschießen nur dessen Tore. Vereine, die es im Rechner nicht gibt, stehen ohne Wappen da.</span></div><div class="card-body flush scroll-x">' + table + '</div></div>' +
       '<div class="card" style="align-self:start"><div class="card-head"><h2>Pokalsiege je Verein</h2><span class="note">DFB: Rechner und real</span></div><div class="card-body flush">' + tally + '</div></div></div>';
   };
 

@@ -47,7 +47,7 @@ Jede Saison bringt Punkte nach Ligahöhe und Platz, real ab 2000/01 und jede Sai
 
 Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regionalliga = Ebene 3) steht auf jeder Vereinsseite unter den Saisons im Rechner.
 
-Reale Titel zählen mit demselben Altersgewicht: jedes DFB-Pokal-Endspiel seit 1934/35 (Finale 12, Sieg 16), der FDGB-Pokal der DDR genauso, jeder Landespokalsieg (3) und jede Deutsche Meisterschaft vor 2000/01 wie ein 1. Platz in der Bundesliga (100). Zweitvertretungen geben dem Verein keinen Titel.
+Reale Titel zählen mit demselben Altersgewicht: jedes DFB-Pokal-Endspiel seit 1935, den Tschammerpokal eingeschlossen (Finale 12, Sieg 16), der FDGB-Pokal der DDR genauso, jeder Landespokalsieg (3) und jede Deutsche Meisterschaft vor 2000/01 wie ein 1. Platz in der Bundesliga (100). Zweitvertretungen geben dem Verein keinen Titel.
 
 ## Reale Historie
 

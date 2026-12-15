@@ -317,7 +317,7 @@
   UI.archTabs.titel = function () {
     var scope = UI.opts.titelScope || 'alle';
     var list = FR.titleRanking(scope === 'alle');
-    var sw = '<div class="inline" style="margin-bottom:12px">' + UI.seg('titelScope', [['alle', 'Rechner und Realität'], ['rechner', 'Nur Rechner']], scope) + '<span class="note">Real: Deutsche Meister seit 1902/03, DFB-Pokal seit 1934/35, FDGB-Pokal 1949–1991 und alle Landespokalsiege.</span></div>';
+    var sw = '<div class="inline" style="margin-bottom:12px">' + UI.seg('titelScope', [['alle', 'Rechner und Realität'], ['rechner', 'Nur Rechner']], scope) + '<span class="note">Real: Deutsche Meister seit 1903, DFB-Pokal seit 1935 (mit dem Tschammerpokal), FDGB-Pokal 1949–1991 und alle Landespokalsiege.</span></div>';
     if (!list.length) return sw + '<div class="card"><div class="empty">Noch keine Titel vergeben.</div></div>';
     return sw + '<div class="card"><div class="card-body flush"><table class="t"><thead><tr><th>#</th><th class="l">Verein</th><th>Deutscher Meister</th><th>DFB-Pokal</th><th>FDGB-Pokal</th><th>Landespokal</th><th>Ligatitel im Rechner</th></tr></thead><tbody>' +
       list.slice(0, 500).map(function (r, i) { return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="pts">' + (r.bl || '') + '</td><td>' + (r.dfb || '') + '</td><td>' + (r.fdgb || '') + '</td><td>' + (r.land || '') + '</td><td>' + (r.leagues || '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
@@ -353,7 +353,7 @@
       '<tr><td class="l">Amateurliga im Rechner</td><td colspan="2">' + FR.ANSEHEN.pool + '</td></tr></tbody></table>' +
       '<p>Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach. Danach zählt jede Saison jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga, ein DFB-Pokal-Finale oder -Sieg und ein Landespokal-Sieg den Grundwert 0,25, alles andere zählt dann nicht mehr.</p>' +
       '<p>Im Rechner kommen Pokalrunden dazu: DFB-Pokal von 1 (1. Runde) bis 16 (Sieg), Landespokal bis 3.</p>' +
-      '<p>Aus der Realität zählen außerdem alle Titel und Endspiele, mit demselben Gewicht nach Alter: jedes DFB-Pokal-Endspiel seit 1934/35 (Finale 12, Sieg 16), der FDGB-Pokal der DDR genauso, jeder Landespokalsieg (3) und jede Deutsche Meisterschaft vor 2000/01 wie ein 1. Platz in der Bundesliga (100). Ab 2000/01 steckt die Meisterschaft schon in der Ligahistorie.</p>' +
+      '<p>Aus der Realität zählen außerdem alle Titel und Endspiele, mit demselben Gewicht nach Alter: jedes DFB-Pokal-Endspiel seit 1935, den Tschammerpokal eingeschlossen (Finale 12, Sieg 16), der FDGB-Pokal der DDR genauso, jeder Landespokalsieg (3) und jede Deutsche Meisterschaft vor 2000/01 wie ein 1. Platz in der Bundesliga (100). Ab 2000/01 steckt die Meisterschaft schon in der Ligahistorie.</p>' +
       '<p class="note">Das Ansehen wird erst aktualisiert, wenn die nächste Saison startet. Es bestimmt die Topspiele bei den Anstoßzeiten, die Töpfe im DFB-Pokal und die Teilnehmer der Landespokale.</p></div></div></div>';
   };
   UI.levelNames = { 1: 'Bundesliga', 2: '2. Bundesliga', 3: '3. Bundesliga · real 3. Liga, bis 2008 Regionalliga', 4: '4. Liga · real Regionalliga, bis 2008 Oberliga', 5: 'Regionalliga · real Oberliga', 6: 'Verbands- und Landesligen' };

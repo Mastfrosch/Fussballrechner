@@ -23,7 +23,7 @@ const ALIAS = {
   'Alemannia Aachen': 't043', 'Arminia Bielefeld': 't024', 'Bayer 05 Uerdingen': 't101', 'VfB Leipzig': 't084',
   'Hertha BSC Amateure': 't011', 'SK Rapid Wien': '', 'First Vienna FC': '', 'Luftwaffen-SV Hamburg': '', 'RB Leipzig': '',
   'BSG Waggonbau Dessau': 't497', 'BSG Gera Süd': 't240', 'BSG EHW Thale': 't552', 'BSG KWU Erfurt': 't053',
-  'SV Deutsche Volkspolizei Dresden': 't037', 'BSG Einheit Pankow': '', 'ZSK Vorwärts Berlin': 't492', 'ZASK Vorwärts Berlin': 't492',
+  'SG Deutsche Volkspolizei Dresden': 't037', 'SC Chemie Halle-Leuna': 't059', 'BSG Einheit Pankow': '', 'ZSK Vorwärts Berlin': 't492', 'ZASK Vorwärts Berlin': 't492',
   'FC Vorwärts Berlin': 't492', 'FC Vorwärts Frankfurt': 't492', 'BSG Motor Zwickau': 't069', 'BSG Sachsenring Zwickau': 't069',
   'SC Wismut Karl-Marx-Stadt': 't033', 'SC Empor Rostock': 't029', 'SC Chemie Halle': 't059', 'SC Lokomotive Leipzig': 't084',
   'SC Einheit Dresden': 't136', 'SC Dynamo Berlin': 't085', 'SC Motor Jena': 't058', 'BSG Chemie Zeitz': '', 'SC Leipzig': 't084',
@@ -50,7 +50,7 @@ const ALIAS = {
   'VfV Hildesheim': 't127', 'Viktoria Aschaffenburg': 't111', 'Weiche Flensburg': 't079', 'Würzburger Kickers': 't055',
   'VfB Wissen': 't1905', 'Einbecker SV 05': 't1211', 'SV 1910 Kahla': 't588',
   // ausdrücklich nicht derselbe Verein
-  'Greifswalder SC': '', 'VfB Gießen': '', 'Eintracht Haiger': '', 'Karlsruher FV': '', '1. FC Wolfsburg': '', 'ESC Ulm': '',
+  'Greifswalder SC': '', 'VfB Gießen': 't182', 'Eintracht Haiger': '', 'Karlsruher FV': '', '1. FC Wolfsburg': '', 'ESC Ulm': '',
   'Stuttgarter SC': '', 'VfR Schwenningen': '', 'Sportfreunde Lebenstedt': '', 'Sportfreunde Salzgitter': '', 'SV Mettlach': '',
   'Raspo Elmshorn': '', 'TuS Celle': '', 'TSV Verden': '', 'Hastedter TSV': '', 'ATSV 1860 Bremen': '', 'SG Wilmersdorf': '',
   'SV Waldkirch': '', 'SpVgg Neckarsulm': '', 'SpVgg Eintracht Höhr-Grenzhausen': '', 'TSR Olympia Wilhelmshaven': '',
@@ -101,7 +101,7 @@ const DFB = `2026|FC Bayern München|VfB Stuttgart|3:0
 2002|FC Schalke 04|Bayer 04 Leverkusen|4:2
 2001|FC Schalke 04|1. FC Union Berlin|2:0
 2000|FC Bayern München|SV Werder Bremen|3:0
-1999|SV Werder Bremen|FC Bayern München|1:1 n.V., 6:5 i.E.
+1999|SV Werder Bremen|FC Bayern München|1:1 n.V., 5:4 i.E.
 1998|FC Bayern München|MSV Duisburg|2:1
 1997|VfB Stuttgart|FC Energie Cottbus|2:0
 1996|1. FC Kaiserslautern|Karlsruher SC|1:0
@@ -190,13 +190,13 @@ const FDGB = `1991|1990/91|FC Hansa Rostock|Eisenhüttenstädter FC Stahl|1:0
 1963|1962/63|BSG Motor Zwickau|BSG Chemie Zeitz|3:0
 1962|1961/62|SC Chemie Halle|SC Dynamo Berlin|3:1
 1960|1960|SC Motor Jena|SC Empor Rostock|3:2 n.V.
-1959|1959|SC Dynamo Berlin|SC Wismut Karl-Marx-Stadt|0:0 n.V., Wdh. 3:2 n.V.
+1959|1959|SC Dynamo Berlin|SC Wismut Karl-Marx-Stadt|0:0 n.V., Wdh. 3:2
 1958|1958|SC Einheit Dresden|SC Lokomotive Leipzig|2:1 n.V.
 1957|1957|SC Lokomotive Leipzig|SC Empor Rostock|2:1 n.V.
-1956|1956|SC Chemie Halle|ZASK Vorwärts Berlin|2:1
+1956|1956|SC Chemie Halle-Leuna|ZASK Vorwärts Berlin|2:1
 1955|1954/55|SC Wismut Karl-Marx-Stadt|SC Empor Rostock|3:2 n.V.
 1954|1953/54|ZSK Vorwärts Berlin|BSG Motor Zwickau|2:1
-1952|1951/52|SV Deutsche Volkspolizei Dresden|BSG Einheit Pankow|3:0
+1952|1951/52|SG Deutsche Volkspolizei Dresden|BSG Einheit Pankow|3:0
 1950|1949/50|BSG EHW Thale|BSG KWU Erfurt|4:0
 1949|1949|BSG Waggonbau Dessau|BSG Gera Süd|1:0`;
 
@@ -204,7 +204,8 @@ const miss = new Set();
 const lab = y => (y - 1) + '/' + String(y).slice(-2);
 const dfb = DFB.split('\n').map(l => {
   const [y, w, s, sc] = l.split('|');
-  const row = [+y, lab(+y), w, resolve(w, miss), sc, s, resolve(s, miss)];
+  // Tschammerpokal 1935–1943: Wettbewerb je Kalenderjahr, deshalb nur das Jahr
+  const row = [+y, +y <= 1943 ? y : lab(+y), w, resolve(w, miss), sc, s, resolve(s, miss)];
   if (/Amateure$/.test(s)) row.push(1); // Zweitvertretung: Wappen des Vereins, aber kein Titel
   return row;
 });
