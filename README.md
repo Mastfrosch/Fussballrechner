@@ -50,7 +50,7 @@ Ansehen ist Vereinserfolg. Jede Saison bringt Punkte für den Ligaplatz, dazu Eu
 - DFB-Pokal nach erreichter Runde: 40, 60, 80, 110, 140, Finale 170, Sieg 50 extra. Landespokal: Achtelfinale 2, Viertelfinale 5, Halbfinale 10, Finale 15, Sieg 10 extra.
 - Gewicht: die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach; danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga (Ligahöhe 1–3) und DFB-Pokal-Endspiele den Grundwert 0,25, alles andere zählt 0. Titel verblassen langsamer: nach 20 Jahren jedes Jahr 0,02 weniger, ab dem 50. Jahr bleiben 0,4.
 - Real zählen außerdem alle Deutschen Meister seit 1903 und DDR-Meister 1950–1991 (vor 2000/01 auch als 1. Platz der Bundesliga), jedes DFB-Pokal-Endspiel seit 1935, den Tschammerpokal eingeschlossen, jedes FDGB-Pokal-Endspiel und jeder Landespokalsieg. Zweitvertretungen geben dem Verein keinen Titel.
-- Das Ansehen ändert sich erst, wenn die neue Saison startet. Es bestimmt Topspiele bei den Anstoßzeiten, Pokaltöpfe, Landespokal-Teilnehmer und beim Simulieren die Spielstärke (gestaucht, damit die Ligen im Verhältnis bleiben).
+- Das Ansehen zeigt, wie sich die Vereine entwickeln. Es ändert sich erst, wenn die neue Saison startet. Es bestimmt Topspiele bei den Anstoßzeiten, Pokaltöpfe und Landespokal-Teilnehmer. Beim Simulieren spielt es keine Rolle: Die Testergebnisse sind reiner Zufall.
 
 Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regionalliga = Ebene 3) steht auf jeder Vereinsseite unter den Saisons im Rechner.
 

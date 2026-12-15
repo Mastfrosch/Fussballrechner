@@ -126,47 +126,44 @@
     changed(season);
   };
 
-  // ---------- Testwerkzeuge: Ergebnisse auswürfeln (nach Ansehen) ----------
+  // ---------- Testwerkzeuge: Ergebnisse auswürfeln ----------
+  // Reiner Zufall zum Testen, ohne Vereinsstärke: Tore nach Poisson mit üblichen Mittelwerten (Heim 1,42, Gast 1,12)
   function poisson(l, rnd) { var L = Math.exp(-l), k = 0, p = 1; do { k++; p *= rnd(); } while (p > L); return Math.min(k - 1, 9); }
-  // Spielstärke aus dem Ansehen: gestaucht (hoch 0,75), damit die Abstände zwischen den Ligen beim Simulieren
-  // so bleiben wie bisher, auch wenn große Vereine viel Ansehen haben
-  FR.simStrength = function (v) { return 2.4 * Math.pow(Math.max(0, v || 0), 0.75) + 150; };
-  FR.simGoals = function (h, a, rep, rnd) {
-    var sh = FR.simStrength(rep[h]), sa = FR.simStrength(rep[a]);
-    var r = Math.pow(sh / sa, 0.5);
-    return [poisson(1.42 * r, rnd), poisson(1.12 / r, rnd)];
+  FR.simGoals = function (rnd) {
+    rnd = rnd || Math.random;
+    return [poisson(1.42, rnd), poisson(1.12, rnd)];
   };
   FR.simLeagues = function (season, onlyLid, onlyMd) {
-    var rep = FR.ansehenAt(season.year), rnd = Math.random;
+    var rnd = Math.random;
     FR.LEAGUES.forEach(function (l) {
       if (onlyLid && l.id !== onlyLid) return;
       season.leagues[l.id].days.forEach(function (day, d) {
         if (onlyMd && d + 1 !== onlyMd) return;
-        day.forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(m[0], m[1], rep, rnd); m[2] = g[0]; m[3] = g[1]; } });
+        day.forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(rnd); m[2] = g[0]; m[3] = g[1]; } });
       });
     });
     changed(season);
   };
   // Pokalspiel auswürfeln: bei Gleichstand Verlängerung, dann Elfmeterschießen
-  FR.simCupTie = function (t, rep, rnd) {
+  FR.simCupTie = function (t, rnd) {
     rnd = rnd || Math.random;
-    var g = FR.simGoals(t.h, t.a, rep, rnd); t.hg = g[0]; t.ag = g[1];
+    var g = FR.simGoals(rnd); t.hg = g[0]; t.ag = g[1];
     delete t.nv; delete t.ph; delete t.pa;
     if (t.hg === t.ag) {
       t.nv = true;
-      var e = FR.simGoals(t.h, t.a, rep, rnd);
+      var e = FR.simGoals(rnd);
       if (e[0] > 1 && e[1] <= 1) t.hg++; else if (e[1] > 1 && e[0] <= 1) t.ag++;
       if (t.hg === t.ag) { t.ph = 3 + Math.floor(rnd() * 3); t.pa = t.ph + (rnd() < 0.5 ? 1 : -1); if (t.pa < 0) t.pa = t.ph + 1; }
     }
   };
   var simTie = FR.simCupTie;
   FR.simCups = function (season) {
-    var rep = FR.ansehenAt(season.year), rnd = Math.random;
+    var rnd = Math.random;
     FR.cupList(season).forEach(function (cup) {
       var guard = 0;
       while (guard++ < 10) {
         var r = cup.rounds[cup.rounds.length - 1];
-        r.ties.forEach(function (t) { if (!FR.cupWinner(t)) simTie(t, rep, rnd); });
+        r.ties.forEach(function (t) { if (!FR.cupWinner(t)) simTie(t, rnd); });
         if (!FR.drawNext(season, cup.key)) break;
       }
     });
@@ -174,26 +171,26 @@
   };
   FR.simRelegation = function (season) {
     FR.syncRelegation(season);
-    var rep = FR.ansehenAt(season.year), rnd = Math.random;
+    var rnd = Math.random;
     Object.keys(season.relegation || {}).forEach(function (k) {
       var tie = season.relegation[k];
-      tie.legs.forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(m[0], m[1], rep, rnd); m[2] = g[0]; m[3] = g[1]; } });
+      tie.legs.forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(rnd); m[2] = g[0]; m[3] = g[1]; } });
       if (FR.tieNeedsExtra(tie) && !FR.tieWinner(tie)) tie.ext = { nv: true, ph: 5, pa: 4 };
     });
     changed(season);
   };
   // Offenes Pokalspiel auswürfeln. Steht schon ein Unentschieden drin, kommt nur das Elfmeterschießen dazu.
-  function simCupOpen(t, rep, rnd) {
+  function simCupOpen(t, rnd) {
     if (FR.cupWinner(t)) return 0;
     if (t.hg != null && t.ag != null) { t.nv = true; t.ph = 3 + Math.floor(rnd() * 3); t.pa = t.ph + (rnd() < 0.5 ? 1 : -1); return 1; }
-    FR.simCupTie(t, rep, rnd);
+    FR.simCupTie(t, rnd);
     return 1;
   }
-  function simLegs(season, k, legs, rep, rnd) {
+  function simLegs(season, k, legs, rnd) {
     var tie = season.relegation[k], n = 0;
     tie.legs.forEach(function (m, i) {
       if (legs.indexOf(i) < 0 || FR.played(m)) return;
-      var g = FR.simGoals(m[0], m[1], rep, rnd); m[2] = g[0]; m[3] = g[1]; n++;
+      var g = FR.simGoals(rnd); m[2] = g[0]; m[3] = g[1]; n++;
     });
     if (legs.indexOf(1) >= 0 && FR.tieNeedsExtra(tie) && !FR.tieWinner(tie)) {
       var ph = 3 + Math.floor(rnd() * 3);
@@ -204,32 +201,32 @@
   }
   // Laufende Runde eines Pokals auswürfeln
   FR.simCupRound = function (season, key) {
-    var cup = FR.cupByKey(season, key), rep = FR.ansehenAt(season.year), n = 0;
-    cup.rounds[cup.rounds.length - 1].ties.forEach(function (t) { n += simCupOpen(t, rep, Math.random); });
+    var cup = FR.cupByKey(season, key), n = 0;
+    cup.rounds[cup.rounds.length - 1].ties.forEach(function (t) { n += simCupOpen(t, Math.random); });
     changed(season);
     return n;
   };
   // Alle offenen Spiele einer Spielwoche (Runde) auswürfeln: Ligen, ausgeloste Pokalrunden, Relegation
   FR.simWeek = function (season, wk) {
-    var rep = FR.ansehenAt(season.year), rnd = Math.random, n = 0;
+    var rnd = Math.random, n = 0;
     FR.LEAGUES.forEach(function (l) {
       var pack = season.leagues[l.id];
       pack.weeks.forEach(function (w, d) {
         if (w !== wk) return;
-        pack.days[d].forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(m[0], m[1], rep, rnd); m[2] = g[0]; m[3] = g[1]; n++; } });
+        pack.days[d].forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(rnd); m[2] = g[0]; m[3] = g[1]; n++; } });
       });
     });
     FR.cupList(season).forEach(function (cup) {
       cup.weeks.forEach(function (w, ri) {
         var r = cup.rounds[ri];
         if (w !== wk || !r || ri !== cup.rounds.length - 1) return;
-        r.ties.forEach(function (t) { n += simCupOpen(t, rep, rnd); });
+        r.ties.forEach(function (t) { n += simCupOpen(t, rnd); });
       });
     });
     FR.syncRelegation(season);
     var legs = [];
     (season.relWeeks || []).forEach(function (w, leg) { if (w === wk) legs.push(leg); });
-    if (legs.length) Object.keys(season.relegation || {}).forEach(function (k) { n += simLegs(season, k, legs, rep, rnd); });
+    if (legs.length) Object.keys(season.relegation || {}).forEach(function (k) { n += simLegs(season, k, legs, rnd); });
     changed(season);
     return n;
   };

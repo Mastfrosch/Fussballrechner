@@ -174,7 +174,7 @@
       rank.map(function (r) { return '<tr><td class="pos">' + r.rank + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="num">' + FR.fmt(r.v) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
     var tools = FR.state.settings.tools ? '<div class="card" style="margin-top:16px"><div class="card-head"><h3>Testwerkzeuge</h3></div><div class="card-body inline">' +
       '<button class="btn" data-act="simSeason">Ganze Saison auswürfeln</button><button class="btn" data-act="simLeagues">Nur Ligen auswürfeln</button><button class="btn" data-act="simCups">Pokale auswürfeln</button>' +
-      '<span class="note">Würfelt alle offenen Spiele nach Ansehen aus. Nur zum Testen.</span></div></div>' : '';
+      '<span class="note">Würfelt alle offenen Spiele zufällig aus, ohne Vereinsstärke. Nur zum Testen.</span></div></div>' : '';
     return banner + kpi + '<div class="grid cols-2"><div><div class="league-cards">' + cards + '</div>' + tools + '</div><div class="grid">' + mine + cupBox + feed + rep + '</div></div>';
   };
   // Startseite: Mein Verein mit Platz, Form, letztem und nächstem Spiel
@@ -629,14 +629,14 @@
   UI.actions.drawNext = function (b) { FR.drawNext(FR.current(FR.state), b.getAttribute('data-key')); FR.invalidate(); FR.save(); UI.render(); UI.toast('Ausgelost'); };
   UI.actions.redraw = function (b) { FR.redraw(FR.current(FR.state), b.getAttribute('data-key')); FR.invalidate(); FR.save(); UI.render(); UI.toast('Neu ausgelost'); };
   UI.actions.simRound = function (b) {
-    var s = FR.current(FR.state), cup = FR.cupByKey(s, b.getAttribute('data-key')), rep = FR.ansehenAt(s.year);
-    cup.rounds[cup.rounds.length - 1].ties.forEach(function (t) { simTie(t, rep); });
+    var s = FR.current(FR.state), cup = FR.cupByKey(s, b.getAttribute('data-key'));
+    cup.rounds[cup.rounds.length - 1].ties.forEach(function (t) { simTie(t); });
     afterSim(s);
   };
 
-  function simTie(t, rep) {
+  function simTie(t) {
     if (FR.cupWinner(t)) return;
-    FR.simCupTie(t, rep, Math.random);
+    FR.simCupTie(t, Math.random);
   }
   function afterSim(s) { FR.syncRelegation(s); s.status = FR.progress(s).done ? 'done' : 'running'; FR.invalidate(); FR.save(); UI.render(); }
 })(globalThis.FR = globalThis.FR || {});
