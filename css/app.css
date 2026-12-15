@@ -420,3 +420,5 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .club-games-t { table-layout: fixed; }
 .club-games-t .c-when { width: 170px; } .club-games-t .c-rd { width: 190px; } .club-games-t .c-res { width: 56px; }
 @media (max-width: 1000px) { .club-games-t .c-when { width: 118px; } .club-games-t .c-rd { width: 92px; } .club-games-t .c-res { width: 34px; } }
+.rep-comp .rep-what { color: var(--mute); font-size: 12px; }
+.rep-comp td b { white-space: nowrap; }

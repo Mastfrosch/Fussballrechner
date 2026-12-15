@@ -263,11 +263,42 @@
     var bars = '<div class="rep-bars">' + hist.map(function (h) {
       return '<div title="' + h.name + ': ' + FR.fmt(h.v) + (h.real ? ' (real)' : '') + '"><i class="' + (h.real ? 'real' : '') + '" style="height:' + Math.max(2, 150 * h.v / max) + 'px"></i><span>' + h.short + '</span></div>';
     }).join('') + '</div><p class="note" style="padding:0 14px">Grau: Ansehen zu Beginn der realen Saisons, orange: im Rechner.</p>';
-    var body = lines.filter(function (l) { return l.val > 0; }).map(function (l) {
-      return '<tr' + (l.real ? ' class="real"' : '') + '><td class="l">' + (l.sn || FR.seasonName(l.year)) + (l.real ? ' <span class="comp-tag">real</span>' : '') + '</td><td class="l">' + esc(l.label) + '</td><td>' + UI.num1(l.pts) + '</td><td>×' + (Math.round(l.w * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + '</td><td class="pts">' + UI.num1(l.val) + '</td></tr>';
+    // Eine Zeile je Saison, oben die Bereiche: Liga, Europapokal, DFB-Pokal, Landespokal, Titel
+    var COLS = [['liga', 'Liga'], ['euro', 'Europapokal'], ['dfb', 'DFB-Pokal'], ['land', 'Landespokal'], ['titel', 'Titel']];
+    var short = function (l) {
+      var t = l.label;
+      if (l.kind === 'liga') return t.replace(/ \(\d\),/, ',');
+      if (l.kind === 'euro') return t.replace('Europapokal: ', '');
+      if (l.kind === 'dfb') return /^FDGB/.test(t) ? t.replace('-Pokal:', '') : t.replace(/^DFB-Pokal: /, '');
+      if (l.kind === 'land') return t.replace(/^Landespokal [^:]*: /, '');
+      return t.replace('Deutscher Meister', 'Meister').replace('-Titel', '').replace(/^Titel Landespokal.*/, 'Landespokal');
+    };
+    var rowsBy = {}, order = [];
+    lines.forEach(function (l) {
+      if (!(l.val > 0)) return;
+      var sn = l.sn || FR.seasonName(l.year), key = l.year + '|' + sn + '|' + (l.real ? 1 : 0);
+      var r = rowsBy[key];
+      if (!r) { r = rowsBy[key] = { year: l.year, sn: sn, real: l.real, cells: {}, val: 0, w: null, tw: null }; order.push(r); }
+      (r.cells[l.kind] = r.cells[l.kind] || []).push(l);
+      r.val += l.val;
+      if (l.title) r.tw = l.w; else if (r.w == null) r.w = l.w;
+    });
+    var used = COLS.filter(function (c) { return order.some(function (r) { return r.cells[c[0]]; }); });
+    var fw = function (w) { return '×' + (Math.round(w * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 }); };
+    var body = order.map(function (r) {
+      var tds = used.map(function (c) {
+        var ls = r.cells[c[0]];
+        if (!ls) return '<td class="l muted">–</td>';
+        var pts = ls.reduce(function (s, l) { return s + l.pts; }, 0);
+        return '<td class="l"><span class="rep-what">' + esc(ls.map(short).join(', ')) + '</span> <b>' + UI.num1(pts) + '</b></td>';
+      }).join('');
+      var w = r.w != null ? fw(r.w) + (r.tw != null && r.tw !== r.w ? ' <span class="muted">· Titel ' + fw(r.tw) + '</span>' : '') : fw(r.tw);
+      return '<tr' + (r.real ? ' class="real"' : '') + '><td class="l nowrap">' + esc(r.sn) + (r.real ? ' <span class="comp-tag">real</span>' : '') + '</td>' + tds + '<td class="nowrap">' + w + '</td><td class="pts">' + UI.num1(r.val) + '</td></tr>';
     }).join('');
-    return '<div class="grid cols-2"><div class="card"><div class="card-head"><h2>Zusammensetzung</h2><span class="grow"></span><b>' + FR.fmt(total) + '</b></div><div class="card-body flush scroll-y"><table class="t"><thead><tr><th class="l">Saison</th><th class="l">Grund</th><th>Punkte</th><th>Gewicht</th><th>Wert</th></tr></thead><tbody>' + body + '</tbody></table></div></div>' +
-      '<div class="card"><div class="card-head"><h2>Ansehen zu Saisonbeginn</h2></div>' + bars + '<p class="note" style="padding:0 14px 10px">Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, Pokalrunden und Titel. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga und DFB-Pokal-Endspiele den Grundwert 0,25. Titel verblassen langsamer und behalten 0,4. Real zählen die Ligahistorie ab 2000/01, alle Deutschen Meister und DDR-Meister, DFB- und FDGB-Pokal-Endspiele und Landespokalsiege. Eine Saison zählt erst, wenn die nächste gestartet ist.</p></div></div>';
+    var head = '<tr><th class="l">Saison</th>' + used.map(function (c) { return '<th class="l">' + c[1] + '</th>'; }).join('') + '<th>Gewicht</th><th>Wert</th></tr>';
+    return '<div class="card"><div class="card-head"><h2>Zusammensetzung</h2><span class="grow"></span><b>' + FR.fmt(total) + '</b></div><div class="card-body flush scroll-y rep-comp"><table class="t"><thead>' + head + '</thead><tbody>' +
+        (body || '<tr><td class="empty" colspan="' + (used.length + 3) + '">Noch kein Ansehen.</td></tr>') + '</tbody></table></div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Ansehen zu Saisonbeginn</h2></div>' + bars + '<p class="note" style="padding:0 14px 10px">Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, Pokalrunden und Titel. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga und DFB-Pokal-Endspiele den Grundwert 0,25. Titel verblassen langsamer und behalten 0,4. Real zählen die Ligahistorie ab 2000/01, alle Deutschen Meister und DDR-Meister, DFB- und FDGB-Pokal-Endspiele und Landespokalsiege. Eine Saison zählt erst, wenn die nächste gestartet ist.</p>' + '</div>';
   };
 
   // ---------- Archiv ----------
