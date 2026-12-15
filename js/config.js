@@ -63,20 +63,35 @@
   };
   FR.LAND_SLOTS = [['Mi', '19:30', 'top', 1], ['Di', '19:00', 'reg', 2], ['Mi', '19:00', '', 64]];
 
-  // Ansehen: Punkte je Saison nach Spielklasse, Platzierung, Titel und Pokal.
-  // Gewichtung nach Alter: letzte Saison voll, dann 18 Prozent weniger je Jahr, älter als 10 Jahre bleibt Tradition.
-  // Ansehen: Punkte je Saison nach Spielklasse (Ligahöhe) und Platz. [Meister, Letzter], dazwischen gleichmäßig.
-  // Zählt ab 2000/01 (real) und alle Saisons im Rechner, die jüngsten am stärksten; alte Saisons behalten einen Grundwert.
+  // Ansehen = Vereinserfolg. Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, Pokalrunden und Titel.
+  // Ligaplatz nach Zonen: Mittelfeld von top (bester Platz) bis low (schlechtester), gleichmäßig dazwischen.
+  // Aufstiegsplätze: 15 % über top, je Platz weiter oben + promo. Abstiegsplätze: 90 % von low, je Platz weiter unten − rel.
+  // Bundesliga: Europapokalplätze (1–6) von euroTop bis euroLow, danach das Mittelfeld.
+  // Der Letzte einer Liga hat immer mehr als der Meister der Liga darunter.
   FR.ANSEHEN = {
-    // Der Letzte einer Liga hat immer mehr als der Meister der Liga darunter
-    levels: { 1: [100, 51], 2: [50, 31], 3: [30, 19], 4: [18, 12], 5: [11, 8], 6: [7, 5], 7: [4, 3], 8: [2, 1] },
+    levels: {
+      1: { euro: 6, euroTop: 420, euroLow: 360, top: 336, low: 300, promo: 0, rel: 4 },
+      2: { top: 200, low: 174, promo: 6, rel: 2 },
+      3: { top: 112, low: 86, promo: 4, rel: 2 },
+      4: { top: 38, low: 28, promo: 1, rel: 0.5 },
+      5: { top: 19, low: 14.4, promo: 0, rel: 0.4 },
+      6: { top: 8, low: 6.5, promo: 0.4, rel: 0.2 }
+    },
+    // Auf- und Absteiger in realen Tabellen je Ligahöhe (im Rechner zählen die tatsächlichen Wechsel)
+    realZones: { 1: [0, 3], 2: [3, 3], 3: [3, 4], 4: [1, 3], 5: [1, 3], 6: [1, 2] },
     pool: 6, // Amateurliga im Rechner (ohne Platz)
+    meister: 180, // Meistertitel: Bundesliga, Deutscher Meister, DDR-Meister
+    // Europapokal nach heutigem Schlüssel: 1–4 Champions League, 5 Europa League, 6 Conference League, Pokalsieger Europa League
+    euro: { cl: 175, el: 130, ecl: 90 },
+    dfb: { '1. Runde': 40, '2. Runde': 60, 'Achtelfinale': 80, 'Viertelfinale': 110, 'Halbfinale': 140, 'Finale': 170 },
+    dfbTitle: 50,
+    land: { 'Achtelfinale': 2, 'Viertelfinale': 5, 'Halbfinale': 10, 'Finale': 15 },
+    landTitle: 10,
     // Gewicht nach Alter: 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten nur
-    // Saisons bis zur 3. Liga (Ligahöhe 1–3), DFB-Pokal-Finale/-Sieg und Landespokal-Sieg den Grundwert 0,25, alles andere zählt 0.
-    weights: [[5, 2], [10, 1.5], [20, 1]], fade: 0.05, floor: 0.25, floorFrom: 35, keepLevel: 3, keepDfb: ['Finale', 'Sieger'], keepLand: ['Sieger'],
-    // nur im Rechner: Pokalrunden
-    dfb: { '1. Runde': 1, '2. Runde': 2, 'Achtelfinale': 4, 'Viertelfinale': 6, 'Halbfinale': 9, 'Finale': 12, 'Sieger': 16 },
-    land: { 'Halbfinale': 1, 'Finale': 2, 'Sieger': 3 }
+    // Saisons bis zur 3. Liga (Ligahöhe 1–3) und DFB-Pokal-Endspiele den Grundwert 0,25, alles andere zählt 0.
+    weights: [[5, 2], [10, 1.5], [20, 1]], fade: 0.05, floor: 0.25, floorFrom: 35, keepLevel: 3,
+    // Titel verblassen langsamer: bis 20 Jahre wie Saisons, danach jedes Jahr 0,02 weniger bis 0,4 (ab dem 50. Jahr).
+    titleFade: 0.02, titleFloor: 0.4
   };
 
   FR.WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];

@@ -1,4 +1,4 @@
-// Baut js/titel.js: reale Titel und Endspiele (DFB-Pokal, FDGB-Pokal, Deutsche Meister, Landespokale).
+// Baut js/titel.js: reale Titel und Endspiele (DFB-Pokal, FDGB-Pokal, Deutsche Meister, DDR-Meister, Landespokale).
 // Aufruf: node tools/build-titles.js
 // Quellen: DFB „Bisherige Sieger“, Wikipedia (Meister, FDGB-Pokal, Landespokale), Stand Dezember 2026.
 'use strict';
@@ -219,6 +219,12 @@ const fdgb = FDGB.split('\n').map(l => {
 const meister = JSON.parse(fs.readFileSync(path.join(__dirname, 'meister-real.json'), 'utf8'))
   .map(r => [r[0], lab(r[0]), r[2], r[3], r[1]]).sort((a, b) => b[0] - a[0]);
 
+// DDR-Meister 1950–1991 (DDR-Oberliga, 1990/91 NOFV-Oberliga): tools/ddr-meister-real.json [Jahr, Name, Id].
+// 1956–1960 Kalenderjahr-Saisons. Turbine Halle 1952 -> Hallescher FC (erste Mannschaft 1954 an SC Chemie Halle-Leuna,
+// das DFB-Datencenter führt die Saison unter dem HFC). Vorwärts Berlin -> 1. FC Frankfurt (Oder), Umzug 1971.
+const ddr = JSON.parse(fs.readFileSync(path.join(__dirname, 'ddr-meister-real.json'), 'utf8'))
+  .map(r => [r[0], r[0] >= 1956 && r[0] <= 1960 ? String(r[0]) : lab(r[0]), r[1], r[2]]).sort((a, b) => b[0] - a[0]);
+
 // Landespokale: nur Titel für Vereine im Rechner
 const land = {};
 let landAll = 0, landMapped = 0, landReserve = 0;
@@ -238,11 +244,11 @@ Object.keys(land).forEach(id => land[id].sort((a, b) => b[1] - a[1]));
 
 const out = '/* Automatisch erzeugt mit tools/build-titles.js – reale Endspiele und Titel.\n' +
   '   dfb/fdgb: [Jahr des Endspiels, Spielzeit, Sieger, Id, Ergebnis, Finalgegner, Id, Zweitvertretung]\n' +
-  '   meister: [Jahr, Spielzeit, Verein, Id, de|bl]   land: {Id: [[Verband, Jahr des Endspiels]]} */\n' +
-  'window.FR_REAL = ' + JSON.stringify({ dfb, fdgb, meister, land }) + ';\n';
+  '   meister: [Jahr, Spielzeit, Verein, Id, de|bl]   ddr: [Jahr, Spielzeit, Verein, Id]   land: {Id: [[Verband, Jahr des Endspiels]]} */\n' +
+  'window.FR_REAL = ' + JSON.stringify({ dfb, fdgb, meister, ddr, land }) + ';\n';
 fs.writeFileSync(path.join(root, 'js', 'titel.js'), out);
 
-console.log('DFB', dfb.length, 'FDGB', fdgb.length, 'Meister', meister.length, '(ohne Id: ' + meister.filter(m => !m[3]).map(m => m[0] + ' ' + m[2]).join(', ') + ')');
+console.log('DFB', dfb.length, 'FDGB', fdgb.length, 'DDR-Meister', ddr.length, 'Meister', meister.length, '(ohne Id: ' + meister.filter(m => !m[3]).map(m => m[0] + ' ' + m[2]).join(', ') + ')');
 console.log('Landespokal: ' + landAll + ' Sieger, ' + landMapped + ' im Rechner, ' + landReserve + ' Zweitvertretungen, ' + (landAll - landMapped - landReserve) + ' nicht im Rechner');
 if (miss.size) console.log('Finale ohne Zuordnung:', [...miss].join(' | '));
 if (process.argv.includes('-v')) Object.keys(landMiss).forEach(k => console.log(k + ': ' + landMiss[k].join(', ')));

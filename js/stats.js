@@ -264,7 +264,7 @@
   FR.titleRanking = function (withReal) {
     return memo('titles:' + (withReal ? 1 : 0), function () {
       var by = {};
-      var get = function (id) { return by[id] || (by[id] = { id: id, bl: 0, leagues: 0, dfb: 0, fdgb: 0, land: 0 }); };
+      var get = function (id) { return by[id] || (by[id] = { id: id, bl: 0, leagues: 0, dfb: 0, ddr: 0, fdgb: 0, land: 0 }); };
       FR.state.seasons.forEach(function (s) {
         if (s.status !== 'closed') return;
         FR.LEAGUES.forEach(function (l) {
@@ -277,12 +277,12 @@
       });
       if (withReal) FR.TEAM_LIST.forEach(function (t) {
         var r = FR.realTitles(t.id);
-        if (!r.dm.length && !r.dfb.length && !r.fdgb.length && !r.land.length) return;
+        if (!r.dm.length && !r.ddr.length && !r.dfb.length && !r.fdgb.length && !r.land.length) return;
         var g = get(t.id);
-        g.bl += r.dm.length; g.dfb += r.dfb.length; g.fdgb += r.fdgb.length; g.land += r.land.length;
+        g.bl += r.dm.length; g.ddr += r.ddr.length; g.dfb += r.dfb.length; g.fdgb += r.fdgb.length; g.land += r.land.length;
       });
       return Object.keys(by).map(function (k) { return by[k]; })
-        .sort(function (a, b) { return b.bl - a.bl || b.dfb - a.dfb || b.fdgb - a.fdgb || b.leagues - a.leagues || b.land - a.land || FR.nameOf(a.id).localeCompare(FR.nameOf(b.id), 'de'); });
+        .sort(function (a, b) { return b.bl - a.bl || b.dfb - a.dfb || b.ddr - a.ddr || b.fdgb - a.fdgb || b.leagues - a.leagues || b.land - a.land || FR.nameOf(a.id).localeCompare(FR.nameOf(b.id), 'de'); });
     });
   };
 

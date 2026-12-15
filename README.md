@@ -43,11 +43,16 @@ DFB-Pokal mit 64 Vereinen: Bundesliga und 2. Bundesliga, die besten der 3. Bunde
 
 ## Ansehen
 
-Jede Saison bringt Punkte nach Ligahöhe und Platz, real ab 2000/01 und jede Saison im Rechner: Ligahöhe 1 von 100 (Meister) bis 51 (Letzter), 2 von 50 bis 31, 3 von 30 bis 19, 4 von 18 bis 12, 5 von 11 bis 8, 6 von 7 bis 5; Amateurliga im Rechner 6. Der Letzte einer Liga hat immer mehr als der Meister der Liga darunter. Im Rechner zählen dazu Pokalrunden (DFB-Pokal bis 16, Landespokal bis 3). Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach; danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga (Ligahöhe 1–3) DFB-Pokal-Finale/-Sieg und Landespokal-Sieg den Grundwert 0,25, alles andere zählt 0. Das Ansehen ändert sich erst, wenn die neue Saison startet. Es bestimmt Topspiele bei den Anstoßzeiten, Pokaltöpfe und Landespokal-Teilnehmer.
+Ansehen ist Vereinserfolg. Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, Pokalrunden und Titel, real ab 2000/01 und jede Saison im Rechner.
+
+- Ligaplatz nach Zonen, gleichmäßig innerhalb der Zone: Bundesliga Europapokalplätze 1–6 von 420 bis 360, Mittelfeld 336 bis 300, Abstieg ab 270; 2. Liga Mittelfeld 200 bis 174; 3. Liga 112 bis 86; 4. Liga 38 bis 28; Regionalliga 19 bis 14,4; real Ligahöhe 6 von 8 bis 6,5; Amateurliga im Rechner 6. Aufstiegsplätze liegen 15 % über dem Mittelfeld (2. Liga 230 bis 242), Abstiegsplätze 10 % darunter. Der Letzte einer Liga hat immer mehr als der Meister der Liga darunter. Im Rechner zählen die tatsächlichen Auf- und Absteiger, real feste Zonen je Ligahöhe.
+- Meistertitel 180. Europapokal nach heutigem Schlüssel: 1–4 Champions League 175, 5 Europa League 130, 6 Conference League 90; der DFB-Pokalsieger spielt Europa League (steht er schon auf 1–5, rücken der 6. und 7. nach).
+- DFB-Pokal nach erreichter Runde: 40, 60, 80, 110, 140, Finale 170, Sieg 50 extra. Landespokal: Achtelfinale 2, Viertelfinale 5, Halbfinale 10, Finale 15, Sieg 10 extra.
+- Gewicht: die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach; danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga (Ligahöhe 1–3) und DFB-Pokal-Endspiele den Grundwert 0,25, alles andere zählt 0. Titel verblassen langsamer: nach 20 Jahren jedes Jahr 0,02 weniger, ab dem 50. Jahr bleiben 0,4.
+- Real zählen außerdem alle Deutschen Meister seit 1903 und DDR-Meister 1950–1991 (vor 2000/01 auch als 1. Platz der Bundesliga), jedes DFB-Pokal-Endspiel seit 1935, den Tschammerpokal eingeschlossen, jedes FDGB-Pokal-Endspiel und jeder Landespokalsieg. Zweitvertretungen geben dem Verein keinen Titel.
+- Das Ansehen ändert sich erst, wenn die neue Saison startet. Es bestimmt Topspiele bei den Anstoßzeiten, Pokaltöpfe, Landespokal-Teilnehmer und beim Simulieren die Spielstärke (gestaucht, damit die Ligen im Verhältnis bleiben).
 
 Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regionalliga = Ebene 3) steht auf jeder Vereinsseite unter den Saisons im Rechner.
-
-Reale Titel zählen mit demselben Altersgewicht: jedes DFB-Pokal-Endspiel seit 1935, den Tschammerpokal eingeschlossen (Finale 12, Sieg 16), der FDGB-Pokal der DDR genauso, jeder Landespokalsieg (3) und jede Deutsche Meisterschaft vor 2000/01 wie ein 1. Platz in der Bundesliga (100). Zweitvertretungen geben dem Verein keinen Titel.
 
 ## Reale Historie
 

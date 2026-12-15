@@ -1,7 +1,8 @@
-/* Fußballrechner – Ansehen: Punkte je Saison nach Ligahöhe und Platz, real ab 2000/01 und im Rechner.
-   Dazu reale Titel: DFB- und FDGB-Pokal-Endspiele (wie im Rechner), Landespokalsiege und Deutsche Meister vor 2000/01.
-   Gewicht: Saisons 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr bleibt nur für
-   Ligahöhe 1–3, DFB-Pokal-Finale/-Sieg und Landespokal-Sieg der Grundwert 0,25, alles andere zählt 0.
+/* Fußballrechner – Ansehen = Vereinserfolg. Je Saison: Ligaplatz nach Zonen (Europapokal, Mittelfeld, Auf-, Abstieg),
+   Europapokal-Teilnahme, erreichte Pokalrunde und Titel. Real: Ligahistorie ab 2000/01 (mit Europapokal nach heutigem
+   Schlüssel), Deutsche Meister, DDR-Meister, DFB- und FDGB-Pokal-Endspiele, Landespokalsiege. Werte in config.js.
+   Gewicht: Saisons 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger; ab dem 35. Jahr bleibt nur für
+   Ligahöhe 1–3 und DFB-Pokal-Endspiele der Grundwert 0,25. Titel verblassen langsamer, bis 0,4.
    Eine Saison zählt erst, wenn sie abgeschlossen und die nächste gestartet ist. */
 (function (FR) {
   'use strict';
@@ -19,15 +20,30 @@
   FR.perm = function (key, fn) { if (!(key in perm)) perm[key] = fn(); return perm[key]; };
   FR.invalidateAll = function () { FR.permGen++; perm = {}; FR.invalidate(); };
 
-  // Punkte einer Saison nach Ligahöhe und Platz
+  // Punkte für einen Ligaplatz. up/down: Zahl der Auf- und Absteiger dieser Tabelle (Zonen, siehe config.js)
+  FR.placePoints = function (level, pl, n, up, down) {
+    var s = A.levels[level];
+    if (!s || !n || pl == null) return 0;
+    up = Math.max(0, Math.min(up || 0, n - 1));
+    down = Math.max(0, Math.min(down || 0, n - up - 1));
+    var first = up + 1, last = n - down, v;
+    var span = function (a, b, i, c) { return c <= 1 ? a : a + (b - a) * i / (c - 1); };
+    if (pl <= up) v = s.top * 1.15 + (up - pl) * s.promo;
+    else if (pl > last) v = s.low * 0.9 - (pl - last - 1) * s.rel;
+    else if (s.euro) {
+      var e = Math.min(s.euro, last - first + 1);
+      v = pl - first < e ? span(s.euroTop, s.euroLow, pl - first, e) : span(s.top, s.low, pl - first - e, last - first + 1 - e);
+    } else v = span(s.top, s.low, pl - first, last - first + 1);
+    return Math.round(v * 10) / 10;
+  };
+  FR.realZone = function (level) { return A.realZones[level] || [0, 0]; };
+  // Platzpunkte einer realen Tabelle (Zonen nach Ligahöhe)
   FR.leaguePoints = function (level, pl, n) {
-    var r = A.levels[level] || [1, 1];
-    if (pl == null || !n) return { pts: A.pool };
-    var f = n > 1 ? (pl - 1) / (n - 1) : 0;
-    return { pts: Math.round((r[0] - (r[0] - r[1]) * f) * 10) / 10 };
+    var z = FR.realZone(level);
+    return { pts: FR.placePoints(level, pl, n, z[0], z[1]) };
   };
   // Gewicht nach Alter (1 = letzte abgeschlossene Saison)
-  // keep: Saison bleibt mit Grundwert erhalten (Ligahöhe 1–3, DFB-Pokal-Finale oder -Sieg)
+  // keep: Saison bleibt mit Grundwert erhalten (Ligahöhe 1–3, DFB-Pokal-Endspiel)
   FR.weightFor = function (age, keep) {
     if (age < 1) return 0;
     for (var i = 0; i < A.weights.length; i++) if (age <= A.weights[i][0]) return A.weights[i][1];
@@ -35,6 +51,34 @@
     var last = A.weights[A.weights.length - 1];
     return Math.max(A.floor, Math.round((last[1] - A.fade * (age - last[0])) * 100) / 100);
   };
+  // Titel: bis 20 Jahre wie Saisons, danach langsamer bis zum Grundwert 0,4
+  FR.titleWeight = function (age) {
+    if (age < 1) return 0;
+    for (var i = 0; i < A.weights.length; i++) if (age <= A.weights[i][0]) return A.weights[i][1];
+    var last = A.weights[A.weights.length - 1];
+    return Math.max(A.titleFloor, Math.round((last[1] - A.titleFade * (age - last[0])) * 100) / 100);
+  };
+  function weightOf(l, age) { return l.title ? FR.titleWeight(age) : FR.weightFor(age, l.keep); }
+
+  // Europapokal nach heutigem Schlüssel: 1–4 Champions League, 5 Europa League, 6 Conference League.
+  // Der Pokalsieger spielt Europa League. Steht er schon auf Platz 1–5, rücken der 6. (Europa League)
+  // und der 7. (Conference League) nach; ist er selbst 6., geht die Conference League an den 7.
+  // places: {Id: Platz}; cup: Id des Pokalsiegers; cupPl: sein Platz, wenn er nicht in places steht
+  FR.euroSpots = function (places, cup, cupPl) {
+    var by = {}, q = {};
+    Object.keys(places).forEach(function (id) {
+      var p = places[id]; by[p] = id;
+      if (p <= 4) q[id] = 'cl'; else if (p === 5) q[id] = 'el';
+    });
+    var cp = cup && places[cup] ? places[cup] : cupPl;
+    if (cp && cp <= 5) { if (by[6]) q[by[6]] = 'el'; if (by[7]) q[by[7]] = 'ecl'; return q; }
+    if (cup) q[cup] = 'el';
+    var e = cp === 6 ? 7 : 6;
+    if (by[e]) q[by[e]] = 'ecl';
+    return q;
+  };
+  var EURO_NAME = { cl: 'Champions League', el: 'Europa League', ecl: 'Conference League' };
+  FR.euroName = function (k) { return EURO_NAME[k] || ''; };
 
   // Punkte-Zeilen einer abgeschlossenen Saison je Verein
   function seasonLines(season) {
@@ -43,25 +87,39 @@
     return seasonMemo[season.year];
   }
   function buildLines(season) {
-    var out = {};
-    var push = function (id, line) { (out[id] || (out[id] = [])).push(line); };
-    var inLeague = {};
+    var out = {}, y = season.year;
+    var push = function (id, line) { line.year = y; (out[id] || (out[id] = [])).push(line); };
+    // Zonen aus den tatsächlichen Wechseln (Relegationssieger zählt als Aufsteiger)
+    var ups = {}, downs = {};
+    FR.transitionPlan(season).moves.forEach(function (m) {
+      if (m.from === 'AM') return;
+      if (m.type === 'up') ups[m.from] = (ups[m.from] || 0) + 1;
+      else if (m.type === 'down') downs[m.from] = (downs[m.from] || 0) + 1;
+    });
+    var inLeague = {}, blPlaces = {};
     FR.LEAGUES.forEach(function (l) {
       var tab = FR.table(season, l.id);
       tab.forEach(function (r) {
         inLeague[r.id] = 1;
-        push(r.id, { year: season.year, kind: 'liga', keep: l.level <= A.keepLevel, label: l.name + ' (' + l.level + '), ' + r.pl + '. Platz', pts: FR.leaguePoints(l.level, r.pl, tab.length).pts });
+        if (l.level === 1) blPlaces[r.id] = r.pl;
+        push(r.id, { kind: 'liga', keep: l.level <= A.keepLevel, label: l.name + ' (' + l.level + '), ' + r.pl + '. Platz',
+          pts: FR.placePoints(l.level, r.pl, tab.length, ups[l.id] || 0, downs[l.id] || 0) });
+        if (l.level === 1 && r.pl === 1) push(r.id, { kind: 'titel', title: true, label: 'Deutscher Meister', pts: A.meister });
       });
     });
     FR.TEAM_LIST.forEach(function (t) {
-      if (!inLeague[t.id]) push(t.id, { year: season.year, kind: 'liga', label: 'Amateurliga (' + FR.AMATEUR_LEVEL + ')', pts: A.pool });
+      if (!inLeague[t.id]) push(t.id, { kind: 'liga', label: 'Amateurliga (' + FR.AMATEUR_LEVEL + ')', pts: A.pool });
     });
+    var dfbChamp = season.cups.dfb ? FR.cupChampion(season.cups.dfb) : null;
+    var eu = FR.euroSpots(blPlaces, dfbChamp);
+    Object.keys(eu).forEach(function (id) { push(id, { kind: 'euro', label: 'Europapokal: ' + EURO_NAME[eu[id]], pts: A.euro[eu[id]] }); });
     FR.cupList(season).forEach(function (cup) {
-      var reach = FR.cupReach(cup);
-      var table = cup.key === 'dfb' ? A.dfb : A.land;
+      var reach = FR.cupReach(cup), dfb = cup.key === 'dfb';
       Object.keys(reach).forEach(function (id) {
-        var pts = table[reach[id]];
-        if (pts) push(id, { year: season.year, kind: cup.key === 'dfb' ? 'dfb' : 'land', keep: (cup.key === 'dfb' ? A.keepDfb : A.keepLand).indexOf(reach[id]) >= 0, label: cup.name + ': ' + reach[id], pts: pts });
+        var r = reach[id], won = r === 'Sieger', round = won ? 'Finale' : r;
+        var pts = (dfb ? A.dfb : A.land)[round];
+        if (pts) push(id, { kind: dfb ? 'dfb' : 'land', keep: dfb && round === 'Finale', label: cup.name + ': ' + r, pts: pts });
+        if (won) push(id, { kind: 'titel', title: true, label: dfb ? 'DFB-Pokal-Titel' : 'Titel ' + cup.name, pts: dfb ? A.dfbTitle : A.landTitle });
       });
     });
     return out;
@@ -75,14 +133,15 @@
     return rows.map(function (r) { return { year: r[0], level: r[1], pl: r[2], n: r[3], liga: H.ligas[r[4]] || 'Liga' }; })
       .sort(function (a, b) { return b.year - a.year; });
   };
-  // Reale Titel und Endspiele eines Vereins (DFB-Pokal, FDGB-Pokal, Deutscher Meister, Landespokale)
+  // Reale Titel und Endspiele eines Vereins (Deutscher Meister, DDR-Meister, DFB-Pokal, FDGB-Pokal, Landespokale)
   var realMemo = {};
-  FR.REAL = function () { return (globalThis.window || globalThis).FR_REAL || { dfb: [], fdgb: [], meister: [], land: {} }; };
+  FR.REAL = function () { return (globalThis.window || globalThis).FR_REAL || { dfb: [], fdgb: [], meister: [], ddr: [], land: {} }; };
   FR.realTitles = function (id) {
     if (realMemo[id]) return realMemo[id];
     var R = FR.REAL();
-    var t = { dm: [], dfb: [], dfbFinal: [], fdgb: [], fdgbFinal: [], land: [] };
+    var t = { dm: [], ddr: [], dfb: [], dfbFinal: [], fdgb: [], fdgbFinal: [], land: [] };
     R.meister.forEach(function (m) { if (m[3] === id) t.dm.push({ y: m[0], sn: m[1], as: m[2], bl: m[4] === 'bl' }); });
+    (R.ddr || []).forEach(function (m) { if (m[3] === id) t.ddr.push({ y: m[0], sn: m[1], as: m[2] }); });
     R.dfb.forEach(function (f) {
       if (f[3] === id) t.dfb.push({ y: f[0], sn: f[1], as: f[2] });
       if (f[6] === id && !f[7]) t.dfbFinal.push({ y: f[0], sn: f[1], as: f[5] });
@@ -95,25 +154,63 @@
     realMemo[id] = t;
     return t;
   };
-  // Ansehen-Zeilen der realen Titel: Jahr = Beginn der Spielzeit. Deutsche Meister zählen nur vor 2000/01,
-  // danach steckt der Titel schon in der realen Ligahistorie.
-  function titleLines(id) {
-    var t = FR.realTitles(id), out = [];
-    var add = function (x, kind, keep, label, pts) { out.push({ year: x.y - 1, sn: x.sn, kind: kind, real: true, keep: keep, label: label, pts: pts }); };
-    t.dm.forEach(function (x) { if (x.y - 1 < 2000) add(x, 'liga', true, 'Deutscher Meister (1)', FR.leaguePoints(1, 1, 18).pts); });
-    t.dfb.forEach(function (x) { add(x, 'dfb', true, 'DFB-Pokal: Sieger', A.dfb.Sieger); });
-    t.dfbFinal.forEach(function (x) { add(x, 'dfb', true, 'DFB-Pokal: Finale', A.dfb.Finale); });
-    t.fdgb.forEach(function (x) { add(x, 'dfb', true, 'FDGB-Pokal: Sieger', A.dfb.Sieger); });
-    t.fdgbFinal.forEach(function (x) { add(x, 'dfb', true, 'FDGB-Pokal: Finale', A.dfb.Finale); });
-    t.land.forEach(function (x) { add(x, 'land', A.keepLand.indexOf('Sieger') >= 0, 'Landespokal ' + x.assoc + ': Sieger', A.land.Sieger); });
+
+  // Reale Zeilen aller Vereine, unabhängig vom Spielstand: Ligahistorie ab 2000/01 mit Europapokal,
+  // Deutsche Meister und DDR-Meister (vor 2000/01 auch als 1. Platz), DFB-/FDGB-Pokal-Endspiele, Landespokalsiege.
+  // Jahr = Beginn der Spielzeit.
+  var realLinesAll = null;
+  function realLines() {
+    if (realLinesAll) return realLinesAll;
+    var out = {}, H = (globalThis.window || globalThis).FR_HIST, R = FR.REAL();
+    var push = function (id, line) { if (!id || !FR.TEAMS[id]) return; line.real = true; (out[id] || (out[id] = [])).push(line); };
+    var bl = {}, blN = {};
+    if (H) Object.keys(H.rows).forEach(function (id) {
+      H.rows[id].forEach(function (r) {
+        var lv = r[1];
+        push(id, { year: r[0], kind: 'liga', keep: lv <= A.keepLevel, label: (H.ligas[r[4]] || 'Liga') + ' (' + lv + '), ' + r[2] + '. Platz', pts: FR.leaguePoints(lv, r[2], r[3]).pts });
+        if (lv === 1 && FR.TEAMS[id]) { (bl[r[0]] = bl[r[0]] || {})[id] = r[2]; blN[r[0]] = r[3]; }
+      });
+    });
+    // Europapokal der realen Bundesliga-Saisons; ein Pokalsieger ohne eigene Zeile (nicht im Rechner) bekommt den freien Platz
+    var dfbWin = {};
+    R.dfb.forEach(function (f) { dfbWin[f[0] - 1] = { id: f[3] || '', name: f[2] }; });
+    Object.keys(bl).forEach(function (y) {
+      var places = bl[y], w = dfbWin[y], cupPl = null;
+      if (w && !w.id) {
+        var taken = {}; Object.keys(places).forEach(function (id) { taken[places[id]] = 1; });
+        var free = []; for (var p = 1; p <= blN[y]; p++) if (!taken[p]) free.push(p);
+        if (free.length === 1) cupPl = free[0];
+      }
+      var eu = FR.euroSpots(places, w && w.id, cupPl);
+      Object.keys(eu).forEach(function (id) { push(id, { year: +y, kind: 'euro', label: 'Europapokal: ' + EURO_NAME[eu[id]], pts: A.euro[eu[id]] }); });
+    });
+    var champ = FR.placePoints(1, 1, 18, 0, 3);
+    R.meister.forEach(function (m) {
+      var y = m[0] - 1;
+      if (y < 2000) push(m[3], { year: y, sn: m[1], kind: 'liga', keep: true, label: 'Deutscher Meister, 1. Platz', pts: champ });
+      push(m[3], { year: y, sn: m[1], kind: 'titel', title: true, label: 'Deutscher Meister', pts: A.meister });
+    });
+    (R.ddr || []).forEach(function (m) {
+      push(m[3], { year: m[0] - 1, sn: m[1], kind: 'liga', keep: true, label: 'DDR-Oberliga, 1. Platz', pts: champ });
+      push(m[3], { year: m[0] - 1, sn: m[1], kind: 'titel', title: true, label: 'DDR-Meister', pts: A.meister });
+    });
+    [['dfb', 'DFB-Pokal'], ['fdgb', 'FDGB-Pokal']].forEach(function (c) {
+      R[c[0]].forEach(function (f) {
+        var y = f[0] - 1;
+        push(f[3], { year: y, sn: f[1], kind: 'dfb', keep: true, label: c[1] + ': Sieger', pts: A.dfb.Finale });
+        push(f[3], { year: y, sn: f[1], kind: 'titel', title: true, label: c[1] + '-Titel', pts: A.dfbTitle });
+        if (!f[7]) push(f[6], { year: y, sn: f[1], kind: 'dfb', keep: true, label: c[1] + ': Finale', pts: A.dfb.Finale });
+      });
+    });
+    Object.keys(R.land).forEach(function (id) {
+      R.land[id].forEach(function (l) {
+        var y = l[1] - 1, sn = FR.seasonName(y);
+        push(id, { year: y, sn: sn, kind: 'land', label: 'Landespokal ' + l[0] + ': Sieger', pts: A.land.Finale });
+        push(id, { year: y, sn: sn, kind: 'titel', title: true, label: 'Titel Landespokal ' + l[0], pts: A.landTitle });
+      });
+    });
+    realLinesAll = out;
     return out;
-  }
-  var titleMemo = {};
-  function titleLinesStatic(id) { return titleMemo[id] || (titleMemo[id] = titleLines(id)); }
-  function historyLines(id) {
-    return FR.realHistory(id).map(function (r) {
-      return { year: r.year, kind: 'liga', real: true, keep: r.level <= A.keepLevel, label: r.liga + ' (' + r.level + '), ' + r.pl + '. Platz', pts: FR.leaguePoints(r.level, r.pl, r.n).pts };
-    }).concat(titleLines(id));
   }
 
   var extraSeason = null;
@@ -133,9 +230,10 @@
 
   // Detaillierte Zeilen eines Vereins mit Gewicht
   FR.ansehenLines = function (id, refYear) {
-    var lines = historyLines(id).filter(function (l) { return l.year < refYear; });
-    closedSeasons(refYear).forEach(function (s) { (seasonLines(s)[id] || []).forEach(function (l) { lines.push(l); }); });
-    lines.forEach(function (l) { l.age = refYear - l.year; l.w = FR.weightFor(l.age, l.keep); l.val = l.pts * l.w; });
+    var lines = (realLines()[id] || []).filter(function (l) { return l.year < refYear; })
+      .map(function (l) { var c = {}; for (var k in l) c[k] = l[k]; return c; });
+    closedSeasons(refYear).forEach(function (s) { (seasonLines(s)[id] || []).forEach(function (l) { var c = {}; for (var k in l) c[k] = l[k]; lines.push(c); }); });
+    lines.forEach(function (l) { l.age = refYear - l.year; l.w = weightOf(l, l.age); l.val = l.pts * l.w; });
     lines.sort(function (a, b) { return b.year - a.year || b.pts - a.pts; });
     return lines;
   };
@@ -151,21 +249,14 @@
     return FR.perm('rep:' + refYear, function () { return computeAnsehen(refYear); });
   };
   function computeAnsehen(refYear) {
-    var out = {};
-    var H = (globalThis.window || globalThis).FR_HIST;
-    var seasons = closedSeasons(refYear).map(seasonLines);
-    var closed = closedSeasons(refYear);
+    var out = {}, real = realLines();
+    var closed = closedSeasons(refYear), seasons = closed.map(seasonLines);
     FR.TEAM_LIST.forEach(function (t) {
       var v = 0;
-      var rows = H && H.rows[t.id];
-      if (rows) rows.forEach(function (r) {
-        if (r[0] >= refYear) return;
-        v += FR.leaguePoints(r[1], r[2], r[3]).pts * FR.weightFor(refYear - r[0], r[1] <= A.keepLevel);
-      });
-      titleLinesStatic(t.id).forEach(function (l) { if (l.year < refYear) v += l.pts * FR.weightFor(refYear - l.year, l.keep); });
+      (real[t.id] || []).forEach(function (l) { if (l.year < refYear) v += l.pts * weightOf(l, refYear - l.year); });
       seasons.forEach(function (map, i) {
         var age = refYear - closed[i].year;
-        (map[t.id] || []).forEach(function (l) { v += l.pts * FR.weightFor(age, l.keep); });
+        (map[t.id] || []).forEach(function (l) { v += l.pts * weightOf(l, age); });
       });
       out[t.id] = v;
     });

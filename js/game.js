@@ -128,8 +128,11 @@
 
   // ---------- Testwerkzeuge: Ergebnisse auswürfeln (nach Ansehen) ----------
   function poisson(l, rnd) { var L = Math.exp(-l), k = 0, p = 1; do { k++; p *= rnd(); } while (p > L); return Math.min(k - 1, 9); }
+  // Spielstärke aus dem Ansehen: gestaucht (hoch 0,75), damit die Abstände zwischen den Ligen beim Simulieren
+  // so bleiben wie bisher, auch wenn große Vereine viel Ansehen haben
+  FR.simStrength = function (v) { return 2.4 * Math.pow(Math.max(0, v || 0), 0.75) + 150; };
   FR.simGoals = function (h, a, rep, rnd) {
-    var sh = (rep[h] || 0) + 150, sa = (rep[a] || 0) + 150;
+    var sh = FR.simStrength(rep[h]), sa = FR.simStrength(rep[a]);
     var r = Math.pow(sh / sa, 0.5);
     return [poisson(1.42 * r, rnd), poisson(1.12 / r, rnd)];
   };
