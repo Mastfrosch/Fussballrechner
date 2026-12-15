@@ -422,3 +422,6 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 @media (max-width: 1000px) { .club-games-t .c-when { width: 118px; } .club-games-t .c-rd { width: 92px; } .club-games-t .c-res { width: 34px; } }
 .rep-comp .rep-what { color: var(--mute); font-size: 12px; }
 .rep-comp td b { white-space: nowrap; }
+.rep-comp td.l { white-space: normal; }
+.rep-comp td.l.nowrap { white-space: nowrap; }
+@media (max-width: 1000px) { .rep-comp td, .rep-comp th { padding-left: 5px; padding-right: 5px; } .rep-comp .rep-what { font-size: 11px; } }
