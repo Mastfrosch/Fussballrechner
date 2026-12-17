@@ -7,6 +7,7 @@ Deine eigene Fußballwelt: Du trägst alle Ergebnisse selbst ein, der Rechner f�
 - Beim Öffnen kommt das Menü: Fortsetzen (letzte Seite des geladenen Spielstands), Neues Spiel, Spielstände, Einstellungen. Ein Klick auf „Fußballrechner“ oben links führt jederzeit zurück.
 - Mehrere Spielstände nebeneinander, etwa eine echte Welt und eine Testwelt: laden, umbenennen, löschen, eine Datei als neuen Spielstand laden. Jeder Spielstand hat seine eigenen Sicherungen.
 - Als App installierbar (Chrome, Edge: „Als App installieren“ im Menü oder das Symbol in der Adressleiste): eigenes Fenster, Symbol in der Taskleiste. Läuft dann auch ohne Internet; Updates kommen beim nächsten Öffnen mit Internet.
+- Windows-App: `desktop/` (Electron). Eigenes Programm mit Installer (`Fussballrechner-Setup-….exe`), Symbol auf dem Desktop und im Startmenü. Lädt den Rechner von GitHub Pages, Updates kommen also ohne Neuinstallation; ohne Internet läuft er aus dem Zwischenspeicher. Spielstände liegen in `AppData\Roaming\Fußballrechner` und bleiben beim Deinstallieren erhalten. Bauen: `cd desktop && npm install && npm run build` (braucht `makensis`).
 
 ## Ligen
 
