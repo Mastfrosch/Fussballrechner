@@ -49,7 +49,13 @@
         '<a class="menu-item" href="#/menu/staende">Spielstände<small>' + (n > 1 ? n + ' gespeichert' : 'Laden, umbenennen, löschen') + '</small></a>' +
         '<a class="menu-item" href="#/einstellungen">Einstellungen<small>Sicherungen, Datei, Anzeige</small></a>' +
         (UI.installEvt ? '<button class="menu-item" data-act="install">Als App installieren<small>Eigenes Fenster, Symbol in der Taskleiste</small></button>' : '') +
-      '</div></div></div>';
+      '</div>' + (appVersion() ? '<div class="menu-ver">Windows-App ' + esc(appVersion()) + '</div>' : '') + '</div></div>';
+  }
+
+  // Versionsnummer der Windows-App (steht in der Kennung des Fensters)
+  function appVersion() {
+    var m = /FussballrechnerApp\/([\d.]+)/.exec((globalThis.navigator && navigator.userAgent) || '');
+    return m ? m[1] : '';
   }
 
   function slotsPage() {

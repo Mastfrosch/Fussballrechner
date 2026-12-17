@@ -1,14 +1,14 @@
 {
   "name": "fussballrechner",
   "productName": "Fußballrechner",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Fußballrechner als eigene App",
   "author": "Mastfrosch",
   "main": "main.js",
   "private": true,
   "scripts": {
-    "start": "electron .",
-    "build": "electron-builder --win dir --x64 && makensis -V2 installer.nsi"
+    "start": "node scripts/copy-web.js && electron .",
+    "build": "node scripts/copy-web.js && electron-builder --win dir --x64 && makensis -V2 installer.nsi"
   },
   "build": {
     "appId": "de.mastfrosch.fussballrechner",
@@ -17,7 +17,6 @@
     "artifactName": "Fussballrechner-Setup-${version}.exe",
     "files": [
       "main.js",
-      "offline.html",
       "icon.png"
     ],
     "directories": {
@@ -44,6 +43,12 @@
     "electronLanguages": [
       "de",
       "en-US"
+    ],
+    "extraResources": [
+      {
+        "from": "web",
+        "to": "web"
+      }
     ]
   },
   "devDependencies": {

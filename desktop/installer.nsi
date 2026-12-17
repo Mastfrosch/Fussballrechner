@@ -4,7 +4,7 @@ Unicode true
 
 !define APP "Fußballrechner"
 !define EXE "Fussballrechner.exe"
-!define VERSION "1.0.0"
+!define VERSION "1.1.0"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fussballrechner"
 
 Name "${APP}"
@@ -37,6 +37,8 @@ Section "Install"
   ; laufende App beenden, damit die Dateien ersetzt werden können
   nsExec::Exec 'taskkill /f /im ${EXE}'
   Sleep 500
+  ; alte Programmdateien entfernen (Spielstände liegen woanders und bleiben)
+  RMDir /r "$INSTDIR\resources"
   SetOutPath "$INSTDIR"
   File /r "dist\win-unpacked\*"
   WriteUninstaller "$INSTDIR\Deinstallieren.exe"

@@ -11,6 +11,7 @@
     // Ohne Seitenangabe (App geöffnet) zuerst das Menü
     if (!location.hash || location.hash === '#' || location.hash === '#/') history.replaceState(null, '', '#/menu');
     UI.render();
+    document.documentElement.classList.remove('boot-menu');
     FR.slotList().then(function (l) { UI.slots = l; if (l.length > 1) UI.render(); });
     FR.persistStorage().then(function (p) { UI.persisted = p; });
     setTimeout(function () { FR.dailyBackup(); }, 3000);
@@ -20,5 +21,6 @@
   });
   window.addEventListener('beforeunload', function () { if (UI.saveState === 'ungespeichert') FR.saveNow(); });
   // Für die Nutzung als App und ohne Internet (nur über https)
-  if (navigator.serviceWorker && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(function () {});
+  // (nicht in der Windows-App: die hat alle Dateien selbst dabei)
+  if (navigator.serviceWorker && !/FussballrechnerApp/.test(navigator.userAgent) && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(function () {});
 })(globalThis.FR = globalThis.FR || {});

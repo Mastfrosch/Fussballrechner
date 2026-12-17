@@ -430,6 +430,7 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 body.menu-mode { background: radial-gradient(circle at 50% 0%, var(--navy3) 0, var(--navy) 60%) fixed; }
 body.menu-mode #top { display: none; }
 body.menu-mode #main { padding: 0; max-width: none; }
+.menu-ver { margin-top: 18px; text-align: center; font-size: 12px; color: rgba(255,255,255,.45); }
 .menu-screen { min-height: 100vh; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 24px 12px; }
 .menu-box { width: min(460px, 100%); display: flex; flex-direction: column; gap: 14px; }
 .menu-box.wide { width: min(760px, 100%); }
@@ -466,3 +467,7 @@ body.menu-mode #main { padding: 0; max-width: none; }
 .menu-back { color: #fff; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.22); }
 .menu-back:hover { background: rgba(255,255,255,.16); }
 .slot-tag { margin-left: 6px; }
+/* Beim Öffnen gleich im Menü-Look, ohne hellen Zwischenschritt */
+html.boot-menu body { background: radial-gradient(circle at 50% 0%, var(--navy3) 0, var(--navy) 60%) fixed; }
+html.boot-menu #top { display: none; }
+html.boot-menu #main > .empty { color: rgba(255,255,255,.6); }
