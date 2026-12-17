@@ -174,6 +174,30 @@
     back.querySelector('[data-x="yes"]').focus();
   };
 
+  // Eingabedialog (eine Zeile Text)
+  UI.prompt = function (title, label, value, okLabel, cb) {
+    var back = document.createElement('div');
+    back.className = 'dialog-back';
+    back.innerHTML = '<div class="dialog" role="dialog" aria-modal="true"><h3>' + esc(title) + '</h3>' +
+      '<label class="dlg-field"><span>' + esc(label) + '</span><input class="field" maxlength="40" value="' + esc(value || '') + '"></label>' +
+      '<div class="actions"><button class="btn" data-x="no">Abbrechen</button><button class="btn pri" data-x="yes">' + esc(okLabel) + '</button></div></div>';
+    document.body.appendChild(back);
+    var inp = back.querySelector('input');
+    var done = function (ok) {
+      var v = inp.value.trim();
+      if (ok && !v) { inp.focus(); return; }
+      back.remove();
+      if (ok) cb(v);
+    };
+    back.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-x]');
+      if (!b && e.target !== back) return;
+      done(!!b && b.getAttribute('data-x') === 'yes');
+    });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') done(true); else if (e.key === 'Escape') done(false); });
+    inp.focus(); inp.select();
+  };
+
   // ---------- Navigation ----------
   UI.route = function () {
     var h = decodeURIComponent((location.hash || '#/start').slice(2));
@@ -208,7 +232,8 @@
           return '<a href="#/pokal/' + encodeURIComponent(st) + '" class="' + (route[1] === st ? 'on' : '') + '">' + esc(st) + '</a>';
         }).join('');
     }
-    return '<div class="top-row"><a class="brand" href="#/start"><span class="brand-mark"></span>Fußballrechner</a>' +
+    var slot = UI.slots && UI.slots.length > 1 && UI.slotName ? '<span class="brand-slot">' + esc(UI.slotName()) + '</span>' : '';
+    return '<div class="top-row"><a class="brand" href="#/menu" title="Menü"><span class="brand-mark"></span>Fußballrechner' + slot + '</a>' +
       '<nav class="mainnav">' + nav + '</nav>' +
       '<div class="top-tools">' + topButtons() + '<select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' +
       '<span class="save-dot" id="saveDot">gespeichert</span></div></div>' +
@@ -227,6 +252,9 @@
     if (route[0] === 'pokal' && route[1]) UI.lastCup = route[1];
     var page = UI.pages[route[0] === 'verein' ? 'verein' : route[0]] || UI.pages.start;
     var main = document.getElementById('main');
+    var menu = route[0] === 'menu';
+    document.body.classList.toggle('menu-mode', menu);
+    if (!menu) { UI.menuFresh = false; if (UI.lastPage && location.hash) UI.lastPage(location.hash); }
     var html;
     try { html = page(route); }
     catch (e) { console.error(e); html = '<div class="card"><div class="empty">Diese Seite konnte nicht angezeigt werden: ' + esc(e.message) + '</div></div>'; }

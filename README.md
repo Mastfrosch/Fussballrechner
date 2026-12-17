@@ -2,6 +2,12 @@
 
 Deine eigene Fußballwelt: Du trägst alle Ergebnisse selbst ein, der Rechner führt Tabellen, Pokale, Auf- und Abstieg, Ansehen und die ganze Geschichte über die Jahre. Start: `index.html` öffnen. Der Spielstand wird im Browser gespeichert (Einstellungen: als Datei sichern oder laden).
 
+## Startbildschirm, Spielstände und App
+
+- Beim Öffnen kommt das Menü: Fortsetzen (letzte Seite des geladenen Spielstands), Neues Spiel, Spielstände, Einstellungen. Ein Klick auf „Fußballrechner“ oben links führt jederzeit zurück.
+- Mehrere Spielstände nebeneinander, etwa eine echte Welt und eine Testwelt: laden, umbenennen, löschen, eine Datei als neuen Spielstand laden. Jeder Spielstand hat seine eigenen Sicherungen.
+- Als App installierbar (Chrome, Edge: „Als App installieren“ im Menü oder das Symbol in der Adressleiste): eigenes Fenster, Symbol in der Taskleiste. Läuft dann auch ohne Internet; Updates kommen beim nächsten Öffnen mit Internet.
+
 ## Ligen
 
 | Liga | Vereine | Wechsel |
@@ -65,7 +71,8 @@ Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regiona
 
 - `data.js`, `koordinaten.js`, `wappen/`: Vereine, Sitz, Stadion, Wappen
 - `js/historie.js`, `js/start.js`: reale Platzierungen und Startaufstellung (erzeugt mit `tools/build-history.js` und `tools/build-start.js`)
-- `js/titel.js`: reale Endspiele und Titel (erzeugt mit `tools/build-titles.js` aus `tools/landespokal-real.js` und `tools/meister-real.json`)
+- `js/titel.js`: reale Endspiele und Titel (erzeugt mit `tools/build-titles.js` aus `tools/landespokal-real.js`, `tools/meister-real.json` und `tools/ddr-meister-real.json`)
 - `js/config.js` … `js/game.js`: Regeln, Spielpläne, Tabellen, Pokale, Ansehen, Statistik, Speichern
-- `js/ui-*.js`, `css/app.css`: Oberfläche (`js/ui-runde.js`: Spielrunde)
+- `js/ui-*.js`, `css/app.css`: Oberfläche (`js/ui-runde.js`: Spielrunde, `js/ui-menu.js`: Startbildschirm und Spielstände)
+- `manifest.webmanifest`, `sw.js`, `icon-*.png`: Installation als App und Nutzung ohne Internet
 - `tools/test-core.js`, `tools/test-ui.js`: Prüfungen mit Node (`node tools/test-core.js 5`)

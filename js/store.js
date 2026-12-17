@@ -1,7 +1,9 @@
-/* Fußballrechner – Spielstand speichern (IndexedDB, gepackt), Export und Import. */
+/* Fußballrechner – Spielstände speichern (IndexedDB, gepackt), Sicherungen, Export und Import.
+   Mehrere Spielstände: Liste unter 'spielstaende', der aktive Schlüssel unter 'aktiv'. Der erste heißt 'aktuell'. */
 (function (FR) {
   'use strict';
-  var DB = 'fussballrechner-neu', STORE = 'stand', KEY = 'aktuell';
+  var DB = 'fussballrechner-neu', STORE = 'stand', SLOTS = 'spielstaende', ACTIVE = 'aktiv';
+  FR.slot = 'aktuell'; // Schlüssel des aktiven Spielstands
 
   function openDb() {
     return new Promise(function (res, rej) {
@@ -38,8 +40,14 @@
       st.seasons.every(function (s) { return s.leagues && s.leagues.BL && s.cups; });
   };
 
+  function readState(key) {
+    return idb('readonly', function (os) { return os.get(key); })
+      .then(function (data) { return data ? unpack(data) : null; })
+      .then(function (text) { return text ? JSON.parse(text) : null; });
+  }
   FR.load = function () {
-    return idb('readonly', function (os) { return os.get(KEY); })
+    return idb('readonly', function (os) { return os.get(ACTIVE); }).catch(function () { return null; })
+      .then(function (a) { FR.slot = a || 'aktuell'; return idb('readonly', function (os) { return os.get(FR.slot); }); })
       .then(function (data) { return data ? unpack(data) : null; })
       .then(function (text) { return text ? JSON.parse(text) : null; })
       .catch(function () {
@@ -54,8 +62,14 @@
     FR.state.updated = new Date().toISOString();
     var text = JSON.stringify(FR.state);
     if (FR.onSaveState) FR.onSaveState('speichert');
+    var slot = FR.slot, info = slotInfo(FR.state);
     return pack(text).then(function (data) {
-      return idb('readwrite', function (os) { return os.put(data, KEY); });
+      return idb('readwrite', function (os) {
+        os.put(data, slot);
+        var r = os.get(SLOTS);
+        r.onsuccess = function () { os.put(upsert(r.result || [], slot, info), SLOTS); };
+        return r;
+      });
     }).then(function () { if (FR.onSaveState) FR.onSaveState('gespeichert'); })
       .catch(function () {
         try { localStorage.setItem(FR.STORE_KEY, text); if (FR.onSaveState) FR.onSaveState('gespeichert'); }
@@ -68,7 +82,7 @@
     timer = setTimeout(function () { pending = FR.saveNow(); }, 400);
   };
   FR.clearSaved = function () {
-    return idb('readwrite', function (os) { return os.delete(KEY); }).catch(function () {})
+    return idb('readwrite', function (os) { return os.delete(FR.slot); }).catch(function () {})
       .then(function () { try { localStorage.removeItem(FR.STORE_KEY); } catch (e) {} });
   };
 
@@ -76,22 +90,27 @@
   // Vor dem Saisonstart, vor dem Simulieren der ganzen Saison, vor dem Laden oder Löschen und einmal am Tag beim Öffnen
   // (nur wenn sich etwas geändert hat). Die neuesten BK_MAX bleiben.
   var BK_META = 'sicherungen', BK_MAX = 10;
-  FR.listBackups = function () {
+  function allBackups() {
     return idb('readonly', function (os) { return os.get(BK_META); }).then(function (m) { return m || []; }).catch(function () { return []; });
+  }
+  function slotOf(m) { return m.slot || 'aktuell'; }
+  // Sicherungen des aktiven Spielstands
+  FR.listBackups = function () {
+    return allBackups().then(function (list) { return list.filter(function (m) { return slotOf(m) === FR.slot; }); });
   };
   FR.backup = function (label) {
     if (!FR.state) return Promise.resolve(null);
     var text = JSON.stringify(FR.state), cur = FR.current(FR.state);
     var meta = { key: 'sicherung:' + Date.now(), label: label, at: new Date().toISOString(), season: cur.name,
-      seasons: FR.state.seasons.length, updated: FR.state.updated || '' };
+      seasons: FR.state.seasons.length, updated: FR.state.updated || '', slot: FR.slot };
     return pack(text).then(function (data) {
       return idb('readwrite', function (os) { return os.put(data, meta.key); });
-    }).then(FR.listBackups).then(function (list) {
+    }).then(allBackups).then(function (list) {
       list.unshift(meta);
-      var drop = list.slice(BK_MAX);
+      var drop = list.filter(function (m) { return slotOf(m) === meta.slot; }).slice(BK_MAX);
       return idb('readwrite', function (os) {
         drop.forEach(function (d) { os.delete(d.key); });
-        return os.put(list.slice(0, BK_MAX), BK_META);
+        return os.put(list.filter(function (m) { return drop.indexOf(m) < 0; }), BK_META);
       });
     }).then(function () { return meta; }).catch(function () { return null; });
   };
@@ -122,7 +141,7 @@
     });
   };
   FR.deleteBackup = function (key) {
-    return FR.listBackups().then(function (list) {
+    return allBackups().then(function (list) {
       return idb('readwrite', function (os) {
         os.delete(key);
         return os.put(list.filter(function (m) { return m.key !== key; }), BK_META);
@@ -134,6 +153,68 @@
     var S = globalThis.navigator && navigator.storage;
     if (!S || !S.persist) return Promise.resolve(false);
     return S.persisted().then(function (p) { return p || S.persist(); }).catch(function () { return false; });
+  };
+
+  // ---------- Mehrere Spielstände ----------
+  function slotInfo(st) {
+    var cur = st.seasons[st.seasons.length - 1];
+    return { updated: st.updated || '', season: cur.name, seasons: st.seasons.length, fav: (st.settings && st.settings.fav) || null };
+  }
+  function upsert(list, id, info) {
+    var e = list.filter(function (x) { return x.id === id; })[0];
+    if (!e) { e = { id: id, name: FR.pendingSlotName || (id === 'aktuell' ? 'Mein Spielstand' : 'Spielstand ' + (list.length + 1)), created: new Date().toISOString() }; list.push(e); }
+    FR.pendingSlotName = null;
+    for (var k in info) e[k] = info[k];
+    return list;
+  }
+  // Alle Spielstände, der aktive steht sicher drin
+  FR.slotList = function () {
+    return idb('readonly', function (os) { return os.get(SLOTS); }).then(function (l) { return l || []; }).catch(function () { return []; })
+      .then(function (list) {
+        if (FR.state && !list.some(function (x) { return x.id === FR.slot; })) list = upsert(list, FR.slot, slotInfo(FR.state));
+        return list;
+      });
+  };
+  function activate(id, st) {
+    FR.slot = id; FR.state = st;
+    FR.invalidate(); if (FR.migrate) FR.migrate(st); FR.invalidateAll();
+    return idb('readwrite', function (os) { return os.put(id, ACTIVE); });
+  }
+  // Anderen Spielstand laden (der aktuelle wird vorher gespeichert)
+  FR.switchSlot = function (id) {
+    return FR.saveNow().then(function () { return readState(id); }).then(function (st) {
+      if (!FR.validState(st)) throw new Error('Dieser Spielstand ist beschädigt.');
+      return activate(id, st);
+    });
+  };
+  // Neuen Spielstand anlegen: leer oder aus einem geladenen Stand (Datei)
+  FR.newSlot = function (name, st) {
+    return FR.saveNow().then(function () {
+      var id = 'stand:' + Date.now();
+      FR.slot = id;
+      if (st) FR.state = st; else FR.newState();
+      return activate(id, FR.state);
+    }).then(function () { FR.pendingSlotName = name || null; return FR.saveNow(); });
+  };
+  FR.renameSlot = function (id, name) {
+    return FR.slotList().then(function (list) {
+      list.forEach(function (x) { if (x.id === id) x.name = name; });
+      return idb('readwrite', function (os) { return os.put(list, SLOTS); });
+    });
+  };
+  // Löschen geht nur für einen nicht aktiven Spielstand; seine Sicherungen verschwinden mit
+  FR.deleteSlot = function (id) {
+    if (id === FR.slot) return Promise.reject(new Error('Der aktive Spielstand kann nicht gelöscht werden.'));
+    return Promise.all([FR.slotList(), allBackups()]).then(function (r) {
+      var list = r[0].filter(function (x) { return x.id !== id; });
+      var bks = r[1], mine = bks.filter(function (m) { return slotOf(m) === id; });
+      return idb('readwrite', function (os) {
+        os.delete(id);
+        mine.forEach(function (m) { os.delete(m.key); });
+        os.put(bks.filter(function (m) { return slotOf(m) !== id; }), BK_META);
+        return os.put(list, SLOTS);
+      });
+    });
   };
 
   // Export als Datei (gepackt, falls möglich)
