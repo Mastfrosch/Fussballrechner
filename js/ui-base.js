@@ -65,6 +65,20 @@
     });
     return out;
   };
+  // Kennzeichen aus der Saison davor: (M) Meister, (P) Pokalsieger, (CL) (EL) (ECL) Europapokal, (Auf) (Ab)
+  var TAG_ORDER = ['M', 'P', 'CL', 'EL', 'ECL', 'Auf', 'Ab'];
+  var TAG_NAME = { M: 'Meister', P: 'Pokalsieger', CL: 'Champions League', EL: 'Europa League', ECL: 'Conference League', Auf: 'Aufsteiger', Ab: 'Absteiger' };
+  UI.tagsHtml = function (list, only) {
+    if (!list || !list.length) return '';
+    var l = TAG_ORDER.filter(function (t) { return list.indexOf(t) >= 0 && (!only || only.indexOf(t) >= 0); });
+    return l.length ? '<span class="stags">' + l.map(function (t) { return '<i class="tg tg-' + t.toLowerCase() + '" title="' + TAG_NAME[t] + ' der Saison davor">(' + t + ')</i>'; }).join('') + '</span>' : '';
+  };
+  UI.tagLegend = function (season, ids) {
+    var tags = FR.seasonTags(season), used = {};
+    ids.forEach(function (id) { (tags[id] || []).forEach(function (t) { used[t] = 1; }); });
+    var l = TAG_ORDER.filter(function (t) { return used[t]; });
+    return l.length ? '<span class="nt">' + l.map(function (t) { return '<i class="tg tg-' + t.toLowerCase() + '">(' + t + ')</i> ' + TAG_NAME[t]; }).join(' · ') + ' <span class="muted">(Saison davor)</span></span>' : '';
+  };
   UI.legendFor = function (lid, news) {
     var l = FR.L[lid];
     var items = [];
@@ -73,7 +87,7 @@
     else if (l.level === 4) items = [['var(--green)', 'Aufstieg'], ['var(--red)', 'Abstieg (Anzahl hängt von der 3. Bundesliga ab)']];
     else items = [['var(--green)', 'Aufstieg'], ['var(--amber)', 'Relegation zur 4. Liga'], ['var(--red)', 'Abstieg in die Amateurliga (Anzahl je nach Saison)']];
     return '<div class="legend">' + items.map(function (i) { return '<span style="--c:' + i[0] + '">' + esc(i[1]) + '</span>'; }).join('') +
-      (news && Object.keys(news).length ? '<span class="nt"><i class="newtag up">▲</i><i class="newtag down">▼</i> neu in der Liga: Aufsteiger, Absteiger</span>' : '') + '</div>';
+      (news || '') + '</div>';
   };
 
   UI.table = function (season, lid, rows, o) {
@@ -82,10 +96,11 @@
     var head = '<tr><th>#</th><th class="l">Verein</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th>' +
       (o.form ? '<th class="l">Form</th>' : '') + (o.rep ? '<th>Ansehen</th>' : '') + '</tr>';
     var zones = o.noZones || o.side ? {} : UI.zonesFor(season, lid, FR.table(season, lid));
+    var tags = o.noTags ? {} : FR.seasonTags(season);
     var body = rows.map(function (r) {
       var z = zones[r.id] || '';
-      return '<tr class="' + (z ? 'z-' + z : '') + (o.mark && o.mark.indexOf(r.id) >= 0 ? ' mark' : '') + (r.id === UI.fav() ? ' fav' : '') + '">' +
-        '<td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + (o.news && o.news[r.id] ? o.news[r.id] : '') + '</td>' +
+      return '<tr data-id="' + r.id + '" class="' + (z ? 'z-' + z : '') + (o.mark && o.mark.indexOf(r.id) >= 0 ? ' mark' : '') + (r.id === UI.fav() ? ' fav' : '') + '">' +
+        '<td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + UI.tagsHtml(tags[r.id]) + '</td>' +
         '<td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td>' +
         '<td>' + r.tg + ':' + r.gt + '</td><td>' + FR.signed(r.tg - r.gt) + '</td><td class="pts">' + r.pkt + '</td>' +
         (o.form ? '<td class="l">' + UI.form(r.form) + '</td>' : '') +
@@ -111,11 +126,11 @@
   };
   UI.gameRow = function (o) {
     // o: {h, a, hg, ag, key, editable, extra, winner, tag, hin, flag (HTML über dem Ergebnis), bottom (Text darunter statt km)}
-    var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a, fav = UI.fav();
-    return '<div class="game' + (o.hg != null ? ' done' : '') + (fav && (o.h === fav || o.a === fav) ? ' fav' : '') + '">' +
-      '<span class="home' + (hw ? ' winner' : aw ? ' loser' : '') + '">' + UI.club(o.h) + '</span>' +
+    var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a, fav = UI.fav(), mk = o.marks || {};
+    return '<div class="game' + (o.hg != null ? ' done' : '') + (fav && (o.h === fav || o.a === fav) ? ' fav' : '') + '" data-h="' + o.h + '" data-a="' + o.a + '">' +
+      '<span class="home' + (hw ? ' winner' : aw ? ' loser' : '') + '">' + (mk[o.h] || '') + UI.club(o.h) + '</span>' +
       '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable, '', { hin: o.hin, km: FR.km(o.h, o.a), top: o.flag, bottom: o.bottom }) + '</span>' +
-      '<span class="away' + (aw ? ' winner' : hw ? ' loser' : '') + '">' + UI.club(o.a) + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
+      '<span class="away' + (aw ? ' winner' : hw ? ' loser' : '') + '">' + UI.club(o.a) + (mk[o.a] || '') + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
       (o.extra || '') + '</div>';
   };
   // Spiele nach Anstoßzeit gruppieren; die Zeit steht mittig als Kopf über dem ersten Spiel, die Farbe zeigt die Art
@@ -438,6 +453,16 @@
     });
     window.addEventListener('hashchange', function () { UI.render(); window.scrollTo(0, 0); });
     // Tabellenverlauf: Verein unter der Maus hervorheben (Wappen links, Linie oder Eintrag unten)
+    var hlGame = null;
+    document.addEventListener('mouseover', function (e) {
+      var g = e.target.closest ? e.target.closest('.game[data-h]') : null;
+      if (g === hlGame) return;
+      hlGame = g;
+      Array.prototype.forEach.call(document.querySelectorAll('#main tr.hl'), function (tr) { tr.classList.remove('hl'); });
+      if (g) [g.getAttribute('data-h'), g.getAttribute('data-a')].forEach(function (id) {
+        Array.prototype.forEach.call(document.querySelectorAll('#main tr[data-id="' + id + '"]'), function (tr) { tr.classList.add('hl'); });
+      });
+    });
     document.addEventListener('mouseover', function (e) {
       var el = e.target.closest && e.target.closest('[data-hl]');
       var svg = document.querySelector('.chart.trend');

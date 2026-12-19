@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-19', t: '17:08', punkte: [
+      'Tabellen: (M) Meister, (P) Pokalsieger, (CL) (EL) (ECL), (Auf) und (Ab) aus der Saison davor hinter den Vereinen; im DFB-Pokal nur (P)',
+      'Spiel im Spielplan überfahren: die beiden Vereine sind in der Tabelle hervorgehoben',
+      'Titelsammler: Deutscher Meister (Bundesliga, DDR, Rechner), Deutscher Pokal (DFB, FDGB, Rechner), Landespokal; „andere Ligatitel“ entfernt'
+    ] },
     { d: '2026-12-19', t: '16:51', punkte: [
       'Titelsammler: je Titel links real, rechts im Rechner (Deutscher Meister, DFB-Pokal, Landespokal); DDR und FDGB nur real',
       'Startseite: nur der Bundesliga-Meister golden, sonst nur Aufsteiger und Relegation farbig',

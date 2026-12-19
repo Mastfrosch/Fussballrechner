@@ -182,7 +182,7 @@
         if (free.length === 1) cupPl = free[0];
       }
       var eu = FR.euroSpots(places, w && w.id, cupPl);
-      Object.keys(eu).forEach(function (id) { push(id, { year: +y, kind: 'euro', label: 'Europapokal: ' + EURO_NAME[eu[id]], pts: A.euro[eu[id]] }); });
+      Object.keys(eu).forEach(function (id) { push(id, { year: +y, kind: 'euro', eu: eu[id], label: 'Europapokal: ' + EURO_NAME[eu[id]], pts: A.euro[eu[id]] }); });
     });
     var champ = FR.placePoints(1, 1, 18, 0, 3);
     R.meister.forEach(function (m) {
@@ -262,6 +262,39 @@
     });
     return out;
   }
+
+  // Kennzeichen einer Saison aus der Saison davor: M (Bundesliga-Meister), P (DFB-Pokalsieger),
+  // CL / EL / ECL (Europapokal), Auf / Ab (Aufsteiger, Absteiger). In der ersten Saison aus der echten Saison davor.
+  FR.seasonTags = function (season) {
+    return FR.perm('tags:' + season.year, function () {
+      var out = {}, add = function (id, t) { if (id && FR.TEAMS[id]) (out[id] || (out[id] = [])).push(t); };
+      var idx = FR.state.seasons.indexOf(season), prev = idx > 0 ? FR.state.seasons[idx - 1] : null;
+      if (prev) {
+        var tab = FR.table(prev, 'BL'), places = {}, cup = prev.cups.dfb && FR.cupChampion(prev.cups.dfb);
+        add(tab[0].id, 'M'); add(cup, 'P');
+        tab.forEach(function (r) { places[r.id] = r.pl; });
+        var eu = FR.euroSpots(places, cup);
+        Object.keys(eu).forEach(function (id) { add(id, eu[id].toUpperCase()); });
+        FR.transitionPlan(prev).moves.forEach(function (m) { add(m.id, m.type === 'up' ? 'Auf' : 'Ab'); });
+        return out;
+      }
+      var y = season.year - 1, R = FR.REAL(), H = (globalThis.window || globalThis).FR_HIST;
+      R.meister.forEach(function (m) { if (m[0] - 1 === y) add(m[3], 'M'); });
+      R.dfb.forEach(function (f) { if (f[0] - 1 === y) add(f[3], 'P'); });
+      var real = realLines();
+      Object.keys(real).forEach(function (id) { real[id].forEach(function (l) { if (l.kind === 'euro' && l.year === y && l.eu) add(id, l.eu.toUpperCase()); }); });
+      // Auf- und Abstieg nur, wo die Ligen von früher und im Rechner zusammenpassen (bis zur 3. Liga)
+      if (H) FR.LEAGUES.forEach(function (l) {
+        season.leagues[l.id].teams.forEach(function (id) {
+          var row = (H.rows[id] || []).filter(function (r) { return r[0] === y; })[0];
+          var was = row ? row[1] : 9, now = l.level;
+          if (Math.min(was, now) > 3 || was === now) return;
+          add(id, now < was ? 'Auf' : 'Ab');
+        });
+      });
+      return out;
+    });
+  };
 
   // Ansehen nach Bereichen: Liga(plätze), Europapokal, DFB-Pokal, Landespokal, Titel
   FR.ANSEHEN_PARTS = [['liga', 'Ligaplätze'], ['euro', 'Europapokal'], ['dfb', 'DFB-Pokal'], ['land', 'Landespokal'], ['titel', 'Titel']];

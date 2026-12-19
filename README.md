@@ -22,6 +22,8 @@ Deine eigene Fußballwelt: Du trägst alle Ergebnisse selbst ein, der Rechner f�
 | Regionalliga Nord, Ost, West, Süd | je 16 | Meister steigt auf, die Zweiten spielen Relegation (Nord gegen Ost, West gegen Süd) |
 | Amateurliga | Sammelbecken | keine Ligaspiele; Aufsteiger wählst du im Saisonabschluss aus den Bundesländern der Regionalliga |
 
+In den Tabellen steht hinter den Vereinen, was sie in der Saison davor erreicht haben: (M) Meister der Bundesliga, (P) DFB-Pokalsieger, (CL) (EL) (ECL) Europapokal, (Auf) Aufsteiger, (Ab) Absteiger; in der ersten Saison aus der echten Saison 2025/26. Im DFB-Pokal steht nur (P), im Spielplan der Ligen nichts. Fährt man im Spielplan über ein Spiel, sind die beiden Vereine in der Tabelle hervorgehoben.
+
 Die erste Saison 2026/27 startet aus der realen Platzierung (Tabellen vom Dezember 2026). RB Leipzig und zweite Mannschaften sind nicht dabei, außer SSV Jeddeloh II. Greuther Fürth heißt SpVgg Fürth.
 
 ## Spielplan und Eintragen

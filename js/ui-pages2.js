@@ -371,31 +371,32 @@
         stable('Meiste Tore', r.mostGoals, function (x) { return x.tg; }) + stable('Wenigste Gegentore', r.fewestAgainst, function (x) { return x.gt; })) + '</div>';
   };
   UI.actions.recScope = function (el) { UI.opts.recScope = el.value; UI.render(); };
-  // Titelsammler: je Titel links real, rechts im Rechner (DDR und FDGB gibt es nur real)
+  // Titelsammler: Deutscher Meister (Bundesliga mit allen Meistern seit 1903, DDR, Rechner), Deutscher Pokal (DFB, FDGB, Rechner),
+  // Landespokal (real, Rechner). Auf der Vereinsseite bleiben DDR und FDGB getrennt.
   UI.archTabs.titel = function () {
     var scope = UI.opts.titelScope || 'alle';
     var all = FR.titleSplit().map(function (t) {
       var r = t.real, c = t.calc;
-      t.meister = r.dm + c.bl; t.pokal = r.dfb + c.dfb;
-      t.sortAll = [t.meister + r.ddr, t.pokal + r.fdgb, r.land + c.land, c.leagues];
-      t.sortCalc = [c.bl, c.dfb, c.leagues, c.land];
+      t.sortAll = [r.dm + r.ddr + c.bl, r.dfb + r.fdgb + c.dfb, r.land + c.land];
+      t.sortCalc = [c.bl, c.dfb, c.land];
       return t;
     });
     var key = scope === 'alle' ? 'sortAll' : 'sortCalc';
     var list = all.filter(function (t) { return t[key].some(function (x) { return x > 0; }); }).sort(function (a, b) {
       var x = a[key], y = b[key];
-      return (y[0] + y[1]) - (x[0] + x[1]) || y[0] - x[0] || y[1] - x[1] || y[2] - x[2] || y[3] - x[3] || FR.nameOf(a.id).localeCompare(FR.nameOf(b.id), 'de');
+      return (y[0] + y[1]) - (x[0] + x[1]) || y[0] - x[0] || y[1] - x[1] || y[2] - x[2] || FR.nameOf(a.id).localeCompare(FR.nameOf(b.id), 'de');
     });
     var sw = '<div class="inline" style="margin-bottom:12px">' + UI.seg('titelScope', [['alle', 'Sortiert nach allen Titeln'], ['rechner', 'Sortiert nach Titeln im Rechner']], scope) +
-      '<span class="note">Real: Deutsche Meister seit 1903 (mit Bundesliga), DDR-Meister 1950–1991, DFB-Pokal seit 1935 (mit Tschammerpokal), FDGB-Pokal, Landespokalsiege. Rechner: jede abgeschlossene Saison.</span></div>';
+      '<span class="note">Bundesliga: alle Deutschen Meister seit 1903, ab 1963 die Bundesliga. DDR: DDR-Meister 1950–1991. DFB: DFB-Pokal seit 1935 mit Tschammerpokal. FDGB: FDGB-Pokal. Rechner: jede abgeschlossene Saison.</span></div>';
     if (!list.length) return sw + '<div class="card"><div class="empty">Noch keine Titel vergeben.</div></div>';
     var n = function (v, cls) { return '<td class="' + cls + '">' + (v || '<span class="nil">–</span>') + '</td>'; };
-    var head = '<tr class="grp"><th colspan="2"></th><th colspan="2" class="g">Deutscher Meister</th><th colspan="2" class="g">DFB-Pokal</th><th colspan="2" class="g">Landespokal</th><th colspan="2" class="g">Nur real</th><th class="g">Rechner</th></tr>' +
-      '<tr><th>#</th><th class="l">Verein</th><th class="tr">Real</th><th class="tc">Rechner</th><th class="tr">Real</th><th class="tc">Rechner</th><th class="tr">Real</th><th class="tc">Rechner</th><th class="tr">DDR-Meister</th><th class="tr">FDGB-Pokal</th><th class="tc">andere Ligatitel</th></tr>';
+    var head = '<tr class="grp"><th colspan="2"></th><th colspan="3" class="g">Deutscher Meister</th><th colspan="3" class="g">Deutscher Pokal</th><th colspan="2" class="g">Landespokal</th></tr>' +
+      '<tr><th>#</th><th class="l">Verein</th><th class="tr" title="Deutsche Meister seit 1903, ab 1963 Bundesliga">Bundesliga</th><th class="tr">DDR</th><th class="tc">Rechner</th>' +
+      '<th class="tr">DFB</th><th class="tr">FDGB</th><th class="tc">Rechner</th><th class="tr">Real</th><th class="tc">Rechner</th></tr>';
     var body = list.slice(0, 500).map(function (t, i) {
       var r = t.real, c = t.calc;
       return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(t.id) + '</td>' +
-        n(r.dm, 'tr') + n(c.bl, 'tc') + n(r.dfb, 'tr') + n(c.dfb, 'tc') + n(r.land, 'tr') + n(c.land, 'tc') + n(r.ddr, 'tr') + n(r.fdgb, 'tr') + n(c.leagues, 'tc') + '</tr>';
+        n(r.dm, 'tr') + n(r.ddr, 'tr') + n(c.bl, 'tc') + n(r.dfb, 'tr') + n(r.fdgb, 'tr') + n(c.dfb, 'tc') + n(r.land, 'tr') + n(c.land, 'tc') + '</tr>';
     }).join('');
     return sw + '<div class="card"><div class="card-body flush"><table class="t titel-t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
   };

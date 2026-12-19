@@ -129,7 +129,6 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .day-head:first-child { border-top: 0; }
 .game { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 3px 14px; border-bottom: 1px solid var(--line); min-height: 46px; }
 .game:last-child { border-bottom: 0; }
-.game:hover { background: #fafbfd; }
 .game .home { justify-self: end; text-align: right; min-width: 0; }
 .game .away { justify-self: start; min-width: 0; display: flex; align-items: center; gap: 6px; }
 .game .home .club { flex-direction: row-reverse; }
@@ -750,3 +749,13 @@ td.rkpos { white-space: nowrap; }
 .titel-t td.tc { font-weight: 800; color: var(--ink); }
 .titel-t th.tc, .titel-t td.tc { border-right: 1px solid var(--line); }
 .titel-t td .nil { color: #c8d0d8; font-weight: 400; }
+
+/* Kennzeichen aus der Saison davor: (M) (P) (CL) (EL) (ECL) (Auf) (Ab) */
+.stags { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 1px; }
+.game .home .stags { margin-left: 0; margin-right: 6px; }
+.tg { font-style: normal; font-size: 11px; font-weight: 800; color: var(--mute); white-space: nowrap; }
+.tg-m { color: #b08800; } .tg-p { color: #4a5f7a; } .tg-cl { color: #1f5fae; } .tg-el { color: #e06400; } .tg-ecl { color: #1f9d6b; }
+.tg-auf { color: var(--green); } .tg-ab { color: var(--red); }
+.legend .nt .tg { margin-left: 4px; }
+/* Spiel überfahren: die beiden Vereine in der Tabelle hervorheben */
+#main .t tr.hl td { background: #ffefc7; }

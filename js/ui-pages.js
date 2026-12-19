@@ -110,7 +110,10 @@
     var editable = FR.editable(season) && ri === cup.rounds.length - 1;
     var key = 'C|' + cup.key + '|' + ri + '|' + ti;
     var flag = UI.koFlag(key, { level: t.hg != null && t.ag != null && t.hg === t.ag, nv: t.nv, ph: t.ph, pa: t.pa }, editable);
-    return UI.gameRow({ h: t.h, a: t.a, hg: t.hg, ag: t.ag, key: key, editable: editable, flag: flag, winner: FR.cupWinner(t), tag: t.n ? 'neutral' : '' });
+    // im DFB-Pokal: (P) beim Pokalsieger der Saison davor
+    var marks = {};
+    if (cup.key === 'dfb') { var tg = FR.seasonTags(season); [t.h, t.a].forEach(function (id) { var m = UI.tagsHtml(tg[id], ['P']); if (m) marks[id] = m; }); }
+    return UI.gameRow({ h: t.h, a: t.a, hg: t.hg, ag: t.ag, key: key, editable: editable, flag: flag, winner: FR.cupWinner(t), tag: t.n ? 'neutral' : '', marks: marks });
   };
   UI.cupRoundGames = function (season, cup, ri) {
     return UI.slotList(cup.rounds[ri].ties.map(function (t, ti) {
@@ -211,9 +214,8 @@
     var md = +(route[3] || UI.opts[mdKey] || FR.currentMatchday(season, lid));
     md = Math.max(1, Math.min(days.length, md));
     UI.opts[mdKey] = md;
-    var news = UI.newcomers(season, lid);
     var left = '<div class="card"><div class="card-head"><h2>Tabelle</h2></div>' +
-      '<div class="card-body flush">' + UI.table(season, lid, rows, { form: true, rep: true, news: news }) + '</div>' + UI.legendFor(lid, news) + '</div>';
+      '<div class="card-body flush">' + UI.table(season, lid, rows, { form: true, rep: true }) + '</div>' + UI.legendFor(lid, UI.tagLegend(season, rows.map(function (r) { return r.id; }))) + '</div>';
     var list = UI.leagueDayGames(season, lid, md);
     var opts = days.map(function (d, i) {
       var done = d.every(FR.played);
@@ -560,7 +562,7 @@
         list.forEach(function (id) { var lv = FR.leagueOf(season, id) || 'AM'; (by[lv] || (by[lv] = [])).push(id); });
         return order.filter(function (k) { return by[k]; }).map(function (k) {
           return '<div class="pot-group"><h3>' + esc(k === 'AM' ? 'Amateurliga' : FR.L[k].name) + ' <span class="muted">' + by[k].length + '</span></h3>' +
-            by[k].map(function (id) { return '<div style="padding:3px 0">' + UI.club(id) + '</div>'; }).join('') + '</div>';
+            by[k].map(function (id) { return '<div style="padding:3px 0">' + UI.club(id) + (key === 'dfb' ? UI.tagsHtml(FR.seasonTags(season)[id], ['P']) : '') + '</div>'; }).join('') + '</div>';
         }).join('');
       };
       if (key === 'dfb') {
