@@ -27,8 +27,12 @@
       if (season.status !== 'closed' && FR.LEAGUES.some(function (l) { return season.leagues[l.id].fixed == null; })) FR.resetSchedule(season, prev);
       FR.LEAGUES.forEach(function (l) {
         season.leagues[l.id].days.forEach(function (day) { day.forEach(function (m) { if (m.length < 7) { m[4] = m[4] || 'Sa'; m[5] = m[5] || '15:30'; m[6] = ''; } }); });
-        // „normal“ gibt es nicht mehr, das ist Konferenz
-        if (season.status !== 'closed' && season.leagues[l.id].fixed != null) season.leagues[l.id].days.forEach(function (day) { day.forEach(function (m) { if (m[6] === '') m[6] = 'konf'; }); });
+        // Art der Termine wie in der Ligaeinstellung (früher „normal“, jetzt regional)
+        if (season.status !== 'closed' && season.leagues[l.id].fixed != null) {
+          var kinds = {};
+          FR.slotsFor(l.id).slots.forEach(function (x) { kinds[x[0] + '|' + x[1]] = x[2]; });
+          season.leagues[l.id].days.forEach(function (day) { day.forEach(function (m) { if (m[6] !== 'gleich' && m[6] !== 'offen' && kinds[m[4] + '|' + m[5]]) m[6] = kinds[m[4] + '|' + m[5]]; }); });
+        }
       });
       // Pokale der laufenden Saison einmalig auf die neuen Termine und das Heimrecht umstellen (nur offene Spiele drehen)
       var cupV = season.status !== 'closed' && season.cupRules !== FR.CUP_RULES;

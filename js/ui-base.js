@@ -138,11 +138,11 @@
   };
   UI.gameRow = function (o) {
     // o: {h, a, hg, ag, key, editable, extra, winner, tag, hin, flag (HTML über dem Ergebnis), bottom (Text darunter statt km)}
-    var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a, fav = UI.fav(), mk = o.marks || {};
+    var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a, fav = UI.fav(), mk = o.marks || {}, eg = o.edge || {};
     return '<div class="game' + (o.hg != null ? ' done' : '') + (fav && (o.h === fav || o.a === fav) ? ' fav' : '') + '" data-h="' + o.h + '" data-a="' + o.a + '">' +
-      '<span class="home' + (hw ? ' winner' : aw ? ' loser' : '') + '">' + (mk[o.h] || '') + (o.noState ? UI.club(o.h) : UI.clubSub(o.h)) + '</span>' +
+      '<span class="home' + (hw ? ' winner' : aw ? ' loser' : '') + (eg[o.h] ? ' has-edge' : '') + '">' + (eg[o.h] ? '<span class="edge">' + eg[o.h] + '</span>' : '') + (mk[o.h] || '') + (o.noState ? UI.club(o.h) : UI.clubSub(o.h)) + '</span>' +
       '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable, '', { hin: o.hin, km: o.neutral ? null : FR.km(o.h, o.a), top: o.flag, bottom: o.bottom }) + '</span>' +
-      '<span class="away' + (aw ? ' winner' : hw ? ' loser' : '') + '">' + (o.noState ? UI.club(o.a) : UI.clubSub(o.a)) + (mk[o.a] || '') + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
+      '<span class="away' + (aw ? ' winner' : hw ? ' loser' : '') + (eg[o.a] ? ' has-edge' : '') + '">' + (o.noState ? UI.club(o.a) : UI.clubSub(o.a)) + (mk[o.a] || '') + (eg[o.a] ? '<span class="edge">' + eg[o.a] + '</span>' : '') + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
       (o.extra || '') + '</div>';
   };
   // Spiele nach Anstoßzeit gruppieren; die Zeit steht mittig als Kopf über dem ersten Spiel, die Farbe zeigt die Art
@@ -186,7 +186,7 @@
     if (!w.season || !w.cup) return UI.pairing(w.id, w.fin, sc[0], { extra: sc[1] });
     var dfb = w.cup.key === 'dfb', pots = UI.potOf ? UI.potOf(w.season, w.cup) : null;
     var side = function (id, home) {
-      var lg = UI.leagueLabel(w.season, id, pots), club = dfb ? UI.clubSub(id) : UI.club(id);
+      var lg = '<span class="edge">' + UI.leagueLabel(w.season, id, pots) + '</span>', club = dfb ? UI.clubSub(id) : UI.club(id);
       return '<span class="' + (home ? 'ph' : 'pa') + ' lgside">' + (home ? lg + club : club + lg) + '</span>';
     };
     return '<span class="pairing">' + side(w.id, true) + '<span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span>' + side(w.fin, false) + '</span>';

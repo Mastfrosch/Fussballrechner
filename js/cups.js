@@ -90,8 +90,15 @@
     }
     return out.filter(function (o) { return o.n > 0; }).map(function (o) { return [o.s[0], o.s[1], o.s[2], o.n]; });
   }
+  // Wert einer Pokalpaarung fürs Topspiel: das Ansehen beider im Schnitt, abgewertet, je unausgeglichener sie ist
+  // (Bayern gegen einen kleinen Regionalligisten zählt weniger als zwei solide Zweit- und Drittligisten)
+  FR.cupTopValue = function (a, b) {
+    var hi = Math.max(a, b), lo = Math.min(a, b);
+    return hi > 0 ? (a + b) / 2 * Math.sqrt(lo / hi) : 0;
+  };
   FR.cupSlotsFor = function (cup, name, ri, n) {
     if (name === 'Finale') return cup.key === 'dfb' ? FR.CUP_SLOTS.Finale : [['Sa', ['12:15', '13:30', '14:45', '16:00'][FR.seedOf(cup.key) % 4], 'top', 1]];
+    if (cup.key !== 'dfb' && ri === 0 && n <= 8 && n >= 2) return [['Sa', '16:30', 'konf', n - 1], ['Sa', '20:30', 'top', 1]];
     var base = cup.key !== 'dfb' && ri === 0 ? FR.CUP_SLOTS['1. Runde'] : FR.CUP_SLOTS[name] || FR.CUP_SLOTS['2. Runde'];
     return scaleSlots(base, n);
   };
@@ -102,7 +109,7 @@
     var cols = [];
     FR.cupSlotsFor(cup, name, ri, ties.length).forEach(function (s) { for (var i = 0; i < s[3]; i++) cols.push(s); });
     while (cols.length < ties.length) cols.push(cols[cols.length - 1] || ['Sa', '15:30', 'konf', 1]);
-    var sum = ties.map(function (t) { return (rep[t.h] || 0) + (rep[t.a] || 0); }), max = Math.max.apply(null, sum.concat([1]));
+    var sum = ties.map(function (t) { return FR.cupTopValue(rep[t.h] || 0, rep[t.a] || 0); });
     var rnd = FR.rng(FR.seedOf(cup.key + name + ties.map(function (t) { return t.h; }).join('')));
     var nTop = cols.filter(function (s) { return s[2] === 'top'; }).length;
     var topRank = ties.map(function (t, i) { return i; }).sort(function (a, b) { return sum[b] - sum[a] || a - b; }).slice(0, nTop);

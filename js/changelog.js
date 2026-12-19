@@ -3,6 +3,13 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-19', t: '23:05', punkte: [
+      'Terminierung: neue Grafik „Warum so terminiert?“ je Spieltag (Anziehungskraft, Anreise, Gründe)',
+      'Normale Termine sind jetzt regional; je später der Anstoß, desto kürzer der Weg (So 19:30 nur die nächsten)',
+      'Pokal-Topspiele nach Ansehen, aber ausgeglichen; Landespokal mit wenigen Spielen: 1. Runde gleichzeitig, nur das Topspiel extra',
+      'Pokal und Siegerlisten: Liga ganz außen am Rand',
+      'Startseite: Kacheln passen sich ihrer Größe an statt abgeschnitten zu werden; in eine schmale Lücke gelegt, werden sie schmaler'
+    ] },
     { d: '2026-12-19', t: '22:26', punkte: [
       'Startseite frei: Kacheln überallhin ziehen, Ecke unten rechts für die Größe, Rechtsklick zum Hinzufügen (Tabelle, Spieltag, Landespokal, Notiz …), Breite, Entfernen',
       'DFB-Pokal: neue Anstoßzeiten je Runde, Topspiele nach Ansehen, regional nach Anreise; Landespokale passend zur Größe',

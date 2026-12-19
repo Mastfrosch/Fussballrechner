@@ -121,7 +121,7 @@
       if (x[2] === 'konf' && x[3] > best) { best = x[3]; main = k; }
       return { k: k, wd: x[0], time: x[1], kind: x[2], cap: x[3] || 1, w: x[4] || 1, key: x[0] + '|' + x[1] };
     });
-    list.forEach(function (o) { o.main = o.k === main; o.opener = cfg.opener === o.key; });
+    list.forEach(function (o) { o.main = o.k === main; o.opener = cfg.opener === o.key; o.strict = FR.regStrict(o.time); });
     return list;
   }
   FR.slotObjs = slotObjs;
@@ -187,7 +187,7 @@
   };
 
   // Gewichte der Ansetzung (Kosten werden minimiert)
-  FR.TERMIN_W = { top: 9, reg: 5, fair: 1.6, consec: 1.4, qBase: 0.8, qPress: 20, qHard: 40, fitPow: 3, noise: 0.35, opener: 8, topShare: 2.4 };
+  FR.TERMIN_W = { top: 9, reg: 5, fair: 1.6, consec: 1.4, qBase: 0.8, qPress: 26, qHard: 60, fitPow: 3, noise: 0.35, opener: 8, topShare: 2.4 };
 
   // Anziehungskraft der Vereine zu Blockbeginn: Ansehen (in der Liga) oder sportlicher Erfolg, je nachdem was höher ist.
   // Erfolg: Tabellenplatz und Form nach dem Spieltag vor der Ansetzung; zum Saisonstart die Saison davor.
@@ -226,7 +226,7 @@
       });
     }
     teams.forEach(function (id) { out[id] = 0.65 * Math.max(A[id], S[id]) + 0.35 * (A[id] + S[id]) / 2; });
-    return { pull: out, pos: tab ? pos : null };
+    return { pull: out, pos: tab ? pos : null, A: A, S: S, fromTable: !!tab };
   }
   function sameState(h, a) { var x = FR.team(h).bl; return !!x && x === FR.team(a).bl; }
   function topValue(h, a, P) {
@@ -234,6 +234,18 @@
     if (km != null && km < 60) v += 0.1; else if (sameState(h, a)) v += 0.04;
     if (P.pos && P.pos[h] <= 3 && P.pos[a] <= 3) v += 0.08;
     return v;
+  }
+  // Regionale Termine: je später der Anstoß, desto kürzer muss die Anreise sein (So 19:30 nur die nächsten,
+  // So 13:30 darf weiter sein). strict 0..1, maxKm von etwa 300 km (früh) bis 120 km (spät)
+  FR.regStrict = function (time) {
+    var p = String(time || '15:00').split(':'), h = +p[0] + (+p[1] || 0) / 60;
+    return Math.max(0.1, Math.min(1, (h - 13) / 6.5));
+  };
+  FR.regMaxKm = function (strict) { return Math.round(320 - 200 * strict); };
+  function regValueAt(h, a, strict) {
+    var km = FR.km(h, a), max = FR.regMaxKm(strict);
+    if (km == null) return 0;
+    return km <= max ? 1 - km / max + (sameState(h, a) ? 0.25 : 0) : -(km - max) / 100;
   }
   function regValue(h, a) {
     var km = FR.km(h, a);
@@ -295,16 +307,22 @@
     var tags = blk[0] === 0 ? FR.seasonTags(season, prev === undefined ? (function () { var i = FR.state.seasons.indexOf(season); return i > 0 ? FR.state.seasons[i - 1] : null; })() : prev) : {};
     var champ = Object.keys(tags).filter(function (id) { return tags[id].indexOf('M') >= 0; })[0];
     // beste Gelegenheit je Verein über den Rest der Saison (für den Vorrang bei fehlenden Terminen)
-    var bestTop = {}, bestReg = {};
+    // beste Gelegenheit je Verein über den Rest der Saison: Topspiel-Wert und je regionalem Termin die kürzeste Anreise
+    // (als „beste“ zählen die drei besten Gelegenheiten, damit es früh genug klappt)
+    var bestTop = {}, bestReg = {}, regSlots = slots.filter(function (o) { return o.kind === 'reg'; }), K = 3;
+    var keep = function (arr, v) { arr.push(v); arr.sort(function (p, q) { return q - p; }); if (arr.length > K) arr.length = K; };
     for (var x = blk[0]; x < finalFrom; x++) {
       days[x].forEach(function (m) {
-        var tv = topValue(m[0], m[1], P), rv = regValue(m[0], m[1]);
+        var tv = topValue(m[0], m[1], P);
+        var rvs = regSlots.map(function (o) { return regValueAt(m[0], m[1], o.strict); });
         [m[0], m[1]].forEach(function (id) {
-          if (!(bestTop[id] >= tv)) bestTop[id] = tv;
-          if (!(bestReg[id] >= rv)) bestReg[id] = rv;
+          keep(bestTop[id] || (bestTop[id] = []), tv);
+          var b = bestReg[id] || (bestReg[id] = {});
+          regSlots.forEach(function (o, j) { keep(b[o.k] || (b[o.k] = []), rvs[j]); });
         });
       });
     }
+    var kth = function (arr) { return arr && arr.length ? arr[arr.length - 1] : null; };
     for (var d = blk[0]; d < Math.min(blk[1], finalFrom); d++) {
       var games = days[d], n = games.length, rnd = FR.rng(FR.seedOf(lid + season.year + ':' + d));
       // Termin-Plätze passend zur Zahl der Spiele (überzählige zuerst aus der großen Konferenz)
@@ -328,7 +346,7 @@
         return cols.map(function (o) {
           var c = rnd() * W.noise;
           if (o.kind === 'top') c -= W.top * o.w * tv;
-          if (o.kind === 'reg') c -= W.reg * rv;
+          if (o.kind === 'reg') c -= W.reg * (0.7 + 0.8 * o.strict) * regValueAt(h, a, o.strict);
           if (o.opener && d === 0 && champ && (h === champ || a === champ)) c -= W.opener;
           [h, a].forEach(function (id) {
             var cnt = st.cnt[id][o.k];
@@ -345,8 +363,13 @@
               press = Math.min(1.5, press);
               var urg = W.qBase + W.qPress * press * press + (press > 0.45 ? W.qHard * (press - 0.45) : 0);
               var fit = 1;
-              if (o.kind === 'top') fit = Math.max(0, Math.min(1, tv / (bestTop[id] || tv || 1)));
-              else if (o.kind === 'reg') fit = Math.max(0, Math.min(1, (rv + 1) / ((bestReg[id] || 0) + 1)));
+              if (o.kind === 'top') fit = Math.max(0, Math.min(1, tv / (kth(bestTop[id]) || tv || 1)));
+              else if (o.kind === 'reg') {
+                // regional: nur die kürzesten Wege des Vereins; je später der Termin, desto strenger
+                var mine = regValueAt(h, a, o.strict), best = kth((bestReg[id] || {})[o.k]);
+                if (best == null) best = mine;
+                fit = mine >= best - 0.02 ? 1 : Math.max(0, 1 - (best - mine) * (1 + 2 * o.strict));
+              }
               fit = Math.pow(fit, W.fitPow);
               fit = fit + (1 - fit) * Math.min(1, press * 1.5);
               c -= urg * fit;
@@ -363,6 +386,35 @@
       });
     }
   }
+
+  // Warum so terminiert? Für einen angesetzten Block je Spiel: Anziehungskraft (Topspiel-Wert) mit Rang am Spieltag,
+  // Entfernung mit Rang, ob ein Verein diesen Termin zum ersten Mal hat, Eröffnungsspiel. Wird aus dem gespeicherten
+  // Spielplan und der Tabelle vor dem Block nachgerechnet.
+  FR.terminWhy = function (season, lid, b) {
+    var pack = season.leagues[lid], days = pack.days, blocks = FR.blocksOf(days.length), blk = blocks[b];
+    if (!blk || pack.fixed == null || b >= pack.fixed) return null;
+    var slots = slotObjs(lid), idx = {}, P = clubPull(season, lid, blk), st = slotCounts(pack, slots, blk[0]), finalFrom = days.length - FR.FINAL_DAYS;
+    slots.forEach(function (o) { idx[o.key] = o.k; });
+    var tags = blk[0] === 0 ? FR.seasonTags(season) : {}, champ = Object.keys(tags).filter(function (id) { return tags[id].indexOf('M') >= 0; })[0];
+    var out = { block: b, from: blk[0] + 1, to: blk[1], upTo: blk[0], fromTable: P.fromTable, pull: {}, slots: slots, days: [] };
+    pack.teams.forEach(function (id) { out.pull[id] = { A: P.A[id], S: P.S[id], v: P.pull[id] }; });
+    for (var d = blk[0]; d < blk[1]; d++) {
+      var games = days[d].map(function (m, i) {
+        var k = idx[m[4] + '|' + m[5]];
+        return { i: i, m: m, k: k, kind: d >= finalFrom ? 'gleich' : k != null ? slots[k].kind : m[6], tv: topValue(m[0], m[1], P), km: FR.km(m[0], m[1]), same: sameState(m[0], m[1]) };
+      });
+      var byTv = games.slice().sort(function (x, y) { return y.tv - x.tv; }), byKm = games.slice().sort(function (x, y) { return (x.km == null ? 9e9 : x.km) - (y.km == null ? 9e9 : y.km); });
+      games.forEach(function (g) {
+        g.tvRank = byTv.indexOf(g) + 1; g.kmRank = byKm.indexOf(g) + 1;
+        g.first = g.k == null || d >= finalFrom ? [] : [g.m[0], g.m[1]].filter(function (id) { return st.cnt[id] && st.cnt[id][g.k] === 0; });
+        g.opener = d === 0 && g.k != null && slots[g.k].opener && champ && (g.m[0] === champ || g.m[1] === champ);
+        if (g.k != null && g.kind === 'reg') { g.strict = slots[g.k].strict; g.maxKm = FR.regMaxKm(g.strict); }
+      });
+      games.forEach(function (g) { if (g.k != null && d < finalFrom) [g.m[0], g.m[1]].forEach(function (id) { if (st.cnt[id]) st.cnt[id][g.k]++; }); });
+      out.days.push({ d: d, md: d + 1, games: games, maxTv: byTv[0] ? byTv[0].tv : 1, maxKm: Math.max.apply(null, games.map(function (g) { return g.km || 0; }).concat([1])) });
+    }
+    return out;
+  };
 
   // Reihenfolge vor dem Saisonstart (Startaufstellung): in der Bundesliga zuerst die Europapokal-Teilnehmer
   // (CL, EL, ECL), in den anderen Ligen zuerst die Absteiger; zuletzt die Aufsteiger, dazwischen nach Ansehen.

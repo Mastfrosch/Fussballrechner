@@ -119,13 +119,12 @@
     var flag = UI.koFlag(key, { level: t.hg != null && t.ag != null && t.hg === t.ag, nv: t.nv, ph: t.ph, pa: t.pa }, editable);
     // Liga klein außen am Namen: beim Heimteam links, beim Gast rechts (im DFB-Pokal dunkelblau = Profitopf, orange = Amateurtopf),
     // dazu (P) beim Pokalsieger der Saison davor
-    var marks = {}, pots = UI.potOf(season, cup), tg = cup.key === 'dfb' ? FR.seasonTags(season) : {};
-    [t.h, t.a].forEach(function (id, side) {
-      var lg = UI.leagueLabel(season, id, pots);
-      var p = cup.key === 'dfb' ? UI.tagsHtml(tg[id], ['P']) : '';
-      marks[id] = side === 0 ? lg + p : p + lg;
+    var marks = {}, edge = {}, pots = UI.potOf(season, cup), tg = cup.key === 'dfb' ? FR.seasonTags(season) : {};
+    [t.h, t.a].forEach(function (id) {
+      edge[id] = UI.leagueLabel(season, id, pots);
+      if (cup.key === 'dfb') marks[id] = UI.tagsHtml(tg[id], ['P']);
     });
-    return UI.gameRow({ h: t.h, a: t.a, hg: t.hg, ag: t.ag, key: key, editable: editable, flag: flag, winner: FR.cupWinner(t), marks: marks, noState: cup.key !== 'dfb', neutral: !!t.n });
+    return UI.gameRow({ h: t.h, a: t.a, hg: t.hg, ag: t.ag, key: key, editable: editable, flag: flag, winner: FR.cupWinner(t), marks: marks, edge: edge, noState: cup.key !== 'dfb', neutral: !!t.n });
   };
   // Topf je Verein im DFB-Pokal ('pro' oder 'am'), sonst null
   var potMemo = {}, potVer = null;
@@ -262,7 +261,7 @@
   };
   // ---------- Terminierung: wer wann wie oft ----------
   var KIND_NAME = { top: 'Topspiel', reg: 'Regional', konf: 'Konferenz', '': 'Normal', gleich: 'alle gleichzeitig' };
-  UI.leagueTabs.termine = function (season, lid) {
+  UI.leagueTabs.termine = function (season, lid, route) {
     var S = FR.slotStats(season, lid), cols = S.cols, order = FR.table(season, lid);
     var label = function (c) { return c.wd + ' ' + c.time; };
     var short = function (c) { return c.wd + c.time.slice(0, 2); };
@@ -273,7 +272,7 @@
         return '<div class="blk' + (b.fixed ? ' on' : '') + '"><b>' + (b.from === b.to ? b.from + '.' : b.from + '.–' + b.to + '.') + ' Spieltag</b><span>' +
           (b.fixed ? 'terminiert' : b.after ? 'wenn der ' + b.after + '. Spieltag fertig ist' : 'zum Saisonstart') + '</span>' + (fin ? '<small>' + (S.finalFrom) + '.–' + b.to + '. alle gleichzeitig, ' + FR.WD_LONG[S.final[0]] + ' ' + S.final[1] + '</small>' : '') + '</div>';
       }).join('') + '</div></div></div>' : '<div class="card"><div class="card-body muted">Diese Saison wurde noch nach der alten Terminierung angesetzt.</div></div>';
-    blocks += UI.terminRules(season, lid, S);
+    blocks += UI.terminWhyCard(season, lid, route && route[3]) + UI.terminRules(season, lid, S);
     // Wie oft
     var head = '<tr><th>#</th><th class="l">Verein</th>' + cols.map(function (c) { return '<th class="tk k-' + (c.kind || 'normal') + '" title="' + esc(KIND_NAME[c.kind] || '') + '">' + esc(label(c)) + '<small>' + esc(KIND_NAME[c.kind] || '') + '</small></th>'; }).join('') +
       '<th title="Die letzten beiden Spieltage, alle gleichzeitig">Letzte 2</th><th>Offen</th></tr>';
@@ -317,6 +316,81 @@
       UI.toast(md + '. Spieltag geleert (' + n + (n === 1 ? ' Ergebnis' : ' Ergebnisse') + ')');
     });
   };
+  // ---------- Warum so terminiert? ----------
+  // Je Spieltag eines angesetzten Blocks: links die Anziehungskraft der Vereine beim Terminieren (Ansehen und Erfolg),
+  // rechts jedes Spiel mit seinem Termin, Balken für Anziehung und Anreise (mit Rang am Spieltag) und dem Grund.
+  UI.terminWhyCard = function (season, lid, mdArg) {
+    var pack = season.leagues[lid];
+    if (pack.fixed == null || !pack.fixed) return '<div class="card"><div class="card-head"><h2>Warum so terminiert?</h2></div><div class="card-body muted">Noch nichts terminiert. Nach „Jetzt terminieren“ steht hier für jeden Spieltag, warum welches Spiel wo liegt.</div></div>';
+    var blocks = FR.blocksOf(pack.days.length), lastMd = blocks[pack.fixed - 1][1];
+    var md = +mdArg || 0;
+    if (!(md >= 1 && md <= lastMd)) { var cur = FR.currentMatchday(season, lid); md = cur <= lastMd ? cur : blocks[pack.fixed - 1][0] + 1; }
+    var b = 0;
+    blocks.forEach(function (x, i) { if (md - 1 >= x[0] && md - 1 < x[1]) b = i; });
+    var W = FR.terminWhy(season, lid, b);
+    if (!W) return '';
+    var day = W.days.filter(function (x) { return x.md === md; })[0];
+    var base = '#/liga/' + lid + '/termine/';
+    var opts = '';
+    for (var bi = 0; bi < pack.fixed; bi++) {
+      opts += '<optgroup label="Block ' + (blocks[bi][0] + 1) + '.–' + blocks[bi][1] + '.">';
+      for (var m = blocks[bi][0] + 1; m <= blocks[bi][1]; m++) opts += '<option value="' + base + m + '"' + (m === md ? ' selected' : '') + '>' + m + '. Spieltag</option>';
+      opts += '</optgroup>';
+    }
+    var nav = '<a class="btn small" href="' + base + Math.max(1, md - 1) + '">‹</a><select class="field" data-nav>' + opts + '</select><a class="btn small" href="' + base + Math.min(lastMd, md + 1) + '">›</a>';
+    // links: Anziehungskraft
+    var ids = Object.keys(W.pull).sort(function (x, y) { return W.pull[y].v - W.pull[x].v; });
+    var pull = '<div class="why-pull"><div class="why-sub">Anziehungskraft beim Terminieren<small>' + (W.upTo ? 'Tabelle und Form nach dem ' + W.upTo + '. Spieltag' : 'zum Saisonstart: Ansehen' + (season === FR.state.seasons[0] ? '' : ' und die Saison davor')) + '</small></div>' +
+      '<div class="why-leg"><span class="lg-a">Ansehen</span><span class="lg-s">Erfolg</span></div>' +
+      ids.map(function (id) {
+        var x = W.pull[id];
+        return '<div class="pull-row" data-id="' + id + '">' + UI.crest(id) + '<span class="club-name">' + esc(FR.shortName(id)) + '</span><span class="bars"><i class="a" style="width:' + Math.round(100 * x.A) + '%"></i><i class="s" style="width:' + Math.round(100 * x.S) + '%"></i></span><b>' + Math.round(100 * x.v) + '</b></div>';
+      }).join('') + '</div>';
+    // rechts: Spiele mit Grund
+    var KN = { top: 'Topspiel', reg: 'Regional', konf: 'Konferenz', gleich: 'alle gleichzeitig' };
+    var nTop = day.games.filter(function (g) { return g.kind === 'top'; }).length, nReg = day.games.filter(function (g) { return g.kind === 'reg'; }).length;
+    var slotName = function (g) { return g.k != null ? FR.WD_LONG[W.slots[g.k].wd] + ' ' + W.slots[g.k].time : ''; };
+    var opener = day.games.some(function (g) { return g.opener; });
+    var reasons = function (g) {
+      var r = [];
+      if (g.kind === 'gleich') return [['gleich', 'Letzte Spieltage: alle Spiele gleichzeitig']];
+      var offTop = g.kind === 'top' && g.tvRank > nTop && !g.opener, offReg = g.kind === 'reg' && g.kmRank > nReg + 1;
+      if (g.opener) r.push(['top', 'Eröffnungsspiel: der Meister spielt am Freitag']);
+      else if (g.kind === 'top') r.push(['top', g.tvRank === 1 ? 'Attraktivste Partie des Spieltags' : g.tvRank <= nTop ? g.tvRank + '.-attraktivste Partie' : 'Nr. ' + g.tvRank + ' nach Anziehungskraft']);
+      if (g.kind === 'reg') r.push(['reg', (g.km != null ? g.km + ' km' : 'Entfernung unbekannt') + (g.kmRank <= nReg + 1 ? ', ' + (g.kmRank === 1 ? 'kürzeste' : g.kmRank + '.-kürzeste') + ' Anreise' : '') + (g.same ? ', gleiches Bundesland' : '') +
+        ' · ' + (g.strict >= 0.85 ? 'später Termin: nur kurze Wege' : g.strict <= 0.3 ? 'früher Termin: auch weitere Wege' : 'Termin bis etwa ' + g.maxKm + ' km')]);
+      if (g.kind === 'konf') r.push(['konf', 'Konferenz']);
+      // Abweichungen erklären: Termin fehlte noch oder Verteilung
+      if ((offTop || offReg) && g.first.length) r.push(['new', g.first.map(function (id) { return FR.shortName(id); }).join(' und ') + (g.first.length > 1 ? ' hatten ' : ' hatte ') + slotName(g) + ' noch nicht (jeder Termin mindestens einmal)']);
+      else if (offTop) r.push(['fair', 'Verteilung: die stärkeren Partien waren zuletzt schon oft im Topspiel']);
+      else if (offReg) r.push(['fair', 'Verteilung: die Vereine mit kürzeren Wegen hatten den Termin zuletzt schon']);
+      if (g.kind !== 'top' && g.tvRank <= nTop && nTop) r.push(['fair', opener && g.tvRank <= nTop ? 'Hätte ins Topspiel gepasst, aber am Freitag eröffnet der Meister' : 'Hätte ins Topspiel gepasst, ging aber an Vereine, die den Termin brauchten oder seltener dran waren']);
+      return r;
+    };
+    var groups = {}, order = [];
+    day.games.forEach(function (g) {
+      var key = g.kind === 'gleich' ? 'g' : g.k != null ? 'k' + g.k : 'x';
+      if (!groups[key]) { groups[key] = { g: g, list: [] }; order.push(key); }
+      groups[key].list.push(g);
+    });
+    order.sort(function (x, y) { var a = groups[x].g.m, c = groups[y].g.m; return FR.byKickoff({ wd: a[4], time: a[5] }, { wd: c[4], time: c[5] }); });
+    var rows = order.map(function (key) {
+      var G = groups[key], g0 = G.g, m0 = g0.m;
+      var head = '<div class="slot-head k-' + (g0.kind || 'konf') + '"><b>' + esc(FR.WD_LONG[m0[4]] || m0[4] || '') + '</b> ' + esc(m0[5] || '') + ' Uhr · ' + esc(KN[g0.kind] || '') + '</div>';
+      return head + G.list.sort(function (x, y) { return x.tvRank - y.tvRank; }).map(function (g) {
+        var m = g.m;
+        return '<div class="why-row">' +
+          '<span class="why-pair"><span class="h">' + esc(FR.shortName(m[0])) + UI.crest(m[0]) + '</span><span class="vs">–</span><span class="a">' + UI.crest(m[1]) + esc(FR.shortName(m[1])) + '</span></span>' +
+          '<span class="wbar' + (g.kind === 'top' ? ' on-top' : '') + '" title="Anziehung (Rang ' + g.tvRank + ' von ' + day.games.length + ')"><i style="width:' + Math.round(100 * g.tv / day.maxTv) + '%"></i><b>#' + g.tvRank + '</b></span>' +
+          '<span class="wbar km' + (g.kind === 'reg' ? ' on-reg' : '') + '" title="Anreise (Rang ' + g.kmRank + ' von ' + day.games.length + ')"><i style="width:' + Math.round(100 * (g.km || 0) / day.maxKm) + '%"></i><b>' + (g.km != null ? g.km + ' km' : '–') + '</b></span>' +
+          '<span class="why-txt">' + reasons(g).map(function (x) { return '<span class="rs rs-' + x[0] + '">' + esc(x[1]) + '</span>'; }).join('') + '</span></div>';
+      }).join('');
+    }).join('');
+    var colHead = '<div class="why-row why-head"><span>Spiel</span><span>Anziehung</span><span>Anreise</span><span>Warum hier?</span></div>';
+    return '<div class="card why-card"><div class="card-head"><h2>Warum so terminiert?</h2>' + nav + '<span class="grow"></span><span class="muted">Block ' + W.from + '.–' + W.to + '. Spieltag</span></div>' +
+      '<div class="why-grid">' + pull + '<div class="why-games">' + colHead + rows + '</div></div></div>';
+  };
+
   // Ansetzungsregeln einer Liga, ausführlich
   UI.terminRules = function (season, lid, S) {
     var slots = FR.slotObjs(lid), cfg = FR.slotsFor(lid), nd = season.leagues[lid].days.length, half = Math.ceil(nd / 2);
