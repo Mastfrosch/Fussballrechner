@@ -263,6 +263,23 @@
     return out;
   }
 
+  // Ansehen nach Bereichen: Liga(plätze), Europapokal, DFB-Pokal, Landespokal, Titel
+  FR.ANSEHEN_PARTS = [['liga', 'Ligaplätze'], ['euro', 'Europapokal'], ['dfb', 'DFB-Pokal'], ['land', 'Landespokal'], ['titel', 'Titel']];
+  FR.ansehenParts = function (refYear) {
+    return FR.perm('repParts:' + refYear, function () {
+      var out = {}, real = realLines();
+      var closed = closedSeasons(refYear), seasons = closed.map(seasonLines);
+      var add = function (p, l, age) { p[l.kind] = (p[l.kind] || 0) + l.pts * weightOf(l, age); };
+      FR.TEAM_LIST.forEach(function (t) {
+        var p = { liga: 0, euro: 0, dfb: 0, land: 0, titel: 0 };
+        (real[t.id] || []).forEach(function (l) { if (l.year < refYear) add(p, l, refYear - l.year); });
+        seasons.forEach(function (map, i) { (map[t.id] || []).forEach(function (l) { add(p, l, refYear - closed[i].year); }); });
+        out[t.id] = p;
+      });
+      return out;
+    });
+  };
+
   // Rangliste
   FR.ansehenRanking = function (refYear) {
     var rep = FR.ansehenAt(refYear);

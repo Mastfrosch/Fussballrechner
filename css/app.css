@@ -611,3 +611,56 @@ html.wco .fm-top { -webkit-app-region: drag; }
 @media (min-width: 2500px) and (min-height: 1300px) { body:not(.menu-mode) #main { zoom: 1.3; --z: 1.3; } }
 .fm-saves td:first-child { padding-left: 20px; }
 .fm-saves td:last-child { padding-right: 20px; }
+
+/* ---------- Startseite ---------- */
+.start-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+@media (max-width: 1500px) { .start-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .start-grid .rep-top { grid-column: 2; } }
+/* Zonen in den Ligakarten: farbiger Strich und leichter Hauch davor */
+.lc .row { margin-left: -8px; padding-left: 8px; border-left: 3px solid transparent; border-radius: 2px; }
+.lc .row.z-cl, .lc .row.z-up { --zc: var(--green); }
+.lc .row.z-el { --zc: var(--blue); }
+.lc .row.z-ecl { --zc: var(--violet); }
+.lc .row.z-rel { --zc: var(--amber); }
+.lc .row.z-down { --zc: var(--red); }
+.lc .row[class*="z-"] { border-left-color: var(--zc); background: linear-gradient(90deg, color-mix(in srgb, var(--zc) 13%, transparent), transparent 70%); }
+.rep-top .t td { padding-top: 5px; padding-bottom: 5px; }
+
+/* ---------- Ansehen ---------- */
+.rk { font-size: 10.5px; font-weight: 800; margin-left: 5px; }
+.rk.up { color: var(--green); } .rk.down { color: var(--red); } .rk.eq { color: #b9c2cc; }
+td.rkpos { white-space: nowrap; }
+.club-2l .club-name { display: flex; flex-direction: column; line-height: 1.2; }
+.club-2l .club-name small { font-size: 11.5px; font-weight: 400; color: var(--mute); }
+.rkval small { display: block; font-size: 11px; font-weight: 700; }
+.rkval small.up { color: var(--green); } .rkval small.down { color: var(--red); }
+.rep-t td.part { color: #4b5663; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+/* So entsteht das Ansehen */
+.ex-grid { align-items: start; }
+.ex-card.wide { grid-column: 1 / -1; }
+.ex-card.wide .stackbar { height: 34px; }
+.ex-card p { line-height: 1.55; margin-bottom: 8px; }
+.ex-club { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.ex-club .crest { width: 34px; height: 34px; flex-basis: 34px; }
+.ex-total { font-size: 20px; }
+.stackbar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; margin: 8px 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.stackbar i { display: block; min-width: 2px; }
+.stacklegend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+.ex-svg { width: 100%; height: auto; display: block; margin: 10px 0; }
+.ex-svg .lb { font-size: 12px; fill: var(--ink); font-weight: 700; }
+.ex-svg .ax { font-size: 10.5px; fill: var(--mute); }
+.ex-svg .vl { font-size: 11px; fill: var(--mute); }
+.ex-svg .vl.b { fill: var(--ink); font-weight: 700; }
+.vbars { display: flex; align-items: flex-end; gap: 10px; height: 150px; margin: 12px 0 16px; }
+.vbar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; font-size: 12px; }
+.vbar i { display: block; width: 100%; max-width: 48px; border-radius: 4px 4px 0 0; }
+.vbar span { color: var(--mute); font-size: 11px; white-space: nowrap; }
+.vbar.win b { color: #8e44ad; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+.tile { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-left: 4px solid var(--c); border-radius: 6px; background: var(--soft); }
+.tile b { font-size: 17px; }
+.tile span { font-size: 12px; color: var(--mute); }
+.ex-more { margin-top: 6px; }
+.ex-more summary { font-weight: 700; color: var(--blue); }
+.ex-more .t { margin-top: 8px; }
+.ex-list { padding-left: 18px; line-height: 1.65; }

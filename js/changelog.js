@@ -3,6 +3,12 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-19', t: '15:52', punkte: [
+      'Startseite: Zonen (Europapokal, Aufstieg, Relegation) farbig vor den Top 3 jeder Liga, Ansehen Top 20 oben rechts, „Als Nächstes dran“ entfernt',
+      'Ansehen: Pfeil mit Zahl für gewonnene oder verlorene Plätze, Bundesland klein unter dem Namen',
+      'Ansehen aufgeteilt in Ligaplätze, Europapokal, DFB-Pokal, Landespokal und Titel',
+      'Neuer Reiter „So entsteht das Ansehen“, einfach erklärt mit Bildern'
+    ] },
     { d: '2026-12-19', t: '15:38', punkte: [
       'Hauptmenü: „Speichern & Laden“ statt Spielstände, den Stand beliebig oft unter eigenem Namen speichern',
       'Einstellungen nur noch im Hauptmenü (eigene Seite), Teilnehmerzahl der Landespokale entfernt',

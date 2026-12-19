@@ -32,13 +32,17 @@ Es gibt keine Kalenderdaten, nur Anstoßzeiten (Fr, Sa, So; im Pokal auch Di, Mi
 
 Intern läuft die Saison in fester Reihenfolge: Die 3. Bundesliga und die Ligen darunter starten früher, die 1. Runde im DFB-Pokal ist vor dem 1. Bundesliga-Spieltag, alle Ligen haben ihren letzten Spieltag gleichzeitig. Bei jeder Pokalrunde steht, nach welchem Bundesliga-Spieltag sie dran ist, und unter einem Spieltag, welche Pokalrunde danach kommt.
 
+## Startseite
+
+Oben Saison, Fortschritt und Zahl der Spiele. Darunter die Top 3 jeder Liga (farbig davor: Europapokal, Aufstieg, Relegation, wie in der Tabelle), daneben Mein Verein, DFB-Pokal und die Chronik der Saison, rechts die aktuellen Top 20 im Ansehen mit Pfeil für gewonnene oder verlorene Plätze.
+
 ## Spielrunde
 
 Unter „Spielrunde“ steht alles, was gerade dran ist, auf einer Seite: die Spieltage aller Ligen, die in dieser Runde gespielt werden, dazu Pokalrunden und Relegation. Du trägst dort direkt ein, simulierst einzelne Ligen oder Pokale oder alle offenen Spiele der Runde und lost alle fälligen Pokalrunden mit einem Klick aus („Auslosen und alles simulieren“ macht beides). Mit „Vorherige“/„Nächste“ oder den Pfeiltasten ← → blätterst du durch die Saison, die Auswahlliste zeigt jede Runde mit ✓, wenn sie fertig ist. Die Startseite führt mit „Zur Spielrunde“ immer zur ersten Runde mit offenen Spielen.
 
 ## Mein Verein
 
-Auf jeder Vereinsseite kannst du einen Verein als deinen merken (☆). Er steht dann oben rechts auf der Startseite mit Platz, Form, letztem und nächstem Spiel („Eintragen“ führt in die passende Spielrunde) und ist in Tabellen und Spielen farbig hervorgehoben.
+Auf jeder Vereinsseite kannst du einen Verein als deinen merken (☆). Er steht dann auf der Startseite mit Platz, Form, letztem und nächstem Spiel („Eintragen“ führt in die passende Spielrunde) und ist in Tabellen und Spielen farbig hervorgehoben.
 
 ## Saisonwechsel
 
@@ -57,6 +61,8 @@ DFB-Pokal mit 64 Vereinen: Bundesliga und 2. Bundesliga, die besten der 3. Bunde
 ## Ansehen
 
 Ansehen ist Vereinserfolg. Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, Pokalrunden und Titel, real ab 2000/01 und jede Saison im Rechner.
+
+Die Seite Ansehen hat zwei Reiter. „Rangliste“: Platz mit Pfeil und Zahl für gewonnene oder verlorene Plätze gegenüber dem Stand vor einem Jahr (auch in der ersten Saison, verglichen mit der echten Vorsaison), Verein mit Bundesland darunter, Liga, das Ansehen aufgeteilt in Ligaplätze, Europapokal, DFB-Pokal, Landespokal und Titel, dazu die Änderung der Punkte. „So entsteht das Ansehen“: einfach erklärt mit Bildern aus den echten Zahlen (Zusammensetzung eines Vereins, Punkte je Ligahöhe, Pokalrunden, Gewicht nach Alter, Beispielrechnung).
 
 - Ligaplatz nach Zonen, gleichmäßig innerhalb der Zone: Bundesliga Europapokalplätze 1–6 von 420 bis 360, Mittelfeld 336 bis 300, Abstieg ab 270; 2. Liga Mittelfeld 200 bis 174; 3. Liga 112 bis 86; 4. Liga 38 bis 28; Regionalliga 19 bis 14,4; real Ligahöhe 6 von 8 bis 6,5; Amateurliga im Rechner 6. Aufstiegsplätze liegen 15 % über dem Mittelfeld (2. Liga 230 bis 242), Abstiegsplätze 10 % darunter. Der Letzte einer Liga hat immer mehr als der Meister der Liga darunter. Im Rechner zählen die tatsächlichen Auf- und Absteiger, real feste Zonen je Ligahöhe.
 - Meistertitel 180. Europapokal nach heutigem Schlüssel: 1–4 Champions League 175, 5 Europa League 130, 6 Conference League 90; der DFB-Pokalsieger spielt Europa League (steht er schon auf 1–5, rücken der 6. und 7. nach).

@@ -381,36 +381,133 @@
   };
 
   // ---------- Ansehen ----------
-  UI.pages.ansehen = function () {
-    var season = FR.current(FR.state), A = FR.ANSEHEN;
-    var now = FR.ansehenRanking(season.year);
-    var prevMap = {};
-    if (FR.state.seasons.length > 1) FR.ansehenRanking(season.year - 1).forEach(function (r) { prevMap[r.id] = r; });
-    var f = UI.opts.repFilter || '';
+  // ---------- Ansehen ----------
+  var REP_TABS = [['', 'Rangliste'], ['erklaerung', 'So entsteht das Ansehen']];
+  UI.REP_COLORS = { liga: '#2f6db3', euro: '#1f9d6b', dfb: '#ff7a00', land: '#e0a800', titel: '#8e44ad' };
+  UI.pages.ansehen = function (route) {
+    var tab = route[1] === 'erklaerung' ? 'erklaerung' : '';
+    var season = FR.current(FR.state), f = UI.opts.repFilter || '';
+    var opts = [['', 'Top 300']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurliga']]);
+    var tools = tab ? '' : '<input class="field" placeholder="Verein suchen" data-filter="rep" style="width:220px"><select class="field" data-act-change="repFilter">' +
+      opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+    return '<div class="page-head"><h1>Ansehen</h1><span class="sub">Stand zu Beginn der Saison ' + season.name + '</span><span class="grow"></span>' + tools + '</div>' +
+      '<div class="tabs">' + REP_TABS.map(function (t) { return '<a href="#/ansehen' + (t[0] ? '/' + t[0] : '') + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div>' +
+      (tab ? repExplain(season) : repRanking(season, f));
+  };
+  // Platzveränderung zur Vorsaison: Pfeil mit kleiner Zahl
+  UI.rankMove = function (now, prev) {
+    if (!prev) return '';
+    var d = prev.rank - now.rank;
+    return d > 0 ? '<small class="rk up" title="' + d + ' Plätze besser als vor einem Jahr">▲' + d + '</small>'
+      : d < 0 ? '<small class="rk down" title="' + (-d) + ' Plätze schlechter als vor einem Jahr">▼' + (-d) + '</small>' : '<small class="rk eq" title="Gleicher Platz wie vor einem Jahr">–</small>';
+  };
+  UI.prevRanking = function (season) {
+    var m = {};
+    FR.ansehenRanking(season.year - 1).forEach(function (r) { m[r.id] = r; });
+    return m;
+  };
+  // Verein mit kleiner Zeile darunter (z. B. Bundesland)
+  UI.club2 = function (id, sub) {
+    return '<a class="club club-2l" href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id) + '<span class="club-name">' + esc(FR.nameOf(id)) + '<small>' + esc(sub || '') + '</small></span></a>';
+  };
+  function repRanking(season, f) {
+    var now = FR.ansehenRanking(season.year), parts = FR.ansehenParts(season.year), prev = UI.prevRanking(season);
     var rows = now.filter(function (r) {
       if (!f) return r.rank <= 300;
       if (f === 'AM') return !FR.leagueOf(season, r.id);
       return FR.leagueOf(season, r.id) === f;
     });
-    var opts = [['', 'Top 300']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurliga']]);
+    var cell = function (v) { v = Math.round(v || 0); return '<td class="num part" data-sort="' + v + '">' + (v ? FR.fmt(v) : '<span class="muted">–</span>') + '</td>'; };
     var body = rows.map(function (r) {
-      var p = prevMap[r.id];
-      var d = p ? p.rank - r.rank : 0;
-      var tr = !p ? '' : d > 0 ? '<span class="trend-up">▲' + d + '</span>' : d < 0 ? '<span class="trend-down">▼' + (-d) + '</span>' : '<span class="trend-eq">–</span>';
-      var lid = FR.leagueOf(season, r.id);
-      return '<tr data-name="' + esc(FR.nameOf(r.id).toLowerCase()) + '"><td class="pos">' + r.rank + '</td><td>' + tr + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="l muted">' + esc(lid ? FR.L[lid].name : 'Amateurliga') + '</td><td class="l muted">' + esc(FR.team(r.id).bl) + '</td><td class="pts">' + FR.fmt(r.v) + '</td><td class="muted">' + (p ? FR.signed(Math.round(r.v - p.v)) : '') + '</td></tr>';
+      var p = prev[r.id], pt = parts[r.id] || {}, lid = FR.leagueOf(season, r.id), dv = p ? Math.round(r.v - p.v) : 0;
+      return '<tr data-name="' + esc(FR.nameOf(r.id).toLowerCase()) + '"><td class="pos rkpos" data-sort="' + r.rank + '">' + r.rank + UI.rankMove(r, p) + '</td>' +
+        '<td class="l team" data-sort="' + esc(FR.nameOf(r.id)) + '">' + UI.club2(r.id, FR.team(r.id).bl) + '</td>' +
+        '<td class="l muted">' + esc(lid ? FR.L[lid].name : 'Amateurliga') + '</td>' +
+        FR.ANSEHEN_PARTS.map(function (k) { return cell(pt[k[0]]); }).join('') +
+        '<td class="num rkval" data-sort="' + Math.round(r.v) + '"><b>' + FR.fmt(r.v) + '</b>' + (p ? '<small class="' + (dv >= 0 ? 'up' : 'down') + '" title="Änderung zur Vorsaison">' + (dv >= 0 ? '+' : '−') + FR.fmt(Math.abs(dv)) + '</small>' : '') + '</td></tr>';
     }).join('');
-    return '<div class="page-head"><h1>Ansehen</h1><span class="sub">Stand zu Beginn der Saison ' + season.name + '</span><span class="grow"></span>' +
-      '<input class="field" placeholder="Verein suchen" data-filter="rep" style="width:220px"><select class="field" data-act-change="repFilter">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="grid cols-2"><div class="card"><div class="card-body flush"><table class="t" id="repTable"><thead><tr><th>#</th><th>±</th><th class="l">Verein</th><th class="l">Liga</th><th class="l">Bundesland</th><th>Ansehen</th><th>Änderung</th></tr></thead><tbody>' + body + '</tbody></table></div></div>' +
-      '<div class="card" style="align-self:start"><div class="card-head"><h2>So entsteht das Ansehen</h2></div><div class="card-body">' +
-      '<p>Jede Saison bringt Punkte für den Ligaplatz, real ab 2000/01 und jede Saison im Rechner. Innerhalb der Zonen verteilen sich die Punkte gleichmäßig. Aufstiegsplätze liegen über dem Mittelfeld, Abstiegsplätze darunter. Der Letzte einer Liga hat immer mehr als der Meister der Liga darunter:</p>' +
-      UI.ansehenScale() +
-      '<p>Dazu kommen: <b>Meistertitel</b> ' + A.meister + ' · <b>Europapokal</b> Champions League ' + A.euro.cl + ', Europa League ' + A.euro.el + ', Conference League ' + A.euro.ecl + ' (Platz 1–4, 5, 6; der Pokalsieger spielt Europa League) · <b>DFB-Pokal</b> nach erreichter Runde von ' + A.dfb['1. Runde'] + ' (1. Runde) bis ' + A.dfb.Finale + ' (Finale), der Sieg ' + A.dfbTitle + ' extra · <b>Landespokal</b> von ' + A.land.Achtelfinale + ' (Achtelfinale) bis ' + A.land.Finale + ' (Finale), der Sieg ' + A.landTitle + ' extra.</p>' +
-      '<p>Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach. Danach zählt jede Saison jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga und DFB-Pokal-Endspiele den Grundwert 0,25, alles andere zählt dann nicht mehr. Titel verblassen langsamer: nach 20 Jahren jedes Jahr 0,02 weniger, ab dem 50. Jahr bleiben 0,4.</p>' +
-      '<p>Aus der Realität zählen die Ligahistorie ab 2000/01 (Europapokal nach heutigem Schlüssel), alle Deutschen Meister seit 1903 und DDR-Meister 1950–1991 (vor 2000/01 auch als 1. Platz), jedes DFB-Pokal-Endspiel seit 1935 mit dem Tschammerpokal und jedes FDGB-Pokal-Endspiel (Finale ' + A.dfb.Finale + ', Sieg ' + A.dfbTitle + ' extra) und jeder Landespokalsieg (' + A.land.Finale + ' und ' + A.landTitle + ' extra).</p>' +
-      '<p class="note">Das Ansehen wird erst aktualisiert, wenn die nächste Saison startet. Es bestimmt die Topspiele bei den Anstoßzeiten, die Töpfe im DFB-Pokal und die Teilnehmer der Landespokale.</p></div></div></div>';
-  };
+    var head = '<tr><th>#</th><th class="l">Verein</th><th class="l">Liga</th>' + FR.ANSEHEN_PARTS.map(function (k) {
+      return '<th><i class="dot" style="background:' + UI.REP_COLORS[k[0]] + '"></i>' + k[1] + '</th>'; }).join('') + '<th>Ansehen</th></tr>';
+    return '<div class="card"><div class="card-body flush"><table class="t rep-t" id="repTable"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+      '<p class="note" style="padding:8px 14px">Pfeil neben dem Platz: Plätze gewonnen oder verloren gegenüber dem Stand vor einem Jahr. Kleine Zahl unter dem Ansehen: Änderung der Punkte. Klick auf einen Spaltenkopf sortiert.</p></div>';
+  }
+
+  // „So entsteht das Ansehen“: einfach erklärt, mit Bildern aus den echten Zahlen
+  function repExplain(season) {
+    var A = FR.ANSEHEN, C = UI.REP_COLORS, y = season.year;
+    var ex = UI.fav() || FR.ansehenRanking(y)[0].id;
+    var parts = FR.ansehenParts(y)[ex], total = FR.ansehenAt(y)[ex] || 0;
+    // Bild 1: Zusammensetzung eines Vereins als Balken
+    var seg = FR.ANSEHEN_PARTS.filter(function (k) { return parts[k[0]] >= 0.5; }).map(function (k) {
+      return '<i style="flex:' + parts[k[0]].toFixed(1) + ';background:' + C[k[0]] + '" title="' + k[1] + ': ' + FR.fmt(parts[k[0]]) + '"></i>';
+    }).join('');
+    var legend = FR.ANSEHEN_PARTS.map(function (k) { return '<span><i class="dot" style="background:' + C[k[0]] + '"></i>' + k[1] + ' <b>' + FR.fmt(parts[k[0]]) + '</b></span>'; }).join('');
+    var c1 = card('Kurz gesagt (Beispiel: ' + FR.nameOf(ex) + ')',
+      '<p>Jede Saison bringt einem Verein Punkte: für den <b>Ligaplatz</b>, für den <b>Europapokal</b>, für die erreichte Runde im <b>DFB-Pokal</b> und im <b>Landespokal</b> und für <b>Titel</b>. ' +
+      'Frische Saisons zählen mehr als alte. Alles zusammen ist das Ansehen.</p>' +
+      '<div class="ex-club">' + UI.crest(ex) + '<b>' + esc(FR.nameOf(ex)) + '</b><span class="grow"></span><b class="ex-total">' + FR.fmt(total) + '</b></div>' +
+      '<div class="stackbar">' + seg + '</div><div class="stacklegend">' + legend + '</div>', true);
+    // Bild 2: Treppe der Ligaplätze (Meister bis Letzter je Ligahöhe), logarithmisch
+    var L = [['BL', 0, 3], ['BL2', 3, 3], ['BL3', 3, 4], ['L4NO', 2, 3], ['RGN', 1, 3]];
+    var NAMES = { 1: 'Bundesliga', 2: '2. Bundesliga', 3: '3. Bundesliga', 4: '4. Liga', 5: 'Regionalliga' };
+    var steps = L.map(function (x) { var l = FR.L[x[0]]; return { name: NAMES[l.level], lv: l.level, top: FR.placePoints(l.level, 1, l.size, x[1], x[2]), low: FR.placePoints(l.level, l.size, l.size, x[1], x[2]) }; });
+    var r6 = FR.realZone(6);
+    steps.push({ name: 'Verbands- und Landesligen', lv: 6, top: FR.placePoints(6, 1, 16, r6[0], r6[1]), low: FR.placePoints(6, 16, 16, r6[0], r6[1]) });
+    var W = 820, x0 = 210, lg = function (v) { return x0 + (W - x0 - 50) * Math.log(v / 4) / Math.log(480 / 4); };
+    var svg = '<svg class="ex-svg" viewBox="0 0 ' + W + ' ' + (steps.length * 34 + 30) + '" role="img" aria-label="Punkte je Ligahöhe">';
+    [5, 10, 25, 50, 100, 200, 400].forEach(function (t) { svg += '<line x1="' + lg(t) + '" x2="' + lg(t) + '" y1="4" y2="' + (steps.length * 34 + 6) + '" stroke="#e3e8ee"/><text x="' + lg(t) + '" y="' + (steps.length * 34 + 22) + '" text-anchor="middle" class="ax">' + t + '</text>'; });
+    steps.forEach(function (s, i) {
+      var yy = 10 + i * 34;
+      svg += '<text x="0" y="' + (yy + 15) + '" class="lb">' + s.lv + ' · ' + esc(s.name) + '</text>' +
+        '<rect x="' + lg(s.low) + '" y="' + yy + '" width="' + Math.max(3, lg(s.top) - lg(s.low)) + '" height="20" rx="4" fill="' + C.liga + '" opacity="' + (1 - i * 0.12) + '"/>' +
+        '<text x="' + (lg(s.low) - 5) + '" y="' + (yy + 15) + '" text-anchor="end" class="vl">' + UI.num1(s.low) + '</text>' +
+        '<text x="' + (lg(s.top) + 5) + '" y="' + (yy + 15) + '" class="vl b">' + UI.num1(s.top) + '</text>';
+    });
+    svg += '</svg>';
+    var c2 = card('1 · Der Ligaplatz',
+      '<p>Je höher die Liga und je besser der Platz, desto mehr Punkte. Jeder Balken reicht vom Letzten (links) bis zum Meister (rechts). Der Letzte einer Liga bekommt immer noch mehr als der Meister eine Liga tiefer.</p>' + svg +
+      '<details class="ex-more"><summary>Genaue Zahlen</summary>' + UI.ansehenScale() + '</details>');
+    // Bild 3: Pokale, Europapokal, Titel
+    var R = ['1. Runde', '2. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
+    var dfbBars = R.map(function (r) { var v = A.dfb[r] || 0; return '<div class="vbar"><i style="height:' + Math.round(v / 2.2 + 6) + 'px;background:' + C.dfb + '"></i><b>' + v + '</b><span>' + r.replace('Viertelfinale', 'Viertelf.').replace('Achtelfinale', 'Achtelf.').replace('Halbfinale', 'Halbf.') + '</span></div>'; }).join('') +
+      '<div class="vbar win"><i style="height:' + Math.round(A.dfbTitle / 2.2 + 6) + 'px;background:' + C.titel + '"></i><b>+' + A.dfbTitle + '</b><span>Pokalsieg</span></div>';
+    var tiles = [['Deutscher Meister', '+' + A.meister, C.titel], ['Champions League', '+' + A.euro.cl, C.euro], ['Europa League', '+' + A.euro.el, C.euro], ['Conference League', '+' + A.euro.ecl, C.euro],
+      ['Landespokal', A.land.Achtelfinale + ' bis ' + A.land.Finale + ', Sieg +' + A.landTitle, C.land]]
+      .map(function (t) { return '<div class="tile" style="--c:' + t[2] + '"><b>' + t[1] + '</b><span>' + t[0] + '</span></div>'; }).join('');
+    var c3 = card('2 · Pokale, Europapokal und Titel',
+      '<p>Im DFB-Pokal zählt die Runde, die ein Verein erreicht: je weiter, desto mehr. Der Sieger bekommt zusätzlich einen Titel.</p><div class="vbars">' + dfbBars + '</div>' +
+      '<p>Dazu kommen Meistertitel, Europapokal (Platz 1–4 Champions League, 5 Europa League, 6 Conference League; der Pokalsieger spielt Europa League) und die Landespokale:</p><div class="tiles">' + tiles + '</div>');
+    // Bild 4: Gewicht nach Alter
+    var Wd = 820, H = 150, yb = 120, xs = function (a) { return 30 + (a - 1) * (Wd - 40) / 49; }, ys = function (w) { return yb - w * 50; };
+    var g = '<svg class="ex-svg" viewBox="0 0 ' + Wd + ' ' + H + '" role="img" aria-label="Gewicht nach Alter einer Saison">';
+    [0, 1, 2].forEach(function (w) { g += '<line x1="30" x2="' + (Wd - 10) + '" y1="' + ys(w) + '" y2="' + ys(w) + '" stroke="#e3e8ee"/><text x="24" y="' + (ys(w) + 4) + '" text-anchor="end" class="ax">×' + w + '</text>'; });
+    for (var a = 1; a <= 50; a++) g += '<rect x="' + (xs(a) - 4) + '" y="' + ys(FR.weightFor(a, true)) + '" width="8" height="' + (yb - ys(FR.weightFor(a, true))) + '" fill="' + C.liga + '" opacity=".75"/>';
+    var pts = []; for (a = 1; a <= 50; a++) pts.push(xs(a).toFixed(1) + ',' + ys(FR.titleWeight(a)).toFixed(1));
+    g += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + C.titel + '" stroke-width="2.5"/>';
+    [1, 5, 10, 20, 35, 50].forEach(function (t) { g += '<text x="' + xs(t) + '" y="' + (yb + 16) + '" text-anchor="middle" class="ax">' + t + '</text>'; });
+    g += '<text x="' + (Wd - 10) + '" y="' + (yb + 30) + '" text-anchor="end" class="ax">Jahre her</text></svg>';
+    var c4 = card('3 · Frische Saisons zählen mehr',
+      '<p>Die letzten 5 Saisons zählen doppelt, die nächsten 5 anderthalbfach, bis 20 Jahre einfach. Danach wird es jedes Jahr etwas weniger. Nach 35 Jahren bleibt nur noch ein Viertel, und das nur für Saisons bis zur 3. Liga und DFB-Pokal-Endspiele. ' +
+      '<span style="color:' + C.titel + ';font-weight:700">Titel</span> verblassen langsamer.</p>' + g +
+      '<div class="stacklegend"><span><i class="dot" style="background:' + C.liga + '"></i>Saisons</span><span><i class="dot" style="background:' + C.titel + '"></i>Titel</span></div>');
+    // Bild 5: Beispielrechnung mit den neuesten Zeilen des Beispielvereins
+    var lines = FR.ansehenLines(ex, y).slice(0, 8);
+    var calc = '<table class="t ex-calc"><thead><tr><th class="l">Saison</th><th class="l">Wofür</th><th>Punkte</th><th>Gewicht</th><th>Wert</th></tr></thead><tbody>' + lines.map(function (l) {
+      return '<tr><td class="l">' + esc(l.sn || FR.seasonName(l.year)) + '</td><td class="l"><i class="dot" style="background:' + C[l.kind] + '"></i>' + esc(l.label) + '</td><td>' + UI.num1(l.pts) + '</td><td>×' + UI.num1(l.w) + '</td><td><b>' + UI.num1(l.val) + '</b></td></tr>';
+    }).join('') + '</tbody></table>';
+    var c5 = card('4 · Beispielrechnung: ' + FR.nameOf(ex),
+      '<p>Punkte mal Gewicht ergibt den Wert jeder Zeile. Hier die neuesten; zusammen mit allen älteren ergibt das <b>' + FR.fmt(total) + '</b>.</p>' + calc +
+      '<p class="note">Alle Zeilen stehen auf der Vereinsseite unter „Ansehen“.</p>');
+    var c6 = card('Gut zu wissen',
+      '<ul class="ex-list"><li>Das Ansehen ändert sich erst, wenn eine neue Saison startet.</li>' +
+      '<li>Es bestimmt die Topspiele bei den Anstoßzeiten, die Töpfe im DFB-Pokal und wer in den Landespokalen mitspielt.</li>' +
+      '<li>Aus der echten Geschichte zählen die Ligen seit 2000/01, alle Deutschen Meister seit 1903, die DDR-Meister, alle DFB- und FDGB-Pokal-Endspiele und die Landespokalsieger.</li>' +
+      '<li>Jede Saison im Rechner kommt dazu, sobald die nächste beginnt.</li></ul>', true);
+    return '<div class="grid cols-2 ex-grid">' + c1 + c2 + c3 + c4 + c5 + c6 + '</div>';
+  }
+  function card(title, body, wide) {
+    return '<div class="card ex-card' + (wide ? ' wide' : '') + '"><div class="card-head"><h2>' + esc(title) + '</h2></div><div class="card-body">' + body + '</div></div>';
+  }
   // Platzpunkte je Ligahöhe mit den Ligagrößen und Wechseln im Rechner
   UI.ansehenScale = function () {
     var L = [['BL', 0, 3], ['BL2', 3, 3], ['BL3', 3, 4], ['L4NO', 2, 3], ['RGN', 1, 3]];
