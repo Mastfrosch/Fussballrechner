@@ -3,6 +3,12 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-19', t: '16:28', titel: 'Startseite', punkte: [
+      'Neue Kachel Ruhmeshalle: Top 50 nach Titeln (Meister mit DM und DDR, DFB- und FDGB-Pokal, Landespokale)',
+      'Mein Verein von der Startseite entfernt, die Chronik füllt jetzt die Höhe rechts',
+      'DFB-Pokal: Vereine, die noch dabei sind, nach Profi- und Amateurtopf getrennt',
+      'Ansehen Top 50 übersichtlicher: Kopf je Spalte, Streifen, Trennlinien'
+    ] },
     { d: '2026-12-19', t: '16:14', punkte: [
       'Startseite: Schild „Mein Verein“ neben dem Vereinsnamen entfernt'
     ] },
