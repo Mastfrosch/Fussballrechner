@@ -1,7 +1,7 @@
 {
   "name": "fussballrechner",
   "productName": "Fußballrechner",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Fußballrechner als eigene App",
   "author": "Mastfrosch",
   "main": "main.js",

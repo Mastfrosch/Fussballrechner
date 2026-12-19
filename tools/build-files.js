@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const version = (html.match(/\?v=(\d+)/) || [])[1] || '0';
-const TOP = ['index.html', 'data.js', 'koordinaten.js', 'dfb-2026.js', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const TOP = ['index.html', 'data.js', 'koordinaten.js', 'dfb-2026.js', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'desktop/shell.js'];
 const DIRS = ['js', 'css', 'fonts', 'wappen'];
 const files = {};
 const add = (rel) => { files[rel] = crypto.createHash('sha1').update(fs.readFileSync(path.join(root, rel))).digest('hex').slice(0, 16); };

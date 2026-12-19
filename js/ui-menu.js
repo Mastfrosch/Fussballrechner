@@ -49,13 +49,27 @@
         '<a class="menu-item" href="#/menu/staende">Spielstände<small>' + (n > 1 ? n + ' gespeichert' : 'Laden, umbenennen, löschen') + '</small></a>' +
         '<a class="menu-item" href="#/einstellungen">Einstellungen<small>Sicherungen, Datei, Anzeige</small></a>' +
         (UI.installEvt ? '<button class="menu-item" data-act="install">Als App installieren<small>Eigenes Fenster, Symbol in der Taskleiste</small></button>' : '') +
-      '</div>' + (appVersion() ? '<div class="menu-ver">Windows-App ' + esc(appVersion()) + '</div>' : '') + '</div></div>';
+      '</div>' + (appVersion() ? '<div class="menu-ver">Windows-App ' + esc(appVersion()) + (appStand() ? ' · Stand ' + esc(appStand()) : '') + '</div>' : '') + '</div></div>';
   }
 
   // Versionsnummer der Windows-App (steht in der Kennung des Fensters)
   function appVersion() {
     var m = /FussballrechnerApp\/([\d.]+)/.exec((globalThis.navigator && navigator.userAgent) || '');
     return m ? m[1] : '';
+  }
+
+  // Stand der Dateien (aus files.json, Version = Datum und Uhrzeit des Hochladens)
+  function appStand() {
+    if (UI.appStand === undefined && globalThis.fetch) {
+      UI.appStand = '';
+      fetch('files.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+        var v = String(j.version || '');
+        if (v.length < 12) return;
+        UI.appStand = v.slice(6, 8) + '.' + v.slice(4, 6) + '.' + v.slice(0, 4) + ', ' + v.slice(8, 10) + ':' + v.slice(10, 12) + ' Uhr';
+        if (UI.route()[0] === 'menu') UI.render();
+      }).catch(function () {});
+    }
+    return UI.appStand || '';
   }
 
   function slotsPage() {
