@@ -67,7 +67,7 @@
     });
   }
 
-  function tables() { return Array.prototype.slice.call(document.querySelectorAll('#main table.t')).filter(headRow); }
+  function tables() { return Array.prototype.slice.call(document.querySelectorAll('#main table.t:not(.nosort)')).filter(headRow); }
   // Seite ohne Spieltag/Runde am Ende: beim Blättern durch die Spieltage bleibt die Sortierung
   function page() { return location.hash.replace(/\/\d+$/, ''); }
   function keyOf(table) { return page() + '#' + tables().indexOf(table); }
@@ -82,7 +82,7 @@
   };
 
   globalThis.document && document.addEventListener('click', function (e) {
-    var th = e.target.closest && e.target.closest('#main table.t thead th');
+    var th = e.target.closest && e.target.closest('#main table.t:not(.nosort) thead th');
     if (!th || e.target.closest('a, button, input, select')) return;
     var table = th.closest('table');
     if (headRow(table) !== th.parentNode || !table.tBodies[0] || table.tBodies[0].rows.length < 2) return;

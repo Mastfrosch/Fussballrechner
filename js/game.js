@@ -12,18 +12,19 @@
     return st;
   };
 
-  // Ältere Spielstände auffrischen: Anstoßzeiten mit Art (Topspiel, regional) nachtragen
+  // Ältere Spielstände auffrischen. Die laufende Saison einmalig auf die Terminierung in Blöcken umstellen
+  // (alle Ligatermine neu) und die Startaufstellung neu ordnen; abgeschlossene Saisons behalten ihre Termine.
   FR.migrate = function (st) {
-    st.seasons.forEach(function (season) {
-      var rep = null;
+    st.seasons.forEach(function (season, si) {
+      var rep = null, prev = si > 0 ? st.seasons[si - 1] : null;
+      if (season.status !== 'closed' && FR.LEAGUES.some(function (l) { return season.leagues[l.id].fixed == null; })) {
+        var r0 = FR.ansehenAt(season.year), tags = FR.seasonTags(season, prev);
+        FR.LEAGUES.forEach(function (l) { var pack = season.leagues[l.id]; pack.teams = FR.startOrder(l.id, pack.teams, tags, r0); });
+        FR.invalidateAll();
+        FR.resetSchedule(season, prev);
+      }
       FR.LEAGUES.forEach(function (l) {
-        var days = season.leagues[l.id].days, lastCount = l.level <= 3 ? 2 : 1;
-        days.forEach(function (day, d) {
-          if (day.every(function (m) { return m.length >= 7; })) return;
-          rep = rep || FR.ansehenAt(season.year);
-          var slots = FR.assignSlots(l.id, day.map(function (m) { return [m[0], m[1]]; }), d >= days.length - lastCount, rep);
-          day.forEach(function (m, i) { m[4] = slots[i][0]; m[5] = slots[i][1]; m[6] = slots[i][2]; });
-        });
+        season.leagues[l.id].days.forEach(function (day) { day.forEach(function (m) { if (m.length < 7) { m[4] = m[4] || 'Sa'; m[5] = m[5] || '15:30'; m[6] = ''; } }); });
       });
       FR.cupList(season).forEach(function (cup) {
         cup.rounds.forEach(function (r) {
@@ -61,6 +62,7 @@
   FR.editable = function (season) { return season === FR.current(FR.state) && season.status !== 'closed'; };
 
   function changed(season) {
+    FR.updateSchedule(season);
     FR.syncRelegation(season);
     var p = FR.progress(season);
     season.status = p.done ? 'done' : 'running';

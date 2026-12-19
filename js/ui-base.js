@@ -44,6 +44,14 @@
   UI.zonesFor = function (season, lid, rows) {
     var out = {};
     var z = FR.ZONES[lid];
+    if (lid === 'BL') {
+      // Europapokal je nach Pokalsieger (steht er fest und schon unter den ersten 6, rückt die Liga nach)
+      var places = {}, cup = season.cups && season.cups.dfb ? FR.cupChampion(season.cups.dfb) : null;
+      rows.forEach(function (r) { places[r.id] = r.pl; });
+      var eu = FR.euroSpots(places, cup);
+      rows.forEach(function (r) { if (r.pl >= 18) out[r.id] = 'down'; else if (eu[r.id]) out[r.id] = eu[r.id]; });
+      return out;
+    }
     if (z) {
       rows.forEach(function (r) { for (var i = 0; i < z.length; i++) if (r.pl >= z[i][0] && r.pl <= z[i][1]) out[r.id] = z[i][2]; });
       return out;
@@ -135,13 +143,14 @@
   };
   // Spiele nach Anstoßzeit gruppieren; die Zeit steht mittig als Kopf über dem ersten Spiel, die Farbe zeigt die Art
   // (golden Topspiel, blau regional, orange alle gleichzeitig). items: [{wd, time, kind, html}]
-  var KIND = { top: 'Topspiel', reg: 'Regional', konf: 'Konferenz', gleich: 'alle gleichzeitig' };
+  var KIND = { top: 'Topspiel', reg: 'Regional', konf: 'Konferenz', gleich: 'alle gleichzeitig', offen: 'noch nicht angesetzt' };
   UI.slotList = function (items) {
     var out = '', last = null;
     items.slice().sort(function (a, b) { return FR.byKickoff(a, b) || a.n - b.n; }).forEach(function (it) {
       var key = it.wd + '|' + it.time + '|' + (it.kind || '');
       if (key !== last) {
-        out += '<div class="slot-head' + (it.kind ? ' k-' + it.kind : '') + '" title="' + (KIND[it.kind] || '') + '"><b>' + esc(FR.WD_LONG[it.wd] || it.wd || '') + '</b> ' + esc(it.time || '') + ' Uhr</div>';
+        out += it.kind === 'offen' ? '<div class="slot-head k-offen"><b>Termin noch offen</b></div>' :
+          '<div class="slot-head' + (it.kind ? ' k-' + it.kind : '') + '" title="' + (KIND[it.kind] || '') + '"><b>' + esc(FR.WD_LONG[it.wd] || it.wd || '') + '</b> ' + esc(it.time || '') + ' Uhr</div>';
         last = key;
       }
       out += it.html;

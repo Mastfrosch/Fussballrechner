@@ -179,7 +179,7 @@
           var r = g.w ? (g.w === id ? 'S' : 'N') : gf > ga ? 'S' : gf < ga ? 'N' : 'U';
           res = '<span class="form"><i class="' + r + '">' + r + '</i></span>';
         }
-        return '<tr><td class="l nowrap muted">' + esc((FR.WD_LONG[g.d] || g.d) + ' ' + (g.t || '')) + '</td><td class="l">' + (g.tag ? '<span class="comp-tag">' + esc(g.tag) + '</span> ' : '') + esc(g.rd) + '</td><td class="pair">' + UI.pairing(g.h, g.a, g.score || (g.hg == null ? '–:–' : g.hg + ':' + g.ag)) + '</td><td>' + res + '</td></tr>';
+        return '<tr><td class="l nowrap muted">' + esc(g.d ? (FR.WD_LONG[g.d] || g.d) + ' ' + (g.t || '') : 'Termin offen') + '</td><td class="l">' + (g.tag ? '<span class="comp-tag">' + esc(g.tag) + '</span> ' : '') + esc(g.rd) + '</td><td class="pair">' + UI.pairing(g.h, g.a, g.score || (g.hg == null ? '–:–' : g.hg + ':' + g.ag)) + '</td><td>' + res + '</td></tr>';
       }).join('');
     };
     var opts = FR.state.seasons.map(function (s) { return '<option value="#/verein/' + id + '/spiele/' + s.year + '"' + (s.year === y ? ' selected' : '') + '>' + s.name + '</option>'; }).reverse().join('');
@@ -497,7 +497,7 @@
       .map(function (t) { return '<div class="tile" style="--c:' + t[2] + '"><b>' + t[1] + '</b><span>' + t[0] + '</span></div>'; }).join('');
     var c3 = card('2 · Pokale, Europapokal und Titel',
       '<p>Im DFB-Pokal zählt die Runde, die ein Verein erreicht: je weiter, desto mehr. Der Sieger bekommt zusätzlich einen Titel.</p><div class="vbars">' + dfbBars + '</div>' +
-      '<p>Dazu kommen Meistertitel, Europapokal (Platz 1–4 Champions League, 5 Europa League, 6 Conference League; der Pokalsieger spielt Europa League) und die Landespokale:</p><div class="tiles">' + tiles + '</div>');
+      '<p>Dazu kommen Meistertitel, Europapokal (im Rechner Platz 1–4 Champions League, 5–6 Europa League, 7 Conference League; der Pokalsieger spielt Europa League, steht er schon unter den ersten 6, spielt der 7. Europa League und der 8. Conference League) und die Landespokale:</p><div class="tiles">' + tiles + '</div>');
     // Bild 4: Gewicht nach Alter
     var Wd = 820, H = 150, yb = 120, xs = function (a) { return 30 + (a - 1) * (Wd - 40) / 49; }, ys = function (w) { return yb - w * 50; };
     var g = '<svg class="ex-svg" viewBox="0 0 ' + Wd + ' ' + H + '" role="img" aria-label="Gewicht nach Alter einer Saison">';

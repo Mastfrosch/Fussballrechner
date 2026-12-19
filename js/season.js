@@ -267,11 +267,15 @@
     var cal = FR.buildCalendar(Math.round(Math.log(landSize) / Math.LN2));
     var season = { year: y, name: FR.seasonName(y), status: 'running', weeks: cal.weeks, relWeeks: cal.rel,
       leagues: {}, relegation: {}, picks: {}, cups: {} };
+    // Startaufstellung: Europapokal bzw. Absteiger oben, Aufsteiger unten, dazwischen nach Ansehen
+    FR.LEAGUES.forEach(function (l) { season.leagues[l.id] = { teams: compositions[l.id].slice() }; });
+    var tags = FR.seasonTags ? FR.seasonTags(season, prev || null) : {};
     FR.LEAGUES.forEach(function (l) {
-      var teams = compositions[l.id].slice();
-      season.leagues[l.id] = { teams: teams, weeks: cal.leagues[l.id], days: FR.buildLeagueSchedule(l.id, teams, y, rep) };
+      var teams = FR.startOrder(l.id, season.leagues[l.id].teams, tags, rep);
+      season.leagues[l.id] = { teams: teams, weeks: cal.leagues[l.id], days: FR.buildLeagueSchedule(l.id, teams, y), fixed: 0 };
     });
     if (FR.setupCups) FR.setupCups(season, prev, rep, cal);
+    FR.updateSchedule(season, prev || null);
     return season;
   };
 

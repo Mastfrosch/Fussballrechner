@@ -3,6 +3,13 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-19', t: '19:54', punkte: [
+      'Europapokal: 1–4 CL, 5–6 EL, 7 ECL, Pokalsieger EL (ist er schon unter den ersten 6: 7. EL, 8. ECL)',
+      'Tabelle vor dem Start: Europapokal bzw. Absteiger oben, Aufsteiger unten, dazwischen nach Ansehen',
+      'Neue Terminierung in Blöcken (1.–6., dann je 4, Rückrunde neu), neue Anstoßzeiten je Liga, letzte 2 Spieltage alle gleichzeitig',
+      'Topspiele nach Ansehen und aktuellem Erfolg, regional nach Anreise; jeder Verein hat jeden Termin mindestens einmal',
+      'Neuer Reiter „Terminierung“ in jeder Liga: Blöcke, wie oft und wann'
+    ] },
     { d: '2026-12-19', t: '17:53', punkte: [
       'Meister nur noch mit (M), ohne extra (CL)',
       'Pokalsieger mit (EL) (P), wenn er nicht über die Liga in die Champions League kommt'

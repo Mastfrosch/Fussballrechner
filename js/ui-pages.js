@@ -102,7 +102,9 @@
     return UI.gameRow({ h: m[0], a: m[1], hg: m[2], ag: m[3], key: 'L|' + lid + '|' + md + '|' + i, editable: FR.editable(season), hin: UI.firstLeg(season, lid, md, i) });
   };
   UI.leagueDayGames = function (season, lid, md) {
-    return UI.slotList(season.leagues[lid].days[md - 1].map(function (m, i) {
+    var open = FR.dayOpen(season, lid, md);
+    var note = open ? '<div class="md-note">Die Anstoßzeiten für den ' + open.from + '.–' + open.to + '. Spieltag werden nach dem ' + open.after + '. Spieltag angesetzt. <a href="#/liga/' + lid + '/termine">Terminierung</a></div>' : '';
+    return note + UI.slotList(season.leagues[lid].days[md - 1].map(function (m, i) {
       return { n: i, wd: m[4], time: m[5], kind: m[6] || '', html: UI.leagueGame(season, lid, md, i, m) };
     }));
   };
@@ -157,7 +159,7 @@
       var score = g.hg == null ? '' : '<b>' + esc(g.score || (home ? g.hg + ':' + g.ag : g.ag + ':' + g.hg)) + '</b> ';
       var link = g.hg == null && FR.editable(season) ? ' <a class="btn small" href="#/runde/' + g.wk + '">Eintragen</a>' : '';
       return '<div class="fav-line"><span class="muted fav-l">' + label + '</span><span class="grow">' + score + (home ? 'gegen ' : 'bei ') + UI.club(opp, { cls: 'sm' }) +
-        ' <span class="muted">· ' + esc(g.comp) + ', ' + esc(g.rd) + (g.hg == null ? ', ' + esc((FR.WD_LONG[g.d] || g.d || '') + ' ' + (g.t || '')) + ' Uhr' : '') + '</span></span>' + link + '</div>';
+        ' <span class="muted">· ' + esc(g.comp) + ', ' + esc(g.rd) + (g.hg == null ? (g.d ? ', ' + esc((FR.WD_LONG[g.d] || g.d) + ' ' + (g.t || '')) + ' Uhr' : ', Termin noch offen') : '') + '</span></span>' + link + '</div>';
     };
     var pos = row ? '<b>' + row.pl + '. Platz</b> in der ' + esc(FR.L[lid].name) + ' · ' + row.pkt + ' Punkte · ' + row.tg + ':' + row.gt + ' Tore ' + UI.form(row.form) : 'Amateurliga, keine Ligaspiele';
     return '<div class="card fav-card"><div class="card-head">' + UI.crest(id) + '<h3><a href="#/verein/' + id + '">' + esc(FR.nameOf(id)) + '</a></h3><span class="grow"></span><a class="btn small" href="#/verein/' + id + '/spiele">Alle Spiele</a></div>' +
@@ -195,7 +197,7 @@
   UI.actions.simCups = function () { FR.simCups(FR.current(FR.state)); UI.render(); };
 
   // ---------- Liga ----------
-  var LEAGUE_TABS = [['tabelle', 'Tabelle & Spieltag'], ['heimaus', 'Heim/Auswärts'], ['hinrueck', 'Hin-/Rückrunde'], ['kreuz', 'Kreuztabelle'], ['verlauf', 'Tabellenverlauf'], ['statistik', 'Statistik'], ['ewig', 'Ewige Tabelle'], ['historie', 'Meister & Historie']];
+  var LEAGUE_TABS = [['tabelle', 'Tabelle & Spieltag'], ['heimaus', 'Heim/Auswärts'], ['hinrueck', 'Hin-/Rückrunde'], ['kreuz', 'Kreuztabelle'], ['verlauf', 'Tabellenverlauf'], ['statistik', 'Statistik'], ['termine', 'Terminierung'], ['ewig', 'Ewige Tabelle'], ['historie', 'Meister & Historie']];
   UI.pages.liga = function (route) {
     var lid = FR.L[route[1]] ? route[1] : 'BL';
     var tab = route[2] || 'tabelle';
@@ -234,6 +236,54 @@
     if (target) extra = '<div style="margin-top:16px">' + UI.relegationBox(season, target) + '</div>';
     return '<div class="twin">' + left + right + '</div>' + extra;
   };
+  // ---------- Terminierung: wer wann wie oft ----------
+  var KIND_NAME = { top: 'Topspiel', reg: 'Regional', konf: 'Konferenz', '': 'Normal', gleich: 'alle gleichzeitig' };
+  UI.leagueTabs.termine = function (season, lid) {
+    var S = FR.slotStats(season, lid), cols = S.cols, order = FR.table(season, lid);
+    var label = function (c) { return c.wd + ' ' + c.time; };
+    var short = function (c) { return c.wd + c.time.slice(0, 2); };
+    // Blöcke
+    var blocks = S.blocks.length ? '<div class="card"><div class="card-head"><h2>Ansetzung in Blöcken</h2><span class="grow"></span><span class="muted">Spieltag 1–6 zum Saisonstart, dann je 4 Spieltage; mit der Rückrunde beginnt es neu</span></div><div class="card-body"><div class="blocks">' +
+      S.blocks.map(function (b) {
+        var fin = b.to >= S.finalFrom;
+        return '<div class="blk' + (b.fixed ? ' on' : '') + '"><b>' + (b.from === b.to ? b.from + '.' : b.from + '.–' + b.to + '.') + ' Spieltag</b><span>' +
+          (b.fixed ? 'angesetzt' : 'nach dem ' + b.after + '. Spieltag') + '</span>' + (fin ? '<small>' + (S.finalFrom) + '.–' + b.to + '. alle gleichzeitig, ' + FR.WD_LONG[S.final[0]] + ' ' + S.final[1] + '</small>' : '') + '</div>';
+      }).join('') + '</div></div></div>' : '<div class="card"><div class="card-body muted">Diese Saison wurde noch nach der alten Terminierung angesetzt.</div></div>';
+    // Wie oft
+    var head = '<tr><th>#</th><th class="l">Verein</th>' + cols.map(function (c) { return '<th class="tk k-' + (c.kind || 'normal') + '" title="' + esc(KIND_NAME[c.kind] || '') + '">' + esc(label(c)) + '<small>' + esc(KIND_NAME[c.kind] || '') + '</small></th>'; }).join('') +
+      '<th title="Die letzten beiden Spieltage, alle gleichzeitig">Letzte 2</th><th>Offen</th></tr>';
+    var body = order.map(function (r) {
+      var x = S.rows[r.id];
+      return '<tr data-id="' + r.id + '"><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td>' +
+        cols.map(function (c, k) {
+          var n = x.n[k], p = x.p[k], tot = n + p;
+          return '<td data-sort="' + tot + '" class="' + (tot ? '' : 'zero') + '">' + (tot ? '<b>' + n + '</b>' + (p ? '<small class="plan">+' + p + '</small>' : '') : '–') + '</td>';
+        }).join('') + '<td class="muted">' + (x.gleich || '–') + '</td><td class="muted">' + (x.offen || '–') + '</td></tr>';
+    }).join('');
+    var often = '<div class="card"><div class="card-head"><h2>Wie oft</h2><span class="grow"></span><span class="muted"><b>gespielt</b> <small class="plan">+angesetzt</small> · rot: Termin noch nicht dran (jeder Verein hat jeden Termin mindestens einmal)</span></div>' +
+      '<div class="card-body flush"><table class="t termin-t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
+    // Wann
+    var nd = season.leagues[lid].days.length, mds = '';
+    for (var d = 1; d <= nd; d++) mds += '<th class="' + (d === Math.ceil(nd / 2) + 1 ? 'rr' : '') + '">' + d + '</th>';
+    var grid = order.map(function (r) {
+      var x = S.rows[r.id];
+      return '<tr data-id="' + r.id + '"><td class="l team">' + UI.club(r.id, { cls: 'sm' }) + '</td>' + x.days.map(function (c, d) {
+        if (!c) return '<td></td>';
+        var m = c.m, opp = c.home ? m[1] : m[0];
+        var tip = (d + 1) + '. Spieltag: ' + FR.nameOf(m[0]) + ' – ' + FR.nameOf(m[1]) + (c.played ? ' ' + m[2] + ':' + m[3] : '') + ', ' +
+          (c.k === 'offen' ? 'Termin offen' : (FR.WD_LONG[m[4]] || m[4]) + ' ' + m[5] + ' (' + (KIND_NAME[m[6]] || '') + ')');
+        var txt = c.k === 'offen' ? '·' : c.k === 'gleich' ? 'Sa' + m[5].slice(0, 2) : short(cols[c.k]);
+        var kind = c.k === 'offen' ? 'offen' : c.k === 'gleich' ? 'gleich' : (cols[c.k].kind || 'normal');
+        return '<td class="' + (d === Math.ceil(nd / 2) ? 'rr' : '') + '"><span class="tc k-' + kind + (c.played ? '' : ' plan') + (c.home ? ' home' : '') + '" title="' + esc(tip) + '">' + txt + '</span></td>';
+      }).join('') + '</tr>';
+    }).join('');
+    var kinds = ['top', 'reg', 'konf', 'normal', 'gleich'].filter(function (k) { return k === 'gleich' || cols.some(function (c) { return (c.kind || 'normal') === k; }); });
+    var legend = '<div class="legend tlegend">' + kinds.map(function (k) { return '<span class="tc k-' + k + '">' + (KIND_NAME[k === 'normal' ? '' : k]) + '</span>'; }).join('') +
+      '<span class="muted">fett: Heimspiel · blass: angesetzt, noch nicht gespielt · Punkt: Termin noch offen</span></div>';
+    var when = '<div class="card"><div class="card-head"><h2>Wann</h2></div><div class="card-body flush scroll-x"><table class="t termin-grid nosort"><thead><tr><th class="l">Verein</th>' + mds + '</tr></thead><tbody>' + grid + '</tbody></table></div>' + legend + '</div>';
+    return blocks + often + when;
+  };
+
   UI.actions.clearDay = function (b) {
     var lid = b.getAttribute('data-lid'), md = +b.getAttribute('data-md');
     UI.confirm(md + '. Spieltag leeren?', 'Alle eingetragenen Ergebnisse des ' + md + '. Spieltags der ' + FR.L[lid].name + ' werden gelöscht.', 'Leeren', function () {

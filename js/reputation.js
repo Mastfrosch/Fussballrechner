@@ -64,7 +64,24 @@
   // Der Pokalsieger spielt Europa League. Steht er schon auf Platz 1–5, rücken der 6. (Europa League)
   // und der 7. (Conference League) nach; ist er selbst 6., geht die Conference League an den 7.
   // places: {Id: Platz}; cup: Id des Pokalsiegers; cupPl: sein Platz, wenn er nicht in places steht
+  // Europapokal im Rechner: 1–4 Champions League, 5–6 Europa League, 7 Conference League, der DFB-Pokalsieger Europa League.
+  // Steht der Pokalsieger schon unter den ersten 6, rückt die Liga nach: 5–7 Europa League, 8 Conference League.
+  // Ist er Siebter, spielt er Europa League und der Achte Conference League.
   FR.euroSpots = function (places, cup, cupPl) {
+    var by = {}, q = {};
+    Object.keys(places).forEach(function (id) {
+      var p = places[id]; by[p] = id;
+      if (p <= 4) q[id] = 'cl'; else if (p <= 6) q[id] = 'el';
+    });
+    var cp = cup && places[cup] ? places[cup] : cupPl;
+    if (cp && cp <= 6) { if (by[7]) q[by[7]] = 'el'; if (by[8]) q[by[8]] = 'ecl'; return q; }
+    if (cup) q[cup] = 'el';
+    var e = cp === 7 ? 8 : 7;
+    if (by[e]) q[by[e]] = 'ecl';
+    return q;
+  };
+  // Echte Vergabe seit 2021/22 (für die reale Historie): 1–4 CL, 5 EL, 6 ECL, Pokalsieger EL
+  function euroSpotsReal(places, cup, cupPl) {
     var by = {}, q = {};
     Object.keys(places).forEach(function (id) {
       var p = places[id]; by[p] = id;
@@ -76,7 +93,7 @@
     var e = cp === 6 ? 7 : 6;
     if (by[e]) q[by[e]] = 'ecl';
     return q;
-  };
+  }
   var EURO_NAME = { cl: 'Champions League', el: 'Europa League', ecl: 'Conference League' };
   FR.euroName = function (k) { return EURO_NAME[k] || ''; };
 
@@ -181,7 +198,7 @@
         var free = []; for (var p = 1; p <= blN[y]; p++) if (!taken[p]) free.push(p);
         if (free.length === 1) cupPl = free[0];
       }
-      var eu = FR.euroSpots(places, w && w.id, cupPl);
+      var eu = euroSpotsReal(places, w && w.id, cupPl);
       Object.keys(eu).forEach(function (id) { push(id, { year: +y, kind: 'euro', eu: eu[id], label: 'Europapokal: ' + EURO_NAME[eu[id]], pts: A.euro[eu[id]] }); });
     });
     var champ = FR.placePoints(1, 1, 18, 0, 3);
@@ -270,13 +287,13 @@
     Object.keys(out).forEach(function (id) { if (out[id].indexOf('M') >= 0) out[id] = out[id].filter(function (t) { return t !== 'CL'; }); });
     return out;
   }
-  FR.seasonTags = function (season) {
-    return FR.perm('tags:' + season.year, function () { return tidyTags(seasonTagsRaw(season)); });
+  FR.seasonTags = function (season, prev) {
+    if (prev === undefined) { var idx = FR.state.seasons.indexOf(season); prev = idx > 0 ? FR.state.seasons[idx - 1] : null; }
+    return FR.perm('tags:' + season.year, function () { return tidyTags(seasonTagsRaw(season, prev)); });
   };
-  function seasonTagsRaw(season) {
+  function seasonTagsRaw(season, prev) {
     return (function () {
       var out = {}, add = function (id, t) { if (id && FR.TEAMS[id]) (out[id] || (out[id] = [])).push(t); };
-      var idx = FR.state.seasons.indexOf(season), prev = idx > 0 ? FR.state.seasons[idx - 1] : null;
       if (prev) {
         var tab = FR.table(prev, 'BL'), places = {}, cup = prev.cups.dfb && FR.cupChampion(prev.cups.dfb);
         add(tab[0].id, 'M'); add(cup, 'P');

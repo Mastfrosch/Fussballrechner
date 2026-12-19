@@ -32,21 +32,23 @@
   FR.STATES = Object.keys(FR.STATE_RG).sort(function (a, b) { return a.localeCompare(b, 'de'); });
   FR.halfOfState = function (st) { var rg = FR.L[FR.STATE_RG[st]]; return rg ? rg.half : ''; };
 
-  // Tabellenzonen (nur Anzeige)
+  // Tabellenzonen (nur Anzeige). Europapokal in der Bundesliga: 1–4 CL, 5–6 EL, 7 ECL; der DFB-Pokalsieger spielt EL.
+  // Steht er schon unter den ersten 6, bekommt die Liga einen EL-Platz mehr (5–7 EL, 8 ECL), siehe FR.euroSpots.
   FR.ZONES = {
-    BL:  [[1, 4, 'cl', 'Champions League'], [5, 5, 'el', 'Europa League'], [6, 6, 'ecl', 'Conference League'], [18, 20, 'down', 'Abstieg']],
+    BL:  [[1, 4, 'cl', 'Champions League'], [5, 6, 'el', 'Europa League'], [7, 7, 'ecl', 'Conference League'], [18, 20, 'down', 'Abstieg']],
     BL2: [[1, 3, 'up', 'Aufstieg'], [18, 20, 'down', 'Abstieg']],
     BL3: [[1, 3, 'up', 'Aufstieg'], [17, 20, 'down', 'Abstieg']]
   };
 
-  // Anstoßzeiten je Liga: [Tag, Uhrzeit, Art, Anzahl]. Art: top (Topspiel), reg (regional, kurze Anreise),
-  // konf (Konferenz) oder leer. Topspiele in der Reihenfolge ihrer Wichtigkeit. final: Zeit am letzten Spieltag (alle gleichzeitig).
+  // Anstoßzeiten je Liga: [Tag, Uhrzeit, Art, Anzahl, Gewicht]. Art: top (Topspiel), reg (regional, kurze Anreise),
+  // konf (Konferenz) oder leer (normal, ohne Regel). Gewicht: das wichtigere Topspiel bekommt 1.
+  // final: alle gleichzeitig an den letzten beiden Spieltagen (Samstag). opener: Eröffnungsspiel mit dem Meister.
   FR.SLOTS = {
-    BL:  { slots: [['Sa', '18:30', 'top', 1], ['Fr', '20:30', 'top', 1], ['Sa', '15:30', 'konf', 6], ['So', '15:30', 'reg', 1], ['So', '17:30', 'reg', 1]], final: ['Sa', '15:30'] },
-    BL2: { slots: [['Sa', '20:30', 'top', 1], ['Fr', '18:30', 'reg', 2], ['Sa', '13:30', 'konf', 4], ['So', '13:30', 'konf', 3]], final: ['So', '15:30'] },
-    BL3: { slots: [['Sa', '16:30', 'top', 1], ['Fr', '19:00', 'top', 1], ['Sa', '14:00', 'konf', 5], ['So', '13:30', 'reg', 1], ['So', '16:30', 'reg', 1], ['So', '19:30', 'reg', 1]], final: ['Sa', '14:00'] },
-    L4:  { slots: [['Sa', '18:00', 'top', 1], ['Fr', '19:00', 'reg', 2], ['Sa', '14:00', 'konf', 4], ['So', '13:30', 'reg', 2]], final: ['Sa', '14:00'] },
-    RG:  { slots: [['Sa', '16:00', 'top', 1], ['Fr', '18:00', 'reg', 2], ['Sa', '13:00', 'konf', 3], ['So', '13:00', '', 2]], final: ['Sa', '14:00'] }
+    BL:  { slots: [['Fr', '20:30', 'top', 1, 0.85], ['Sa', '15:30', 'konf', 6], ['Sa', '18:30', 'top', 1, 1], ['So', '15:30', '', 1], ['So', '17:30', 'reg', 1]], final: ['Sa', '15:30'], opener: 'Fr|20:30' },
+    BL2: { slots: [['Fr', '18:30', 'reg', 2], ['Sa', '13:30', 'konf', 4], ['Sa', '20:30', 'top', 1, 1], ['So', '13:30', 'konf', 3]], final: ['Sa', '13:30'] },
+    BL3: { slots: [['Fr', '19:00', 'reg', 1], ['Sa', '14:00', 'konf', 5], ['Sa', '16:30', 'top', 1, 1], ['So', '13:30', '', 1], ['So', '16:30', 'reg', 1], ['So', '19:30', 'reg', 1]], final: ['Sa', '14:00'] },
+    L4:  { slots: [['Fr', '19:00', 'reg', 2], ['Sa', '14:00', 'konf', 3], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
+    RG:  { slots: [['Sa', '14:00', 'konf', 4], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] }
   };
   FR.slotsFor = function (lid) {
     if (FR.SLOTS[lid]) return FR.SLOTS[lid];
