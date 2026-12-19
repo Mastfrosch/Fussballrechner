@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-19', t: '16:14', punkte: [
+      'Startseite: Schild „Mein Verein“ neben dem Vereinsnamen entfernt'
+    ] },
     { d: '2026-12-19', t: '16:10', titel: 'Startseite', punkte: [
       'Startseite selbst anpassen: Kacheln verschieben, Breite wählen, ausblenden; Inhalte passen sich der Breite an',
       'Ligen: ganze Zeile leicht eingefärbt (Platz 1 golden, Champions League blau, Aufstieg grün, Relegation orange)',

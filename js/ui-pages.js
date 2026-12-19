@@ -157,7 +157,7 @@
         ' <span class="muted">· ' + esc(g.comp) + ', ' + esc(g.rd) + (g.hg == null ? ', ' + esc((FR.WD_LONG[g.d] || g.d || '') + ' ' + (g.t || '')) + ' Uhr' : '') + '</span></span>' + link + '</div>';
     };
     var pos = row ? '<b>' + row.pl + '. Platz</b> in der ' + esc(FR.L[lid].name) + ' · ' + row.pkt + ' Punkte · ' + row.tg + ':' + row.gt + ' Tore ' + UI.form(row.form) : 'Amateurliga, keine Ligaspiele';
-    return '<div class="card fav-card"><div class="card-head">' + UI.crest(id) + '<h3><a href="#/verein/' + id + '">' + esc(FR.nameOf(id)) + '</a></h3><span class="tag">Mein Verein</span><span class="grow"></span><a class="btn small" href="#/verein/' + id + '/spiele">Alle Spiele</a></div>' +
+    return '<div class="card fav-card"><div class="card-head">' + UI.crest(id) + '<h3><a href="#/verein/' + id + '">' + esc(FR.nameOf(id)) + '</a></h3><span class="grow"></span><a class="btn small" href="#/verein/' + id + '/spiele">Alle Spiele</a></div>' +
       '<div class="card-body"><div class="fav-pos">' + pos + '</div>' + (n && n < 4 ? '' : line(last, 'Zuletzt') + line(next, 'Als Nächstes')) +
       (!next && !last ? '<div class="muted">In dieser Saison keine Spiele.</div>' : '') + '</div></div>';
   };
