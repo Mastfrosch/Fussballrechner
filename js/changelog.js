@@ -3,6 +3,16 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-19', t: '20:24', punkte: [
+      'Terminierung per Knopf „Jetzt terminieren“ (nächster Block erst, wenn der davor fertig ist); normal und Konferenz zusammengelegt; alle Regeln im Reiter Terminierung',
+      'Pokal: Runden wie Spieltage umschalten; Liga als Zahl am Namen (blau Profitopf, orange Amateurtopf); Bundesland unter dem Namen, auch in der Liga',
+      'Nichts verschiebt sich mehr beim Eintragen; Form-Spalte nur so breit wie 5 Spiele',
+      'Start: ausgeschiedene Pokalvereine grau, beim Überfahren Runde, Ergebnis, Gegner',
+      'Chronik: Überraschung = Sieg gegen höhere Liga, Sensation = 5.000 Ansehen Unterschied',
+      'DFB-Pokal: keine zweiten Startplätze, dafür 8 aus der 3. Bundesliga',
+      '1. Saison ohne (M), (CL) usw.; Ansehen ohne echte Europapokal-, DFB-Pokal- und Landespokal-Punkte',
+      'Titelsammler: Rechner-Spalten wieder schlicht'
+    ] },
     { d: '2026-12-19', t: '19:54', punkte: [
       'Europapokal: 1–4 CL, 5–6 EL, 7 ECL, Pokalsieger EL (ist er schon unter den ersten 6: 7. EL, 8. ECL)',
       'Tabelle vor dem Start: Europapokal bzw. Absteiger oben, Aufsteiger unten, dazwischen nach Ansehen',

@@ -80,20 +80,6 @@
     if (by[e]) q[by[e]] = 'ecl';
     return q;
   };
-  // Echte Vergabe seit 2021/22 (für die reale Historie): 1–4 CL, 5 EL, 6 ECL, Pokalsieger EL
-  function euroSpotsReal(places, cup, cupPl) {
-    var by = {}, q = {};
-    Object.keys(places).forEach(function (id) {
-      var p = places[id]; by[p] = id;
-      if (p <= 4) q[id] = 'cl'; else if (p === 5) q[id] = 'el';
-    });
-    var cp = cup && places[cup] ? places[cup] : cupPl;
-    if (cp && cp <= 5) { if (by[6]) q[by[6]] = 'el'; if (by[7]) q[by[7]] = 'ecl'; return q; }
-    if (cup) q[cup] = 'el';
-    var e = cp === 6 ? 7 : 6;
-    if (by[e]) q[by[e]] = 'ecl';
-    return q;
-  }
   var EURO_NAME = { cl: 'Champions League', el: 'Europa League', ecl: 'Conference League' };
   FR.euroName = function (k) { return EURO_NAME[k] || ''; };
 
@@ -188,19 +174,7 @@
         if (lv === 1 && FR.TEAMS[id]) { (bl[r[0]] = bl[r[0]] || {})[id] = r[2]; blN[r[0]] = r[3]; }
       });
     });
-    // Europapokal der realen Bundesliga-Saisons; ein Pokalsieger ohne eigene Zeile (nicht im Rechner) bekommt den freien Platz
-    var dfbWin = {};
-    R.dfb.forEach(function (f) { dfbWin[f[0] - 1] = { id: f[3] || '', name: f[2] }; });
-    Object.keys(bl).forEach(function (y) {
-      var places = bl[y], w = dfbWin[y], cupPl = null;
-      if (w && !w.id) {
-        var taken = {}; Object.keys(places).forEach(function (id) { taken[places[id]] = 1; });
-        var free = []; for (var p = 1; p <= blN[y]; p++) if (!taken[p]) free.push(p);
-        if (free.length === 1) cupPl = free[0];
-      }
-      var eu = euroSpotsReal(places, w && w.id, cupPl);
-      Object.keys(eu).forEach(function (id) { push(id, { year: +y, kind: 'euro', eu: eu[id], label: 'Europapokal: ' + EURO_NAME[eu[id]], pts: A.euro[eu[id]] }); });
-    });
+    // Europapokal-, DFB-Pokal- und Landespokal-Punkte gibt es erst aus Saisons im Rechner, aus der echten Geschichte nur Ligaplätze und Titel
     var champ = FR.placePoints(1, 1, 18, 0, 3);
     R.meister.forEach(function (m) {
       var y = m[0] - 1;
@@ -214,15 +188,12 @@
     [['dfb', 'DFB-Pokal'], ['fdgb', 'FDGB-Pokal']].forEach(function (c) {
       R[c[0]].forEach(function (f) {
         var y = f[0] - 1;
-        push(f[3], { year: y, sn: f[1], kind: 'dfb', keep: true, label: c[1] + ': Sieger', pts: A.dfb.Finale });
         push(f[3], { year: y, sn: f[1], kind: 'titel', title: true, label: c[1] + '-Titel', pts: A.dfbTitle });
-        if (!f[7]) push(f[6], { year: y, sn: f[1], kind: 'dfb', keep: true, label: c[1] + ': Finale', pts: A.dfb.Finale });
       });
     });
     Object.keys(R.land).forEach(function (id) {
       R.land[id].forEach(function (l) {
         var y = l[1] - 1, sn = FR.seasonName(y);
-        push(id, { year: y, sn: sn, kind: 'land', label: 'Landespokal ' + l[0] + ': Sieger', pts: A.land.Finale });
         push(id, { year: y, sn: sn, kind: 'titel', title: true, label: 'Titel Landespokal ' + l[0], pts: A.landTitle });
       });
     });
@@ -303,20 +274,7 @@
         FR.transitionPlan(prev).moves.forEach(function (m) { add(m.id, m.type === 'up' ? 'Auf' : 'Ab'); });
         return out;
       }
-      var y = season.year - 1, R = FR.REAL(), H = (globalThis.window || globalThis).FR_HIST;
-      R.meister.forEach(function (m) { if (m[0] - 1 === y) add(m[3], 'M'); });
-      R.dfb.forEach(function (f) { if (f[0] - 1 === y) add(f[3], 'P'); });
-      var real = realLines();
-      Object.keys(real).forEach(function (id) { real[id].forEach(function (l) { if (l.kind === 'euro' && l.year === y && l.eu) add(id, l.eu.toUpperCase()); }); });
-      // Auf- und Abstieg nur, wo die Ligen von früher und im Rechner zusammenpassen (bis zur 3. Liga)
-      if (H) FR.LEAGUES.forEach(function (l) {
-        season.leagues[l.id].teams.forEach(function (id) {
-          var row = (H.rows[id] || []).filter(function (r) { return r[0] === y; })[0];
-          var was = row ? row[1] : 9, now = l.level;
-          if (Math.min(was, now) > 3 || was === now) return;
-          add(id, now < was ? 'Auf' : 'Ab');
-        });
-      });
+      // erste Saison: noch keine Kennzeichen, erst nach einer Saison im Rechner
       return out;
     })();
   }

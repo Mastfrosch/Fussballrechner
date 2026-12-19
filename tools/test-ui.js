@@ -34,6 +34,7 @@ function allPages(tag) {
   FR.LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
   FR.LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'termine', 'ewig', 'historie'].forEach(t => routes.push(['liga', l.id, t])));
   ['dfb', 'Bayern', 'Bremen'].forEach(k => ['runden', 'teilnehmer', 'quali', 'sieger'].forEach(t => routes.push(['pokal', k, t])));
+  ['dfb', 'Bayern'].forEach(k => ['0', '1', '9'].forEach(r => routes.push(['pokal', k, 'runden', r])));
   ids.forEach(id => ['uebersicht', 'spiele', 'bilanz', 'gegner', 'rekorde', 'ansehen'].forEach(t => routes.push(['verein', id, t])));
   routes.push(['verein', bay, 'gegner', s.leagues.BL.teams[3]]);
   UI.opts.side = 'home'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'h2'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'all';

@@ -163,12 +163,13 @@
       pros.slice().sort(byStrength(season, rep)).forEach(add);
     } else {
       pros.forEach(add);
-      FR.table(prev, 'BL3').forEach(function (r) { if (field.length < 44 && !has[r.id]) add(r.id); });
-      var extra = ['Bayern', 'Nordrhein-Westfalen', 'Niedersachsen', 'Baden-Württemberg'];
+      // 40 aus der 1. und 2. Bundesliga, die besten 8 der 3. Bundesliga, die 16 Landespokalsieger (keine zweiten Startplätze;
+      // ist der Sieger schon dabei, rückt der Finalist nach)
+      FR.table(prev, 'BL3').forEach(function (r) { if (field.length < 48 && !has[r.id]) add(r.id); });
       FR.STATES.forEach(function (st) {
         var cup = prev.cups.land && prev.cups.land[st];
         var picks = cup ? [FR.cupChampion(cup), FR.cupFinalist(cup)] : [];
-        var need = extra.indexOf(st) >= 0 ? 2 : 1;
+        var need = 1;
         var got = 0;
         picks.forEach(function (id) { if (got < need && id && !has[id]) { add(id); got++; } });
         if (got < need) {
@@ -207,17 +208,16 @@
     season.leagues.BL2.teams.forEach(function (id) { set(id, 'liga', FR.L.BL2.name + ' ' + season.name); });
     var n = Object.keys(out).length;
     FR.table(prev, 'BL3').forEach(function (r) {
-      if (n < 44 && inField[r.id] && !out[r.id]) { set(r.id, 'liga', FR.L.BL3.name + ' ' + prev.name + ', Platz ' + r.pl); n++; }
+      if (n < 48 && inField[r.id] && !out[r.id]) { set(r.id, 'liga', FR.L.BL3.name + ' ' + prev.name + ', Platz ' + r.pl); n++; }
     });
-    var extra = ['Bayern', 'Nordrhein-Westfalen', 'Niedersachsen', 'Baden-Württemberg'];
     FR.STATES.forEach(function (st) {
       var lc = prev.cups.land && prev.cups.land[st];
       if (!lc) return;
-      var champ = FR.cupChampion(lc), fin = FR.cupFinalist(lc), need = extra.indexOf(st) >= 0 ? 2 : 1, got = 0;
+      var champ = FR.cupChampion(lc), fin = FR.cupFinalist(lc), got = 0;
       [champ, fin].forEach(function (id) {
-        if (got >= need || !id || !inField[id] || out[id]) return;
+        if (got >= 1 || !id || !inField[id] || out[id]) return;
         if (id === champ) set(id, 'sieger', st);
-        else set(id, 'finale', st, out[champ] && out[champ].t !== 'sieger' ? 'Sieger ' + FR.nameOf(champ) + ' schon dabei' : 'zweiter Startplatz des Landes');
+        else set(id, 'finale', st, 'Sieger ' + FR.nameOf(champ) + ' schon dabei');
         got++;
       });
     });

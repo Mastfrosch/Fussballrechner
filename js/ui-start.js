@@ -191,17 +191,26 @@
       body = '<div class="cup-round"><div class="cup-line"><b>' + esc(cup.names[ri]) + '</b><span class="muted">' + esc(UI.cupTiming(season, cup, ri)) + '</span><span class="grow"></span>' + draw + '</div>' +
         '<div class="cup-prog"><div class="bar"><i style="width:' + (100 * done / r.ties.length) + '%"></i></div><span>' + done + ' von ' + r.ties.length + ' entschieden</span></div></div>';
       if (n >= 6) {
-        var still = [];
-        r.ties.forEach(function (t) { var w = FR.cupWinner(t); if (w) still.push(w); else still.push(t.h, t.a); });
-        var crests = function (ids) { return ids.map(function (id) { return '<a href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id) + '</a>'; }).join(''); };
-        var groups = [['Noch dabei', still]];
-        if (cup.key === 'dfb' && FR.dfbPots) {
-          var pro = {};
-          FR.dfbPots(season, cup).pro.forEach(function (id) { pro[id] = 1; });
-          groups = [['Profitopf', still.filter(function (id) { return pro[id]; })], ['Amateurtopf', still.filter(function (id) { return !pro[id]; })]];
-        }
+        // alle Teilnehmer an fester Stelle; Ausgeschiedene grau, beim Überfahren: Runde, Ergebnis, Gegner
+        var out = {};
+        cup.rounds.forEach(function (rr) {
+          rr.ties.forEach(function (t) {
+            var w = FR.cupWinner(t);
+            if (!w) return;
+            var l = w === t.h ? t.a : t.h;
+            out[l] = 'ausgeschieden, ' + rr.name + ': ' + FR.cupScoreFor(t, l) + ' gegen ' + FR.nameOf(w);
+          });
+        });
+        var crests = function (ids) {
+          return ids.map(function (id) {
+            return '<a href="#/verein/' + id + '"' + (out[id] ? ' class="out"' : '') + ' title="' + esc(FR.nameOf(id) + (out[id] ? ' – ' + out[id] : ' – noch dabei')) + '">' + UI.crest(id) + '</a>';
+          }).join('');
+        };
+        var groups = [['Teilnehmer', cup.teams]];
+        if (cup.key === 'dfb' && FR.dfbPots) { var pots = FR.dfbPots(season, cup); groups = [['Profitopf', pots.pro], ['Amateurtopf', pots.am]]; }
         body += groups.map(function (g) {
-          return '<div class="cup-still"><span class="cs-h">' + g[0] + '<b>' + (g[1].length ? 'noch ' + g[1].length : 'keiner mehr') + '</b></span><div>' + crests(g[1]) + '</div></div>';
+          var left = g[1].filter(function (id) { return !out[id]; }).length;
+          return '<div class="cup-still"><span class="cs-h">' + g[0] + '<b>' + (left ? 'noch ' + left : 'keiner mehr') + '</b></span><div>' + crests(g[1]) + '</div></div>';
         }).join('');
       }
     }

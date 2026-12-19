@@ -17,14 +17,18 @@
   FR.migrate = function (st) {
     st.seasons.forEach(function (season, si) {
       var rep = null, prev = si > 0 ? st.seasons[si - 1] : null;
-      if (season.status !== 'closed' && FR.LEAGUES.some(function (l) { return season.leagues[l.id].fixed == null; })) {
+      // Startaufstellung (einmalig je Regelstand) neu ordnen
+      if (season.status !== 'closed' && season.startOrder !== FR.START_ORDER) {
         var r0 = FR.ansehenAt(season.year), tags = FR.seasonTags(season, prev);
         FR.LEAGUES.forEach(function (l) { var pack = season.leagues[l.id]; pack.teams = FR.startOrder(l.id, pack.teams, tags, r0); });
+        season.startOrder = FR.START_ORDER;
         FR.invalidateAll();
-        FR.resetSchedule(season, prev);
       }
+      if (season.status !== 'closed' && FR.LEAGUES.some(function (l) { return season.leagues[l.id].fixed == null; })) FR.resetSchedule(season, prev);
       FR.LEAGUES.forEach(function (l) {
         season.leagues[l.id].days.forEach(function (day) { day.forEach(function (m) { if (m.length < 7) { m[4] = m[4] || 'Sa'; m[5] = m[5] || '15:30'; m[6] = ''; } }); });
+        // „normal“ gibt es nicht mehr, das ist Konferenz
+        if (season.status !== 'closed' && season.leagues[l.id].fixed != null) season.leagues[l.id].days.forEach(function (day) { day.forEach(function (m) { if (m[6] === '') m[6] = 'konf'; }); });
       });
       FR.cupList(season).forEach(function (cup) {
         cup.rounds.forEach(function (r) {
@@ -62,7 +66,6 @@
   FR.editable = function (season) { return season === FR.current(FR.state) && season.status !== 'closed'; };
 
   function changed(season) {
-    FR.updateSchedule(season);
     FR.syncRelegation(season);
     var p = FR.progress(season);
     season.status = p.done ? 'done' : 'running';
@@ -70,6 +73,12 @@
     FR.save();
   }
 
+  FR.terminieren = function (season, lid) {
+    if (!FR.editable(season) || !FR.terminNext(season, lid)) return false;
+    FR.invalidate();
+    FR.save();
+    return true;
+  };
   FR.setLeagueResult = function (season, lid, md, i, hg, ag) {
     if (!FR.editable(season)) return;
     var m = season.leagues[lid].days[md - 1][i];
@@ -149,6 +158,7 @@
       if (onlyLid && l.id !== onlyLid) return;
       season.leagues[l.id].days.forEach(function (day, d) {
         if (onlyMd && d + 1 !== onlyMd) return;
+        FR.autoTermin(season, l.id, d);
         day.forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(rnd); m[2] = g[0]; m[3] = g[1]; } });
       });
     });
@@ -223,6 +233,7 @@
       var pack = season.leagues[l.id];
       pack.weeks.forEach(function (w, d) {
         if (w !== wk) return;
+        FR.autoTermin(season, l.id, d);
         pack.days[d].forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(rnd); m[2] = g[0]; m[3] = g[1]; n++; } });
       });
     });

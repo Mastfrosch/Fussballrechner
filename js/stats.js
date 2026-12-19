@@ -394,9 +394,11 @@
             var w = FR.cupWinner(t);
             if (!w) return;
             var loser = w === t.h ? t.a : t.h;
-            var lw = FR.levelOf(season, w), ll = FR.levelOf(season, loser);
-            if (lw - ll >= 2 && r.name !== 'Finale') push({ comp: comp, kind: 'sensation', wk: cup.weeks[ri], at: r.name, id: w,
-              text: pre + 'Pokalsensation: ' + N(w) + ' schlägt ' + N(loser) + ' ' + FR.cupScoreFor(t, w).replace(/\.$/, '') + '.' });
+            // Sensation: Sieger hat mindestens 5.000 Ansehen weniger; Überraschung: Sieger spielt mindestens eine Liga tiefer
+            var lw = FR.levelOf(season, w), ll = FR.levelOf(season, loser), rep = FR.ansehenAt(season.year);
+            var sens = (rep[loser] || 0) - (rep[w] || 0) >= 5000, ueb = lw - ll >= 1;
+            if ((sens || ueb) && r.name !== 'Finale') push({ comp: comp, kind: sens ? 'sensation' : 'ueberraschung', wk: cup.weeks[ri], at: r.name, id: w,
+              text: pre + (sens ? 'Pokalsensation: ' : 'Pokalüberraschung: ') + N(w) + ' schlägt ' + N(loser) + ' ' + FR.cupScoreFor(t, w).replace(/\.$/, '') + '.' });
           });
           if (r.name === 'Finale' && r.ties[0]) {
             var f = r.ties[0];

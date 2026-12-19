@@ -21,6 +21,10 @@
     var name = o.short ? FR.shortName(id) : FR.nameOf(id);
     return '<a class="club" href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id, o.cls) + '<span class="club-name">' + esc(name) + '</span></a>';
   };
+  // Verein mit Bundesland klein unter dem Namen (Spielzeilen)
+  UI.clubSub = function (id) {
+    return '<a class="club club-2l" href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id) + '<span class="club-name">' + esc(FR.nameOf(id)) + '<small>' + esc(FR.team(id).bl || '') + '</small></span></a>';
+  };
   // Verein aus der realen Historie: Wappen des Vereins im Rechner mit dem damaligen Namen, sonst nur der Name
   UI.realClub = function (name, id, cls) {
     if (!id || !FR.TEAMS[id]) return '<span class="club noid"><span class="club-name">' + esc(name) + '</span></span>';
@@ -102,7 +106,7 @@
     o = o || {};
     var rep = FR.ansehenAt(season.year);
     var head = '<tr><th>#</th><th class="l">Verein</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th>' +
-      (o.form ? '<th class="l">Form</th>' : '') + (o.rep ? '<th>Ansehen</th>' : '') + '</tr>';
+      (o.form ? '<th class="l formc">Form</th>' : '') + (o.rep ? '<th>Ansehen</th>' : '') + '</tr>';
     var zones = o.noZones || o.side ? {} : UI.zonesFor(season, lid, FR.table(season, lid));
     var tags = o.noTags ? {} : FR.seasonTags(season);
     var body = rows.map(function (r) {
@@ -111,10 +115,10 @@
         '<td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + UI.tagsHtml(tags[r.id]) + '</td>' +
         '<td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td>' +
         '<td>' + r.tg + ':' + r.gt + '</td><td>' + FR.signed(r.tg - r.gt) + '</td><td class="pts">' + r.pkt + '</td>' +
-        (o.form ? '<td class="l">' + UI.form(r.form) + '</td>' : '') +
+        (o.form ? '<td class="l formc">' + UI.form(r.form) + '</td>' : '') +
         (o.rep ? '<td class="muted">' + FR.fmt(rep[r.id]) + '</td>' : '') + '</tr>';
     }).join('');
-    return '<table class="t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+    return '<table class="t lt"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
   };
 
   // Ergebnis mit Plus/Minus. key bestimmt das Spiel, pre den Teil (''=regulär, 'e'=n.V., 'p'=i.E.).
@@ -136,9 +140,9 @@
     // o: {h, a, hg, ag, key, editable, extra, winner, tag, hin, flag (HTML über dem Ergebnis), bottom (Text darunter statt km)}
     var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a, fav = UI.fav(), mk = o.marks || {};
     return '<div class="game' + (o.hg != null ? ' done' : '') + (fav && (o.h === fav || o.a === fav) ? ' fav' : '') + '" data-h="' + o.h + '" data-a="' + o.a + '">' +
-      '<span class="home' + (hw ? ' winner' : aw ? ' loser' : '') + '">' + (mk[o.h] || '') + UI.club(o.h) + '</span>' +
+      '<span class="home' + (hw ? ' winner' : aw ? ' loser' : '') + '">' + (mk[o.h] || '') + UI.clubSub(o.h) + '</span>' +
       '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable, '', { hin: o.hin, km: FR.km(o.h, o.a), top: o.flag, bottom: o.bottom }) + '</span>' +
-      '<span class="away' + (aw ? ' winner' : hw ? ' loser' : '') + '">' + UI.club(o.a) + (mk[o.a] || '') + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
+      '<span class="away' + (aw ? ' winner' : hw ? ' loser' : '') + '">' + UI.clubSub(o.a) + (mk[o.a] || '') + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
       (o.extra || '') + '</div>';
   };
   // Spiele nach Anstoßzeit gruppieren; die Zeit steht mittig als Kopf über dem ersten Spiel, die Farbe zeigt die Art

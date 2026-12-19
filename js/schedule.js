@@ -124,10 +124,11 @@
     return out;
   };
   // ---------- Terminierung der Ligen ----------
-  // Die Anstoßzeiten werden wie im echten Fußball in Blöcken angesetzt: 1.–6. Spieltag zum Saisonstart, danach je
-  // vier Spieltage, mit der Rückrunde beginnt es neu (Rest von einem Spieltag hängt am Block davor). Ein Block wird
-  // angesetzt, sobald der vorletzte Spieltag davor gespielt ist, mit der Tabelle von dann. Die letzten beiden
-  // Spieltage sind in jeder Liga samstags alle gleichzeitig. Spiele ohne Termin: Art 'offen'.
+  // Die Anstoßzeiten werden wie im echten Fußball in Blöcken angesetzt: 1.–6. Spieltag, danach je vier Spieltage,
+  // mit der Rückrunde beginnt es neu (Rest von einem Spieltag hängt am Block davor). Angesetzt wird mit dem Knopf
+  // „Jetzt terminieren“: der erste Block zum Saisonstart, jeder weitere, sobald der Block davor fertig gespielt ist
+  // (mit der Tabelle von dann). Die letzten beiden Spieltage sind in jeder Liga samstags alle gleichzeitig.
+  // Spiele ohne Termin: Art 'offen'.
   FR.FINAL_DAYS = 2;
   FR.blocksOf = function (n) {
     var half = Math.ceil(n / 2), out = [];
@@ -142,8 +143,8 @@
     });
     return out;
   };
-  // Nach welchem Spieltag (ab 1) ein Block angesetzt wird; 0 = zum Saisonstart
-  FR.blockDueAfter = function (blk) { return blk[0] === 0 ? 0 : Math.max(1, blk[0] - 1); };
+  // Nach welchem Spieltag (ab 1) ein Block angesetzt werden kann: wenn der Block davor fertig ist; 0 = zum Saisonstart
+  FR.blockDueAfter = function (blk) { return blk[0]; };
 
   function slotObjs(lid) {
     var cfg = FR.slotsFor(lid), main = -1, best = 0;
@@ -157,7 +158,7 @@
   FR.slotObjs = slotObjs;
 
   // Kompletter Ligaspielplan: Liste von Spieltagen, je Spiel [h, a, hg, ag, wochentag, zeit, art].
-  // Termine setzt FR.updateSchedule; hier nur die letzten beiden Spieltage (alle gleichzeitig).
+  // Termine setzt „Jetzt terminieren“; hier nur die letzten beiden Spieltage (alle gleichzeitig).
   FR.buildLeagueSchedule = function (lid, teams, y) {
     var rounds = FR.roundRobin(teams, FR.seedOf(lid + y)), fin = FR.slotsFor(lid).final;
     return rounds.map(function (games, md) {
@@ -167,30 +168,41 @@
   };
 
   function dayDone(day) { return day.every(function (m) { return m[2] != null && m[3] != null; }); }
-  function blockDue(pack, blk) {
-    if (blk[0] === 0) return true;
-    var days = pack.days;
-    if (blk[0] - 2 >= 0 && dayDone(days[blk[0] - 2])) return true;
-    for (var d = Math.max(0, blk[0] - 1); d < days.length; d++) if (days[d].some(function (m) { return m[2] != null || m[3] != null; })) return true;
+  function blockReady(pack, blocks, b) {
+    if (b === 0) return true;
+    for (var d = blocks[b - 1][0]; d < blocks[b - 1][1]; d++) if (!dayDone(pack.days[d])) return false;
+    return true;
+  }
+  function blockHasResults(pack, blk) {
+    for (var d = blk[0]; d < blk[1]; d++) if (pack.days[d].some(function (m) { return m[2] != null || m[3] != null; })) return true;
     return false;
   }
-  // Fällige Blöcke aller Ligen ansetzen (der Reihe nach). prev: Saison davor, wenn die Saison noch nicht im Spielstand steht.
-  FR.updateSchedule = function (season, prev) {
-    if (!season || season.status === 'closed') return false;
-    var any = false;
-    FR.LEAGUES.forEach(function (l) {
-      var pack = season.leagues[l.id];
-      if (!pack || pack.fixed == null) return;
-      var blocks = FR.blocksOf(pack.days.length);
-      while (pack.fixed < blocks.length && blockDue(pack, blocks[pack.fixed])) {
-        scheduleBlock(season, l.id, blocks[pack.fixed], prev);
-        pack.fixed++;
-        any = true;
-      }
-    });
-    return any;
+  // Stand der Terminierung einer Liga: nächster Block, ob er jetzt angesetzt werden kann
+  FR.terminState = function (season, lid) {
+    var pack = season.leagues[lid];
+    if (!pack || pack.fixed == null) return null;
+    var blocks = FR.blocksOf(pack.days.length), b = pack.fixed;
+    if (b >= blocks.length) return { done: true };
+    return { b: b, from: blocks[b][0] + 1, to: blocks[b][1], after: FR.blockDueAfter(blocks[b]),
+      ready: season.status !== 'closed' && blockReady(pack, blocks, b) };
   };
-  // Spielplan einer laufenden Saison auf die Blöcke umstellen (alle Termine neu, der Reihe nach)
+  // „Jetzt terminieren“: den nächsten Block einer Liga ansetzen, wenn der Block davor fertig ist
+  FR.terminNext = function (season, lid, prev) {
+    var pack = season.leagues[lid], st = FR.terminState(season, lid);
+    if (!st || st.done || !st.ready) return false;
+    scheduleBlock(season, lid, FR.blocksOf(pack.days.length)[st.b], prev);
+    pack.fixed++;
+    return true;
+  };
+  // Beim Auswürfeln (Testwerkzeug) und Umstellen: fällige Blöcke bis einschließlich Spieltag d selbst ansetzen
+  FR.autoTermin = function (season, lid, d, prev) {
+    var pack = season.leagues[lid];
+    if (!pack || pack.fixed == null) return;
+    var blocks = FR.blocksOf(pack.days.length);
+    while (pack.fixed < blocks.length && blocks[pack.fixed][0] <= d && FR.terminNext(season, lid, prev)) { /* weiter */ }
+  };
+  // Spielplan einer laufenden Saison auf die Blöcke umstellen: alle Termine neu; Blöcke mit Ergebnissen
+  // werden der Reihe nach angesetzt, der nächste wartet auf „Jetzt terminieren“
   FR.resetSchedule = function (season, prev) {
     FR.LEAGUES.forEach(function (l) {
       var pack = season.leagues[l.id], fin = FR.slotsFor(l.id).final, n = pack.days.length;
@@ -200,8 +212,9 @@
         });
       });
       pack.fixed = 0;
+      var blocks = FR.blocksOf(n);
+      while (pack.fixed < blocks.length && blockHasResults(pack, blocks[pack.fixed]) && FR.terminNext(season, l.id, prev)) { /* weiter */ }
     });
-    FR.updateSchedule(season, prev);
   };
 
   // Gewichte der Ansetzung (Kosten werden minimiert)
@@ -217,7 +230,7 @@
     byRep.forEach(function (id, r) {
       A[id] = 0.5 * (1 - r / Math.max(1, n - 1)) + 0.5 * (vmax > vmin ? ((rep[id] || 0) - vmin) / (vmax - vmin) : 0.5);
     });
-    var upTo = FR.blockDueAfter(blk), tab = null;
+    var upTo = blk[0], tab = null;
     if (upTo > 0) {
       tab = FR.computeTable(teams, FR.leagueGames(season, lid), { to: upTo });
       if (!tab.some(function (r) { return r.sp > 0; })) tab = null;
@@ -385,6 +398,7 @@
   // Reihenfolge vor dem Saisonstart (Startaufstellung): in der Bundesliga zuerst die Europapokal-Teilnehmer
   // (CL, EL, ECL), in den anderen Ligen zuerst die Absteiger; zuletzt die Aufsteiger, dazwischen nach Ansehen.
   // Innerhalb der Gruppen bleibt die Reihenfolge der Saison davor (Platz).
+  FR.START_ORDER = 2;
   FR.startOrder = function (lid, teams, tags, rep) {
     var idx = {}, top = FR.L[lid].level === 1;
     teams.forEach(function (id, k) { idx[id] = k; });

@@ -41,12 +41,12 @@
   };
 
   // Anstoßzeiten je Liga: [Tag, Uhrzeit, Art, Anzahl, Gewicht]. Art: top (Topspiel), reg (regional, kurze Anreise),
-  // konf (Konferenz) oder leer (normal, ohne Regel). Gewicht: das wichtigere Topspiel bekommt 1.
+  // konf (Konferenz: ein oder mehrere Spiele ohne besondere Regel). Gewicht: das wichtigere Topspiel bekommt 1.
   // final: alle gleichzeitig an den letzten beiden Spieltagen (Samstag). opener: Eröffnungsspiel mit dem Meister.
   FR.SLOTS = {
-    BL:  { slots: [['Fr', '20:30', 'top', 1, 0.85], ['Sa', '15:30', 'konf', 6], ['Sa', '18:30', 'top', 1, 1], ['So', '15:30', '', 1], ['So', '17:30', 'reg', 1]], final: ['Sa', '15:30'], opener: 'Fr|20:30' },
+    BL:  { slots: [['Fr', '20:30', 'top', 1, 0.85], ['Sa', '15:30', 'konf', 6], ['Sa', '18:30', 'top', 1, 1], ['So', '15:30', 'konf', 1], ['So', '17:30', 'reg', 1]], final: ['Sa', '15:30'], opener: 'Fr|20:30' },
     BL2: { slots: [['Fr', '18:30', 'reg', 2], ['Sa', '13:30', 'konf', 4], ['Sa', '20:30', 'top', 1, 1], ['So', '13:30', 'konf', 3]], final: ['Sa', '13:30'] },
-    BL3: { slots: [['Fr', '19:00', 'reg', 1], ['Sa', '14:00', 'konf', 5], ['Sa', '16:30', 'top', 1, 1], ['So', '13:30', '', 1], ['So', '16:30', 'reg', 1], ['So', '19:30', 'reg', 1]], final: ['Sa', '14:00'] },
+    BL3: { slots: [['Fr', '19:00', 'reg', 1], ['Sa', '14:00', 'konf', 5], ['Sa', '16:30', 'top', 1, 1], ['So', '13:30', 'konf', 1], ['So', '16:30', 'reg', 1], ['So', '19:30', 'reg', 1]], final: ['Sa', '14:00'] },
     L4:  { slots: [['Fr', '19:00', 'reg', 2], ['Sa', '14:00', 'konf', 3], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
     RG:  { slots: [['Sa', '14:00', 'konf', 4], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] }
   };

@@ -62,7 +62,7 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .cols-auto { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 @media (max-width: 1250px) { .cols-2, .cols-3 { grid-template-columns: minmax(0, 1fr); } }
 .card { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); min-width: 0; }
-.card-head { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+.card-head { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--line); min-height: 49px; box-sizing: border-box; } /* fest, damit nichts springt, wenn ein Knopf kommt oder geht */
 .card-head h2, .card-head h3 { font-size: 15px; }
 .card-head .grow { flex: 1; }
 .card-body { padding: 12px 14px; }
@@ -746,8 +746,7 @@ td.rkpos { white-space: nowrap; }
 .titel-t tr.grp th { border-bottom: 0; padding-bottom: 0; }
 .titel-t tr.grp th.g { text-align: center; color: var(--ink); border-bottom: 2px solid var(--line); }
 .titel-t td.tr { color: #6b7684; }
-.titel-t td.tc { font-weight: 800; color: var(--ink); }
-.titel-t th.tc, .titel-t td.tc { border-right: 1px solid var(--line); }
+.titel-t th.tcr, .titel-t td.tcr { border-right: 1px solid var(--line); }
 .titel-t td .nil { color: #c8d0d8; font-weight: 400; }
 
 /* Kennzeichen aus der Saison davor: (M) (P) (CL) (EL) (ECL) (Auf) (Ab) */
@@ -762,7 +761,7 @@ td.rkpos { white-space: nowrap; }
 
 /* Terminierung */
 .slot-head.k-offen { background: repeating-linear-gradient(135deg, #f6f8fb 0 8px, #eef1f5 8px 16px); color: var(--mute); }
-.md-note { margin: 0; padding: 8px 14px; font-size: 12.5px; color: #5d4a12; background: #fff7e0; border-bottom: 1px solid #f1e2b4; }
+.md-note { display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; margin: 0; padding: 6px 14px; font-size: 12.5px; color: #5d4a12; background: #fff7e0; border-bottom: 1px solid #f1e2b4; }
 .md-note a { font-weight: 700; margin-left: 4px; }
 .blocks { display: flex; flex-wrap: wrap; gap: 8px; }
 .blk { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px dashed #c9d2de; border-radius: 8px; background: var(--soft); min-width: 150px; }
@@ -783,16 +782,40 @@ small.plan { color: var(--mute); font-size: 11px; margin-left: 2px; }
 .termin-grid th, .termin-grid td { padding: 3px 1px; text-align: center; font-size: 11px; }
 .termin-grid th.l, .termin-grid td.l { text-align: left; padding-left: 10px; padding-right: 8px; white-space: nowrap; }
 .termin-grid td.rr, .termin-grid th.rr { border-left: 2px solid #c9d2de; }
-.tc { display: inline-block; min-width: 30px; padding: 2px 0; border-radius: 4px; font-size: 10.5px; font-weight: 600; line-height: 1.3; text-align: center; background: #eef1f5; color: #4b596b; border: 1px solid transparent; }
-.tc.home { font-weight: 800; }
-.tc.k-top { background: #f8e3a6; color: #6b4f00; }
-.tc.k-reg { background: #cfe0f6; color: #1d4f86; }
-.tc.k-konf { background: #e6eaf0; color: #4b596b; }
-.tc.k-normal { background: #fff; color: #4b596b; border-color: #d5dce6; }
-.tc.k-gleich { background: #fbd9b8; color: #8a4300; }
-.tc.k-offen { background: transparent; color: #a9b4c2; }
-.tc.plan { opacity: .45; }
+.tchip { display: inline-block; min-width: 30px; padding: 2px 0; border-radius: 4px; font-size: 10.5px; font-weight: 600; line-height: 1.3; text-align: center; background: #eef1f5; color: #4b596b; border: 1px solid transparent; }
+.tchip.home { font-weight: 800; }
+.tchip.k-top { background: #f8e3a6; color: #6b4f00; }
+.tchip.k-reg { background: #cfe0f6; color: #1d4f86; }
+.tchip.k-konf { background: #e6eaf0; color: #4b596b; }
+.tchip.k-normal { background: #fff; color: #4b596b; border-color: #d5dce6; }
+.tchip.k-gleich { background: #fbd9b8; color: #8a4300; }
+.tchip.k-offen { background: transparent; color: #a9b4c2; }
+.tchip.plan { opacity: .45; }
 .tlegend { align-items: center; }
 .tlegend span::before { display: none; }
-.tlegend .tc { padding: 2px 8px; }
+.tlegend .tchip { padding: 2px 8px; }
+.rules-t td { vertical-align: middle; }
+.rules-t td:last-child { color: #3d4a5c; }
+dl.rules { display: grid; grid-template-columns: 230px 1fr; gap: 8px 18px; margin: 0; font-size: 13px; line-height: 1.5; }
+dl.rules dt { font-weight: 800; color: var(--ink); }
+dl.rules dd { margin: 0; color: #3d4a5c; }
+/* Spielzeilen: Bundesland klein unter dem Namen, im Pokal die Liga als Zahl außen */
+.game .club-2l .club-name small { font-size: 11px; font-weight: 600; color: var(--mute); line-height: 1.25; }
+.game .home .club-2l .club-name { align-items: flex-end; }
+.game .home, .game .away { display: flex; align-items: center; gap: 6px; }
+.game .home { justify-content: flex-end; }
+.lvl { font-style: normal; font-size: 12px; font-weight: 800; color: var(--mute); white-space: nowrap; }
+.lvl.pro { color: #1d3b6e; }
+.lvl.am { color: #e06400; }
+/* Form: Spalte nur so breit wie 5 Spiele */
+.t th.formc, .t td.formc { width: 96px; min-width: 96px; max-width: 96px; white-space: nowrap; padding-right: 4px; }
+/* Start: ausgeschiedene Pokalvereine grau */
+.cup-still a.out img, .cup-still a.out .crest { filter: grayscale(1); opacity: .3; }
+.cup-still a.out:hover img, .cup-still a.out:hover .crest { opacity: .6; }
+.round .card-head select.field { width: auto; min-width: 190px; }
+
+/* Ligatabelle: die freie Breite bekommt die Vereinsspalte */
+.t.lt td.team { width: 100%; }
+.stack { display: grid; gap: 16px; }
+.rules-t th:not(:last-child), .rules-t td:not(:last-child) { width: 1%; white-space: nowrap; padding-right: 22px; }
 

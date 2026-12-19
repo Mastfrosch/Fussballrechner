@@ -391,12 +391,12 @@
     if (!list.length) return sw + '<div class="card"><div class="empty">Noch keine Titel vergeben.</div></div>';
     var n = function (v, cls) { return '<td class="' + cls + '">' + (v || '<span class="nil">–</span>') + '</td>'; };
     var head = '<tr class="grp"><th colspan="2"></th><th colspan="3" class="g">Deutscher Meister</th><th colspan="3" class="g">Deutscher Pokal</th><th colspan="2" class="g">Landespokal</th></tr>' +
-      '<tr><th>#</th><th class="l">Verein</th><th class="tr" title="Deutsche Meister seit 1903, ab 1963 Bundesliga">Bundesliga</th><th class="tr">DDR</th><th class="tc">Rechner</th>' +
-      '<th class="tr">DFB</th><th class="tr">FDGB</th><th class="tc">Rechner</th><th class="tr">Real</th><th class="tc">Rechner</th></tr>';
+      '<tr><th>#</th><th class="l">Verein</th><th class="tr" title="Deutsche Meister seit 1903, ab 1963 Bundesliga">Bundesliga</th><th class="tr">DDR</th><th class="tr tcr">Rechner</th>' +
+      '<th class="tr">DFB</th><th class="tr">FDGB</th><th class="tr tcr">Rechner</th><th class="tr">Real</th><th class="tr tcr">Rechner</th></tr>';
     var body = list.slice(0, 500).map(function (t, i) {
       var r = t.real, c = t.calc;
       return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(t.id) + '</td>' +
-        n(r.dm, 'tr') + n(r.ddr, 'tr') + n(c.bl, 'tc') + n(r.dfb, 'tr') + n(r.fdgb, 'tr') + n(c.dfb, 'tc') + n(r.land, 'tr') + n(c.land, 'tc') + '</tr>';
+        n(r.dm, 'tr') + n(r.ddr, 'tr') + n(c.bl, 'tr tcr') + n(r.dfb, 'tr') + n(r.fdgb, 'tr') + n(c.dfb, 'tr tcr') + n(r.land, 'tr') + n(c.land, 'tr tcr') + '</tr>';
     }).join('');
     return sw + '<div class="card"><div class="card-body flush"><table class="t titel-t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
   };
@@ -496,7 +496,7 @@
       ['Landespokal', A.land.Achtelfinale + ' bis ' + A.land.Finale + ', Sieg +' + A.landTitle, C.land]]
       .map(function (t) { return '<div class="tile" style="--c:' + t[2] + '"><b>' + t[1] + '</b><span>' + t[0] + '</span></div>'; }).join('');
     var c3 = card('2 · Pokale, Europapokal und Titel',
-      '<p>Im DFB-Pokal zählt die Runde, die ein Verein erreicht: je weiter, desto mehr. Der Sieger bekommt zusätzlich einen Titel.</p><div class="vbars">' + dfbBars + '</div>' +
+      '<p>Im DFB-Pokal zählt die Runde, die ein Verein erreicht: je weiter, desto mehr. Der Sieger bekommt zusätzlich einen Titel. Runden, Europapokal und Landespokal zählen erst ab der 1. Saison im Rechner.</p><div class="vbars">' + dfbBars + '</div>' +
       '<p>Dazu kommen Meistertitel, Europapokal (im Rechner Platz 1–4 Champions League, 5–6 Europa League, 7 Conference League; der Pokalsieger spielt Europa League, steht er schon unter den ersten 6, spielt der 7. Europa League und der 8. Conference League) und die Landespokale:</p><div class="tiles">' + tiles + '</div>');
     // Bild 4: Gewicht nach Alter
     var Wd = 820, H = 150, yb = 120, xs = function (a) { return 30 + (a - 1) * (Wd - 40) / 49; }, ys = function (w) { return yb - w * 50; };
@@ -508,7 +508,7 @@
     [1, 5, 10, 20, 35, 50].forEach(function (t) { g += '<text x="' + xs(t) + '" y="' + (yb + 16) + '" text-anchor="middle" class="ax">' + t + '</text>'; });
     g += '<text x="' + (Wd - 10) + '" y="' + (yb + 30) + '" text-anchor="end" class="ax">Jahre her</text></svg>';
     var c4 = card('3 · Frische Saisons zählen mehr',
-      '<p>Die letzten 5 Saisons zählen doppelt, die nächsten 5 anderthalbfach, bis 20 Jahre einfach. Danach wird es jedes Jahr etwas weniger. Nach 35 Jahren bleibt nur noch ein Viertel, und das nur für Saisons bis zur 3. Liga und DFB-Pokal-Endspiele. ' +
+      '<p>Die letzten 5 Saisons zählen doppelt, die nächsten 5 anderthalbfach, bis 20 Jahre einfach. Danach wird es jedes Jahr etwas weniger. Nach 35 Jahren bleibt nur noch ein Viertel, und das nur für Saisons bis zur 3. Liga und DFB-Pokal-Endspiele aus dem Rechner. ' +
       '<span style="color:' + C.titel + ';font-weight:700">Titel</span> verblassen langsamer.</p>' + g +
       '<div class="stacklegend"><span><i class="dot" style="background:' + C.liga + '"></i>Saisons</span><span><i class="dot" style="background:' + C.titel + '"></i>Titel</span></div>');
     // Bild 5: Beispielrechnung mit den neuesten Zeilen des Beispielvereins
@@ -522,7 +522,7 @@
     var c6 = card('Gut zu wissen',
       '<ul class="ex-list"><li>Das Ansehen ändert sich erst, wenn eine neue Saison startet.</li>' +
       '<li>Es bestimmt die Topspiele bei den Anstoßzeiten, die Töpfe im DFB-Pokal und wer in den Landespokalen mitspielt.</li>' +
-      '<li>Aus der echten Geschichte zählen die Ligen seit 2000/01, alle Deutschen Meister seit 1903, die DDR-Meister, alle DFB- und FDGB-Pokal-Endspiele und die Landespokalsieger.</li>' +
+      '<li>Aus der echten Geschichte zählen die Ligen seit 2000/01 und die Titel: alle Deutschen Meister seit 1903, die DDR-Meister, die DFB- und FDGB-Pokalsieger und die Landespokalsieger. Punkte für Europapokal, DFB-Pokal-Runden und Landespokal-Runden gibt es erst aus Saisons im Rechner.</li>' +
       '<li>Jede Saison im Rechner kommt dazu, sobald die nächste beginnt.</li></ul>', true);
     return '<div class="grid cols-2 ex-grid">' + c1 + c2 + c3 + c4 + c5 + c6 + '</div>';
   }
