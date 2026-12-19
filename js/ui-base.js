@@ -266,6 +266,7 @@
     document.getElementById('top').innerHTML = headerHTML(route);
     main.innerHTML = html;
     if (UI.applySorts) UI.applySorts();
+    if (UI.dashLayout) UI.dashLayout();
     if (UI.after) { var fn = UI.after; UI.after = null; fn(); }
     UI.setSaveState(UI.saveState || 'gespeichert');
   };

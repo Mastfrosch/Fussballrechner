@@ -34,7 +34,7 @@ Intern läuft die Saison in fester Reihenfolge: Die 3. Bundesliga und die Ligen 
 
 ## Startseite
 
-Oben Saison, Fortschritt und Zahl der Spiele. Darunter die Top 3 jeder Liga (farbig davor: Europapokal, Aufstieg, Relegation, wie in der Tabelle), daneben Mein Verein, DFB-Pokal und die Chronik der Saison, rechts die aktuellen Top 20 im Ansehen mit Pfeil für gewonnene oder verlorene Plätze.
+Die Startseite besteht aus Kacheln: Saison (Kennzahlen), Ligen (Top 3 jeder Liga, die ganze Zeile leicht eingefärbt: Platz 1 golden, Champions League blau, Aufstieg grün, Relegation orange), Mein Verein, Chronik, DFB-Pokal (Runde mit Fortschritt, breit auch die Vereine, die noch dabei sind; am Ende der Pokalsieger), Ansehen (Top 15 bis Top 50 mit Pfeil für gewonnene oder verlorene Plätze) und Landespokale (anfangs ausgeblendet). Mit „Startseite anpassen“ lassen sich die Kacheln ziehen oder mit ◀ ▶ verschieben, in der Breite ändern (¼, ⅓, ½, ⅔, ganz) und aus- oder einblenden; „Standard“ stellt alles zurück. Jede Kachel zeigt je nach Breite mehr oder weniger. Die Anordnung gehört zum Spielstand (`settings.start`, `js/ui-start.js`).
 
 ## Spielrunde
 

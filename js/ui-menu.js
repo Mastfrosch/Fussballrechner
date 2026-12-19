@@ -130,7 +130,7 @@
       var keep = FR.state.settings;
       FR.backup('Vor „Neues Spiel“ · Saison ' + cur.name, true).then(function () {
         FR.newState();
-        ['fav', 'menuColor', 'tools', 'landSize'].forEach(function (k) { if (keep[k] != null) FR.state.settings[k] = keep[k]; });
+        ['fav', 'menuColor', 'tools', 'landSize', 'start'].forEach(function (k) { if (keep[k] != null) FR.state.settings[k] = keep[k]; });
         FR.saveNow();
         UI.viewIdx = null; UI.opts = {}; UI.backupList = null;
         UI.lastPage('#/start'); UI.go('#/start');

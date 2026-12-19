@@ -140,45 +140,9 @@
   };
 
   // ---------- Start ----------
-  UI.pages.start = function () {
-    var season = FR.current(FR.state);
-    var p = FR.progress(season);
-    var pct = p.leaguesTotal ? Math.round(100 * p.leagues / p.leaguesTotal) : 0;
-    var banner = '';
-    if (season.status === 'done') banner = '<div class="banner"><div class="grow"><strong>Alle Spiele der Saison ' + season.name + ' sind gespielt.</strong><br>Im Saisonabschluss siehst du Auf- und Absteiger, wählst die Amateur-Aufsteiger und startest die neue Saison.</div><a class="btn pri" href="#/abschluss">Zum Saisonabschluss</a></div>';
-    // gleich nach dem Saisonwechsel: zurücknehmen geht, solange nichts eingetragen ist
-    else if (FR.canUndoSeason(FR.state)) banner = '<div class="banner"><div class="grow"><strong>Neue Saison ' + season.name + '</strong><br>Noch ist nichts eingetragen. Der Saisonwechsel lässt sich zurücknehmen.</div>' +
-      '<button class="btn" data-act="undoSeason">Saisonwechsel zurücknehmen</button><a class="btn pri" href="#/runde">Zur Spielrunde</a></div>';
-    var kpi = '<div class="kpi">' +
-      '<div class="card"><b>' + season.name + '</b><span>Saison ' + (FR.state.seasons.length) + ' im Rechner</span></div>' +
-      '<div class="card"><b>' + pct + ' %</b><span>Ligaspiele gespielt (' + FR.fmt(p.leagues) + ' von ' + FR.fmt(p.leaguesTotal) + ')</span></div>' +
-      '<div class="card"><b>' + FR.fmt(p.cups.played) + '</b><span>Pokalspiele entschieden (' + FR.fmt(p.cups.total) + ' angesetzt)</span></div>' +
-      '<div class="card"><b>' + FR.fmt(FR.allMatches().length) + '</b><span>Spiele insgesamt in deiner Fußballwelt</span></div></div>';
-    var cards = FR.LEAGUES.map(function (l) {
-      var tab = FR.table(season, l.id);
-      var c = FR.leagueCount(season, l.id);
-      var zones = UI.zonesFor(season, l.id, tab);
-      return '<a class="lc" href="#/liga/' + l.id + '"><h3><span>' + esc(l.name) + '</span><span class="muted">' + FR.currentMatchday(season, l.id) + '. Sp.</span></h3>' +
-        tab.slice(0, 3).map(function (r) { return '<div class="row' + (zones[r.id] ? ' z-' + zones[r.id] : '') + '"><span class="muted">' + r.pl + '.</span>' + UI.crest(r.id) + '<span class="club-name">' + esc(FR.shortName(r.id)) + '</span><span class="num">' + r.pkt + '</span></div>'; }).join('') +
-        '<div class="bar"><i style="width:' + (c.total ? 100 * c.played / c.total : 0) + '%"></i></div></a>';
-    }).join('');
-    var dfb = season.cups.dfb, lastR = dfb.rounds[dfb.rounds.length - 1];
-    var champ = FR.cupChampion(dfb);
-    var cupBox = '<div class="card"><div class="card-head"><h3>DFB-Pokal</h3><span class="grow"></span><a class="btn small" href="#/pokal/dfb">Öffnen</a></div><div class="card-body">' +
-      (champ ? '<b>Pokalsieger: </b>' + UI.club(champ) : '<b>' + esc(lastR.name) + '</b> (' + UI.cupTiming(season, dfb, dfb.rounds.length - 1) + ') · ' + lastR.ties.filter(function (t) { return FR.cupWinner(t); }).length + ' von ' + lastR.ties.length + ' Spielen entschieden' +
-        (FR.cupRoundDone(lastR) ? ' · <button class="btn small pri" data-act="drawNext" data-key="dfb">' + esc(dfb.names[dfb.rounds.length]) + ' auslosen</button>' : '')) + '</div></div>';
-    var feed = UI.chronicleCard(season);
-    var mine = UI.favCard(season);
-    var rank = FR.ansehenRanking(season.year).slice(0, 20), prev = UI.prevRanking(season);
-    var rep = '<div class="card rep-top"><div class="card-head"><h3>Ansehen: Top 20</h3><span class="grow"></span><a class="btn small" href="#/ansehen">Rangliste</a></div><div class="card-body flush"><table class="t"><tbody>' +
-      rank.map(function (r) { return '<tr><td class="pos rkpos">' + r.rank + UI.rankMove(r, prev[r.id]) + '</td><td class="l team">' + UI.club(r.id, { short: true }) + '</td><td class="num">' + FR.fmt(r.v) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
-    var tools = FR.state.settings.tools ? '<div class="card" style="margin-top:16px"><div class="card-head"><h3>Testwerkzeuge</h3></div><div class="card-body inline">' +
-      '<button class="btn" data-act="simSeason">Ganze Saison auswürfeln</button><button class="btn" data-act="simLeagues">Nur Ligen auswürfeln</button><button class="btn" data-act="simCups">Pokale auswürfeln</button>' +
-      '<span class="note">Würfelt alle offenen Spiele zufällig aus, ohne Vereinsstärke. Nur zum Testen.</span></div></div>' : '';
-    return banner + kpi + '<div class="start-grid"><div><div class="league-cards">' + cards + '</div>' + tools + '</div><div class="grid">' + mine + cupBox + feed + '</div>' + rep + '</div>';
-  };
+  // Startseite: js/ui-start.js (Kacheln)
   // Startseite: Mein Verein mit Platz, Form, letztem und nächstem Spiel
-  UI.favCard = function (season) {
+  UI.favCard = function (season, n) {
     var id = UI.fav();
     if (!id) return '';
     var lid = FR.leagueOf(season, id), row = lid ? FR.table(season, lid).filter(function (r) { return r.id === id; })[0] : null;
@@ -194,7 +158,7 @@
     };
     var pos = row ? '<b>' + row.pl + '. Platz</b> in der ' + esc(FR.L[lid].name) + ' · ' + row.pkt + ' Punkte · ' + row.tg + ':' + row.gt + ' Tore ' + UI.form(row.form) : 'Amateurliga, keine Ligaspiele';
     return '<div class="card fav-card"><div class="card-head">' + UI.crest(id) + '<h3><a href="#/verein/' + id + '">' + esc(FR.nameOf(id)) + '</a></h3><span class="tag">Mein Verein</span><span class="grow"></span><a class="btn small" href="#/verein/' + id + '/spiele">Alle Spiele</a></div>' +
-      '<div class="card-body"><div class="fav-pos">' + pos + '</div>' + line(last, 'Zuletzt') + line(next, 'Als Nächstes') +
+      '<div class="card-body"><div class="fav-pos">' + pos + '</div>' + (n && n < 4 ? '' : line(last, 'Zuletzt') + line(next, 'Als Nächstes')) +
       (!next && !last ? '<div class="muted">In dieser Saison keine Spiele.</div>' : '') + '</div></div>';
   };
   // Chronik mit Reitern: Alle, jede Liga, DFB-Pokal, Landespokale, Relegation
@@ -206,7 +170,7 @@
   UI.chronText = function (text) {
     return esc(text).replace(/\{\{([^}]+)\}\}/g, function (m, id) { return FR.TEAMS[id] ? UI.club(id, { cls: 'sm' }) : esc(id); });
   };
-  UI.chronicleCard = function (season) {
+  UI.chronicleCard = function (season, limit) {
     var all = FR.chronicle(season);
     var cur = UI.opts.chron || 'all';
     var count = {};
@@ -217,7 +181,7 @@
     }).join('') + '</div>';
     var list = (cur === 'all' ? all : all.filter(function (c) { return c.comp === cur; })).slice().reverse();
     var label = function (c) { return c.comp === 'dfb' ? 'DFB' : c.comp === 'land' ? 'LP' : c.comp === 'rel' ? 'Rel.' : FR.L[c.comp].short; };
-    var body = list.length ? '<ul class="feed chron">' + list.slice(0, cur === 'all' ? 60 : 400).map(function (c) {
+    var body = list.length ? '<ul class="feed chron">' + list.slice(0, limit || (cur === 'all' ? 60 : 400)).map(function (c) {
       return '<li class="k-' + c.kind + '"><span class="ic">' + (CHRON_ICON[c.kind] || '•') + '</span><span class="grow">' + UI.chronText(c.text) + '</span>' +
         '<span class="when">' + (cur === 'all' ? '<b>' + esc(label(c)) + '</b> ' : '') + esc(c.at || '') + '</span></li>';
     }).join('') + '</ul>' : '<div class="empty">Hier ist noch nichts passiert.</div>';
