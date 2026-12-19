@@ -1,7 +1,7 @@
 // Oberflächentest ohne Browser: jede Seite als HTML erzeugen und auf Fehler prüfen.
 global.window = { scrollY: 0, scrollTo() {} };
 ['../data.js', '../koordinaten.js', '../dfb-2026.js', '../js/historie.js', '../js/titel.js', '../js/start.js', '../js/config.js', '../js/core.js', '../js/schedule.js',
-  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/store.js', '../js/ui-base.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/ui-runde.js', '../js/changelog.js', '../js/ui-menu.js'].forEach(f => require(f));
+  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/store.js', '../js/ui-base.js', '../js/ui-sort.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/ui-runde.js', '../js/changelog.js', '../js/ui-menu.js'].forEach(f => require(f));
 FR.save = function () {};
 FR.initTeams();
 const UI = FR.UI;

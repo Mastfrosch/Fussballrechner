@@ -33,26 +33,76 @@
     return route[1] === 'staende' ? slotsPage() : route[1] === 'neu' ? newsPage() : mainMenu();
   };
 
+  // Hauptmenü im Stil der Fußballspiele um 2005: glänzende Leisten, Chrom-Logo, Flutlicht, Ticker unten
   function mainMenu() {
     var cur = FR.current(FR.state), W = UI.weekPlan(cur), i = UI.currentRound(cur);
     var where = i < 0 ? 'Saison beendet' : UI.roundLabel(cur, W[i]);
     var fav = UI.fav();
     var n = (UI.slots || []).length;
-    return '<div class="menu-screen"><div class="menu-layout">' +
-      '<div class="menu-brand"><span class="brand-mark"></span><h1>Fußballrechner</h1></div>' +
+    var item = function (open, label, sub) { return open + '<span class="mi"><b>' + label + '</b><small>' + sub + '</small></span>'; };
+    return '<div class="menu-screen retro"><div class="retro-pitch"></div><div class="menu-layout">' +
+      '<div class="menu-brand"><span class="brand-mark"></span><div class="logo"><h1>Fußballrechner</h1><span class="logo-sub">Saison ' + esc(cur.name) + '</span></div></div>' +
       '<div class="menu-cols"><div class="menu-box">' +
-      '<a class="menu-continue" href="' + esc(UI.lastPage()) + '"><span class="mc-k">Fortsetzen</span>' +
+      '<a class="menu-continue" href="' + esc(UI.lastPage()) + '"><span class="mi"><span class="mc-k">Fortsetzen</span>' +
         '<span class="mc-name">' + esc(UI.slotName()) + '</span>' +
         '<span class="mc-info">Saison ' + esc(cur.name) + ' · ' + esc(where) + '</span>' +
-        (fav ? '<span class="mc-fav">' + UI.crest(fav) + esc(FR.nameOf(fav)) + '</span>' : '') + '</a>' +
+        (fav ? '<span class="mc-fav">' + UI.crest(fav) + esc(FR.nameOf(fav)) + '</span>' : '') + '</span></a>' +
       '<div class="menu-list">' +
-        '<button class="menu-item" data-act="menuNew">Neues Spiel<small>Neue Fußballwelt als eigener Spielstand</small></button>' +
-        '<a class="menu-item" href="#/menu/staende">Spielstände<small>' + (n > 1 ? n + ' gespeichert' : 'Laden, umbenennen, löschen') + '</small></a>' +
-        '<a class="menu-item" href="#/einstellungen">Einstellungen<small>Sicherungen, Datei, Anzeige</small></a>' +
-        (UI.installEvt ? '<button class="menu-item" data-act="install">Als App installieren<small>Eigenes Fenster, Symbol in der Taskleiste</small></button>' : '') +
+        item('<button class="menu-item" data-act="menuNew">', 'Neues Spiel', 'Neue Fußballwelt als eigener Spielstand') + '</button>' +
+        item('<a class="menu-item" href="#/menu/staende">', 'Spielstände', n > 1 ? n + ' gespeichert' : 'Laden, umbenennen, löschen') + '</a>' +
+        item('<a class="menu-item" href="#/einstellungen">', 'Einstellungen', 'Sicherungen, Datei, Anzeige') + '</a>' +
+        (UI.installEvt ? item('<button class="menu-item" data-act="install">', 'Als App installieren', 'Eigenes Fenster, Symbol in der Taskleiste') + '</button>' : '') +
       '</div>' + (appVersion() ? '<div class="menu-ver">Windows-App ' + esc(appVersion()) + (appStand() ? ' · Stand ' + esc(appStand()) : '') + '</div>' : '') + '</div>' +
-      newsPanel() + '</div></div></div>';
+      newsPanel() + '</div></div>' + ticker(cur, fav) + '</div>';
   }
+
+  // Laufband unten: Tabellenführer, Pokal, Mein Verein, Neuestes
+  function ticker(cur, fav) {
+    var items = [];
+    try {
+      FR.LEAGUES.slice(0, 3).forEach(function (l) {
+        var c = FR.leagueCount(cur, l.id);
+        if (!c.played) { items.push(l.name + ': der erste Spieltag steht an'); return; }
+        var t = FR.table(cur, l.id), top = t[0];
+        items.push(l.name + (c.played === c.total ? ': Meister ' : ': Tabellenführer ') + FR.nameOf(top.id) + ' (' + top.pkt + ' Pkt.)');
+      });
+      var dfb = cur.cups && cur.cups.dfb;
+      if (dfb && dfb.rounds && dfb.rounds.length) {
+        var r = dfb.rounds[dfb.rounds.length - 1], last = dfb.rounds.length === dfb.names.length;
+        var open = r.ties.filter(function (t) { return !FR.cupWinner(t); }).length;
+        if (last && !open && r.ties.length === 1) items.push('DFB-Pokal: ' + FR.nameOf(FR.cupWinner(r.ties[0])) + ' holt den Pokal');
+        else items.push('DFB-Pokal: ' + dfb.names[dfb.rounds.length - 1] + (open ? ', ' + open + (open === 1 ? ' Spiel offen' : ' Spiele offen') : ' gespielt'));
+      }
+      if (fav) {
+        var lid = FR.leagueOf(cur, fav);
+        if (lid) {
+          var pos = FR.table(cur, lid).map(function (x) { return x.id; }).indexOf(fav) + 1;
+          items.push(FR.nameOf(fav) + ': Platz ' + pos + ' in der ' + FR.L[lid].name);
+        }
+      }
+      var news = (FR.CHANGELOG || [])[0];
+      if (news && news.punkte.length) items.push('Neu im Rechner: ' + news.punkte[0]);
+    } catch (e) { /* Ticker darf das Menü nie stören */ }
+    if (!items.length) return '';
+    var run = items.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('<i>+++</i>');
+    var secs = Math.max(20, Math.round(items.join('').length * 0.22));
+    return '<div class="menu-ticker" aria-hidden="true"><span class="tk-label">Ticker</span><div class="tk-track"><div class="tk-run" style="animation-duration:' + secs + 's">' +
+      run + '<i>+++</i>' + run + '<i>+++</i></div></div></div>';
+  }
+
+  // Pfeiltasten hoch/runter wählen im Menü, Enter öffnet
+  globalThis.document && document.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    if (!document.body.classList.contains('menu-mode') || document.querySelector('.dialog-back')) return;
+    var t = e.target && e.target.tagName;
+    if (t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA') return;
+    var list = Array.prototype.slice.call(document.querySelectorAll('.menu-screen .menu-continue, .menu-screen .menu-item'));
+    if (!list.length) return;
+    var k = list.indexOf(document.activeElement);
+    k = k < 0 ? (e.key === 'ArrowDown' ? 0 : list.length - 1) : (k + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length;
+    list[k].focus();
+    e.preventDefault();
+  });
 
   // ---------- Neuigkeiten ----------
   // „neu“ steht an allen Einträgen seit dem letzten Öffnen des Menüs (bleibt für diese Sitzung sichtbar)

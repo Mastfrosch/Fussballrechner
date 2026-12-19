@@ -4,6 +4,7 @@ Deine eigene Fußballwelt: Du trägst alle Ergebnisse selbst ein, der Rechner f�
 
 ## Startbildschirm, Spielstände und App
 
+- Das Menü sieht aus wie bei Fußballspielen um 2005: glänzende schräge Leisten (Pfeiltasten hoch/runter wählen, Enter öffnet), Chrom-Logo, Flutlicht und Spielfeld im Hintergrund, unten ein Laufband mit Tabellenführern, DFB-Pokal, Mein Verein und dem Neuesten. Schrift Exo 2 (`fonts/`, SIL Open Font License).
 - Beim Öffnen kommt das Menü: Fortsetzen (letzte Seite des geladenen Spielstands), Neues Spiel, Spielstände, Einstellungen. Ein Klick auf „Fußballrechner“ oben links führt jederzeit zurück.
 - Rechts im Menü steht „Neu im Rechner“: die letzten Änderungen mit Datum und Uhrzeit, „neu“ markiert alles seit dem letzten Öffnen; „Alle Änderungen“ zeigt die ganze Liste (`js/changelog.js`).
 - Mehrere Spielstände nebeneinander, etwa eine echte Welt und eine Testwelt: laden, umbenennen, löschen, eine Datei als neuen Spielstand laden. Jeder Spielstand hat seine eigenen Sicherungen.
@@ -24,6 +25,8 @@ Deine eigene Fußballwelt: Du trägst alle Ergebnisse selbst ein, der Rechner f�
 Die erste Saison 2026/27 startet aus der realen Platzierung (Tabellen vom Dezember 2026). RB Leipzig und zweite Mannschaften sind nicht dabei, außer SSV Jeddeloh II. Greuther Fürth heißt SpVgg Fürth.
 
 ## Spielplan und Eintragen
+
+Alle Tabellen mit Kopfzeile lassen sich sortieren: Klick auf den Spaltenkopf zeigt die höchsten Werte zuerst (Text A–Z), der zweite Klick die niedrigsten, der dritte wieder die normale Reihenfolge. Die Sortierung bleibt beim Eintragen und beim Blättern durch die Spieltage erhalten. Auf großen Bildschirmen wird der Inhalt in Stufen vergrößert, so weit Tabelle und Spieltag noch ohne Scrollen passen.
 
 Es gibt keine Kalenderdaten, nur Anstoßzeiten (Fr, Sa, So; im Pokal auch Di, Mi). Unter Ligen steht neben jeder Tabelle der Spieltag in gleicher Größe. Über den Spielen steht mittig die Anstoßzeit, Topspiele golden, regionale Spiele (kurze Anreise) blau, am letzten Spieltag (alle gleichzeitig) orange. Über dem Ergebnis steht klein das Hinspiel, darunter die Entfernung in km. Ergebnisse trägst du mit Plus und Minus ein; Minus bei einem offenen Spiel trägt direkt 0:0 ein, Minus bei 0:0 leert das Ergebnis wieder. „Spieltag leeren“ rechts in der Spieltagsleiste löscht alle Ergebnisse des Spieltags. Im Pokal und im Rückspiel der Relegation steht über dem Ergebnis „n.V.“ (anklicken schaltet die Verlängerung an oder aus; das Ergebnis ist dann das nach 120 Minuten). Steht es unentschieden, steht dort „i.E.“: anklicken öffnet das Elfmeterschießen, ebenfalls mit Plus und Minus.
 
@@ -46,6 +49,8 @@ Sind alle Spiele gespielt, zeigt der Saisonabschluss Meister, Auf- und Absteiger
 Der Spielstand liegt im Browser (IndexedDB, gepackt). Zusätzlich legt der Rechner Sicherungen im Browser an: vor jedem Saisonstart, vor „Alle Spiele simulieren“, vor dem Laden einer Datei oder dem Löschen und einmal am Tag beim Öffnen. Die neuesten 10 stehen unter Einstellungen zum Wiederherstellen oder Herunterladen. Abgeschlossene Saisons werden intern zwischengespeichert, damit der Rechner auch nach vielen Jahren schnell bleibt.
 
 ## Pokale
+
+Bei entschiedenen Pokalspielen ist der Verlierer leicht ausgegraut.
 
 DFB-Pokal mit 64 Vereinen: Bundesliga und 2. Bundesliga, die besten der 3. Bundesliga und die Landespokalsieger. In der 1. Runde treffen die 32 stärksten auf die übrigen 32. Landespokale je Bundesland mit den Vereinen ab der 3. Bundesliga abwärts (Größe in den Einstellungen). Neue Runden lost du nach jeder fertigen Runde aus, einzeln beim Pokal oder alle auf einmal in der Spielrunde.
 

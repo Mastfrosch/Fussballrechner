@@ -30,7 +30,10 @@
   // Mein Verein (Einstellung): wird in Tabellen und Spielen hervorgehoben
   UI.fav = function () { var s = FR.state && FR.state.settings; return s && s.fav && FR.TEAMS[s.fav] ? s.fav : null; };
   UI.leagueLink = function (lid, label) { return '<a href="#/liga/' + lid + '">' + esc(label || FR.L[lid].name) + '</a>'; };
-  UI.form = function (f) { return '<span class="form">' + (f || []).map(function (x) { return '<i class="' + x + '">' + x + '</i>'; }).join('') + '</span>'; };
+  UI.form = function (f) {
+    var pts = (f || []).reduce(function (s, x) { return s + (x === 'S' ? 3 : x === 'U' ? 1 : 0); }, 0);
+    return '<span class="form" data-sort="' + ((f || []).length ? pts : '') + '">' + (f || []).map(function (x) { return '<i class="' + x + '">' + x + '</i>'; }).join('') + '</span>';
+  };
   // Zonen einer Tabelle: feste Zonen oben, darunter aus dem (vorläufigen) Wechselplan
   var planMemo = {};
   UI.planFor = function (season) {
@@ -110,9 +113,9 @@
     // o: {h, a, hg, ag, key, editable, extra, winner, tag, hin, flag (HTML über dem Ergebnis), bottom (Text darunter statt km)}
     var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a, fav = UI.fav();
     return '<div class="game' + (o.hg != null ? ' done' : '') + (fav && (o.h === fav || o.a === fav) ? ' fav' : '') + '">' +
-      '<span class="home' + (hw ? ' winner' : '') + '">' + UI.club(o.h) + '</span>' +
+      '<span class="home' + (hw ? ' winner' : aw ? ' loser' : '') + '">' + UI.club(o.h) + '</span>' +
       '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable, '', { hin: o.hin, km: FR.km(o.h, o.a), top: o.flag, bottom: o.bottom }) + '</span>' +
-      '<span class="away' + (aw ? ' winner' : '') + '">' + UI.club(o.a) + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
+      '<span class="away' + (aw ? ' winner' : hw ? ' loser' : '') + '">' + UI.club(o.a) + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
       (o.extra || '') + '</div>';
   };
   // Spiele nach Anstoßzeit gruppieren; die Zeit steht mittig als Kopf über dem ersten Spiel, die Farbe zeigt die Art
@@ -260,6 +263,7 @@
     catch (e) { console.error(e); html = '<div class="card"><div class="empty">Diese Seite konnte nicht angezeigt werden: ' + esc(e.message) + '</div></div>'; }
     document.getElementById('top').innerHTML = headerHTML(route);
     main.innerHTML = html;
+    if (UI.applySorts) UI.applySorts();
     if (UI.after) { var fn = UI.after; UI.after = null; fn(); }
     UI.setSaveState(UI.saveState || 'gespeichert');
   };

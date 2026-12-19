@@ -47,7 +47,7 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .subnav .sep { width: 1px; background: var(--navy3); margin: 8px 6px; }
 
 /* Seitenrahmen */
-#main { max-width: 1900px; margin: 0 auto; padding: 18px 20px 40px; }
+#main { max-width: 1900px; margin: 0 auto; padding: 18px 20px 20px; }
 .page-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
 .page-head h1 { font-size: 26px; }
 .page-head .sub { color: var(--mute); font-weight: 700; }
@@ -136,7 +136,7 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .game .res { display: flex; align-items: center; justify-content: center; }
 .game.done .club-name { font-weight: 700; }
 /* Anstoßzeit als Kopf über dem ersten Spiel; Topspiel golden, regional blau */
-.slot-head { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 14px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: 12px; color: #3d4a5c; }
+.slot-head { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 3px 14px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: 12px; color: #3d4a5c; }
 .slot-head b { font-weight: 700; }
 .slot-head.k-top { background: #fbf1d4; color: #7d5d07; border-bottom-color: #f1dfa6; }
 .slot-head.k-reg { background: #e4eefa; color: #24578f; border-bottom-color: #c9dcf2; }
@@ -151,14 +151,15 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .sv.open { color: #b5c0cc; font-weight: 700; }
 .sv.small { min-width: 36px; font-size: 14px; }
 .core { display: flex; flex-direction: column; align-items: center; min-width: 52px; }
-.core small { display: flex; align-items: center; justify-content: center; height: 16px; font-size: 10.5px; line-height: 13px; color: var(--mute); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.core small { display: flex; align-items: center; justify-content: center; height: 14px; font-size: 10.5px; line-height: 12px; color: var(--mute); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .core .hin { color: #6b7a8c; }
 .core .km { font-weight: 600; }
 .extra { display: flex; align-items: center; justify-content: center; gap: 8px; grid-column: 1 / -1; font-size: 12px; color: var(--mute); padding-bottom: 4px; }
 .extra .xl { font-weight: 700; margin-left: 8px; }
 .extra .st button { width: 20px; height: 15px; font-size: 12px; line-height: 13px; }
 .game .tag { font-size: 11px; color: var(--mute); }
-.winner .club-name { color: var(--green); }
+/* Pokal: Verlierer ganz leicht ausgegraut */
+.game .loser .club { opacity: .6; }
 .comp-tag { display: inline-block; padding: 1px 6px; border-radius: 3px; background: var(--soft); border: 1px solid var(--line); font-size: 11px; font-weight: 700; color: var(--mute); }
 
 /* Startseite */
@@ -415,7 +416,7 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .fav-line { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); }
 .fav-line .fav-l { width: 92px; flex: none; }
 .fav-line .club { vertical-align: middle; }
-.round-bar { position: sticky; top: 60px; z-index: 15; box-shadow: 0 3px 10px rgba(16, 32, 56, .10); }
+.round-bar { position: sticky; top: calc(60px / var(--z, 1)); z-index: 15; box-shadow: 0 3px 10px rgba(16, 32, 56, .10); }
 .club-games + .club-games { margin-top: 16px; }
 .club-games-t { table-layout: fixed; }
 .club-games-t .c-when { width: 170px; } .club-games-t .c-rd { width: 190px; } .club-games-t .c-res { width: 56px; }
@@ -508,5 +509,92 @@ html.wco ::-webkit-scrollbar-track, html.wco ::-webkit-scrollbar-corner { backgr
 html.wco ::-webkit-scrollbar-thumb { background-color: #b9c4d2; border: 3px solid transparent; border-radius: 6px; background-clip: content-box; }
 html.wco ::-webkit-scrollbar-thumb:hover { background-color: #8e9db0; }
 html.wco::-webkit-scrollbar-track:vertical { margin-top: 52px; }
-/* Startbildschirm in der App: Licht etwas tiefer, damit die Ecke oben rechts (Windows-Knöpfe) dunkel bleibt */
-html.wco body.menu-mode, html.wco.boot-menu body { background: radial-gradient(circle at 50% 30%, var(--navy3) 0, var(--navy) 75vmin) fixed; }
+
+/* ---------- Hauptmenü im Retro-Stil (Fußballspiele um 2005) ---------- */
+@font-face { font-family: 'Exo 2'; src: url('../fonts/exo2-900-italic.woff2') format('woff2'); font-weight: 900; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Exo 2'; src: url('../fonts/exo2-800-italic.woff2') format('woff2'); font-weight: 800; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Exo 2'; src: url('../fonts/exo2-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+/* Flutlicht von oben, Rasen unten; die Ecken oben bleiben dunkel (Windows-Knöpfe in der App) */
+body.menu-mode, html.boot-menu body {
+  background:
+    radial-gradient(ellipse 55% 42% at 50% 0%, rgba(90, 160, 255, .40), transparent 72%),
+    conic-gradient(from 0deg at 50% -10%, transparent 0 152deg, rgba(160, 205, 255, .09) 157deg, transparent 162deg 171deg, rgba(160, 205, 255, .07) 176deg, transparent 181deg 188deg, rgba(160, 205, 255, .09) 193deg, transparent 198deg 205deg, rgba(160, 205, 255, .06) 210deg, transparent 215deg),
+    linear-gradient(180deg, var(--navy) 0%, #0f2640 58%, #0c3328 100%);
+  background-attachment: fixed;
+}
+.retro-pitch { position: fixed; left: 0; right: 0; bottom: 0; height: 48vh; pointer-events: none; opacity: .17;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 400' preserveAspectRatio='none' fill='none' stroke='white' stroke-width='2'%3E%3Cpath vector-effect='non-scaling-stroke' d='M300 20 L700 20 L1150 400 L-150 400 Z M158 140 L842 140 M415 20 L410 50 L590 50 L585 20 M340 290 L660 290 L700 400 M340 290 L300 400'/%3E%3Cellipse vector-effect='non-scaling-stroke' cx='500' cy='140' rx='95' ry='30'/%3E%3C/svg%3E") center bottom / 100% 100% no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 45%); mask-image: linear-gradient(to bottom, transparent, #000 45%); }
+.menu-screen.retro { position: relative; padding-bottom: 64px; }
+.retro .menu-layout { position: relative; z-index: 1; width: min(900px, 100%); }
+/* Logo: Chrom-Schrift mit Spiegelung */
+.retro .menu-brand { gap: 20px; margin-bottom: 26px; }
+.retro .menu-brand .brand-mark { position: relative; width: 72px; height: 72px; flex: none; box-shadow: inset 0 0 0 6px #fff, 0 0 0 2px rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.5), 0 0 34px rgba(255,140,30,.4); }
+.retro .menu-brand .brand-mark::after { content: ''; position: absolute; left: 16%; right: 16%; top: 7%; height: 42%; border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,0)); }
+.retro .logo { display: flex; flex-direction: column; align-items: flex-start; }
+.retro .logo h1 { font-family: 'Exo 2', 'Open Sans', sans-serif; font-weight: 900; font-style: italic; font-size: 56px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; padding-right: 8px;
+  background: linear-gradient(180deg, #ffffff 0%, #eef4fb 36%, #9cb1c9 50%, #c7d6e6 63%, #ffffff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 #06101c) drop-shadow(0 0 16px rgba(80, 160, 255, .45));
+  -webkit-box-reflect: below 0 linear-gradient(transparent 50%, rgba(255,255,255,.24)); }
+.retro .logo-sub { margin-top: 30px; font-family: 'Exo 2', sans-serif; font-style: italic; font-weight: 800; font-size: 15px; letter-spacing: 5px; text-transform: uppercase; color: var(--accent); text-shadow: 0 0 12px rgba(255, 140, 30, .55); }
+/* Menüleisten: schräg, glänzend, beim Darüberfahren orange */
+.retro .menu-box { gap: 12px; }
+.retro .menu-list { gap: 10px; }
+.retro .menu-continue, .retro .menu-item { position: relative; overflow: hidden; border-radius: 3px; transform: skewX(-9deg); transition: transform .12s, box-shadow .12s, filter .12s; color: #fff; text-decoration: none; }
+.retro .mi { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; transform: skewX(9deg); }
+.retro .menu-item { padding: 12px 22px 12px 34px; border: 1px solid rgba(255,255,255,.22);
+  background: linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.07) 49%, rgba(0,0,0,.22) 51%, rgba(0,0,0,.06) 100%), #19375a;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px rgba(0,0,0,.4); }
+.retro .menu-item b { font-family: 'Exo 2', sans-serif; font-weight: 800; font-style: italic; font-size: 21px; letter-spacing: .6px; text-transform: uppercase; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+.retro .menu-item small { font-size: 12.5px; font-weight: 400; opacity: .78; }
+.retro .menu-item::before { content: '▶'; position: absolute; left: 13px; top: 50%; transform: translateY(-50%) skewX(9deg); font-size: 11px; opacity: 0; transition: opacity .12s; }
+.retro .menu-item:hover, .retro .menu-item:focus-visible { outline: none; border-color: #ffd29a; transform: skewX(-9deg) translateX(8px);
+  background: linear-gradient(180deg, #ffc06b 0%, #ff8d22 49%, #e56a00 51%, #ff9636 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 22px rgba(255, 140, 30, .55), 0 4px 12px rgba(0,0,0,.4); }
+.retro .menu-item:hover::before, .retro .menu-item:focus-visible::before { opacity: 1; }
+.retro .menu-continue { padding: 18px 26px 18px 30px; border: 1px solid #ffd29a;
+  background: linear-gradient(180deg, #ffc06b 0%, #ff8d22 48%, #e56a00 52%, #ff9a3a 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 0 28px rgba(255, 140, 30, .45), 0 8px 22px rgba(0,0,0,.45); }
+.retro .menu-continue::after { content: ''; position: absolute; top: -30%; bottom: -30%; left: -120px; width: 70px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent); transform: skewX(-20deg); animation: retro-shine 5s ease-in-out infinite; pointer-events: none; }
+@keyframes retro-shine { 0%, 72% { left: -120px; } 100% { left: 110%; } }
+.retro .menu-continue:hover, .retro .menu-continue:focus-visible { outline: none; transform: skewX(-9deg) translateX(8px); filter: brightness(1.06); }
+.retro .mc-k { font-family: 'Exo 2', sans-serif; font-style: italic; font-weight: 800; letter-spacing: 2.5px; opacity: .9; }
+.retro .mc-name { font-family: 'Exo 2', sans-serif; font-style: italic; font-weight: 900; font-size: 30px; line-height: 1.1; text-transform: uppercase; text-shadow: 0 2px 0 rgba(120, 40, 0, .45); }
+.retro .mc-info { font-weight: 700; }
+.retro .menu-ver { margin-top: 8px; }
+/* Neuigkeiten als Glas-Kasten mit Fernseh-Kopfleiste */
+.retro .menu-news { padding: 0 0 14px; gap: 12px; border-radius: 3px; border: 1px solid rgba(255,255,255,.2);
+  background: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.03)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 8px 22px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.retro .news-top { position: sticky; top: 0; z-index: 1; padding: 9px 16px 9px 20px; align-items: center; border-bottom: 2px solid var(--accent);
+  background: linear-gradient(180deg, #2a4d77 0%, #1a3656 49%, #10263f 51%, #173251 100%); box-shadow: inset 5px 0 0 var(--accent); }
+.retro .news-top h2 { font-family: 'Exo 2', sans-serif; font-style: italic; font-weight: 800; font-size: 16px; letter-spacing: 1.5px; }
+.retro .news-e { padding: 0 16px; }
+/* Laufband unten */
+.menu-ticker { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; height: 34px; display: flex; align-items: stretch; color: #fff;
+  background: linear-gradient(180deg, #23456f 0%, #152d4b 49%, #0b1b2f 51%, #10243c 100%); border-top: 2px solid var(--accent); box-shadow: 0 -6px 20px rgba(0,0,0,.4);
+  font-family: 'Exo 2', sans-serif; font-style: italic; font-weight: 800; font-size: 14px; letter-spacing: .5px; text-transform: uppercase; }
+.tk-label { display: flex; align-items: center; padding: 0 24px 0 16px; letter-spacing: 2.5px; text-shadow: 0 1px 0 rgba(0,0,0,.35);
+  background: linear-gradient(180deg, #ffc06b 0%, #ff8d22 49%, #e56a00 51%, #ff9636 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+.tk-track { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: center;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+.tk-run { display: inline-flex; white-space: nowrap; animation: retro-ticker 40s linear infinite; }
+.tk-run > * { padding-right: 18px; }
+.tk-run i { color: var(--accent); }
+@keyframes retro-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .tk-run, .retro .menu-continue::after { animation: none; } }
+@media (max-width: 900px) { .retro .logo h1 { font-size: 40px; } .retro .menu-brand .brand-mark { width: 54px; height: 54px; } }
+
+/* ---------- Tabellen sortieren (Klick auf den Spaltenkopf) ---------- */
+#main table.t thead tr:last-child th { cursor: pointer; -webkit-user-select: none; user-select: none; }
+#main table.t thead tr:last-child th:hover { color: var(--ink); }
+#main table.t th.sort-1, #main table.t th.sort-2 { color: var(--ink); }
+#main table.t th.sort-1::after, #main table.t th.sort-2::after { content: '▼'; margin-left: 3px; font-size: 8px; color: var(--accent); vertical-align: 1px; }
+#main table.t th.sort-2::after { content: '▲'; }
+
+/* ---------- Große Bildschirme: alles etwas größer (Tabelle, Spielplan, Karten) ---------- */
+/* Stufen nach Breite und Höhe: Tabelle und Spieltag sollen ohne Scrollen ganz zu sehen sein */
+@media (min-width: 1650px) and (min-height: 1040px) { body:not(.menu-mode) #main { zoom: 1.05; --z: 1.05; } }
+@media (min-width: 1800px) and (min-height: 1085px) { body:not(.menu-mode) #main { zoom: 1.1; --z: 1.1; } }
+@media (min-width: 1960px) and (min-height: 1108px) { body:not(.menu-mode) #main { zoom: 1.13; --z: 1.13; } }
+@media (min-width: 2250px) and (min-height: 1190px) { body:not(.menu-mode) #main { zoom: 1.2; --z: 1.2; } }
+@media (min-width: 2500px) and (min-height: 1300px) { body:not(.menu-mode) #main { zoom: 1.3; --z: 1.3; } }

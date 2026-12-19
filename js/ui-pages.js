@@ -241,19 +241,15 @@
   };
   UI.leagueTabs = {};
   UI.leagueTabs.tabelle = function (season, lid, route) {
-    var side = UI.opts.side || 'all';
     var days = season.leagues[lid].days;
-    var half = days.length / 2;
-    var o = side === 'home' ? { side: 'home' } : side === 'away' ? { side: 'away' } : side === 'h1' ? { to: half } : side === 'h2' ? { from: half + 1 } : {};
-    var rows = FR.table(season, lid, o);
+    var rows = FR.table(season, lid);
     var mdKey = 'md:' + lid + ':' + season.year;
     var md = +(route[3] || UI.opts[mdKey] || FR.currentMatchday(season, lid));
     md = Math.max(1, Math.min(days.length, md));
     UI.opts[mdKey] = md;
     var news = UI.newcomers(season, lid);
-    var left = '<div class="card"><div class="card-head"><h2>Tabelle</h2><span class="grow"></span>' +
-      seg('side', [['all', 'Gesamt'], ['home', 'Heim'], ['away', 'Auswärts'], ['h1', 'Hinrunde'], ['h2', 'Rückrunde']], side) + '</div>' +
-      '<div class="card-body flush">' + UI.table(season, lid, rows, { form: true, rep: true, side: side !== 'all', news: news }) + '</div>' + UI.legendFor(lid, news) + '</div>';
+    var left = '<div class="card"><div class="card-head"><h2>Tabelle</h2></div>' +
+      '<div class="card-body flush">' + UI.table(season, lid, rows, { form: true, rep: true, news: news }) + '</div>' + UI.legendFor(lid, news) + '</div>';
     var list = UI.leagueDayGames(season, lid, md);
     var opts = days.map(function (d, i) {
       var done = d.every(FR.played);
@@ -264,11 +260,9 @@
       var any = days[md - 1].some(function (m) { return m[2] != null || m[3] != null; });
       tools += '<button class="btn small" data-act="clearDay" data-lid="' + lid + '" data-md="' + md + '"' + (any ? '' : ' disabled title="Noch keine Ergebnisse eingetragen"') + '>Spieltag leeren</button>';
     }
-    var after = UI.afterMatchday(season, lid, md);
-    var afterNote = after.length ? '<div class="after">Danach: ' + after.map(function (x) { return '<a href="' + x.href + '">' + esc(x.label) + '</a>'; }).join(' · ') + '</div>' : '';
     var right = '<div class="card md-card"><div class="card-head"><a class="btn small" href="#/liga/' + lid + '/tabelle/' + Math.max(1, md - 1) + '" aria-label="Vorheriger Spieltag">‹</a>' +
       '<select class="field" data-nav>' + opts + '</select><a class="btn small" href="#/liga/' + lid + '/tabelle/' + Math.min(days.length, md + 1) + '" aria-label="Nächster Spieltag">›</a><span class="grow"></span>' + tools + '</div>' +
-      '<div class="games fill">' + list + '</div>' + afterNote + '</div>';
+      '<div class="games fill">' + list + '</div></div>';
     var extra = '';
     var target = Object.keys(FR.RELEGATION).filter(function (t) { return t === lid || FR.RELEGATION[t].indexOf(lid) >= 0; })[0];
     if (target) extra = '<div style="margin-top:16px">' + UI.relegationBox(season, target) + '</div>';

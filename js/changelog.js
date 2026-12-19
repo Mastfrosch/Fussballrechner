@@ -3,6 +3,13 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-19', t: '15:00', titel: 'Retro-Menü', punkte: [
+      'Hauptmenü im Stil der Fußballspiele um 2005, mit Laufband unten (Pfeiltasten wählen)',
+      'Tabellen sortieren: Klick auf den Spaltenkopf (höchste, niedrigste, normal)',
+      'Pokal: Verlierer leicht ausgegraut statt Sieger grün',
+      'Alles größer auf großen Bildschirmen, Tabelle und Spieltag passen ohne Scrollen',
+      'Umschalter Gesamt/Heim/… und „Danach: …“ unter dem Spieltag entfernt'
+    ] },
     { d: '2026-12-19', t: '14:41', punkte: [
       'Neuigkeiten im Hauptmenü: hier steht nach jedem Update, was neu ist'
     ] },
