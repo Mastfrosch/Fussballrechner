@@ -2,12 +2,12 @@
 
 Deine eigene Fußballwelt: Du trägst alle Ergebnisse selbst ein, der Rechner führt Tabellen, Pokale, Auf- und Abstieg, Ansehen und die ganze Geschichte über die Jahre. Start: `index.html` öffnen. Der Spielstand wird im Browser gespeichert (Einstellungen: als Datei sichern oder laden).
 
-## Startbildschirm, Spielstände und App
+## Hauptmenü und App
 
-- Das Menü ist angelehnt an die Fußball-Manager um 2013: Hintergrund in den Farben von „Mein Verein“ (aus dem Wappen gelesen), das Wappen groß als glänzende Plakette, das Menü als Fenster mit dunkler Titelleiste (Pfeiltasten hoch/runter wählen, Enter öffnet), die Neuigkeiten auf einem Handy daneben und unten eine Leiste mit Laufband (Tabellenführer, DFB-Pokal, Mein Verein, Neuestes).
-- Beim Öffnen kommt das Menü: Fortsetzen (letzte Seite des geladenen Spielstands), Neues Spiel, Spielstände, Einstellungen. Ein Klick auf „Fußballrechner“ oben links führt jederzeit zurück.
+- Das Hauptmenü ist angelehnt an die Fußball-Manager um 2013: Hintergrund in den Farben von „Mein Verein“ (aus dem Wappen gelesen, unter Einstellungen änderbar), das Wappen groß als glänzende Plakette, das Menü als Fenster mit dunkler Titelleiste (Pfeiltasten hoch/runter wählen, Enter öffnet, Esc führt aus den Unterseiten zurück) und die Neuigkeiten auf einem Handy daneben.
+- Beim Öffnen kommt das Hauptmenü: Fortsetzen (letzte Seite), Speichern & Laden, Neues Spiel, Einstellungen. Ein Klick auf „Fußballrechner“ oben links führt jederzeit zurück. Einstellungen gibt es nur im Hauptmenü: Datei sichern/laden, Farbe im Hauptmenü, Testwerkzeuge, Saisonwechsel zurücknehmen.
 - Rechts im Menü steht „Neu im Rechner“: die letzten Änderungen mit Datum und Uhrzeit, „neu“ markiert alles seit dem letzten Öffnen; „Alle Änderungen“ zeigt die ganze Liste (`js/changelog.js`).
-- Mehrere Spielstände nebeneinander, etwa eine echte Welt und eine Testwelt: laden, umbenennen, löschen, eine Datei als neuen Spielstand laden. Jeder Spielstand hat seine eigenen Sicherungen.
+- Es gibt eine Fußballwelt. Unter „Speichern & Laden“ legst du von ihr beliebig viele Stände mit eigenem Namen ab und lädst sie später wieder (der jetzige Stand wird vor dem Laden gesichert). „Neues Spiel“ beginnt eine neue Welt und speichert die alte vorher als Stand; Mein Verein, Menüfarbe und Testwerkzeuge bleiben.
 - Als App installierbar (Chrome, Edge: „Als App installieren“ im Menü oder das Symbol in der Adressleiste): eigenes Fenster, Symbol in der Taskleiste. Läuft dann auch ohne Internet; Updates kommen beim nächsten Öffnen mit Internet.
 - Windows-App: `desktop/` (Electron). Eigenes Programm mit Installer (`Fussballrechner-Setup-….exe`), Symbol auf dem Desktop und im Startmenü, eigene Titelleiste (die Kopfleiste des Rechners mit den Windows-Knöpfen rechts; F11 Vollbild, Strg +/−/0 Zoom, beides wird gemerkt). Alle Dateien des Rechners sind in der App dabei, sie startet also sofort und auch ohne Internet. Fest in der .exe ist nur das Startprogramm `desktop/main.js`; die eigentliche App `desktop/shell.js` kommt wie der Rechner mit den Updates. Im Hintergrund prüft die App `files.json` auf GitHub Pages (Version und Prüfsummen, erzeugt von `tools/stamp.sh`), lädt nur geänderte Dateien und zeigt dann „Neue Version geladen“ (bei geänderter `shell.js` mit „Jetzt neu starten“). Startet eine geladene Version zweimal nicht, nimmt das Startprogramm die mitgelieferte, bis eine neuere da ist. Neu installieren muss man nur für ein neues Electron. Die Seite läuft in der App unter derselben Adresse wie im Browser; Spielstände liegen in `AppData\Roaming\Fußballrechner` und bleiben beim Deinstallieren erhalten. Bauen: `cd desktop && npm install && npm run build` (kopiert die Dateien nach `desktop/web`, braucht `makensis`).
 
@@ -42,17 +42,17 @@ Auf jeder Vereinsseite kannst du einen Verein als deinen merken (☆). Er steht 
 
 ## Saisonwechsel
 
-Sind alle Spiele gespielt, zeigt der Saisonabschluss Meister, Auf- und Absteiger und wie sich das Ansehen ändert. Die Aufsteiger aus der Amateurliga wählst du selbst oder füllst die freien Plätze nach Ansehen auf („In die neue Saison“ in der Kopfleiste fragt danach). In der neuen Saison stehen Auf- und Absteiger mit einem kleinen ▲ oder ▼ in der Tabelle. Solange in der neuen Saison noch nichts eingetragen ist, lässt sich der Saisonwechsel zurücknehmen (Startseite oder Einstellungen).
+Sind alle Spiele gespielt, zeigt der Saisonabschluss Meister, Auf- und Absteiger und wie sich das Ansehen ändert. Die Aufsteiger aus der Amateurliga wählst du selbst oder füllst die freien Plätze nach Ansehen auf („In die neue Saison“ in der Kopfleiste fragt danach). In der neuen Saison stehen Auf- und Absteiger mit einem kleinen ▲ oder ▼ in der Tabelle. Solange in der neuen Saison noch nichts eingetragen ist, lässt sich der Saisonwechsel zurücknehmen (Startseite oder Einstellungen im Hauptmenü).
 
 ## Sicherungen
 
-Der Spielstand liegt im Browser (IndexedDB, gepackt). Zusätzlich legt der Rechner Sicherungen im Browser an: vor jedem Saisonstart, vor „Alle Spiele simulieren“, vor dem Laden einer Datei oder dem Löschen und einmal am Tag beim Öffnen. Die neuesten 10 stehen unter Einstellungen zum Wiederherstellen oder Herunterladen. Abgeschlossene Saisons werden intern zwischengespeichert, damit der Rechner auch nach vielen Jahren schnell bleibt.
+Der Spielstand liegt im Browser (IndexedDB, gepackt) und wird laufend gespeichert. Von Hand gespeicherte Stände bleiben, bis du sie löschst. Zusätzlich legt der Rechner automatische Sicherungen an: vor jedem Saisonstart, vor „Alle Spiele simulieren“, vor dem Laden eines Stands oder einer Datei und einmal am Tag beim Öffnen; die neuesten 10 bleiben. Beides steht im Hauptmenü unter „Speichern & Laden“ (Laden, Herunterladen, gespeicherte auch Löschen).
 
 ## Pokale
 
 Bei entschiedenen Pokalspielen ist der Verlierer leicht ausgegraut.
 
-DFB-Pokal mit 64 Vereinen: Bundesliga und 2. Bundesliga, die besten der 3. Bundesliga und die Landespokalsieger. In der 1. Runde treffen die 32 stärksten auf die übrigen 32. Landespokale je Bundesland mit den Vereinen ab der 3. Bundesliga abwärts (Größe in den Einstellungen). Neue Runden lost du nach jeder fertigen Runde aus, einzeln beim Pokal oder alle auf einmal in der Spielrunde.
+DFB-Pokal mit 64 Vereinen: Bundesliga und 2. Bundesliga, die besten der 3. Bundesliga und die Landespokalsieger. In der 1. Runde treffen die 32 stärksten auf die übrigen 32. Landespokale je Bundesland mit den Vereinen ab der 3. Bundesliga abwärts. Neue Runden lost du nach jeder fertigen Runde aus, einzeln beim Pokal oder alle auf einmal in der Spielrunde.
 
 ## Ansehen
 
@@ -80,6 +80,6 @@ Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regiona
 - `js/historie.js`, `js/start.js`: reale Platzierungen und Startaufstellung (erzeugt mit `tools/build-history.js` und `tools/build-start.js`)
 - `js/titel.js`: reale Endspiele und Titel (erzeugt mit `tools/build-titles.js` aus `tools/landespokal-real.js`, `tools/meister-real.json` und `tools/ddr-meister-real.json`)
 - `js/config.js` … `js/game.js`: Regeln, Spielpläne, Tabellen, Pokale, Ansehen, Statistik, Speichern
-- `js/ui-*.js`, `css/app.css`: Oberfläche (`js/ui-runde.js`: Spielrunde, `js/ui-menu.js`: Startbildschirm und Spielstände, `js/changelog.js`: Neuigkeiten)
+- `js/ui-*.js`, `css/app.css`: Oberfläche (`js/ui-runde.js`: Spielrunde, `js/ui-menu.js`: Hauptmenü, Speichern & Laden, Einstellungen, `js/changelog.js`: Neuigkeiten)
 - `manifest.webmanifest`, `sw.js`, `icon-*.png`: Installation als App und Nutzung ohne Internet
 - `tools/test-core.js`, `tools/test-ui.js`: Prüfungen mit Node (`node tools/test-core.js 5`)

@@ -1,4 +1,4 @@
-/* Fußballrechner – Seiten: Vereine, Vereinsseite, Archiv, Ansehen, Saisonabschluss, Einstellungen. */
+/* Fußballrechner – Seiten: Vereine, Vereinsseite, Archiv, Ansehen, Saisonabschluss; Aktionen für Datei und Sicherungen. */
 (function (FR) {
   'use strict';
   var UI = FR.UI, esc = FR.esc;
@@ -574,7 +574,7 @@
   };
   UI.actions.startNext = function () {
     var season = FR.current(FR.state);
-    UI.confirm('Neue Saison starten?', 'Die Saison ' + season.name + ' wird abgeschlossen. Auf- und Abstieg, Pokalteilnehmer und Ansehen werden übernommen. Solange in der neuen Saison nichts eingetragen ist, kannst du das unter Einstellungen zurücknehmen.', 'Saison ' + FR.seasonName(season.year + 1) + ' starten', function () {
+    UI.confirm('Neue Saison starten?', 'Die Saison ' + season.name + ' wird abgeschlossen. Auf- und Abstieg, Pokalteilnehmer und Ansehen werden übernommen. Solange in der neuen Saison nichts eingetragen ist, kannst du das auf der Startseite oder unter Einstellungen im Hauptmenü zurücknehmen.', 'Saison ' + FR.seasonName(season.year + 1) + ' starten', function () {
       UI.startNextSeason();
     });
   };
@@ -592,42 +592,7 @@
     UI.toast('Willkommen in der Saison ' + ns.name);
   };
 
-  // ---------- Einstellungen ----------
-  UI.pages.einstellungen = function () {
-    var s = FR.state.settings;
-    var sizes = [8, 16, 32, 64].map(function (n) { return '<button data-act="landSize" data-n="' + n + '" class="' + ((s.landSize || 16) === n ? 'on' : '') + '">' + n + '</button>'; }).join('');
-    return '<div class="page-head"><h1>Einstellungen</h1></div><div class="grid cols-2">' +
-      '<div class="card"><div class="card-head"><h2>Spielstand</h2></div><div class="card-body">' +
-      '<p>Dein Spielstand wird automatisch in diesem Browser gespeichert. Sichere ihn ab und zu als Datei, dann geht nichts verloren.</p>' +
-      '<div class="inline"><button class="btn pri" data-act="export">Als Datei sichern</button><button class="btn" data-act="import">Datei laden</button><input type="file" id="importFile" accept=".json,.gz,application/json,application/gzip" hidden></div>' +
-      '<p class="note">Gestartet am ' + esc((FR.state.created || '').slice(0, 10)) + ' · ' + FR.state.seasons.length + (FR.state.seasons.length === 1 ? ' Saison' : ' Saisons') + ' · ' + FR.fmt(FR.allMatches().length) + ' Spiele' +
-      (UI.persisted === false ? '<br>Der Browser darf den Speicher bei Platzmangel leeren. Eine Datei-Sicherung ab und zu schadet deshalb nicht.' : '') + '</p>' +
-      (FR.canUndoSeason(FR.state) ? '<hr class="sep"><p><b>Saisonwechsel zurücknehmen</b></p><p class="note">In der Saison ' + FR.current(FR.state).name + ' ist noch nichts eingetragen. Du kannst zurück in den Saisonabschluss der Saison ' + FR.state.seasons[FR.state.seasons.length - 2].name + ' und dort noch Ergebnisse oder Aufsteiger ändern.</p><button class="btn" data-act="undoSeason">Zurück zur Saison ' + FR.state.seasons[FR.state.seasons.length - 2].name + '</button>' : '') +
-      '<hr class="sep"><button class="btn danger" data-act="reset">Alles löschen und neu beginnen</button></div></div>' +
-      '<div class="card"><div class="card-head"><h2>Spielregeln</h2></div><div class="card-body">' +
-      '<p><b>Teilnehmer je Landespokal</b> (gilt ab der nächsten Saison)</p><div class="seg">' + sizes + '</div>' +
-      '<p class="note">Teilnehmer sind die Vereine des Bundeslands ab der 3. Bundesliga abwärts, nach Liga und Ansehen. Bundesliga und 2. Bundesliga spielen nicht mit.</p>' +
-      '<p><b>Testwerkzeuge</b></p><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Knöpfe zum Auswürfeln anzeigen (zum Ausprobieren)</label>' +
-      '<p><b>Farbe im Hauptmenü</b></p><div class="inline"><input type="color" class="color-pick" data-act-change="menuColor" value="' + esc(UI.menuColorHex()) + '">' +
-      (s.menuColor ? '<button class="btn small" data-act="menuColorAuto">Wieder aus dem Wappen</button>' : '<span class="note">Aus dem Wappen von „Mein Verein“; hier eigene Farbe wählen</span>') + '</div></div></div></div>' +
-      UI.backupCard();
-  };
-  // Sicherungen im Browser: Liste wird nachgeladen
-  UI.backupCard = function () {
-    var list = UI.backupList;
-    if (!list) {
-      FR.listBackups().then(function (l) { UI.backupList = l; if (globalThis.location && UI.route()[0] === 'einstellungen') { var y = window.scrollY; UI.render(); window.scrollTo(0, y); } });
-      list = [];
-    }
-    var when = function (iso) { var d = new Date(iso); return d.toLocaleDateString('de-DE') + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; };
-    var rows = list.map(function (m) {
-      return '<tr><td class="l"><b>' + esc(m.label) + '</b></td><td class="l muted">' + esc(when(m.at)) + '</td><td class="l">Saison ' + esc(m.season) + ' <span class="muted">(' + m.seasons + (m.seasons === 1 ? ' Saison' : ' Saisons') + ' im Rechner)</span></td>' +
-        '<td class="r"><button class="btn small" data-act="restoreBackup" data-key="' + esc(m.key) + '">Wiederherstellen</button> <button class="btn small" data-act="downloadBackup" data-key="' + esc(m.key) + '">Herunterladen</button></td></tr>';
-    }).join('');
-    return '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Sicherungen im Browser</h2><span class="note">Automatisch vor jedem Saisonstart, vor „Alle Spiele simulieren“, vor dem Laden oder Löschen und einmal am Tag beim Öffnen. Die neuesten 10 bleiben.</span><span class="grow"></span>' +
-      '<button class="btn small" data-act="backupNow">Jetzt sichern</button></div>' +
-      '<div class="card-body flush">' + (rows ? '<table class="t backups"><tbody>' + rows + '</tbody></table>' : '<div class="empty">Noch keine Sicherung.</div>') + '</div></div>';
-  };
+  // ---------- Datei, Sicherungen, Saisonwechsel zurücknehmen (Knöpfe dazu im Hauptmenü) ----------
   function download(blob, name) {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -640,19 +605,6 @@
     FR.state = st; FR.invalidate(); FR.migrate(st); FR.invalidateAll(); FR.saveNow();
     UI.viewIdx = null; UI.opts = {}; UI.backupList = null;
     UI.go('#/start'); UI.toast(msg);
-  };
-  UI.actions.backupNow = function () {
-    FR.backup('Von Hand gesichert').then(function (m) { UI.backupList = null; UI.render(); UI.toast(m ? 'Gesichert' : 'Sichern ging nicht'); });
-  };
-  UI.actions.restoreBackup = function (b) {
-    var key = b.getAttribute('data-key');
-    var m = (UI.backupList || []).filter(function (x) { return x.key === key; })[0];
-    if (!m) return;
-    UI.confirm('Sicherung wiederherstellen?', 'Der Stand „' + m.label + '“ (Saison ' + m.season + ') ersetzt deinen aktuellen Spielstand. Der aktuelle Stand wird vorher selbst gesichert.', 'Wiederherstellen', function () {
-      FR.readBackup(key).then(function (st) {
-        return FR.backup('Vor dem Wiederherstellen').then(function () { UI.replaceState(st, 'Sicherung wiederhergestellt'); });
-      }).catch(function (e) { UI.toast(e.message || 'Wiederherstellen ging nicht'); });
-    });
   };
   UI.actions.downloadBackup = function (b) {
     var key = b.getAttribute('data-key');
@@ -672,7 +624,6 @@
       UI.toast('Zurück in der Saison ' + prev.name);
     });
   };
-  UI.actions.landSize = function (b) { FR.state.settings.landSize = +b.getAttribute('data-n'); FR.save(); UI.render(); };
   UI.actions.tools = function (el) { FR.state.settings.tools = el.checked; FR.save(); UI.render(); };
   UI.actions['export'] = function () {
     FR.exportBlob().then(function (blob) {
@@ -693,9 +644,5 @@
     };
     inp.click();
   };
-  UI.actions.reset = function () {
-    UI.confirm('Wirklich alles löschen?', 'Alle Saisons und Ergebnisse werden gelöscht. Der jetzige Stand bleibt unten bei den Sicherungen, bis er von neueren verdrängt wird.', 'Alles löschen', function () {
-      FR.backup('Vor dem Löschen').then(FR.clearSaved).then(function () { FR.newState(); FR.saveNow(); UI.viewIdx = null; UI.opts = {}; UI.backupList = null; UI.go('#/start'); UI.toast('Neue Fußballwelt angelegt'); });
-    });
-  };
+
 })(globalThis.FR = globalThis.FR || {});

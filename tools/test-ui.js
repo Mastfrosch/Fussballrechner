@@ -29,7 +29,7 @@ function allPages(tag) {
   const s = FR.current(st);
   const bay = FR.TEAM_LIST.find(t => /Bayern München/.test(t.name)).id;
   const ids = [bay, s.leagues.BL3.teams[0], s.leagues.RGS.teams[5], FR.poolOf(s)[0]];
-  const routes = [['start'], ['menu'], ['menu', 'staende'], ['menu', 'neu'], ['runde'], ['runde', '0'], ['runde', '20'], ['runde', '45'], ['vereine'], ['ansehen'], ['abschluss'], ['einstellungen'],
+  const routes = [['start'], ['menu'], ['menu', 'speichern'], ['menu', 'einstellungen'], ['menu', 'neu'], ['runde'], ['runde', '0'], ['runde', '20'], ['runde', '45'], ['vereine'], ['ansehen'], ['abschluss'],
     ['archiv'], ['archiv', 'meister'], ['archiv', 'pokal'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'saison', String(s.year), 'RGN']];
   FR.LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
   FR.LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'ewig', 'historie'].forEach(t => routes.push(['liga', l.id, t])));

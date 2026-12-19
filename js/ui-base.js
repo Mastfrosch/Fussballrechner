@@ -210,7 +210,7 @@
   UI.go = function (hash) { if (location.hash === hash) UI.render(); else location.hash = hash; };
 
   var MAIN = [['start', 'Start'], ['runde', 'Spielrunde'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['vereine', 'Vereine'],
-    ['archiv', 'Archiv'], ['ansehen', 'Ansehen'], ['abschluss', 'Saisonabschluss'], ['einstellungen', 'Einstellungen']];
+    ['archiv', 'Archiv'], ['ansehen', 'Ansehen'], ['abschluss', 'Saisonabschluss']];
 
   function headerHTML(route) {
     var cur = FR.current(FR.state);
@@ -251,6 +251,8 @@
   }
   UI.render = function () {
     var route = UI.route();
+    // Einstellungen gibt es nur noch im Hauptmenü
+    if (route[0] === 'einstellungen' && globalThis.history) { history.replaceState(null, '', '#/menu/einstellungen'); route = UI.route(); }
     if (route[0] === 'liga' && route[1]) UI.lastLeague = route[1];
     if (route[0] === 'pokal' && route[1]) UI.lastCup = route[1];
     var page = UI.pages[route[0] === 'verein' ? 'verein' : route[0]] || UI.pages.start;

@@ -12,7 +12,6 @@
     if (!location.hash || location.hash === '#' || location.hash === '#/') history.replaceState(null, '', '#/menu');
     UI.render();
     document.documentElement.classList.remove('boot-menu');
-    FR.slotList().then(function (l) { UI.slots = l; if (l.length > 1) UI.render(); });
     FR.persistStorage().then(function (p) { UI.persisted = p; });
     setTimeout(function () { FR.dailyBackup(); }, 3000);
   }).catch(function (e) {

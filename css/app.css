@@ -524,8 +524,24 @@ body.menu-mode, html.boot-menu body {
 .fm-top b { font-size: 17px; letter-spacing: .2px; }
 .fm-top-sub { font-size: 13px; color: #9fb3c8; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.18); }
 html.wco .fm-top { -webkit-app-region: drag; }
-.menu-screen.fm, html.wco .menu-screen.fm { padding: 76px 24px 72px; }
-.menu-screen.fm-sub, html.wco .menu-screen.fm-sub { padding: 84px 24px 30px; }
+.menu-screen.fm, html.wco .menu-screen.fm { padding: 76px 24px 30px; }
+/* Unterseiten (Speichern & Laden, Einstellungen, Änderungen): ein breites Fenster */
+.fm-win.wide { width: min(820px, 100%); }
+.fm-pages { background: linear-gradient(180deg, #fff, #f1f3f6); max-height: calc(100vh - 210px); overflow: auto; }
+.fm-sec { padding: 16px 20px; border-bottom: 1px solid #dde1e6; }
+.fm-sec.flush { padding-left: 0; padding-right: 0; }
+.fm-sec.flush > h3, .fm-sec.flush > .note, .fm-sec.flush > .empty { padding-left: 20px; padding-right: 20px; }
+.fm-sec h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: #4a535d; margin-bottom: 8px; }
+.fm-sec .note { margin-bottom: 10px; }
+.fm-sec .empty { padding-top: 6px; padding-bottom: 6px; text-align: left; }
+.fm-saves td { vertical-align: middle; }
+.fm-saves td.r { white-space: nowrap; }
+.fm-back { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+.fm-pages .menu-news.all { color: #1d232b; gap: 14px; padding: 16px 20px; border: 0; background: transparent; box-shadow: none; }
+.fm-pages .news-h b { color: #1d232b; }
+.fm-pages .news-h span { color: #6b7580; opacity: 1; }
+.fm-pages .news-h .news-new { color: #fff; }
+.fm-pages .news-e ul { color: #36404b; }
 .fm-stage { display: flex; align-items: center; justify-content: center; gap: 44px; width: 100%; max-width: 1500px; }
 /* großes Wappen als glänzende Plakette */
 .fm-badge { position: relative; flex: none; width: 300px; height: 300px; border-radius: 50%; display: grid; place-items: center;
@@ -576,18 +592,6 @@ html.wco .fm-top { -webkit-app-region: drag; }
 .fm-screen .news-h .news-new { color: #fff; }
 .fm-screen .news-e ul { color: #36404b; font-size: 12.5px; }
 .color-pick { width: 46px; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; }
-/* Leiste unten mit Laufband */
-.menu-ticker { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; height: 38px; display: flex; align-items: stretch; color: #fff; font-size: 13.5px; font-weight: 700;
-  background: linear-gradient(180deg, #4c525a 0%, #31363c 50%, #23272c 51%, #2d3237 100%); border-top: 1px solid #6b727b; box-shadow: 0 -6px 20px rgba(0,0,0,.35); }
-.tk-label { display: flex; align-items: center; padding: 0 18px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; text-shadow: 0 1px 0 rgba(0,0,0,.3);
-  background: linear-gradient(180deg, #ffb45a 0%, #ff8a1c 50%, #ea6c00 51%, #ff9636 100%); }
-.tk-track { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: center;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
-.tk-run { display: inline-flex; white-space: nowrap; animation: fm-ticker 40s linear infinite; }
-.tk-run > * { padding-right: 18px; }
-.tk-run i { color: var(--accent); font-style: normal; }
-@keyframes fm-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .tk-run { animation: none; } }
 @media (max-width: 1480px) { .fm-badge { display: none; } }
 @media (max-width: 960px) { .fm-stage { flex-direction: column; } .fm-win { width: min(540px, 100%); } .fm-phone { width: min(540px, 100%); height: 440px; } }
 
@@ -605,3 +609,5 @@ html.wco .fm-top { -webkit-app-region: drag; }
 @media (min-width: 1960px) and (min-height: 1108px) { body:not(.menu-mode) #main { zoom: 1.13; --z: 1.13; } }
 @media (min-width: 2250px) and (min-height: 1190px) { body:not(.menu-mode) #main { zoom: 1.2; --z: 1.2; } }
 @media (min-width: 2500px) and (min-height: 1300px) { body:not(.menu-mode) #main { zoom: 1.3; --z: 1.3; } }
+.fm-saves td:first-child { padding-left: 20px; }
+.fm-saves td:last-child { padding-right: 20px; }

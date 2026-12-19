@@ -1,5 +1,6 @@
-/* Fußballrechner – Spielstände speichern (IndexedDB, gepackt), Sicherungen, Export und Import.
-   Mehrere Spielstände: Liste unter 'spielstaende', der aktive Schlüssel unter 'aktiv'. Der erste heißt 'aktuell'. */
+/* Fußballrechner – Spielstand speichern (IndexedDB, gepackt), gespeicherte Stände und Sicherungen, Export und Import.
+   Gespeicherte Stände (von Hand) und automatische Sicherungen liegen als Kopien neben dem Spielstand.
+   (Mehrere getrennte Spielstände gab es eine Zeit lang; die Funktionen dafür sind noch da, das Menü nutzt nur den aktiven.) */
 (function (FR) {
   'use strict';
   var DB = 'fussballrechner-neu', STORE = 'stand', SLOTS = 'spielstaende', ACTIVE = 'aktiv';
@@ -98,16 +99,18 @@
   FR.listBackups = function () {
     return allBackups().then(function (list) { return list.filter(function (m) { return slotOf(m) === FR.slot; }); });
   };
-  FR.backup = function (label) {
+  // manual = von Hand gespeichert (Speichern & Laden): bleibt, bis man ihn löscht
+  FR.backup = function (label, manual) {
     if (!FR.state) return Promise.resolve(null);
     var text = JSON.stringify(FR.state), cur = FR.current(FR.state);
     var meta = { key: 'sicherung:' + Date.now(), label: label, at: new Date().toISOString(), season: cur.name,
       seasons: FR.state.seasons.length, updated: FR.state.updated || '', slot: FR.slot };
+    if (manual) meta.manual = true;
     return pack(text).then(function (data) {
       return idb('readwrite', function (os) { return os.put(data, meta.key); });
     }).then(allBackups).then(function (list) {
       list.unshift(meta);
-      var drop = list.filter(function (m) { return slotOf(m) === meta.slot; }).slice(BK_MAX);
+      var drop = list.filter(function (m) { return slotOf(m) === meta.slot && !m.manual; }).slice(BK_MAX);
       return idb('readwrite', function (os) {
         drop.forEach(function (d) { os.delete(d.key); });
         return os.put(list.filter(function (m) { return drop.indexOf(m) < 0; }), BK_META);
@@ -117,7 +120,7 @@
   FR.dailyBackup = function () {
     return FR.listBackups().then(function (list) {
       var today = new Date().toISOString().slice(0, 10);
-      var last = list[0];
+      var last = list.filter(function (m) { return !m.manual; })[0];
       if (last && (last.at.slice(0, 10) === today || (FR.state.updated && last.updated === FR.state.updated))) return null;
       if (FR.state.seasons.length === 1 && FR.allMatches && !FR.allMatches().length) return null; // noch nichts eingetragen
       return FR.backup('Automatisch beim Öffnen');
