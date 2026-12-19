@@ -30,13 +30,23 @@
         // „normal“ gibt es nicht mehr, das ist Konferenz
         if (season.status !== 'closed' && season.leagues[l.id].fixed != null) season.leagues[l.id].days.forEach(function (day) { day.forEach(function (m) { if (m[6] === '') m[6] = 'konf'; }); });
       });
+      // Pokale der laufenden Saison einmalig auf die neuen Termine und das Heimrecht umstellen (nur offene Spiele drehen)
+      var cupV = season.status !== 'closed' && season.cupRules !== FR.CUP_RULES;
       FR.cupList(season).forEach(function (cup) {
-        cup.rounds.forEach(function (r) {
-          if (r.ties.every(function (t) { return t.k != null; })) return;
+        var am = {};
+        if (cupV && cup.key === 'dfb' && cup.rounds[0]) FR.dfbPots(season, cup).am.forEach(function (id) { am[id] = 1; });
+        cup.rounds.forEach(function (r, ri) {
+          if (!cupV && r.ties.every(function (t) { return t.k != null; })) return;
           rep = rep || FR.ansehenAt(season.year);
-          FR.timeCupRound(cup, r.name, r.ties, rep);
+          if (cupV) r.ties.forEach(function (t) {
+            if (t.hg != null || t.ag != null) return;
+            var swap = cup.key === 'dfb' ? r.name !== 'Finale' && am[t.a] && !am[t.h] : FR.levelOf(season, t.a) > FR.levelOf(season, t.h);
+            if (swap) { var x = t.h; t.h = t.a; t.a = x; }
+          });
+          FR.timeCupRound(cup, r.name, r.ties, rep, ri);
         });
       });
+      if (cupV) { season.cupRules = FR.CUP_RULES; FR.syncFinals(season); }
       Object.keys(season.relegation || {}).forEach(function (k) { season.relegation[k].legs.forEach(function (m) { if (m.length < 7) m[6] = 'top'; }); });
       // früheres Modell mit eigenem Ergebnis nach Verlängerung (eh/ea) umstellen
       FR.cupList(season).forEach(function (cup) {
@@ -67,6 +77,7 @@
 
   function changed(season) {
     FR.syncRelegation(season);
+    FR.syncFinals(season);
     var p = FR.progress(season);
     season.status = p.done ? 'done' : 'running';
     FR.invalidate();
@@ -119,7 +130,7 @@
   };
   function cupTie(season, key, ri, ti) {
     var cup = FR.cupByKey(season, key);
-    if (!FR.editable(season) || ri !== cup.rounds.length - 1) return null; // nur die laufende Runde
+    if (!FR.editable(season) || !FR.cupRoundEditable(cup, ri)) return null; // nur die laufende Runde
     return cup.rounds[ri].ties[ti];
   }
   // Pokal: Endergebnis setzen; bei Sieg entfällt ein Elfmeterschießen

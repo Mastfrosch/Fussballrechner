@@ -179,7 +179,7 @@
           var r = g.w ? (g.w === id ? 'S' : 'N') : gf > ga ? 'S' : gf < ga ? 'N' : 'U';
           res = '<span class="form"><i class="' + r + '">' + r + '</i></span>';
         }
-        return '<tr><td class="l nowrap muted">' + esc(g.d ? (FR.WD_LONG[g.d] || g.d) + ' ' + (g.t || '') : 'Termin offen') + '</td><td class="l">' + (g.tag ? '<span class="comp-tag">' + esc(g.tag) + '</span> ' : '') + esc(g.rd) + '</td><td class="pair">' + UI.pairing(g.h, g.a, g.score || (g.hg == null ? '–:–' : g.hg + ':' + g.ag)) + '</td><td>' + res + '</td></tr>';
+        return '<tr><td class="l nowrap muted">' + esc(g.d ? (FR.WD_LONG[g.d] || g.d) + ' ' + (g.t || '') + (g.n ? ' · neutral' : '') : 'Termin offen') + '</td><td class="l">' + (g.tag ? '<span class="comp-tag">' + esc(g.tag) + '</span> ' : '') + esc(g.rd) + '</td><td class="pair">' + UI.pairing(g.h, g.a, g.score || (g.hg == null ? '–:–' : g.hg + ':' + g.ag)) + '</td><td>' + res + '</td></tr>';
       }).join('');
     };
     var opts = FR.state.seasons.map(function (s) { return '<option value="#/verein/' + id + '/spiele/' + s.year + '"' + (s.year === y ? ' selected' : '') + '>' + s.name + '</option>'; }).reverse().join('');
@@ -202,13 +202,13 @@
     var row = function (name, r, isTot) {
       return '<tr' + (isTot ? ' class="sep-top"' : '') + '><td class="l"><b>' + esc(name) + '</b></td><td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td>' + r.tg + ':' + r.gt + '</td><td>' + FR.signed(r.tg - r.gt) + '</td><td>' + (r.sp ? Math.round(100 * r.s / r.sp) : 0) + ' %</td></tr>';
     };
-    var home = { sp: 0, s: 0, u: 0, n: 0, tg: 0, gt: 0 }, away = { sp: 0, s: 0, u: 0, n: 0, tg: 0, gt: 0 };
+    var home = { sp: 0, s: 0, u: 0, n: 0, tg: 0, gt: 0 }, away = { sp: 0, s: 0, u: 0, n: 0, tg: 0, gt: 0 }, neutral = { sp: 0, s: 0, u: 0, n: 0, tg: 0, gt: 0 };
     FR.clubMatches(id).forEach(function (m) {
-      var r = FR.resultFor(m, id), b = r.home ? home : away;
+      var r = FR.resultFor(m, id), b = m.n ? neutral : r.home ? home : away; // DFB-Pokalfinale: neutral, weder Heim noch Auswärts
       b.sp++; b.tg += r.gf; b.gt += r.ga; if (r.res === 'S') b.s++; else if (r.res === 'U') b.u++; else b.n++;
     });
     return '<div class="card"><div class="card-head"><h2>Bilanz nach Wettbewerb</h2><span class="note">Im Pokal zählt ein Elfmeterschießen als Sieg bzw. Niederlage.</span></div><div class="card-body flush"><table class="t"><thead><tr><th class="l">Wettbewerb</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Siegquote</th></tr></thead><tbody>' +
-      sum.map(function (r) { return row(r.name, r); }).join('') + row('Gesamt', tot, true) + row('davon Heim', home, true) + row('davon Auswärts', away) + '</tbody></table></div></div>';
+      sum.map(function (r) { return row(r.name, r); }).join('') + row('Gesamt', tot, true) + row('davon Heim', home, true) + row('davon Auswärts', away) + (neutral.sp ? row('davon neutral (Finale)', neutral) : '') + '</tbody></table></div></div>';
   };
   UI.clubTabs.gegner = function (id, route) {
     var opp = route[3];

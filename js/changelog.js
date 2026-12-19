@@ -3,6 +3,14 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-19', t: '22:26', punkte: [
+      'Startseite frei: Kacheln überallhin ziehen, Ecke unten rechts für die Größe, Rechtsklick zum Hinzufügen (Tabelle, Spieltag, Landespokal, Notiz …), Breite, Entfernen',
+      'DFB-Pokal: neue Anstoßzeiten je Runde, Topspiele nach Ansehen, regional nach Anreise; Landespokale passend zur Größe',
+      'Heimrecht: im DFB-Pokal Amateure bis zum Halbfinale (zuerst gelost), im Landespokal immer die niedrigere Liga; DFB-Finale neutral',
+      'Finale wird automatisch gelost, sobald das Halbfinale gespielt ist',
+      'Pokal und Siegerlisten: Liganame klein in der Topf-Farbe statt (2), im DFB-Pokal Bundesland unter dem Namen',
+      'Titelsammler: alle Zahlen mittig'
+    ] },
     { d: '2026-12-19', t: '20:24', punkte: [
       'Terminierung per Knopf „Jetzt terminieren“ (nächster Block erst, wenn der davor fertig ist); normal und Konferenz zusammengelegt; alle Regeln im Reiter Terminierung',
       'Pokal: Runden wie Spieltage umschalten; Liga als Zahl am Namen (blau Profitopf, orange Amateurtopf); Bundesland unter dem Namen, auch in der Liga',

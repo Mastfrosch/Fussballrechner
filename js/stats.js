@@ -82,7 +82,7 @@
     });
     FR.cupList(season).forEach(function (cup) {
       cup.rounds.forEach(function (r, ri) {
-        r.ties.forEach(function (t) { if (t.h === id || t.a === id) list.push({ y: 0, wk: cup.weeks[ri], d: t.d, t: t.t, comp: cup.key === 'dfb' ? 'DFB-Pokal' : 'Landespokal', rd: r.name, h: t.h, a: t.a, hg: t.hg, ag: t.ag, score: FR.cupScoreFor(t, id), w: FR.cupWinner(t) }); });
+        r.ties.forEach(function (t) { if (t.h === id || t.a === id) list.push({ y: 0, wk: cup.weeks[ri], d: t.d, t: t.t, comp: cup.key === 'dfb' ? 'DFB-Pokal' : 'Landespokal', rd: r.name, h: t.h, a: t.a, hg: t.hg, ag: t.ag, score: FR.cupScoreFor(t, id), w: FR.cupWinner(t), n: !!t.n }); });
       });
     });
     return list.sort(FR.byMatchTime);
@@ -160,7 +160,7 @@
       var champ = FR.cupChampion(cup);
       if (!champ) return null;
       var fin = cup.rounds[cup.rounds.length - 1].ties[0];
-      return { y: s.year, name: s.name, id: champ, fin: FR.cupFinalist(cup), score: FR.cupScore(fin), tie: fin };
+      return { y: s.year, name: s.name, id: champ, fin: FR.cupFinalist(cup), score: FR.cupScore(fin), tie: fin, season: s, cup: cup };
     }).filter(Boolean).reverse();
   };
 

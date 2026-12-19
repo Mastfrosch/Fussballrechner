@@ -114,26 +114,27 @@
     }));
   };
   UI.cupGame = function (season, cup, ri, ti, t) {
-    var editable = FR.editable(season) && ri === cup.rounds.length - 1;
+    var editable = FR.editable(season) && FR.cupRoundEditable(cup, ri);
     var key = 'C|' + cup.key + '|' + ri + '|' + ti;
     var flag = UI.koFlag(key, { level: t.hg != null && t.ag != null && t.hg === t.ag, nv: t.nv, ph: t.ph, pa: t.pa }, editable);
-    // Liga als Zahl außen am Namen (im DFB-Pokal dunkelblau = Profitopf, orange = Amateurtopf), dazu (P) beim Pokalsieger der Saison davor
+    // Liga klein außen am Namen: beim Heimteam links, beim Gast rechts (im DFB-Pokal dunkelblau = Profitopf, orange = Amateurtopf),
+    // dazu (P) beim Pokalsieger der Saison davor
     var marks = {}, pots = UI.potOf(season, cup), tg = cup.key === 'dfb' ? FR.seasonTags(season) : {};
     [t.h, t.a].forEach(function (id, side) {
-      var lid = FR.leagueOf(season, id), lv = FR.levelOf(season, id);
-      var lg = '<i class="lvl' + (pots ? (pots[id] === 'am' ? ' am' : ' pro') : '') + '" title="' + esc(lid ? FR.L[lid].name : 'Amateurliga') + (pots ? (pots[id] === 'am' ? ' · Amateurtopf' : ' · Profitopf') : '') + '">(' + lv + ')</i>';
+      var lg = UI.leagueLabel(season, id, pots);
       var p = cup.key === 'dfb' ? UI.tagsHtml(tg[id], ['P']) : '';
       marks[id] = side === 0 ? lg + p : p + lg;
     });
-    return UI.gameRow({ h: t.h, a: t.a, hg: t.hg, ag: t.ag, key: key, editable: editable, flag: flag, winner: FR.cupWinner(t), tag: t.n ? 'neutral' : '', marks: marks });
+    return UI.gameRow({ h: t.h, a: t.a, hg: t.hg, ag: t.ag, key: key, editable: editable, flag: flag, winner: FR.cupWinner(t), marks: marks, noState: cup.key !== 'dfb', neutral: !!t.n });
   };
   // Topf je Verein im DFB-Pokal ('pro' oder 'am'), sonst null
-  var potMemo = {};
+  var potMemo = {}, potVer = null;
   UI.potOf = function (season, cup) {
-    if (cup.key !== 'dfb' || !FR.dfbPots) return null;
-    var k = season.year + ':' + FR.version;
+    if (cup.key !== 'dfb' || !FR.dfbPots || !cup.teams || !cup.teams.length) return null;
+    if (potVer !== FR.version) { potMemo = {}; potVer = FR.version; }
+    var k = season.year;
     if (!potMemo[k]) {
-      potMemo = {}; var m = {}, p = FR.dfbPots(season, cup);
+      var m = {}, p = FR.dfbPots(season, cup);
       p.pro.forEach(function (id) { m[id] = 'pro'; }); p.am.forEach(function (id) { m[id] = 'am'; });
       potMemo[k] = m;
     }
@@ -141,7 +142,7 @@
   };
   UI.cupRoundGames = function (season, cup, ri) {
     return UI.slotList(cup.rounds[ri].ties.map(function (t, ti) {
-      return { n: ti, wd: t.d, time: t.t, kind: t.k || '', html: UI.cupGame(season, cup, ri, ti, t) };
+      return { n: ti, wd: t.d, time: t.t, kind: t.k || '', neutral: !!t.n, html: UI.cupGame(season, cup, ri, ti, t) };
     }));
   };
   UI.relegationBox = function (season, target) {
@@ -717,7 +718,8 @@
       rounds = '<div class="card round"><div class="card-head">' + nav + '<span class="muted">' + UI.cupTiming(season, cup, ri) + '</span><span class="tag">' + r.ties.filter(function (t) { return FR.cupWinner(t); }).length + ' von ' + r.ties.length + ' entschieden</span><span class="grow"></span>' + btns + '</div><div class="' + cls + '">' + UI.cupRoundGames(season, cup, ri) + '</div></div>';
     }
     var upcoming = cup.rounds.length < cup.names.length ? '<p class="note">Noch auszulosen: ' + cup.names.slice(cup.rounds.length).map(function (n, i) { return esc(n) + ' (' + UI.cupTiming(season, cup, cup.rounds.length + i) + ')'; }).join(', ') + '</p>' : '';
-    var rule = key === 'dfb' ? '<p class="note">1. Runde: Die 32 stärksten Vereine (Liga, dann Ansehen) treffen auf die übrigen 32, die Kleineren haben Heimrecht. Bis zum Viertelfinale spielt ein Verein ab der 3. Bundesliga abwärts zu Hause, wenn er klassentiefer ist. Finale in Berlin.</p>' : '<p class="note">Der klassentiefere Verein hat Heimrecht. Der Sieger spielt in der nächsten Saison im DFB-Pokal.</p>';
+    var rule = key === 'dfb' ? '<p class="note">1. Runde: Profitopf (die 32 stärksten, Liga, dann Ansehen) gegen Amateurtopf. Bis zum Halbfinale werden die Amateure (Amateurtopf) zuerst gelost, möglichst gegen einen Profi, und haben immer Heimrecht; Amateur gegen Amateur und Profi gegen Profi: Zufall. Ist das Halbfinale gespielt, steht das Finale fest. Finale neutral in Berlin (zählt weder als Heim- noch als Auswärtsspiel). Topspiele: die Paarungen mit dem meisten Ansehen; regional: kürzeste Anreise.</p>' :
+      '<p class="note">Die niedrigere Liga hat immer Heimrecht (Amateure, dann Regionalliga, 4. Liga …), auch im Finale; bei gleicher Liga entscheidet das Los. 1. Runde am Wochenende, danach unter der Woche, Finale am Samstag. Ist das Halbfinale gespielt, steht das Finale fest. Der Sieger spielt in der nächsten Saison im DFB-Pokal.</p>';
     return head + upcoming + rounds + rule;
   };
   UI.actions.drawNext = function (b) {

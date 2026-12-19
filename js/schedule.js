@@ -92,37 +92,6 @@
     var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(A.lat * rad) * Math.cos(B.lat * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
     return Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(x))));
   };
-  function attract(g, rep) {
-    var s = (rep[g[0]] || 0) + (rep[g[1]] || 0);
-    if (FR.team(g[0]).bl && FR.team(g[0]).bl === FR.team(g[1]).bl) s *= 1.15;
-    return s;
-  }
-  // Spiele auf Anstoßzeiten verteilen: die attraktivsten auf die Topspiel-Plätze, die mit der kürzesten
-  // Anreise auf die regionalen Plätze, der Rest auf Konferenz und übrige Zeiten. Liefert je Spiel [Tag, Zeit, Art].
-  FR.fillSlots = function (games, slotList, rep) {
-    var slots = [];
-    slotList.forEach(function (s) { for (var i = 0; i < (s[3] || 1); i++) slots.push(s); });
-    var out = new Array(games.length);
-    var left = games.map(function (g, i) { return { i: i, g: g, a: attract(g, rep), km: FR.km(g[0], g[1]) }; })
-      .sort(function (x, y) { return y.a - x.a || x.i - y.i; });
-    var take = function (kind, pick) {
-      slots.filter(function (s) { return s[2] === kind; }).forEach(function (s) {
-        if (!left.length) return;
-        var k = pick();
-        var x = left.splice(k, 1)[0];
-        out[x.i] = [s[0], s[1], kind];
-      });
-    };
-    take('top', function () { return 0; });
-    take('reg', function () {
-      var best = 0;
-      left.forEach(function (x, k) { if ((x.km == null ? 9999 : x.km) < (left[best].km == null ? 9999 : left[best].km)) best = k; });
-      return best;
-    });
-    var rest = slots.filter(function (s) { return s[2] !== 'top' && s[2] !== 'reg'; });
-    left.forEach(function (x, k) { var s = rest[k] || rest[rest.length - 1] || ['Sa', '15:30', '']; out[x.i] = [s[0], s[1], s[2]]; });
-    return out;
-  };
   // ---------- Terminierung der Ligen ----------
   // Die Anstoßzeiten werden wie im echten Fußball in Blöcken angesetzt: 1.–6. Spieltag, danach je vier Spieltage,
   // mit der Rückrunde beginnt es neu (Rest von einem Spieltag hängt am Block davor). Angesetzt wird mit dem Knopf

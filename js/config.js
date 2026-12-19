@@ -55,15 +55,19 @@
     return FR.L[lid].level === 4 ? FR.SLOTS.L4 : FR.SLOTS.RG;
   };
   // DFB-Pokal je Runde (Pokal unter der Woche: Di/Mi)
+  // DFB-Pokal: Termine je Runde [Tag, Uhrzeit, Art, Anzahl]. Topspiel = Paarungen mit dem meisten Ansehen,
+  // regional = kürzeste Anreise, Konferenz ohne Regel. Ab dem Viertelfinale sind alles Topspiele. Finale neutral.
+  // Landespokale: dieselben Muster, auf die Zahl der Spiele umgerechnet; 1. Runde am Wochenende, danach unter der Woche,
+  // Finale am Samstag (Finaltag der Amateure).
+  FR.CUP_RULES = 2;
   FR.CUP_SLOTS = {
-    '1. Runde': [['Sa', '20:30', 'top', 2], ['Fr', '18:00', 'reg', 6], ['So', '16:30', 'reg', 4], ['Sa', '13:30', 'konf', 8], ['Sa', '16:30', 'konf', 8], ['So', '13:30', 'konf', 4]],
-    '2. Runde': [['Di', '20:45', 'top', 2], ['Mi', '20:45', 'top', 2], ['Di', '18:00', '', 6], ['Mi', '18:00', '', 6]],
-    'Achtelfinale': [['Di', '20:45', 'top', 2], ['Mi', '20:45', 'top', 2], ['Di', '18:00', '', 2], ['Mi', '18:00', '', 2]],
-    'Viertelfinale': [['Di', '20:45', 'top', 2], ['Mi', '20:45', 'top', 2]],
-    'Halbfinale': [['Di', '20:45', 'top', 1], ['Mi', '20:45', 'top', 1]],
-    'Finale': [['Sa', '20:00', 'top', 1]]
+    '1. Runde': [['Fr', '18:00', 'reg', 6], ['Sa', '13:30', 'konf', 8], ['Sa', '16:30', 'konf', 8], ['Sa', '20:30', 'top', 2], ['So', '14:00', 'konf', 8]],
+    '2. Runde': [['Di', '18:00', 'konf', 6], ['Di', '20:30', 'top', 2], ['Mi', '18:00', 'konf', 6], ['Mi', '20:30', 'top', 2]],
+    'Achtelfinale': [['Di', '18:00', 'konf', 2], ['Di', '20:30', 'top', 2], ['Mi', '18:00', 'konf', 2], ['Mi', '20:30', 'top', 2]],
+    'Viertelfinale': [['Di', '20:00', 'top', 2], ['Mi', '20:30', 'top', 2]],
+    'Halbfinale': [['Di', '20:30', 'top', 1], ['Mi', '20:30', 'top', 1]],
+    'Finale': [['Sa', '20:45', 'top', 1]]
   };
-  FR.LAND_SLOTS = [['Mi', '19:30', 'top', 1], ['Di', '19:00', 'reg', 2], ['Mi', '19:00', '', 64]];
 
   // Ansehen = Vereinserfolg. Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, Pokalrunden und Titel.
   // Ligaplatz nach Zonen: Mittelfeld von top (bester Platz) bis low (schlechtester), gleichmäßig dazwischen.

@@ -140,9 +140,9 @@
     // o: {h, a, hg, ag, key, editable, extra, winner, tag, hin, flag (HTML über dem Ergebnis), bottom (Text darunter statt km)}
     var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a, fav = UI.fav(), mk = o.marks || {};
     return '<div class="game' + (o.hg != null ? ' done' : '') + (fav && (o.h === fav || o.a === fav) ? ' fav' : '') + '" data-h="' + o.h + '" data-a="' + o.a + '">' +
-      '<span class="home' + (hw ? ' winner' : aw ? ' loser' : '') + '">' + (mk[o.h] || '') + UI.clubSub(o.h) + '</span>' +
-      '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable, '', { hin: o.hin, km: FR.km(o.h, o.a), top: o.flag, bottom: o.bottom }) + '</span>' +
-      '<span class="away' + (aw ? ' winner' : hw ? ' loser' : '') + '">' + UI.clubSub(o.a) + (mk[o.a] || '') + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
+      '<span class="home' + (hw ? ' winner' : aw ? ' loser' : '') + '">' + (mk[o.h] || '') + (o.noState ? UI.club(o.h) : UI.clubSub(o.h)) + '</span>' +
+      '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable, '', { hin: o.hin, km: o.neutral ? null : FR.km(o.h, o.a), top: o.flag, bottom: o.bottom }) + '</span>' +
+      '<span class="away' + (aw ? ' winner' : hw ? ' loser' : '') + '">' + (o.noState ? UI.club(o.a) : UI.clubSub(o.a)) + (mk[o.a] || '') + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
       (o.extra || '') + '</div>';
   };
   // Spiele nach Anstoßzeit gruppieren; die Zeit steht mittig als Kopf über dem ersten Spiel, die Farbe zeigt die Art
@@ -154,7 +154,7 @@
       var key = it.wd + '|' + it.time + '|' + (it.kind || '');
       if (key !== last) {
         out += it.kind === 'offen' ? '<div class="slot-head k-offen"><b>Termin noch offen</b></div>' :
-          '<div class="slot-head' + (it.kind ? ' k-' + it.kind : '') + '" title="' + (KIND[it.kind] || '') + '"><b>' + esc(FR.WD_LONG[it.wd] || it.wd || '') + '</b> ' + esc(it.time || '') + ' Uhr</div>';
+          '<div class="slot-head' + (it.kind ? ' k-' + it.kind : '') + '" title="' + (KIND[it.kind] || '') + '"><b>' + esc(FR.WD_LONG[it.wd] || it.wd || '') + '</b> ' + esc(it.time || '') + ' Uhr' + (it.neutral ? ' · <b>Neutral</b>' : '') + '</div>';
         last = key;
       }
       out += it.html;
@@ -179,9 +179,23 @@
     var sc = UI.splitScore(score);
     return '<span class="pairing"><span class="ph">' + UI.realClub(hName, hId) + '</span><span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span><span class="pa">' + UI.realClub(aName, aId) + '</span></span>';
   };
+  // Endspiel in den Siegerlisten: Liga der Saison klein außen am Namen; im DFB-Pokal das Bundesland unter dem Namen
+  // und die Liga in der Farbe des Topfs, im Landespokal ohne Bundesland
   UI.finalPairing = function (w) {
     var sc = UI.splitScore(FR.cupScoreFor(w.tie, w.id));
-    return UI.pairing(w.id, w.fin, sc[0], { extra: sc[1] });
+    if (!w.season || !w.cup) return UI.pairing(w.id, w.fin, sc[0], { extra: sc[1] });
+    var dfb = w.cup.key === 'dfb', pots = UI.potOf ? UI.potOf(w.season, w.cup) : null;
+    var side = function (id, home) {
+      var lg = UI.leagueLabel(w.season, id, pots), club = dfb ? UI.clubSub(id) : UI.club(id);
+      return '<span class="' + (home ? 'ph' : 'pa') + ' lgside">' + (home ? lg + club : club + lg) + '</span>';
+    };
+    return '<span class="pairing">' + side(w.id, true) + '<span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span>' + side(w.fin, false) + '</span>';
+  };
+  // Liga eines Vereins in einer Saison, klein; im DFB-Pokal dunkelblau (Profitopf) oder orange (Amateurtopf)
+  UI.leagueLabel = function (season, id, pots) {
+    var lid = FR.leagueOf(season, id), name = lid ? FR.L[lid].name : 'Amateurliga';
+    var cls = pots ? (pots[id] === 'am' ? ' am' : ' pro') : '';
+    return '<i class="lvl' + cls + '" title="' + esc(name + (pots ? (pots[id] === 'am' ? ' · Amateurtopf' : ' · Profitopf') : '')) + '">' + esc(name) + '</i>';
   };
 
   UI.toast = function (text) {

@@ -46,6 +46,13 @@
   FR.cupByKey = function (season, key) { return key === 'dfb' ? season.cups.dfb : (season.cups.land || {})[key]; };
 
   FR.cupRoundDone = function (round) { return round.ties.every(function (t) { return FR.cupWinner(t); }); };
+  // Eintragen geht in der laufenden Runde; das Halbfinale bleibt änderbar, solange im (automatisch gelosten) Finale nichts steht
+  FR.cupRoundEditable = function (cup, ri) {
+    var n = cup.rounds.length;
+    if (ri === n - 1) return true;
+    var fin = cup.rounds[n - 1];
+    return ri === n - 2 && fin && fin.name === 'Finale' && cup.rounds[ri].name === 'Halbfinale' && fin.ties[0] && fin.ties[0].hg == null && fin.ties[0].ag == null;
+  };
   FR.cupChampion = function (cup) {
     var last = cup.rounds[cup.rounds.length - 1];
     if (!last || last.name !== 'Finale' || !last.ties.length) return null;
@@ -69,13 +76,55 @@
   };
 
   // ---------- Anstoßzeiten ----------
-  // Anstoßzeiten: 1. Runde am Wochenende, danach Di/Mi, Finale am Samstag. Art wie in der Liga (top, reg, konf).
-  FR.timeCupRound = function (cup, name, ties, rep) {
-    var finTime = ['12:15', '13:30', '14:45', '16:00'][FR.seedOf(cup.key) % 4]; // Finaltag der Amateure, je Land eigene Zeit
-    var list = cup.key === 'dfb' ? FR.CUP_SLOTS[name] : name === 'Finale' ? [['Sa', finTime, 'top', 1]] : FR.LAND_SLOTS;
-    var games = ties.map(function (t) { return [t.h, t.a]; });
-    var res = FR.fillSlots(games, list, rep);
-    ties.forEach(function (t, i) { t.d = res[i][0]; t.t = res[i][1]; t.k = res[i][2]; if (name === 'Finale' && cup.key === 'dfb') t.n = true; });
+  // Muster auf n Spiele umrechnen (größte Reste zuerst); ein Topspiel bleibt, sobald es mindestens 2 Spiele gibt
+  function scaleSlots(list, n) {
+    var tot = list.reduce(function (s, x) { return s + x[3]; }, 0);
+    if (tot === n) return list.map(function (x) { return x.slice(); });
+    var out = list.map(function (x, i) { var e = x[3] * n / tot; return { s: x, n: Math.floor(e), f: e - Math.floor(e), i: i }; });
+    var left = n - out.reduce(function (s, o) { return s + o.n; }, 0);
+    out.slice().sort(function (a, b) { return b.f - a.f || (b.s[2] === 'top') - (a.s[2] === 'top') || a.i - b.i; }).slice(0, left).forEach(function (o) { o.n++; });
+    var tops = out.filter(function (o) { return o.s[2] === 'top'; });
+    if (n >= 2 && tops.length && !tops.some(function (o) { return o.n; })) {
+      var big = out.filter(function (o) { return o.s[2] !== 'top' && o.n; }).sort(function (a, b) { return b.n - a.n; })[0];
+      if (big) { big.n--; tops[0].n++; }
+    }
+    return out.filter(function (o) { return o.n > 0; }).map(function (o) { return [o.s[0], o.s[1], o.s[2], o.n]; });
+  }
+  FR.cupSlotsFor = function (cup, name, ri, n) {
+    if (name === 'Finale') return cup.key === 'dfb' ? FR.CUP_SLOTS.Finale : [['Sa', ['12:15', '13:30', '14:45', '16:00'][FR.seedOf(cup.key) % 4], 'top', 1]];
+    var base = cup.key !== 'dfb' && ri === 0 ? FR.CUP_SLOTS['1. Runde'] : FR.CUP_SLOTS[name] || FR.CUP_SLOTS['2. Runde'];
+    return scaleSlots(base, n);
+  };
+  // Je Runde die beste Zuordnung Spiele -> Termine (ungarische Methode): Topspiele an die Paarungen mit dem meisten
+  // Ansehen (beide Vereine zusammen), regional an die kürzeste Anreise, Konferenz ohne Regel. Das DFB-Pokalfinale ist neutral.
+  FR.timeCupRound = function (cup, name, ties, rep, ri) {
+    if (ri == null) ri = cup.names.indexOf(name);
+    var cols = [];
+    FR.cupSlotsFor(cup, name, ri, ties.length).forEach(function (s) { for (var i = 0; i < s[3]; i++) cols.push(s); });
+    while (cols.length < ties.length) cols.push(cols[cols.length - 1] || ['Sa', '15:30', 'konf', 1]);
+    var sum = ties.map(function (t) { return (rep[t.h] || 0) + (rep[t.a] || 0); }), max = Math.max.apply(null, sum.concat([1]));
+    var rnd = FR.rng(FR.seedOf(cup.key + name + ties.map(function (t) { return t.h; }).join('')));
+    var nTop = cols.filter(function (s) { return s[2] === 'top'; }).length;
+    var topRank = ties.map(function (t, i) { return i; }).sort(function (a, b) { return sum[b] - sum[a] || a - b; }).slice(0, nTop);
+    var cost = ties.map(function (t, i) {
+      var km = FR.km(t.h, t.a), same = FR.team(t.h).bl && FR.team(t.h).bl === FR.team(t.a).bl;
+      var rv = km == null ? 0 : km <= 300 ? 1 - km / 300 + (same ? 0.25 : 0) : -(km - 300) / 100;
+      var isTop = topRank.indexOf(i) >= 0 || nTop >= ties.length;
+      return cols.map(function (s) {
+        var c = rnd() * 0.3;
+        if (s[2] === 'top') c += isTop ? -1000 : 1000;
+        else if (isTop) c += 1000;
+        if (s[2] === 'reg') c -= 5 * rv;
+        return c;
+      });
+    });
+    while (cost.length < cols.length) cost.push(cols.map(function () { return 0; }));
+    var asg = FR.hungarian(cost);
+    ties.forEach(function (t, i) {
+      var s = cols[asg[i]];
+      t.d = s[0]; t.t = s[1]; t.k = s[2];
+      if (name === 'Finale' && cup.key === 'dfb') t.n = true; else delete t.n;
+    });
   };
 
   // ---------- Auslosung ----------
@@ -93,32 +142,36 @@
     if (!pots) { var all = FR.dfbSort(season, cup.teams); pots = { pro: all.slice(0, n), am: all.slice(n) }; }
     return { pro: FR.dfbSort(season, pots.pro), am: FR.dfbSort(season, pots.am) };
   };
-  function lowerHome(a, b, season) {
-    var la = FR.levelOf(season, a), lb = FR.levelOf(season, b);
-    if (lb > la && lb >= 3) return [b, a];
-    return [a, b];
-  }
+  // Heimrecht. DFB-Pokal bis zum Halbfinale: Amateure (Amateurtopf) werden zuerst gelost, möglichst gegen Profis, und
+  // haben Heimrecht; Amateur gegen Amateur und Profi gegen Profi: Zufall. Finale neutral.
+  // Landespokale: immer die niedrigere Liga zu Hause (Amateure, dann Regionalliga, 4. Liga …), auch im Finale.
   FR.drawRound = function (season, cup, teams, roundIdx) {
     var rep = FR.ansehenAt(season.year);
     var name = cup.names[roundIdx];
     var rnd = FR.rng(FR.seedOf(season.year + cup.key + roundIdx + ':' + (cup.reroll || 0)));
-    var ties = [];
+    var ties = [], i;
     if (cup.key === 'dfb' && roundIdx === 0) {
       var sorted = FR.dfbSort(season, teams, rep);
       var potA = FR.shuffle(sorted.slice(0, teams.length / 2), rnd);
       var potB = FR.shuffle(sorted.slice(teams.length / 2), rnd);
-      potA.forEach(function (a, i) { ties.push({ h: potB[i], a: a }); });
+      potA.forEach(function (a, k) { ties.push({ h: potB[k], a: a }); });
+    } else if (cup.key === 'dfb' && name !== 'Finale') {
+      var am = {};
+      if (cup.rounds[0]) FR.dfbPots(season, cup).am.forEach(function (id) { am[id] = 1; });
+      var ams = FR.shuffle(teams.filter(function (id) { return am[id]; }), rnd), pros = FR.shuffle(teams.filter(function (id) { return !am[id]; }), rnd);
+      while (ams.length && pros.length) ties.push({ h: ams.shift(), a: pros.shift() });
+      var rest = ams.concat(pros);
+      for (i = 0; i + 1 < rest.length; i += 2) ties.push({ h: rest[i], a: rest[i + 1] });
     } else {
       var pool = FR.shuffle(teams, rnd);
-      var late = name === 'Halbfinale' || name === 'Finale';
-      for (var i = 0; i < pool.length; i += 2) {
-        var pair = [pool[i], pool[i + 1]];
-        if (!(cup.key === 'dfb' && late)) pair = lowerHome(pair[0], pair[1], season);
-        ties.push({ h: pair[0], a: pair[1] });
+      for (i = 0; i + 1 < pool.length; i += 2) {
+        var h = pool[i], a = pool[i + 1];
+        if (cup.key !== 'dfb' && FR.levelOf(season, a) > FR.levelOf(season, h)) { var x = h; h = a; a = x; }
+        ties.push({ h: h, a: a });
       }
     }
     ties.forEach(function (t) { t.hg = null; t.ag = null; });
-    FR.timeCupRound(cup, name, ties, rep);
+    FR.timeCupRound(cup, name, ties, rep, roundIdx);
     return { name: name, ties: ties };
   };
 
@@ -130,6 +183,23 @@
     var winners = last.ties.map(FR.cupWinner);
     cup.rounds.push(FR.drawRound(season, cup, winners, cup.rounds.length));
     return true;
+  };
+  // Sobald das Halbfinale gespielt ist, steht das Finale. Ändert sich ein Halbfinale, solange im Finale noch nichts
+  // eingetragen ist, wird das Finale angepasst (oder wieder weggenommen, wenn ein Halbfinale offen ist).
+  FR.syncFinals = function (season) {
+    var any = false;
+    FR.cupList(season).forEach(function (cup) {
+      var n = cup.rounds.length, last = cup.rounds[n - 1];
+      if (!last) return;
+      if (last.name === 'Halbfinale' && FR.cupRoundDone(last)) { FR.drawNext(season, cup.key); any = true; return; }
+      if (last.name !== 'Finale' || n < 2 || cup.rounds[n - 2].name !== 'Halbfinale') return;
+      var fin = last.ties[0], hf = cup.rounds[n - 2];
+      if (!fin || fin.hg != null || fin.ag != null) return;
+      if (!FR.cupRoundDone(hf)) { cup.rounds.pop(); any = true; return; }
+      var w = hf.ties.map(FR.cupWinner);
+      if (w.indexOf(fin.h) < 0 || w.indexOf(fin.a) < 0) { cup.rounds[n - 1] = FR.drawRound(season, cup, w, n - 1); any = true; }
+    });
+    return any;
   };
   // Erste Runde neu auslosen, solange noch kein Ergebnis drin ist
   FR.redraw = function (season, key) {
