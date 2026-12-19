@@ -4,7 +4,7 @@ Deine eigene Fußballwelt: Du trägst alle Ergebnisse selbst ein, der Rechner f�
 
 ## Startbildschirm, Spielstände und App
 
-- Das Menü sieht aus wie bei Fußballspielen um 2005: glänzende schräge Leisten (Pfeiltasten hoch/runter wählen, Enter öffnet), Chrom-Logo, Flutlicht und Spielfeld im Hintergrund, unten ein Laufband mit Tabellenführern, DFB-Pokal, Mein Verein und dem Neuesten. Schrift Exo 2 (`fonts/`, SIL Open Font License).
+- Das Menü ist angelehnt an die Fußball-Manager um 2013: Hintergrund in den Farben von „Mein Verein“ (aus dem Wappen gelesen), das Wappen groß als glänzende Plakette, das Menü als Fenster mit dunkler Titelleiste (Pfeiltasten hoch/runter wählen, Enter öffnet), die Neuigkeiten auf einem Handy daneben und unten eine Leiste mit Laufband (Tabellenführer, DFB-Pokal, Mein Verein, Neuestes).
 - Beim Öffnen kommt das Menü: Fortsetzen (letzte Seite des geladenen Spielstands), Neues Spiel, Spielstände, Einstellungen. Ein Klick auf „Fußballrechner“ oben links führt jederzeit zurück.
 - Rechts im Menü steht „Neu im Rechner“: die letzten Änderungen mit Datum und Uhrzeit, „neu“ markiert alles seit dem letzten Öffnen; „Alle Änderungen“ zeigt die ganze Liste (`js/changelog.js`).
 - Mehrere Spielstände nebeneinander, etwa eine echte Welt und eine Testwelt: laden, umbenennen, löschen, eine Datei als neuen Spielstand laden. Jeder Spielstand hat seine eigenen Sicherungen.

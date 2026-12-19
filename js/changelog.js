@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-19', t: '15:17', titel: 'Neues Hauptmenü', punkte: [
+      'Hauptmenü wie bei den Fußball-Managern um 2013: Vereinsfarben, großes Wappen, Fenster, Handy mit den Neuigkeiten',
+      'Farbe im Hauptmenü kommt aus dem Wappen von „Mein Verein“, in den Einstellungen änderbar'
+    ] },
     { d: '2026-12-19', t: '15:00', titel: 'Retro-Menü', punkte: [
       'Hauptmenü im Stil der Fußballspiele um 2005, mit Laufband unten (Pfeiltasten wählen)',
       'Tabellen sortieren: Klick auf den Spaltenkopf (höchste, niedrigste, normal)',

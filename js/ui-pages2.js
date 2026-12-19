@@ -607,7 +607,9 @@
       '<div class="card"><div class="card-head"><h2>Spielregeln</h2></div><div class="card-body">' +
       '<p><b>Teilnehmer je Landespokal</b> (gilt ab der nächsten Saison)</p><div class="seg">' + sizes + '</div>' +
       '<p class="note">Teilnehmer sind die Vereine des Bundeslands ab der 3. Bundesliga abwärts, nach Liga und Ansehen. Bundesliga und 2. Bundesliga spielen nicht mit.</p>' +
-      '<p><b>Testwerkzeuge</b></p><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Knöpfe zum Auswürfeln anzeigen (zum Ausprobieren)</label></div></div></div>' +
+      '<p><b>Testwerkzeuge</b></p><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Knöpfe zum Auswürfeln anzeigen (zum Ausprobieren)</label>' +
+      '<p><b>Farbe im Hauptmenü</b></p><div class="inline"><input type="color" class="color-pick" data-act-change="menuColor" value="' + esc(UI.menuColorHex()) + '">' +
+      (s.menuColor ? '<button class="btn small" data-act="menuColorAuto">Wieder aus dem Wappen</button>' : '<span class="note">Aus dem Wappen von „Mein Verein“; hier eigene Farbe wählen</span>') + '</div></div></div></div>' +
       UI.backupCard();
   };
   // Sicherungen im Browser: Liste wird nachgeladen

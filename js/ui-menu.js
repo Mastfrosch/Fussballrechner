@@ -33,27 +33,95 @@
     return route[1] === 'staende' ? slotsPage() : route[1] === 'neu' ? newsPage() : mainMenu();
   };
 
-  // Hauptmenü im Stil der Fußballspiele um 2005: glänzende Leisten, Chrom-Logo, Flutlicht, Ticker unten
+  // Hauptmenü im Stil der Fußball-Manager um 2013: Vereinsfarben im Hintergrund, großes Wappen,
+  // Fenster mit dunkler Titelleiste, Handy mit den Neuigkeiten, Leiste unten
+  var COLOR = 'fussballrechner-menue-farbe';
+  var ICON = {
+    play: '<path d="M9 6l10 6-10 6z"/>',
+    neu: '<path d="M12 5v14M5 12h14" stroke-width="2.6" stroke-linecap="round" fill="none"/>',
+    staende: '<path d="M5 7h14M5 12h14M5 17h9" stroke-width="2.4" stroke-linecap="round" fill="none"/>',
+    einst: '<circle cx="12" cy="12" r="3.2" fill="none" stroke-width="2.4"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9L18 18M6 18l2.1-2.1M15.9 8.1L18 6" stroke-width="2.2" stroke-linecap="round" fill="none"/>',
+    install: '<path d="M12 4v10M7.5 9.5L12 14l4.5-4.5M5 19h14" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+  };
+  function icon(k) { return '<span class="fm-ic"><svg viewBox="0 0 24 24" fill="#fff" stroke="#fff">' + ICON[k] + '</svg></span>'; }
+  function fmTop(cur) {
+    return '<div class="fm-top"><span class="brand-mark"></span><b>Fußballrechner</b><span class="fm-top-sub">Saison ' + esc(cur.name) + '</span></div>';
+  }
+  UI.menuTop = function () { return fmTop(FR.current(FR.state)); };
   function mainMenu() {
     var cur = FR.current(FR.state), W = UI.weekPlan(cur), i = UI.currentRound(cur);
     var where = i < 0 ? 'Saison beendet' : UI.roundLabel(cur, W[i]);
     var fav = UI.fav();
     var n = (UI.slots || []).length;
-    var item = function (open, label, sub) { return open + '<span class="mi"><b>' + label + '</b><small>' + sub + '</small></span>'; };
-    return '<div class="menu-screen retro"><div class="retro-pitch"></div><div class="menu-layout">' +
-      '<div class="menu-brand"><span class="brand-mark"></span><div class="logo"><h1>Fußballrechner</h1><span class="logo-sub">Saison ' + esc(cur.name) + '</span></div></div>' +
-      '<div class="menu-cols"><div class="menu-box">' +
-      '<a class="menu-continue" href="' + esc(UI.lastPage()) + '"><span class="mi"><span class="mc-k">Fortsetzen</span>' +
-        '<span class="mc-name">' + esc(UI.slotName()) + '</span>' +
-        '<span class="mc-info">Saison ' + esc(cur.name) + ' · ' + esc(where) + '</span>' +
-        (fav ? '<span class="mc-fav">' + UI.crest(fav) + esc(FR.nameOf(fav)) + '</span>' : '') + '</span></a>' +
-      '<div class="menu-list">' +
-        item('<button class="menu-item" data-act="menuNew">', 'Neues Spiel', 'Neue Fußballwelt als eigener Spielstand') + '</button>' +
-        item('<a class="menu-item" href="#/menu/staende">', 'Spielstände', n > 1 ? n + ' gespeichert' : 'Laden, umbenennen, löschen') + '</a>' +
-        item('<a class="menu-item" href="#/einstellungen">', 'Einstellungen', 'Sicherungen, Datei, Anzeige') + '</a>' +
-        (UI.installEvt ? item('<button class="menu-item" data-act="install">', 'Als App installieren', 'Eigenes Fenster, Symbol in der Taskleiste') + '</button>' : '') +
-      '</div>' + (appVersion() ? '<div class="menu-ver">Windows-App ' + esc(appVersion()) + (appStand() ? ' · Stand ' + esc(appStand()) : '') + '</div>' : '') + '</div>' +
-      newsPanel() + '</div></div>' + ticker(cur, fav) + '</div>';
+    clubColor(fav);
+    var row = function (open, ic, label, sub) { return open + icon(ic) + '<span class="mi"><b>' + label + '</b><small>' + sub + '</small></span>'; };
+    var lid = fav && FR.leagueOf(cur, fav);
+    var head = fav ? '<div class="fm-head">' + UI.crest(fav) + '<span><b>' + esc(FR.nameOf(fav)) + '</b><small>' + esc(lid ? FR.L[lid].name : 'Amateurliga') + ' · Saison ' + esc(cur.name) + '</small></span></div>'
+      : '<div class="fm-head"><span class="brand-mark"></span><span><b>' + esc(UI.slotName()) + '</b><small>Saison ' + esc(cur.name) + '</small></span></div>';
+    return '<div class="menu-screen fm">' + fmTop(cur) + '<div class="fm-stage">' +
+      '<div class="fm-badge">' + (fav ? UI.crest(fav) : '<span class="brand-mark"></span>') + '</div>' +
+      '<div class="fm-win"><div class="fm-title">Hauptmenü</div>' + head + '<div class="fm-body">' +
+        row('<a class="menu-continue" href="' + esc(UI.lastPage()) + '">', 'play', 'Fortsetzen', esc(UI.slotName()) + ' · ' + esc(where)) + '</a>' +
+        row('<button class="menu-item" data-act="menuNew">', 'neu', 'Neues Spiel', 'Neue Fußballwelt als eigener Spielstand') + '</button>' +
+        row('<a class="menu-item" href="#/menu/staende">', 'staende', 'Spielstände', n > 1 ? n + ' gespeichert' : 'Laden, umbenennen, löschen') + '</a>' +
+        row('<a class="menu-item" href="#/einstellungen">', 'einst', 'Einstellungen', 'Sicherungen, Datei, Anzeige') + '</a>' +
+        (UI.installEvt ? row('<button class="menu-item" data-act="install">', 'install', 'Als App installieren', 'Eigenes Fenster, Symbol in der Taskleiste') + '</button>' : '') +
+      '</div><div class="fm-foot">' + (appVersion() ? 'Windows-App ' + esc(appVersion()) + (appStand() ? ' · Stand ' + esc(appStand()) : '') : 'Fußballrechner · eigene Fußballwelt') + '</div></div>' +
+      '<div class="fm-phone"><div class="fm-screen">' + newsPanel() + '</div></div>' +
+      '</div>' + ticker(cur, fav) + '</div>';
+  }
+
+  // Farbe fürs Farbfeld in den Einstellungen (#rrggbb)
+  UI.menuColorHex = function () {
+    var c = FR.state.settings.menuColor;
+    if (!c) { try { c = localStorage.getItem(COLOR); } catch (e) { c = null; } }
+    var m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(c || '');
+    if (m) return '#' + [m[1], m[2], m[3]].map(function (v) { return ('0' + (+v).toString(16)).slice(-2); }).join('');
+    return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#16365c';
+  };
+  UI.actions.menuColor = function (el) {
+    FR.state.settings.menuColor = el.value; FR.save(); UI.clubColorFor = null;
+    setColor(el.value); UI.render(); UI.toast('Farbe fürs Hauptmenü gespeichert');
+  };
+  UI.actions.menuColorAuto = function () {
+    delete FR.state.settings.menuColor; FR.save(); UI.clubColorFor = null;
+    clubColor(UI.fav()); UI.render(); UI.toast('Farbe kommt wieder aus dem Wappen');
+  };
+  // Vereinsfarbe aus dem Wappen (häufigste kräftige Farbe), gemerkt für den nächsten Start
+  function setColor(c) {
+    document.documentElement.style.setProperty('--club', c);
+    try { localStorage.setItem(COLOR, c); } catch (e) { /* egal */ }
+  }
+  function clubColor(id) {
+    if (!globalThis.document) return;
+    var own = FR.state.settings.menuColor;
+    if (own) { if (UI.clubColorFor !== 'own:' + own) { UI.clubColorFor = 'own:' + own; setColor(own); } return; }
+    var t = id && FR.team(id);
+    if (!t || !t.crest) { setColor('#16365c'); return; }
+    if (UI.clubColorFor === id) return;
+    UI.clubColorFor = id;
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var cv = document.createElement('canvas'); cv.width = cv.height = 40;
+        var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, 40, 40);
+        var d = cx.getImageData(0, 0, 40, 40).data, bins = {}, best = null;
+        for (var k = 0; k < d.length; k += 4) {
+          if (d[k + 3] < 200) continue;
+          var r = d[k], g = d[k + 1], b = d[k + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          if (mx - mn < 60 || mx < 60) continue; // grau, weiß, schwarz
+          var key = (r >> 5) + '-' + (g >> 5) + '-' + (b >> 5);
+          var e = bins[key] || (bins[key] = { n: 0, r: 0, g: 0, b: 0 });
+          e.n++; e.r += r; e.g += g; e.b += b;
+        }
+        Object.keys(bins).forEach(function (k2) { if (!best || bins[k2].n > best.n) best = bins[k2]; });
+        if (!best || best.n < 20) { setColor('#2a3440'); return; } // Wappen ohne Farbe: dunkles Grau
+        // etwas abdunkeln, damit weiße Schrift gut lesbar bleibt
+        var f = function (v) { return Math.round(v / best.n * 0.72); };
+        setColor('rgb(' + f(best.r) + ',' + f(best.g) + ',' + f(best.b) + ')');
+      } catch (e) { /* egal */ }
+    };
+    img.src = t.crest;
   }
 
   // Laufband unten: Tabellenführer, Pokal, Mein Verein, Neuestes
@@ -86,7 +154,7 @@
     if (!items.length) return '';
     var run = items.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('<i>+++</i>');
     var secs = Math.max(20, Math.round(items.join('').length * 0.22));
-    return '<div class="menu-ticker" aria-hidden="true"><span class="tk-label">Ticker</span><div class="tk-track"><div class="tk-run" style="animation-duration:' + secs + 's">' +
+    return '<div class="menu-ticker" aria-hidden="true"><span class="tk-label">Aktuell</span><div class="tk-track"><div class="tk-run" style="animation-duration:' + secs + 's">' +
       run + '<i>+++</i>' + run + '<i>+++</i></div></div></div>';
   }
 
@@ -119,14 +187,14 @@
     }
     return seenAtLoad || '';
   }
-  function newsDate(e) {
+  function newsDate(e, short) {
     var p = e.d.split('-');
-    return p[2] + '.' + p[1] + '.' + p[0] + ' · ' + e.t + ' Uhr';
+    return short ? p[2] + '.' + p[1] + '. · ' + e.t : p[2] + '.' + p[1] + '.' + p[0] + ' · ' + e.t + ' Uhr';
   }
-  function newsEntries(list) {
+  function newsEntries(list, short) {
     var seen = newsSeen();
     return list.map(function (e) {
-      return '<div class="news-e"><div class="news-h"><b>' + esc(newsDate(e)) + '</b>' + (e.titel ? '<span>' + esc(e.titel) + '</span>' : '') +
+      return '<div class="news-e"><div class="news-h"><b>' + esc(newsDate(e, short)) + '</b>' + (e.titel ? '<span>' + esc(e.titel) + '</span>' : '') +
         (newsKey(e) > seen ? '<span class="news-new">neu</span>' : '') + '</div>' +
         '<ul>' + e.punkte.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
     }).join('');
@@ -135,10 +203,10 @@
     var list = FR.CHANGELOG || [];
     if (!list.length) return '';
     return '<aside class="menu-news"><div class="news-top"><h2>Neu im Rechner</h2>' +
-      (list.length > 3 ? '<a href="#/menu/neu">Alle Änderungen</a>' : '') + '</div>' + newsEntries(list.slice(0, 3)) + '</aside>';
+      (list.length > 3 ? '<a href="#/menu/neu">Alle Änderungen</a>' : '') + '</div>' + newsEntries(list.slice(0, 3), true) + '</aside>';
   }
   function newsPage() {
-    return '<div class="menu-screen"><div class="menu-box wide">' +
+    return '<div class="menu-screen fm-sub">' + UI.menuTop() + '<div class="menu-box wide">' +
       '<div class="menu-head"><a class="btn menu-back" href="#/menu">‹ Menü</a><h2>Alle Änderungen</h2></div>' +
       '<div class="menu-news all">' + newsEntries(FR.CHANGELOG || []) + '</div></div></div>';
   }
@@ -175,7 +243,7 @@
         '<button class="btn" data-act="slotRename" data-id="' + esc(x.id) + '">Umbenennen</button>' +
         (on ? '' : '<button class="btn danger" data-act="slotDelete" data-id="' + esc(x.id) + '">Löschen</button>') + '</div></div>';
     }).join('');
-    return '<div class="menu-screen"><div class="menu-box wide">' +
+    return '<div class="menu-screen fm-sub">' + UI.menuTop() + '<div class="menu-box wide">' +
       '<div class="menu-head"><a class="btn menu-back" href="#/menu">‹ Menü</a><h2>Spielstände</h2></div>' +
       '<div class="slot-list">' + (rows || '<div class="empty">Lade…</div>') + '</div>' +
       '<div class="menu-actions"><button class="btn pri" data-act="menuNew">Neues Spiel</button><button class="btn" data-act="slotImport">Datei als neuen Spielstand laden</button></div>' +

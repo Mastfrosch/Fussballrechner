@@ -9,40 +9,42 @@
   if (!location.hash || location.hash === '#' || location.hash === '#/' || location.hash === '#/menu') h.classList.add('boot-menu');
   // Windows-App: wie ein Programm; mit eigener Titelleiste, solange die Windows-Knöpfe über der Seite liegen
   if (/FussballrechnerApp/.test(navigator.userAgent)) h.classList.add('in-app');
+  // Vereinsfarbe fürs Menü gleich beim Öffnen (sonst kurz die Standardfarbe)
+  try { var c = localStorage.getItem('fussballrechner-menue-farbe'); if (c) h.style.setProperty('--club', c); } catch (e) {}
   var o = navigator.windowControlsOverlay;
   if (o) { var f = function () { h.classList.toggle('wco', !!o.visible); }; f(); o.addEventListener('geometrychange', f); }
 })(document.documentElement);</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e1f33">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=20261219150022">
+<link rel="stylesheet" href="css/app.css?v=20261219151738">
 </head>
 <body>
 <header id="top"></header>
 <main id="main"><div class="empty">Lade deine Fußballwelt…</div></main>
 
-<script src="data.js?v=20261219150022"></script>
-<script src="koordinaten.js?v=20261219150022"></script>
-<script src="dfb-2026.js?v=20261219150022"></script>
-<script src="js/historie.js?v=20261219150022"></script>
-<script src="js/titel.js?v=20261219150022"></script>
-<script src="js/start.js?v=20261219150022"></script>
-<script src="js/config.js?v=20261219150022"></script>
-<script src="js/core.js?v=20261219150022"></script>
-<script src="js/schedule.js?v=20261219150022"></script>
-<script src="js/season.js?v=20261219150022"></script>
-<script src="js/cups.js?v=20261219150022"></script>
-<script src="js/reputation.js?v=20261219150022"></script>
-<script src="js/stats.js?v=20261219150022"></script>
-<script src="js/store.js?v=20261219150022"></script>
-<script src="js/game.js?v=20261219150022"></script>
-<script src="js/ui-base.js?v=20261219150022"></script>
-<script src="js/ui-sort.js?v=20261219150022"></script>
-<script src="js/ui-pages.js?v=20261219150022"></script>
-<script src="js/ui-pages2.js?v=20261219150022"></script>
-<script src="js/ui-runde.js?v=20261219150022"></script>
-<script src="js/changelog.js?v=20261219150022"></script>
-<script src="js/ui-menu.js?v=20261219150022"></script>
-<script src="js/boot.js?v=20261219150022"></script>
+<script src="data.js?v=20261219151738"></script>
+<script src="koordinaten.js?v=20261219151738"></script>
+<script src="dfb-2026.js?v=20261219151738"></script>
+<script src="js/historie.js?v=20261219151738"></script>
+<script src="js/titel.js?v=20261219151738"></script>
+<script src="js/start.js?v=20261219151738"></script>
+<script src="js/config.js?v=20261219151738"></script>
+<script src="js/core.js?v=20261219151738"></script>
+<script src="js/schedule.js?v=20261219151738"></script>
+<script src="js/season.js?v=20261219151738"></script>
+<script src="js/cups.js?v=20261219151738"></script>
+<script src="js/reputation.js?v=20261219151738"></script>
+<script src="js/stats.js?v=20261219151738"></script>
+<script src="js/store.js?v=20261219151738"></script>
+<script src="js/game.js?v=20261219151738"></script>
+<script src="js/ui-base.js?v=20261219151738"></script>
+<script src="js/ui-sort.js?v=20261219151738"></script>
+<script src="js/ui-pages.js?v=20261219151738"></script>
+<script src="js/ui-pages2.js?v=20261219151738"></script>
+<script src="js/ui-runde.js?v=20261219151738"></script>
+<script src="js/changelog.js?v=20261219151738"></script>
+<script src="js/ui-menu.js?v=20261219151738"></script>
+<script src="js/boot.js?v=20261219151738"></script>
 </body>
 </html>
