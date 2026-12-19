@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-19', t: '17:53', punkte: [
+      'Meister nur noch mit (M), ohne extra (CL)',
+      'Pokalsieger mit (EL) (P), wenn er nicht über die Liga in die Champions League kommt'
+    ] },
     { d: '2026-12-19', t: '17:08', punkte: [
       'Tabellen: (M) Meister, (P) Pokalsieger, (CL) (EL) (ECL), (Auf) und (Ab) aus der Saison davor hinter den Vereinen; im DFB-Pokal nur (P)',
       'Spiel im Spielplan überfahren: die beiden Vereine sind in der Tabelle hervorgehoben',

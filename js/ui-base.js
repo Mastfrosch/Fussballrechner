@@ -65,8 +65,8 @@
     });
     return out;
   };
-  // Kennzeichen aus der Saison davor: (M) Meister, (P) Pokalsieger, (CL) (EL) (ECL) Europapokal, (Auf) (Ab)
-  var TAG_ORDER = ['M', 'P', 'CL', 'EL', 'ECL', 'Auf', 'Ab'];
+  // Kennzeichen aus der Saison davor: (M) Meister (spielt CL), (CL) (EL) (ECL) Europapokal, (P) Pokalsieger, (Auf) (Ab)
+  var TAG_ORDER = ['M', 'CL', 'EL', 'ECL', 'P', 'Auf', 'Ab'];
   var TAG_NAME = { M: 'Meister', P: 'Pokalsieger', CL: 'Champions League', EL: 'Europa League', ECL: 'Conference League', Auf: 'Aufsteiger', Ab: 'Absteiger' };
   UI.tagsHtml = function (list, only) {
     if (!list || !list.length) return '';

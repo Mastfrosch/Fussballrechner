@@ -265,8 +265,16 @@
 
   // Kennzeichen einer Saison aus der Saison davor: M (Bundesliga-Meister), P (DFB-Pokalsieger),
   // CL / EL / ECL (Europapokal), Auf / Ab (Aufsteiger, Absteiger). In der ersten Saison aus der echten Saison davor.
+  // Der Meister spielt ohnehin Champions League: (M) ersetzt (CL)
+  function tidyTags(out) {
+    Object.keys(out).forEach(function (id) { if (out[id].indexOf('M') >= 0) out[id] = out[id].filter(function (t) { return t !== 'CL'; }); });
+    return out;
+  }
   FR.seasonTags = function (season) {
-    return FR.perm('tags:' + season.year, function () {
+    return FR.perm('tags:' + season.year, function () { return tidyTags(seasonTagsRaw(season)); });
+  };
+  function seasonTagsRaw(season) {
+    return (function () {
       var out = {}, add = function (id, t) { if (id && FR.TEAMS[id]) (out[id] || (out[id] = [])).push(t); };
       var idx = FR.state.seasons.indexOf(season), prev = idx > 0 ? FR.state.seasons[idx - 1] : null;
       if (prev) {
@@ -293,8 +301,8 @@
         });
       });
       return out;
-    });
-  };
+    })();
+  }
 
   // Ansehen nach Bereichen: Liga(plätze), Europapokal, DFB-Pokal, Landespokal, Titel
   FR.ANSEHEN_PARTS = [['liga', 'Ligaplätze'], ['euro', 'Europapokal'], ['dfb', 'DFB-Pokal'], ['land', 'Landespokal'], ['titel', 'Titel']];
