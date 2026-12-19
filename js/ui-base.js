@@ -267,7 +267,8 @@
     UI.saveState = s;
     var el = document.getElementById('saveDot');
     if (!el) return;
-    el.textContent = s === 'speichert' ? 'speichert…' : s === 'ungespeichert' ? 'ungespeichert' : s === 'fehler' ? 'Speichern fehlgeschlagen' : 'gespeichert';
+    el.textContent = s === 'speichert' ? 'speichert…' : s === 'ungespeichert' ? 'ungespeichert' : s === 'fehler' ? 'nicht gespeichert' : 'gespeichert';
+    el.title = s === 'fehler' ? 'Speichern fehlgeschlagen' : '';
     el.className = 'save-dot' + (s === 'fehler' ? ' err' : s === 'gespeichert' ? '' : ' busy');
   };
 
@@ -317,7 +318,8 @@
     var tg = scoreTarget(key, pre);
     var h = tg.v[0], a = tg.v[1], bh = tg.v[2] || 0, ba = tg.v[3] || 0;
     if (h == null || a == null) {
-      if (dir < 0) return false;
+      // offenes Spiel: Minus trägt direkt 0:0 ein, Plus das erste Tor
+      if (dir < 0) { tg.set(bh, ba); return true; }
       h = bh; a = ba;
     } else if (dir < 0 && (side === 'h' ? h <= bh : a <= ba)) {
       // Minus auf dem Ausgangswert: Ergebnis wieder leeren, wenn beide Seiten dort stehen

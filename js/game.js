@@ -75,6 +75,14 @@
     if (m[2] == null || m[3] == null) { m[2] = m[2] == null ? null : m[2]; m[3] = m[3] == null ? null : m[3]; }
     changed(season);
   };
+  // alle Ergebnisse eines Spieltags löschen; gibt die Zahl der gelöschten Ergebnisse zurück
+  FR.clearLeagueDay = function (season, lid, md) {
+    if (!FR.editable(season)) return 0;
+    var n = 0;
+    season.leagues[lid].days[md - 1].forEach(function (m) { if (m[2] != null || m[3] != null) n++; m[2] = null; m[3] = null; });
+    if (n) changed(season);
+    return n;
+  };
   FR.setRelegationResult = function (season, target, leg, hg, ag) {
     if (!FR.editable(season)) return;
     var tie = season.relegation[target];

@@ -260,6 +260,10 @@
       return '<option value="#/liga/' + lid + '/tabelle/' + (i + 1) + '"' + (i + 1 === md ? ' selected' : '') + '>' + (i + 1) + '. Spieltag' + (done ? ' ✓' : '') + '</option>';
     }).join('');
     var tools = FR.state.settings.tools && FR.editable(season) ? '<button class="btn small" data-act="simDay" data-lid="' + lid + '" data-md="' + md + '">Auswürfeln</button>' : '';
+    if (FR.editable(season)) {
+      var any = days[md - 1].some(function (m) { return m[2] != null || m[3] != null; });
+      tools += '<button class="btn small" data-act="clearDay" data-lid="' + lid + '" data-md="' + md + '"' + (any ? '' : ' disabled title="Noch keine Ergebnisse eingetragen"') + '>Spieltag leeren</button>';
+    }
     var after = UI.afterMatchday(season, lid, md);
     var afterNote = after.length ? '<div class="after">Danach: ' + after.map(function (x) { return '<a href="' + x.href + '">' + esc(x.label) + '</a>'; }).join(' · ') + '</div>' : '';
     var right = '<div class="card md-card"><div class="card-head"><a class="btn small" href="#/liga/' + lid + '/tabelle/' + Math.max(1, md - 1) + '" aria-label="Vorheriger Spieltag">‹</a>' +
@@ -269,6 +273,14 @@
     var target = Object.keys(FR.RELEGATION).filter(function (t) { return t === lid || FR.RELEGATION[t].indexOf(lid) >= 0; })[0];
     if (target) extra = '<div style="margin-top:16px">' + UI.relegationBox(season, target) + '</div>';
     return '<div class="twin">' + left + right + '</div>' + extra;
+  };
+  UI.actions.clearDay = function (b) {
+    var lid = b.getAttribute('data-lid'), md = +b.getAttribute('data-md');
+    UI.confirm(md + '. Spieltag leeren?', 'Alle eingetragenen Ergebnisse des ' + md + '. Spieltags der ' + FR.L[lid].name + ' werden gelöscht.', 'Leeren', function () {
+      var n = FR.clearLeagueDay(FR.current(FR.state), lid, md);
+      var y = window.scrollY; UI.render(); window.scrollTo(0, y);
+      UI.toast(md + '. Spieltag geleert (' + n + (n === 1 ? ' Ergebnis' : ' Ergebnisse') + ')');
+    });
   };
   UI.actions.simDay = function (b) { FR.simLeagues(FR.current(FR.state), b.getAttribute('data-lid'), +b.getAttribute('data-md')); UI.render(); };
 

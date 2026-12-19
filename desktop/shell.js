@@ -48,15 +48,20 @@ exports.start = async function (ctx) {
     if (!rel || rel.endsWith('/')) rel += 'index.html';
     const file = path.normalize(path.join(webDir, rel));
     if (!file.startsWith(webDir + path.sep)) return new Response('', { status: 403 });
+    // Seite selbst immer frisch; Wappen, Schriften, Skripte dürfen im Speicher bleiben (sonst lädt jedes Neuzeichnen
+    // alle Wappen neu und sie flackern). Nach einem Update lädt die App ohne Zwischenspeicher neu.
+    const ext = path.extname(file).toLowerCase();
     try {
       return new Response(fs.readFileSync(file), {
-        headers: { 'content-type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' }
+        headers: { 'content-type': TYPES[ext] || 'application/octet-stream', 'cache-control': ext === '.html' || ext === '.json' ? 'no-cache' : 'max-age=31536000' }
       });
     } catch (e) { return new Response('Nicht gefunden', { status: 404 }); }
   }
   // kleine Befehle der Seite an die App (fetch('__app/…'))
   function command(c) {
     if (c === 'neustart') { saveState(); setTimeout(() => { app.relaunch(); app.exit(0); }, 50); return new Response('ok'); }
+    // nach einem Update ohne Zwischenspeicher neu laden (Wappen, Schriften usw. könnten sich geändert haben)
+    if (c === 'neuladen') { setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.reloadIgnoringCache(); }, 50); return new Response('ok'); }
     return new Response('', { status: 404 });
   }
 
@@ -121,7 +126,7 @@ exports.start = async function (ctx) {
   function showUpdateBar(restart) {
     if (!win || win.isDestroyed()) return;
     const label = restart ? 'Jetzt neu starten' : 'Jetzt neu laden';
-    const act = restart ? "fetch('__app/neustart')" : 'location.reload()';
+    const act = restart ? "fetch('__app/neustart')" : "fetch('__app/neuladen')";
     win.webContents.executeJavaScript(`(function () {
       var o = document.getElementById('fr-update'); if (o) o.remove();
       var d = document.createElement('div');

@@ -36,7 +36,7 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .top-btn.pri:hover:not(:disabled) { filter: brightness(1.08); }
 .top-btn:disabled { opacity: .4; cursor: not-allowed; }
 .season-pick { background: var(--navy2); color: #fff; border: 1px solid var(--navy3); border-radius: var(--r); height: 32px; padding: 0 8px; font-weight: 700; }
-.save-dot { font-size: 12px; color: #9fb3c8; display: flex; align-items: center; gap: 6px; }
+.save-dot { font-size: 12px; color: #9fb3c8; display: flex; align-items: center; gap: 6px; width: 112px; flex: none; white-space: nowrap; } /* feste Breite: Text wechselt, Leiste bleibt stehen */
 .save-dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #3fbf6b; }
 .save-dot.busy::before { background: var(--accent2); }
 .save-dot.err::before { background: #ff5b4a; }
