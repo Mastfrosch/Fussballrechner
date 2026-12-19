@@ -1,0 +1,39 @@
+/* Fußballrechner – Neuigkeiten fürs Hauptmenü, neueste oben.
+   Bei jeder Änderung oben einen Eintrag ergänzen: d = Datum, t = Uhrzeit, titel (optional), punkte = kurz und knapp. */
+(function (FR) {
+  'use strict';
+  FR.CHANGELOG = [
+    { d: '2026-12-19', t: '14:41', punkte: [
+      'Neuigkeiten im Hauptmenü: hier steht nach jedem Update, was neu ist'
+    ] },
+    { d: '2026-12-19', t: '14:33', punkte: [
+      'Wappen flackern beim Eintragen nicht mehr (App)',
+      '„gespeichert“ oben verschiebt die Kopfleiste nicht mehr',
+      'Minus bei einem offenen Spiel trägt direkt 0:0 ein',
+      '„Spieltag leeren“ rechts in der Spieltagsleiste'
+    ] },
+    { d: '2026-12-19', t: '14:13', titel: 'Windows-App 1.2', punkte: [
+      'Eigene Titelleiste: die Kopfleiste mit den Windows-Knöpfen',
+      'Wie ein Programm: kein Markieren, keine Hand als Mauszeiger',
+      'Vollbild (F11) und Zoom werden gemerkt',
+      'Updates auch für die App selbst, ohne Neuinstallation'
+    ] },
+    { d: '2026-12-17', t: '16:01', titel: 'Windows-App 1.1', punkte: [
+      'App startet sofort, auch ohne Internet',
+      'Updates kommen im Hintergrund („Neue Version geladen“)'
+    ] },
+    { d: '2026-12-17', t: '15:17', punkte: [
+      'Startbildschirm mit Fortsetzen, Neues Spiel und Spielständen',
+      'Mehrere Spielstände nebeneinander',
+      'Windows-App mit Installer'
+    ] },
+    { d: '2026-12-15', t: '18:24', punkte: [
+      'Ansehen: altes und neues System verbunden',
+      'Simulation ohne Vereinsstärken, reiner Zufall zum Testen',
+      'Vereinsseite: Ligaspielplan und Pokale getrennt, Ansehen als eine Zeile je Saison'
+    ] },
+    { d: '2026-12-15', t: '15:48', punkte: [
+      'Daten geprüft und korrigiert: Pokalendspiele, Landespokale, Ligahistorie, Stadien'
+    ] }
+  ];
+})(globalThis.FR = globalThis.FR || {});

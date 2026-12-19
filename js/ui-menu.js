@@ -1,4 +1,4 @@
-/* Fußballrechner – Startbildschirm: Fortsetzen, Neues Spiel, Spielstände, Einstellungen, als App installieren. */
+/* Fußballrechner – Startbildschirm: Fortsetzen, Neues Spiel, Spielstände, Einstellungen, als App installieren, Neuigkeiten. */
 (function (FR) {
   'use strict';
   var UI = FR.UI, esc = FR.esc;
@@ -30,7 +30,7 @@
 
   UI.pages.menu = function (route) {
     if (!UI.menuFresh) { UI.menuFresh = true; UI.refreshSlots(); }
-    return route[1] === 'staende' ? slotsPage() : mainMenu();
+    return route[1] === 'staende' ? slotsPage() : route[1] === 'neu' ? newsPage() : mainMenu();
   };
 
   function mainMenu() {
@@ -38,8 +38,9 @@
     var where = i < 0 ? 'Saison beendet' : UI.roundLabel(cur, W[i]);
     var fav = UI.fav();
     var n = (UI.slots || []).length;
-    return '<div class="menu-screen"><div class="menu-box">' +
+    return '<div class="menu-screen"><div class="menu-layout">' +
       '<div class="menu-brand"><span class="brand-mark"></span><h1>Fußballrechner</h1></div>' +
+      '<div class="menu-cols"><div class="menu-box">' +
       '<a class="menu-continue" href="' + esc(UI.lastPage()) + '"><span class="mc-k">Fortsetzen</span>' +
         '<span class="mc-name">' + esc(UI.slotName()) + '</span>' +
         '<span class="mc-info">Saison ' + esc(cur.name) + ' · ' + esc(where) + '</span>' +
@@ -49,7 +50,47 @@
         '<a class="menu-item" href="#/menu/staende">Spielstände<small>' + (n > 1 ? n + ' gespeichert' : 'Laden, umbenennen, löschen') + '</small></a>' +
         '<a class="menu-item" href="#/einstellungen">Einstellungen<small>Sicherungen, Datei, Anzeige</small></a>' +
         (UI.installEvt ? '<button class="menu-item" data-act="install">Als App installieren<small>Eigenes Fenster, Symbol in der Taskleiste</small></button>' : '') +
-      '</div>' + (appVersion() ? '<div class="menu-ver">Windows-App ' + esc(appVersion()) + (appStand() ? ' · Stand ' + esc(appStand()) : '') + '</div>' : '') + '</div></div>';
+      '</div>' + (appVersion() ? '<div class="menu-ver">Windows-App ' + esc(appVersion()) + (appStand() ? ' · Stand ' + esc(appStand()) : '') + '</div>' : '') + '</div>' +
+      newsPanel() + '</div></div></div>';
+  }
+
+  // ---------- Neuigkeiten ----------
+  // „neu“ steht an allen Einträgen seit dem letzten Öffnen des Menüs (bleibt für diese Sitzung sichtbar)
+  var SEEN = 'fussballrechner-neu-gesehen';
+  var newsKey = function (e) { return e.d + ' ' + e.t; };
+  var seenAtLoad;
+  function newsSeen() {
+    var list = FR.CHANGELOG || [];
+    if (seenAtLoad === undefined) {
+      try { seenAtLoad = localStorage.getItem(SEEN); } catch (e) { seenAtLoad = null; }
+      // beim allerersten Mal nur den neuesten Eintrag hervorheben
+      if (seenAtLoad == null && list.length > 1) seenAtLoad = newsKey(list[1]);
+      try { if (list.length) localStorage.setItem(SEEN, newsKey(list[0])); } catch (e) { /* egal */ }
+    }
+    return seenAtLoad || '';
+  }
+  function newsDate(e) {
+    var p = e.d.split('-');
+    return p[2] + '.' + p[1] + '.' + p[0] + ' · ' + e.t + ' Uhr';
+  }
+  function newsEntries(list) {
+    var seen = newsSeen();
+    return list.map(function (e) {
+      return '<div class="news-e"><div class="news-h"><b>' + esc(newsDate(e)) + '</b>' + (e.titel ? '<span>' + esc(e.titel) + '</span>' : '') +
+        (newsKey(e) > seen ? '<span class="news-new">neu</span>' : '') + '</div>' +
+        '<ul>' + e.punkte.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+    }).join('');
+  }
+  function newsPanel() {
+    var list = FR.CHANGELOG || [];
+    if (!list.length) return '';
+    return '<aside class="menu-news"><div class="news-top"><h2>Neu im Rechner</h2>' +
+      (list.length > 3 ? '<a href="#/menu/neu">Alle Änderungen</a>' : '') + '</div>' + newsEntries(list.slice(0, 3)) + '</aside>';
+  }
+  function newsPage() {
+    return '<div class="menu-screen"><div class="menu-box wide">' +
+      '<div class="menu-head"><a class="btn menu-back" href="#/menu">‹ Menü</a><h2>Alle Änderungen</h2></div>' +
+      '<div class="menu-news all">' + newsEntries(FR.CHANGELOG || []) + '</div></div></div>';
   }
 
   // Versionsnummer der Windows-App (steht in der Kennung des Fensters)

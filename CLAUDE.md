@@ -6,3 +6,4 @@
 - Das Ansehen zeigt, wie sich die Vereine entwickeln.
 - Antworten auf Deutsch. Änderungen direkt auf main hochladen (tools/stamp.sh, Commit, Push), danach kurz berichten.
 - Spielstände im Browser sind nur Tests; den Spielstand des Nutzers nicht verändern.
+- Bei jeder Änderung oben in `js/changelog.js` einen kurzen Eintrag ergänzen (Datum, Uhrzeit, Stichpunkte); er erscheint im Hauptmenü unter „Neu im Rechner“.
