@@ -742,3 +742,11 @@ td.rkpos { white-space: nowrap; }
 .ex-more summary { font-weight: 700; color: var(--blue); }
 .ex-more .t { margin-top: 8px; }
 .ex-list { padding-left: 18px; line-height: 1.65; }
+
+/* Titelsammler: je Titel real (grau) und Rechner (kräftig) */
+.titel-t tr.grp th { border-bottom: 0; padding-bottom: 0; }
+.titel-t tr.grp th.g { text-align: center; color: var(--ink); border-bottom: 2px solid var(--line); }
+.titel-t td.tr { color: #6b7684; }
+.titel-t td.tc { font-weight: 800; color: var(--ink); }
+.titel-t th.tc, .titel-t td.tc { border-right: 1px solid var(--line); }
+.titel-t td .nil { color: #c8d0d8; font-weight: 400; }

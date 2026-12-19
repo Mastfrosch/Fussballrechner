@@ -286,6 +286,27 @@
     });
   };
 
+  // Titel je Verein, getrennt: real (echte Geschichte) und im Rechner
+  FR.titleSplit = function () {
+    return memo('titlesplit', function () {
+      var by = {};
+      var get = function (id) { return by[id] || (by[id] = { id: id, real: { dm: 0, ddr: 0, dfb: 0, fdgb: 0, land: 0 }, calc: { bl: 0, dfb: 0, land: 0, leagues: 0 } }); };
+      FR.state.seasons.forEach(function (s) {
+        if (s.status !== 'closed') return;
+        FR.LEAGUES.forEach(function (l) { var w = FR.table(s, l.id)[0].id; if (l.id === 'BL') get(w).calc.bl++; else get(w).calc.leagues++; });
+        if (s.cups.dfb) { var d = FR.cupChampion(s.cups.dfb); if (d) get(d).calc.dfb++; }
+        Object.keys(s.cups.land || {}).forEach(function (k) { var w = FR.cupChampion(s.cups.land[k]); if (w) get(w).calc.land++; });
+      });
+      FR.TEAM_LIST.forEach(function (t) {
+        var r = FR.realTitles(t.id);
+        if (!r.dm.length && !r.ddr.length && !r.dfb.length && !r.fdgb.length && !r.land.length) return;
+        var g = get(t.id).real;
+        g.dm = r.dm.length; g.ddr = r.ddr.length; g.dfb = r.dfb.length; g.fdgb = r.fdgb.length; g.land = r.land.length;
+      });
+      return Object.keys(by).map(function (k) { return by[k]; });
+    });
+  };
+
   // Tabellenverlauf: Platz je Spieltag
   FR.positionHistory = function (season, lid) {
     var days = season.leagues[lid].days.length;

@@ -216,10 +216,10 @@
     var cur = FR.current(FR.state);
     var done = cur.status === 'done';
     var nav = MAIN.map(function (m) {
-      if (m[0] === 'abschluss' && !done && route[0] !== 'abschluss') return '';
       var on = route[0] === m[0] || (m[0] === 'vereine' && route[0] === 'verein');
       var href = m[0] === 'liga' ? '#/liga/' + (UI.lastLeague || 'BL') : m[0] === 'pokal' ? '#/pokal/' + encodeURIComponent(UI.lastCup || 'dfb') : '#/' + m[0];
-      return '<a href="' + href + '" class="' + (on ? 'on' : '') + (m[0] === 'abschluss' ? ' attn' : '') + '">' + m[1] + '</a>';
+      // Saisonabschluss: immer da, hervorgehoben, sobald alles gespielt ist
+      return '<a href="' + href + '" class="' + (on ? 'on' : '') + (m[0] === 'abschluss' && done ? ' attn' : '') + '"' + (m[0] === 'abschluss' && done ? ' title="Alle Spiele sind gespielt"' : '') + '>' + m[1] + '</a>';
     }).join('');
     var opts = FR.state.seasons.map(function (s, i) {
       var sel = UI.viewSeason() === s ? ' selected' : '';

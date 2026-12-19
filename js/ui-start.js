@@ -25,8 +25,7 @@
   UI.pages.start = function () {
     var season = FR.current(FR.state), L = layout(), edit = !!UI.dashEdit;
     var banner = '';
-    if (season.status === 'done') banner = '<div class="banner"><div class="grow"><strong>Alle Spiele der Saison ' + season.name + ' sind gespielt.</strong><br>Im Saisonabschluss siehst du Auf- und Absteiger, wählst die Amateur-Aufsteiger und startest die neue Saison.</div><a class="btn pri" href="#/abschluss">Zum Saisonabschluss</a></div>';
-    else if (FR.canUndoSeason(FR.state)) banner = '<div class="banner"><div class="grow"><strong>Neue Saison ' + season.name + '</strong><br>Noch ist nichts eingetragen. Der Saisonwechsel lässt sich zurücknehmen.</div>' +
+    if (FR.canUndoSeason(FR.state)) banner = '<div class="banner"><div class="grow"><strong>Neue Saison ' + season.name + '</strong><br>Noch ist nichts eingetragen. Der Saisonwechsel lässt sich zurücknehmen.</div>' +
       '<button class="btn" data-act="undoSeason">Saisonwechsel zurücknehmen</button><a class="btn pri" href="#/runde">Zur Spielrunde</a></div>';
     var shown = L.order.filter(function (id) { return L.hidden.indexOf(id) < 0; });
     var bar = edit
@@ -154,14 +153,18 @@
     return '<div class="kpi c' + (n >= 12 ? 4 : 2) + '">' + items.map(function (k) { return '<div class="card"><b>' + esc(k[0]) + '</b><span>' + esc(k[1]) + '</span></div>'; }).join('') + '</div>';
   } };
 
-  // Zonenfarbe einer Zeile: Meister golden, Champions League blau, Aufstieg grün, Relegation orange, Abstieg rot
-  function zoneOf(r, zones) { return r.pl === 1 ? 'gold' : zones[r.id] || ''; }
+  // Zonenfarbe einer Zeile: Meister der Bundesliga golden, sonst nur Aufsteiger grün und Relegation orange
+  function zoneOf(r, zones, lid) {
+    if (lid === 'BL') return r.pl === 1 ? 'gold' : '';
+    var z = zones[r.id];
+    return z === 'up' || z === 'rel' ? z : '';
+  }
   W.ligen = { title: 'Ligen', render: function (season, n) {
     var compact = n <= 4, top = n >= 12 ? 4 : 3;
     var cards = FR.LEAGUES.map(function (l) {
       var tab = FR.table(season, l.id), c = FR.leagueCount(season, l.id), zones = UI.zonesFor(season, l.id, tab);
       var rows = tab.slice(0, compact ? 1 : top).map(function (r) {
-        var z = zoneOf(r, zones);
+        var z = zoneOf(r, zones, l.id);
         return '<div class="row' + (z ? ' z-' + z : '') + '"><span class="pl">' + r.pl + '.</span>' + UI.crest(r.id) + '<span class="club-name">' + esc(FR.shortName(r.id)) + '</span><span class="num">' + r.pkt + '</span></div>';
       }).join('');
       if (compact) return '<a class="lc-line" href="#/liga/' + l.id + '"><span class="lc-n">' + esc(l.short) + '</span>' + rows + '</a>';

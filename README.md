@@ -34,7 +34,7 @@ Intern läuft die Saison in fester Reihenfolge: Die 3. Bundesliga und die Ligen 
 
 ## Startseite
 
-Die Startseite besteht aus Kacheln: Saison (Kennzahlen), Ligen (Top 3 jeder Liga, die ganze Zeile leicht eingefärbt: Platz 1 golden, Champions League blau, Aufstieg grün, Relegation orange), Chronik (füllt die Höhe neben den Kacheln links, die Liste scrollt innen), DFB-Pokal (Runde mit Fortschritt; breit auch die Vereine, die noch dabei sind, getrennt nach Profi- und Amateurtopf; am Ende der Pokalsieger), Ansehen (Top 15 bis Top 50 mit Pfeil für gewonnene oder verlorene Plätze), Ruhmeshalle (die Vereine mit den meisten Titeln aus Rechner und echter Geschichte: Meister = Deutsche Meister seit 1903 mit Bundesliga und DDR-Meister, Pokal = DFB- und FDGB-Pokal, Landespokale zählen nur bei Gleichstand) und Landespokale (anfangs ausgeblendet). Mit „Startseite anpassen“ lassen sich die Kacheln ziehen oder mit ◀ ▶ verschieben, in der Breite ändern (¼, ⅓, ½, ⅔, ganz) und aus- oder einblenden; „Standard“ stellt alles zurück. Jede Kachel zeigt je nach Breite mehr oder weniger. Die Anordnung gehört zum Spielstand (`settings.start`, `js/ui-start.js`).
+Die Startseite besteht aus Kacheln: Saison (Kennzahlen), Ligen (Top 3 jeder Liga, die ganze Zeile leicht eingefärbt: der Bundesliga-Meister golden, sonst Aufsteiger grün und Relegation orange), Chronik (füllt die Höhe neben den Kacheln links, die Liste scrollt innen), DFB-Pokal (Runde mit Fortschritt; breit auch die Vereine, die noch dabei sind, getrennt nach Profi- und Amateurtopf; am Ende der Pokalsieger), Ansehen (Top 15 bis Top 50 mit Pfeil für gewonnene oder verlorene Plätze), Ruhmeshalle (die Vereine mit den meisten Titeln aus Rechner und echter Geschichte: Meister = Deutsche Meister seit 1903 mit Bundesliga und DDR-Meister, Pokal = DFB- und FDGB-Pokal, Landespokale zählen nur bei Gleichstand) und Landespokale (anfangs ausgeblendet). Mit „Startseite anpassen“ lassen sich die Kacheln ziehen oder mit ◀ ▶ verschieben, in der Breite ändern (¼, ⅓, ½, ⅔, ganz) und aus- oder einblenden; „Standard“ stellt alles zurück. Jede Kachel zeigt je nach Breite mehr oder weniger. Die Anordnung gehört zum Spielstand (`settings.start`, `js/ui-start.js`).
 
 ## Spielrunde
 
@@ -45,6 +45,8 @@ Unter „Spielrunde“ steht alles, was gerade dran ist, auf einer Seite: die Sp
 Auf jeder Vereinsseite kannst du einen Verein als deinen merken (☆). Er steht dann auf der Startseite mit Platz, Form, letztem und nächstem Spiel („Eintragen“ führt in die passende Spielrunde) und ist in Tabellen und Spielen farbig hervorgehoben.
 
 ## Saisonwechsel
+
+Der Saisonabschluss ist ein eigener Reiter neben Ansehen; er ist hervorgehoben, sobald alle Spiele gespielt sind.
 
 Sind alle Spiele gespielt, zeigt der Saisonabschluss Meister, Auf- und Absteiger und wie sich das Ansehen ändert. Die Aufsteiger aus der Amateurliga wählst du selbst oder füllst die freien Plätze nach Ansehen auf („In die neue Saison“ in der Kopfleiste fragt danach). In der neuen Saison stehen Auf- und Absteiger mit einem kleinen ▲ oder ▼ in der Tabelle. Solange in der neuen Saison noch nichts eingetragen ist, lässt sich der Saisonwechsel zurücknehmen (Startseite oder Einstellungen im Hauptmenü).
 
