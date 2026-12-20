@@ -932,4 +932,8 @@ body.dash-dragging { cursor: grabbing; }
 .rs-new { background: #e1f3e8; color: #1f6b3e; }
 .rs-fair { background: #f3e8fb; color: #5b3a7a; }
 .rs-gleich { background: #fde3cc; color: #8a4300; }
+.rs-cap { background: #fde2e0; color: #9b2c22; }
+.rs-swap { background: #e6eefc; color: #2b4f8a; }
+.why-row.cup { grid-template-columns: minmax(260px, 1.3fr) 120px 120px 130px minmax(0, 2fr); }
+.game .club-2l .club-name small .lvl { font-size: 11px; }
 

@@ -3,6 +3,14 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '02:46', punkte: [
+      'Terminierung ohne Quoten: Topspiel = attraktivste erlaubte Partie, regional = kürzeste Anreise, dann Konferenz',
+      'Grenzen: höchstens 3 Topspiele je Verein und Block (2 bei nur einem Topspiel), nie 3× hintereinander derselbe Termin',
+      'Anziehungskraft: zum Saisonstart zählt das Ansehen mehr, mit der Saison immer mehr der Erfolg',
+      'Pokal: Topspiele abwechselnd ausgeglichen und nach Ansehen; neuer Reiter „Terminierung“ mit „Warum so terminiert?“',
+      'Pokal: Liga unter dem Namen (DFB unter dem Bundesland, Landespokal nur die Liga); nach dem Halbfinale springt die Seite ins Finale',
+      'Heimrecht in offenen Pokalspielen wird beim Laden geprüft (Landespokal: immer die niedrigere Liga)'
+    ] },
     { d: '2026-12-19', t: '23:05', punkte: [
       'Terminierung: neue Grafik „Warum so terminiert?“ je Spieltag (Anziehungskraft, Anreise, Gründe)',
       'Normale Termine sind jetzt regional; je später der Anstoß, desto kürzer der Weg (So 19:30 nur die nächsten)',

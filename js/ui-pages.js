@@ -119,12 +119,14 @@
     var flag = UI.koFlag(key, { level: t.hg != null && t.ag != null && t.hg === t.ag, nv: t.nv, ph: t.ph, pa: t.pa }, editable);
     // Liga klein außen am Namen: beim Heimteam links, beim Gast rechts (im DFB-Pokal dunkelblau = Profitopf, orange = Amateurtopf),
     // dazu (P) beim Pokalsieger der Saison davor
-    var marks = {}, edge = {}, pots = UI.potOf(season, cup), tg = cup.key === 'dfb' ? FR.seasonTags(season) : {};
+    // unter dem Namen: im DFB-Pokal Bundesland und Liga (Liga dunkelblau = Profitopf, orange = Amateurtopf), im Landespokal nur die Liga
+    var marks = {}, lines = {}, pots = UI.potOf(season, cup), tg = cup.key === 'dfb' ? FR.seasonTags(season) : {};
     [t.h, t.a].forEach(function (id) {
-      edge[id] = UI.leagueLabel(season, id, pots);
+      var lg = UI.leagueLabel(season, id, pots);
+      lines[id] = cup.key === 'dfb' ? [esc(FR.team(id).bl || ''), lg] : [lg];
       if (cup.key === 'dfb') marks[id] = UI.tagsHtml(tg[id], ['P']);
     });
-    return UI.gameRow({ h: t.h, a: t.a, hg: t.hg, ag: t.ag, key: key, editable: editable, flag: flag, winner: FR.cupWinner(t), marks: marks, edge: edge, noState: cup.key !== 'dfb', neutral: !!t.n });
+    return UI.gameRow({ h: t.h, a: t.a, hg: t.hg, ag: t.ag, key: key, editable: editable, flag: flag, winner: FR.cupWinner(t), marks: marks, lines: lines, neutral: !!t.n });
   };
   // Topf je Verein im DFB-Pokal ('pro' oder 'am'), sonst null
   var potMemo = {}, potVer = null;
@@ -259,6 +261,73 @@
     if (target) extra = '<div style="margin-top:16px">' + UI.relegationBox(season, target) + '</div>';
     return '<div class="twin">' + left + right + '</div>' + extra;
   };
+  // ---------- Terminierung im Pokal: Termine je Runde, Regeln, warum so terminiert ----------
+  UI.cupTermine = function (season, cup, riArg) {
+    var KN = { top: 'Topspiel', reg: 'Regional', konf: 'Konferenz' }, dfb = cup.key === 'dfb';
+    var n0 = cup.teams.length / 2;
+    var rows = cup.names.map(function (nm, i) {
+      var games = cup.rounds[i] ? cup.rounds[i].ties.length : Math.max(1, Math.round(n0 / Math.pow(2, i)));
+      var sl = FR.cupSlotsFor(cup, nm, i, games).slice().sort(function (x, y) { return FR.byKickoff({ wd: x[0], time: x[1] }, { wd: y[0], time: y[1] }); });
+      return '<tr><td class="l"><b>' + esc(nm) + '</b></td><td>' + games + '</td><td class="l">' + sl.map(function (s) {
+        return '<span class="tchip k-' + s[2] + '" title="' + esc(KN[s[2]]) + '">' + esc(s[0] + ' ' + s[1]) + ' · ' + s[3] + '×</span>';
+      }).join(' ') + (nm === 'Finale' && dfb ? ' <span class="muted">neutral</span>' : '') + '</td><td class="l muted">' + (cup.rounds[i] ? 'ausgelost' : 'noch offen') + '</td></tr>';
+    }).join('');
+    var rules = [
+      ['Topspiele', 'Bei mehreren Topspielen abwechselnd die ausgeglichenste starke Paarung (Ansehen im Schnitt, abgewertet, je größer der Unterschied) und die Paarung mit dem meisten Ansehen: Bayern kann kommen, aber nicht immer. Bei nur einem Topspiel zählt beides je zur Hälfte. Ab dem Viertelfinale sind alle Spiele Topspiele.'],
+      ['Regional', 'Die Paarungen mit der kürzesten Anreise, gleiches Bundesland bevorzugt.'],
+      ['Konferenz', 'Alle übrigen Spiele, ohne besondere Regel.'],
+      dfb ? ['Termine', '1. Runde am Wochenende (Freitag bis Sonntag), 2. Runde bis Halbfinale dienstags und mittwochs, Finale am Samstag um 20:45 neutral in Berlin.']
+        : ['Termine', '1. Runde am Wochenende (bei bis zu 8 Spielen alle gleichzeitig, nur das Topspiel extra), danach unter der Woche, Finale am Samstag. Muster wie im DFB-Pokal, auf die Zahl der Spiele umgerechnet.'],
+      dfb ? ['Heimrecht', 'Bis zum Halbfinale werden die Amateure (Amateurtopf) zuerst gelost, möglichst gegen Profis, und haben immer Heimrecht. Amateur gegen Amateur und Profi gegen Profi: Los.']
+        : ['Heimrecht', 'Immer die niedrigere Liga zu Hause: zuerst Amateure, dann Regionalliga, dann 4. Liga und so weiter, auch im Finale. Gleiche Liga: Los.'],
+      ['Wann', 'Die Termine einer Runde stehen fest, sobald sie ausgelost ist. Ist das Halbfinale gespielt, steht das Finale.']
+    ];
+    var rulesCard = '<div class="card"><div class="card-head"><h2>Termine je Runde</h2></div><div class="card-body flush"><table class="t rules-t nosort"><thead><tr><th class="l">Runde</th><th>Spiele</th><th class="l">Termine</th><th class="l">Stand</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="card-body"><dl class="rules">' + rules.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl></div></div>';
+    // Warum
+    var nR = cup.rounds.length;
+    if (!nR) return '<div class="stack">' + rulesCard + '</div>';
+    var ri = riArg != null && riArg !== '' ? Math.max(0, Math.min(nR - 1, +riArg)) : nR - 1;
+    var W = FR.cupWhy(season, cup, ri), base = '#/pokal/' + encodeURIComponent(cup.key) + '/termine/';
+    var nav = '<a class="btn small" href="' + base + Math.max(0, ri - 1) + '">‹</a><select class="field" data-nav>' + cup.rounds.map(function (r, i) { return '<option value="' + base + i + '"' + (i === ri ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select>' +
+      '<a class="btn small" href="' + base + Math.min(nR - 1, ri + 1) + '">›</a>';
+    var reason = function (g) {
+      var r = [];
+      if (W.name === 'Finale') return [['top', dfb ? 'Finale: Samstag 20:45, neutral in Berlin' : 'Finale am Samstag, bei der niedrigeren Liga zu Hause']];
+      if (g.pick && g.pick.why === 'all') r.push(['top', 'Ab dem Viertelfinale sind alle Spiele Topspiele']);
+      else if (g.pick && g.pick.why === 'bal') r.push(['top', 'Ausgeglichenste starke Paarung (Nr. ' + g.balRank + ')']);
+      else if (g.pick && g.pick.why === 'pure') r.push(['top', 'Meistes Ansehen der Runde (Nr. ' + g.pureRank + ')']);
+      else if (g.pick && g.pick.why === 'mix') r.push(['top', 'Ansehen und Ausgeglichenheit zusammen am besten']);
+      if (g.kind === 'reg') r.push(['reg', (g.km != null ? g.km + ' km' : '–') + (g.kmRank <= 3 ? ', ' + (g.kmRank === 1 ? 'kürzeste' : g.kmRank + '.-kürzeste') + ' Anreise' : '') + (g.same ? ', gleiches Bundesland' : '')]);
+      if (g.kind === 'konf') r.push(['konf', 'Konferenz']);
+      if (g.kind !== 'top' && g.pureRank === 1) r.push(['fair', 'Meistes Ansehen, aber zu unausgeglichen fürs Topspiel']);
+      return r;
+    };
+    var groups = {}, order = [];
+    W.games.forEach(function (g) {
+      var key = (g.t.d || '') + ' ' + (g.t.t || '');
+      if (!groups[key]) { groups[key] = []; order.push(key); }
+      groups[key].push(g);
+    });
+    order.sort(function (x, y) { var a = groups[x][0].t, c = groups[y][0].t; return FR.byKickoff({ wd: a.d, time: a.t }, { wd: c.d, time: c.t }); });
+    var body = order.map(function (key) {
+      var t0 = groups[key][0].t;
+      return '<div class="slot-head k-' + (t0.k || 'konf') + '"><b>' + esc(FR.WD_LONG[t0.d] || t0.d || '') + '</b> ' + esc(t0.t || '') + ' Uhr · ' + esc(KN[t0.k] || 'Konferenz') + (t0.n ? ' · <b>Neutral</b>' : '') + '</div>' +
+        groups[key].sort(function (x, y) { return y.bal - x.bal; }).map(function (g) {
+          var t = g.t;
+          return '<div class="why-row cup">' +
+            '<span class="why-pair"><span class="h">' + esc(FR.shortName(t.h)) + UI.crest(t.h) + '</span><span class="vs">–</span><span class="a">' + UI.crest(t.a) + esc(FR.shortName(t.a)) + '</span></span>' +
+            '<span class="wbar' + (g.kind === 'top' ? ' on-top' : '') + '" title="Ansehen beider zusammen, Rang ' + g.pureRank + '"><i style="width:' + Math.round(100 * g.pure / W.maxPure) + '%"></i><b>#' + g.pureRank + '</b></span>' +
+            '<span class="wbar' + (g.kind === 'top' ? ' on-top' : '') + '" title="Ausgeglichen stark, Rang ' + g.balRank + '"><i style="width:' + Math.round(100 * g.bal / W.maxBal) + '%"></i><b>#' + g.balRank + '</b></span>' +
+            '<span class="wbar km' + (g.kind === 'reg' ? ' on-reg' : '') + '"><i style="width:' + Math.round(100 * (g.km || 0) / W.maxKm) + '%"></i><b>' + (g.km != null ? g.km + ' km' : '–') + '</b></span>' +
+            '<span class="why-txt">' + reason(g).map(function (x) { return '<span class="rs rs-' + x[0] + '">' + esc(x[1]) + '</span>'; }).join('') + '</span></div>';
+        }).join('');
+    }).join('');
+    var whyCard = '<div class="card why-card"><div class="card-head"><h2>Warum so terminiert?</h2>' + nav + '<span class="grow"></span><span class="muted">' + W.games.length + ' Spiele</span></div>' +
+      '<div class="why-games"><div class="why-row cup why-head"><span>Spiel</span><span>Ansehen</span><span>Ausgeglichen</span><span>Anreise</span><span>Warum hier?</span></div>' + body + '</div></div>';
+    return '<div class="stack">' + whyCard + rulesCard + '</div>';
+  };
+
   // ---------- Terminierung: wer wann wie oft ----------
   var KIND_NAME = { top: 'Topspiel', reg: 'Regional', konf: 'Konferenz', '': 'Normal', gleich: 'alle gleichzeitig' };
   UI.leagueTabs.termine = function (season, lid, route) {
@@ -281,10 +350,10 @@
       return '<tr data-id="' + r.id + '"><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td>' +
         cols.map(function (c, k) {
           var n = x.n[k], p = x.p[k], tot = n + p;
-          return '<td data-sort="' + tot + '" class="' + (tot ? '' : 'zero') + '">' + (tot ? '<b>' + n + '</b>' + (p ? '<small class="plan">+' + p + '</small>' : '') : '–') + '</td>';
+          return '<td data-sort="' + tot + '">' + (tot ? '<b>' + n + '</b>' + (p ? '<small class="plan">+' + p + '</small>' : '') : '<span class="muted">–</span>') + '</td>';
         }).join('') + '<td class="muted">' + (x.gleich || '–') + '</td><td class="muted">' + (x.offen || '–') + '</td></tr>';
     }).join('');
-    var often = '<div class="card"><div class="card-head"><h2>Wie oft</h2><span class="grow"></span><span class="muted"><b>gespielt</b> <small class="plan">+angesetzt</small> · rot: Termin noch nicht dran (jeder Verein hat jeden Termin mindestens einmal)</span></div>' +
+    var often = '<div class="card"><div class="card-head"><h2>Wie oft</h2><span class="grow"></span><span class="muted"><b>gespielt</b> <small class="plan">+angesetzt</small> · ohne Quote: wer nie im Topspiel war, war nie attraktiv genug</span></div>' +
       '<div class="card-body flush"><table class="t termin-t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
     // Wann
     var nd = season.leagues[lid].days.length, mds = '';
@@ -340,7 +409,8 @@
     var nav = '<a class="btn small" href="' + base + Math.max(1, md - 1) + '">‹</a><select class="field" data-nav>' + opts + '</select><a class="btn small" href="' + base + Math.min(lastMd, md + 1) + '">›</a>';
     // links: Anziehungskraft
     var ids = Object.keys(W.pull).sort(function (x, y) { return W.pull[y].v - W.pull[x].v; });
-    var pull = '<div class="why-pull"><div class="why-sub">Anziehungskraft beim Terminieren<small>' + (W.upTo ? 'Tabelle und Form nach dem ' + W.upTo + '. Spieltag' : 'zum Saisonstart: Ansehen' + (season === FR.state.seasons[0] ? '' : ' und die Saison davor')) + '</small></div>' +
+    var pull = '<div class="why-pull"><div class="why-sub">Anziehungskraft beim Terminieren<small>' + (W.upTo ? 'Tabelle und Form nach dem ' + W.upTo + '. Spieltag' : 'zum Saisonstart: Ansehen' + (season === FR.state.seasons[0] ? '' : ' und die Saison davor')) +
+      ' · zählt ' + Math.round(100 * (1 - W.ws)) + ' % Ansehen, ' + Math.round(100 * W.ws) + ' % Erfolg</small></div>' +
       '<div class="why-leg"><span class="lg-a">Ansehen</span><span class="lg-s">Erfolg</span></div>' +
       ids.map(function (id) {
         var x = W.pull[id];
@@ -351,20 +421,28 @@
     var nTop = day.games.filter(function (g) { return g.kind === 'top'; }).length, nReg = day.games.filter(function (g) { return g.kind === 'reg'; }).length;
     var slotName = function (g) { return g.k != null ? FR.WD_LONG[W.slots[g.k].wd] + ' ' + W.slots[g.k].time : ''; };
     var opener = day.games.some(function (g) { return g.opener; });
+    var topRanks = day.games.filter(function (g) { return g.kind === 'top'; }).map(function (g) { return g.tvRank; });
+    var worstTop = topRanks.length ? Math.max.apply(null, topRanks) : 0;
+    var names = function (ids) { return ids.map(function (id) { return FR.shortName(id); }).join(' und '); };
+    var slotOf = function (k) { return FR.WD_LONG[W.slots[k].wd] + ' ' + W.slots[k].time; };
     var reasons = function (g) {
       var r = [];
       if (g.kind === 'gleich') return [['gleich', 'Letzte Spieltage: alle Spiele gleichzeitig']];
-      var offTop = g.kind === 'top' && g.tvRank > nTop && !g.opener, offReg = g.kind === 'reg' && g.kmRank > nReg + 1;
       if (g.opener) r.push(['top', 'Eröffnungsspiel: der Meister spielt am Freitag']);
-      else if (g.kind === 'top') r.push(['top', g.tvRank === 1 ? 'Attraktivste Partie des Spieltags' : g.tvRank <= nTop ? g.tvRank + '.-attraktivste Partie' : 'Nr. ' + g.tvRank + ' nach Anziehungskraft']);
-      if (g.kind === 'reg') r.push(['reg', (g.km != null ? g.km + ' km' : 'Entfernung unbekannt') + (g.kmRank <= nReg + 1 ? ', ' + (g.kmRank === 1 ? 'kürzeste' : g.kmRank + '.-kürzeste') + ' Anreise' : '') + (g.same ? ', gleiches Bundesland' : '') +
-        ' · ' + (g.strict >= 0.85 ? 'später Termin: nur kurze Wege' : g.strict <= 0.3 ? 'früher Termin: auch weitere Wege' : 'Termin bis etwa ' + g.maxKm + ' km')]);
+      else if (g.kind === 'top') r.push(['top', g.tvRank === 1 ? 'Attraktivste Partie des Spieltags' : g.tvRank <= nTop ? g.tvRank + '.-attraktivste Partie' : 'Rückt nach (Nr. ' + g.tvRank + '): die stärkeren Partien durften nicht']);
+      if (g.kind === 'reg') r.push(['reg', (g.km != null ? g.km + ' km' : 'Entfernung unbekannt') + (g.same ? ', gleiches Bundesland' : '') + ' · ' +
+        (g.strict >= 0.85 ? 'später Termin: nur die kürzesten Wege' : g.strict <= 0.3 ? 'früher Termin: auch weitere Wege' : 'Termin bis etwa ' + g.maxKm + ' km')]);
       if (g.kind === 'konf') r.push(['konf', 'Konferenz']);
-      // Abweichungen erklären: Termin fehlte noch oder Verteilung
-      if ((offTop || offReg) && g.first.length) r.push(['new', g.first.map(function (id) { return FR.shortName(id); }).join(' und ') + (g.first.length > 1 ? ' hatten ' : ' hatte ') + slotName(g) + ' noch nicht (jeder Termin mindestens einmal)']);
-      else if (offTop) r.push(['fair', 'Verteilung: die stärkeren Partien waren zuletzt schon oft im Topspiel']);
-      else if (offReg) r.push(['fair', 'Verteilung: die Vereine mit kürzeren Wegen hatten den Termin zuletzt schon']);
-      if (g.kind !== 'top' && g.tvRank <= nTop && nTop) r.push(['fair', opener && g.tvRank <= nTop ? 'Hätte ins Topspiel gepasst, aber am Freitag eröffnet der Meister' : 'Hätte ins Topspiel gepasst, ging aber an Vereine, die den Termin brauchten oder seltener dran waren']);
+      // Grenzen, die dieses Spiel betroffen haben
+      if (g.kind !== 'top' && !g.opener && g.tvRank < worstTop) {
+        if (g.capped.length) r.push(['cap', 'Grenze: ' + names(g.capped) + (g.capped.length > 1 ? ' hatten' : ' hatte') + ' in diesem Block schon ' + W.cap + ' Topspiele']);
+        else if (g.twice.some(function (t) { return W.slots[t.k].kind === 'top'; })) r.push(['cap', names(g.twice.map(function (t) { return t.id; })) + ' wäre sonst 3× hintereinander im Topspiel']);
+        else if (opener) r.push(['fair', 'Hätte ins Topspiel gepasst, aber am Freitag eröffnet der Meister']);
+      }
+      g.twice.forEach(function (t) {
+        if (g.k === t.k) r.push(['fair', FR.shortName(t.id) + ' 3× in Folge ' + slotOf(t.k) + (W.slots[t.k].main ? ': in der großen Konferenz nicht vermeidbar, ohne Topspiel oder Regional zu verbiegen' : ': ging nicht anders')]);
+        else if (g.kind === 'konf') r.push(['swap', 'Wechsel: ' + FR.shortName(t.id) + ' war zuletzt 2× ' + slotOf(t.k)]);
+      });
       return r;
     };
     var groups = {}, order = [];
@@ -409,12 +487,12 @@
     var li = [
       ['Blöcke', '1.–6. Spieltag zum Saisonstart, danach je 4 Spieltage bis zum Ende der Hinrunde (' + half + '. Spieltag). Mit der Rückrunde beginnt es neu: ' + (half + 1) + '.–' + (half + 4) + '. Spieltag und so weiter. Ein einzelner übriger Spieltag hängt am Block davor.'],
       ['Jetzt terminieren', 'Der Knopf legt die Anstoßzeiten des nächsten Blocks fest. Der erste Block geht sofort, jeder weitere erst, wenn der Block davor fertig gespielt ist. Bis dahin steht im Spielplan „Termin noch offen“.'],
-      ['Topspiele', 'Zählen Ansehen und aktueller Erfolg, je nachdem was bei einem Verein höher ist. Erfolg: Tabellenplatz und die letzten 5 Spiele beim Terminieren' + (season === FR.state.seasons[0] ? '' : ', beim ersten Block die Saison davor (Meister, Europapokal, Pokalsieger, Aufsteiger)') + '. Am besten sind beide Vereine stark; ein großer Verein zieht aber auch gegen einen kleinen. Derbys (unter 60 km) und Spiele unter den ersten Drei zählen extra.'],
-      ['Regional', 'Die Spiele mit der kürzesten Anreise des Spieltags, gleiches Bundesland bevorzugt, möglichst nicht weiter als 300 km.'],
+      ['Topspiele', 'Die attraktivste Partie, die die Grenzen erlaubt. Anziehungskraft eines Vereins: Ansehen und sportlicher Erfolg (Tabellenplatz und die letzten 5 Spiele beim Terminieren' + (season === FR.state.seasons[0] ? '' : ', beim ersten Block die Saison davor') + '). Zum Saisonstart zählt das Ansehen 80 %, mit der Saison verschiebt es sich bis 80 % Erfolg am Ende. Am besten sind beide Vereine stark; Derbys (unter 60 km) und Spiele unter den ersten Drei zählen extra.'],
+      ['Regional', 'Die kürzeste Anreise, die die Grenzen erlaubt, gleiches Bundesland bevorzugt. Je später der Anstoß, desto kürzer muss der Weg sein: der späteste regionale Termin wird zuerst vergeben (So 19:30 nur die nächsten, etwa bis 120 km; So 13:30 auch weiter, etwa bis 300 km).'],
       ['Konferenz', 'Alle übrigen Spiele, ohne besondere Regel.'],
-      ['Jeder Termin mindestens einmal', 'Jeder Verein spielt in der Saison auf jedem Termin mindestens einmal. Fehlt einem Verein ein Termin, bekommt er ihn bei einem passenden Spiel: das Topspiel gegen einen großen Gegner, regional das Spiel mit der kürzesten Anreise. Je weniger Spieltage übrig sind, desto eher, aber nicht gedrängt am Saisonende.'],
-      ['Verteilung', 'Kein Verein ständig auf demselben Termin und nicht mehrmals hintereinander. Nur bei Topspielen dürfen sich große oder erfolgreiche Vereine häufen.'],
-      ['Rechnung', 'Für jeden Spieltag sucht der Rechner die beste Zuordnung aller Spiele auf alle Termine auf einmal (ungarische Methode), nicht ein Spiel nach dem anderen. So landet kein gutes Spiel nur deshalb auf einem schlechten Termin, weil ein anderes schon den guten hatte.']
+      ['Grenzen', 'Höchstens ' + FR.topCap(lid) + ' Topspiele je Verein und Block' + (FR.topCap(lid) === 2 ? ' (nur ein Topspiel je Spieltag)' : '') + '. Nie dreimal hintereinander derselbe Termin. Stößt eine Partie an eine Grenze, wird sie übersprungen und die nächste rückt nach.'],
+      ['Keine Quoten', 'Niemand rutscht wegen einer Quote in einen Termin. Alles ist organisch: Topspiel nach Anziehungskraft, regional nach Anreise, nur die Grenzen greifen. Wer nie attraktiv genug ist, hat eben kein Topspiel.'],
+      ['Reihenfolge', 'Je Spieltag: erst die Topspiele (das wichtigere zuerst), dann die regionalen Termine (der späteste zuerst), dann die Konferenz mit dem Rest, so verteilt, dass möglichst niemand dreimal hintereinander denselben Termin hat. Hat eine Liga nur einen Konferenz-Termin (Bundesliga Sa 15:30, 3. Liga Sa 14:00), lässt sich das dort nicht immer vermeiden, ohne eine Partie ins Topspiel oder regional zu drücken; dann bleibt es so.']
     ];
     return '<div class="card"><div class="card-head"><h2>Ansetzungsregeln</h2><span class="grow"></span><span class="muted">' + esc(FR.L[lid].name) + ' · ' + games + ' Spiele je Spieltag</span></div>' +
       '<div class="card-body flush">' + table + '</div><div class="card-body"><dl class="rules">' + li.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl></div></div>';
@@ -729,7 +807,8 @@
     var champ = FR.cupChampion(cup);
     var head = '<div class="page-head"><h1>' + esc(cup.name) + '</h1><span class="sub">' + season.name + ' · ' + cup.teams.length + ' Teilnehmer</span><span class="grow"></span>' +
       (champ ? '<span class="badge gold" style="background:var(--accent2);padding:6px 12px;border-radius:14px;font-weight:700">Pokalsieger: ' + esc(FR.nameOf(champ)) + '</span>' : '') + '</div>' +
-      '<div class="tabs"><a href="' + base + '" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + (key === 'dfb' ? '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a>' : '') + '<a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
+      '<div class="tabs"><a href="' + base + '" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + (key === 'dfb' ? '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a>' : '') + '<a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
+    if (tab === 'termine') return head + UI.cupTermine(season, cup, route[3]);
     if (tab === 'quali' && key === 'dfb') {
       // Amateurtopf: wer über die Liga, den Landespokalsieg oder das Landespokal-Finale dabei ist
       var am = FR.dfbPots(season, cup).am, via = FR.dfbVia(season);
@@ -776,6 +855,10 @@
     // eine Runde, umschaltbar wie die Spieltage (Standard: die aktuelle)
     var editable = FR.editable(season), nR = cup.rounds.length;
     var ri = route[3] != null && route[3] !== '' ? Math.max(0, Math.min(nR - 1, +route[3])) : nR - 1;
+    if (FR.autoFinal && FR.autoFinal.key === key && cup.rounds[FR.autoFinal.ri]) {
+      ri = FR.autoFinal.ri; FR.autoFinal = null;
+      try { history.replaceState(null, '', base + '/runden/' + ri); } catch (e) { /* egal */ }
+    }
     var rounds = '';
     if (nR) {
       var r = cup.rounds[ri], last = ri === nR - 1, done = FR.cupRoundDone(r), btns = '';
