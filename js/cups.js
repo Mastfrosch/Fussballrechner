@@ -12,6 +12,26 @@
     return all.slice(6 - k);
   };
 
+  // Landespokal (ab Saison mit cup.v = 2): n Teilnehmer. Ist n keine Zweierpotenz, gibt es eine Vorrunde bis auf die
+  // nächstkleinere Zweierpotenz; danach 1., 2., 3. Runde … bis zum Achtelfinale (16), Viertelfinale, Halbfinale, Finale.
+  FR.landNames = function (n) {
+    var P = 1;
+    while (P * 2 <= n) P *= 2;
+    var out = n > P ? ['Vorrunde'] : [], k = 1;
+    for (var size = P; size >= 2; size /= 2) {
+      out.push(size === 16 ? 'Achtelfinale' : size === 8 ? 'Viertelfinale' : size === 4 ? 'Halbfinale' : size === 2 ? 'Finale' : (k++) + '. Runde');
+    }
+    return out;
+  };
+  // Art einer Landespokal-Runde im Kalender: Wochenende (bis Achtelfinale), unter der Woche (Viertel-, Halbfinale), Finaltag
+  FR.landRoundType = function (name) { return name === 'Finale' ? 'fin' : name === 'Viertelfinale' || name === 'Halbfinale' ? 'mw' : 'we'; };
+  // Wer spielt in Runde ri? Runde 0: alle Teilnehmer; danach die Sieger der Runde davor und die Vereine mit Freilos
+  FR.cupEntrants = function (cup, ri) {
+    if (!ri) return cup.teams.slice();
+    var prev = cup.rounds[ri - 1];
+    return prev.ties.map(FR.cupWinner).concat(prev.byes || []);
+  };
+
   // Pokalspiel: hg/ag ist das Endergebnis (nach Verlängerung, wenn nv), ph/pa das Elfmeterschießen bei Gleichstand
   FR.cupWinner = function (t) {
     if (!t || t.hg == null || t.ag == null) return null;
@@ -120,7 +140,22 @@
     }
     return out;
   };
+  // Landespokale (neue Form): Vorrunde Sa 15:00; bis zum Achtelfinale etwa die Hälfte Sa 14:30, zwei Topspiele (Sa 17:30,
+  // So 16:30), der Rest So 14:00; Viertel- und Halbfinale je zur Hälfte Di und Mi 18:00; Finale am Finaltag der Amateure.
+  FR.LAND_SLOTS = { vor: ['Sa', '15:00'], sat: ['Sa', '14:30'], sun: ['So', '14:00'], top: [['Sa', '17:30'], ['So', '16:30']], tue: ['Di', '18:00'], wed: ['Mi', '18:00'] };
+  // Finaltag der Amateure: alle Landespokal-Endspiele am selben Samstag
+  FR.FINALTAG = { top: ['Sa', '17:30', 6], konf: ['Sa', '15:00', 6], reg: ['Sa', '12:30', 6] };
+  function landSlots(name, n) {
+    var L = FR.LAND_SLOTS, t = FR.landRoundType(name);
+    if (t === 'fin') return [[null, null, 'offen', n]];
+    if (name === 'Vorrunde') return [[L.vor[0], L.vor[1], 'konf', n]];
+    if (t === 'mw') return [[L.tue[0], L.tue[1], 'konf', Math.ceil(n / 2)], [L.wed[0], L.wed[1], 'konf', Math.floor(n / 2)]].filter(function (x) { return x[3] > 0; });
+    var tops = Math.min(2, n), rest = n - tops, sat = Math.round(rest / 2);
+    return [[L.sat[0], L.sat[1], 'konf', sat], [L.top[0][0], L.top[0][1], 'top', Math.min(1, tops)], [L.top[1][0], L.top[1][1], 'top', tops - 1], [L.sun[0], L.sun[1], 'konf', rest - sat]].filter(function (x) { return x[3] > 0; });
+  }
   FR.cupSlotsFor = function (cup, name, ri, n) {
+    if (cup.key !== 'dfb' && cup.v >= 2) return landSlots(name, n);
+    if (cup.key !== 'dfb' && name === 'Finale') return [[null, null, 'offen', 1]];
     if (name === 'Finale') return cup.key === 'dfb' ? FR.CUP_SLOTS.Finale : [['Sa', ['12:15', '13:30', '14:45', '16:00'][FR.seedOf(cup.key) % 4], 'top', 1]];
     if (cup.key !== 'dfb' && ri === 0 && n <= 8 && n >= 2) return [['Sa', '16:30', 'konf', n - 1], ['Sa', '20:30', 'top', 1]];
     var base = cup.key !== 'dfb' && ri === 0 ? FR.CUP_SLOTS['1. Runde'] : FR.CUP_SLOTS[name] || FR.CUP_SLOTS['2. Runde'];
@@ -201,7 +236,7 @@
   FR.drawRound = function (season, cup, teams, roundIdx) {
     var rep = FR.ansehenAt(season.year);
     var name = cup.names[roundIdx];
-    var rnd = FR.rng(FR.seedOf(season.year + cup.key + roundIdx + ':' + (cup.reroll || 0)));
+    var rnd = FR.rng(FR.seedOf(season.year + cup.key + roundIdx + ':' + (cup.reroll || 0) + (season.salt ? ':' + season.salt : '')));
     var ties = [], i;
     if (cup.key === 'dfb' && roundIdx === 0) {
       var sorted = FR.dfbSort(season, teams, rep);
@@ -215,6 +250,19 @@
       while (ams.length && pros.length) ties.push({ h: ams.shift(), a: pros.shift() });
       var rest = ams.concat(pros);
       for (i = 0; i + 1 < rest.length; i += 2) ties.push({ h: rest[i], a: rest[i + 1] });
+    } else if (name === 'Vorrunde') {
+      // Vorrunde: die Letzten der Rangfolge (Ligavereine vorn, dann Amateure nach Ansehen) spielen, die anderen haben Freilos
+      var P = 1;
+      while (P * 2 <= teams.length) P *= 2;
+      var k2 = 2 * (teams.length - P), byes = teams.slice(0, teams.length - k2), low = FR.shuffle(teams.slice(teams.length - k2), rnd);
+      for (i = 0; i + 1 < low.length; i += 2) {
+        var vh = low[i], va = low[i + 1];
+        if (FR.levelOf(season, va) > FR.levelOf(season, vh)) { var vx = vh; vh = va; va = vx; }
+        ties.push({ h: vh, a: va });
+      }
+      ties.forEach(function (t) { t.hg = null; t.ag = null; });
+      FR.timeCupRound(cup, name, ties, rep, roundIdx);
+      return { name: name, ties: ties, byes: byes };
     } else {
       var pool = FR.shuffle(teams, rnd);
       for (i = 0; i + 1 < pool.length; i += 2) {
@@ -233,8 +281,7 @@
     var cup = FR.cupByKey(season, key);
     var last = cup.rounds[cup.rounds.length - 1];
     if (!last || !FR.cupRoundDone(last) || last.name === 'Finale') return false;
-    var winners = last.ties.map(FR.cupWinner);
-    cup.rounds.push(FR.drawRound(season, cup, winners, cup.rounds.length));
+    cup.rounds.push(FR.drawRound(season, cup, FR.cupEntrants(cup, cup.rounds.length), cup.rounds.length));
     return true;
   };
   // Heimrecht prüfen (offene Spiele): DFB-Pokal bis zum Halbfinale Amateurtopf zu Hause gegen Profis, Landespokal
@@ -266,17 +313,47 @@
       var fin = last.ties[0], hf = cup.rounds[n - 2];
       if (!fin || fin.hg != null || fin.ag != null) return;
       if (!FR.cupRoundDone(hf)) { cup.rounds.pop(); any = true; return; }
-      var w = hf.ties.map(FR.cupWinner);
+      var w = FR.cupEntrants(cup, n - 1);
       if (w.indexOf(fin.h) < 0 || w.indexOf(fin.a) < 0) { cup.rounds[n - 1] = FR.drawRound(season, cup, w, n - 1); FR.autoFinal = { key: cup.key, ri: n - 1 }; any = true; }
     });
+    FR.timeFinaltag(season);
     return any;
   };
+  // Finaltag der Amateure: alle Landespokal-Endspiele am selben Samstag. Sobald alle feststehen: bis zu 6 Topspiele um
+  // 17:30 (die attraktivsten, abwechselnd ausgeglichen und nach Ansehen), bis zu 6 regional um 12:30 (kürzeste Anreise),
+  // der Rest um 15:00. Bis dahin steht bei den schon bekannten Endspielen „Termin noch offen“.
+  FR.finaltagList = function (season) {
+    return FR.cupList(season).filter(function (c) { return c.key !== 'dfb'; }).map(function (c) {
+      var ri = c.rounds.length - 1, r = c.rounds[ri];
+      return { cup: c, ri: ri, t: r && r.name === 'Finale' ? r.ties[0] : null };
+    });
+  };
+  FR.timeFinaltag = function (season) {
+    var all = FR.finaltagList(season), fins = all.filter(function (x) { return x.t; });
+    if (!fins.length) return;
+    if (fins.length < all.length) {
+      fins.forEach(function (x) { var t = x.t; if (t.hg == null && t.ag == null) { t.d = null; t.t = null; t.k = 'offen'; } });
+      season.finaltag = null;
+      return;
+    }
+    var sig = fins.map(function (x) { return x.cup.key + ':' + x.t.h + '-' + x.t.a; }).join(',');
+    if (season.finaltag === sig && fins.every(function (x) { return x.t.k && x.t.k !== 'offen'; })) return;
+    season.finaltag = sig;
+    var rep = FR.ansehenAt(season.year), ties = fins.map(function (x) { return x.t; }), F = FR.FINALTAG;
+    var tops = FR.cupTopPicks(ties, rep, Math.min(F.top[2], ties.length)).map(function (x) { return x.i; });
+    var rest = ties.map(function (t, i) { return i; }).filter(function (i) { return tops.indexOf(i) < 0; });
+    rest.sort(function (a, b) { var x = FR.km(ties[a].h, ties[a].a), y = FR.km(ties[b].h, ties[b].a); return (x == null ? 9e9 : x) - (y == null ? 9e9 : y) || a - b; });
+    var set = function (i, s, k) { ties[i].d = s[0]; ties[i].t = s[1]; ties[i].k = k; };
+    tops.forEach(function (i) { set(i, F.top, 'top'); });
+    rest.forEach(function (i, n) { set(i, n < F.reg[2] ? F.reg : F.konf, n < F.reg[2] ? 'reg' : 'konf'); });
+  };
+
   // Erste Runde neu auslosen, solange noch kein Ergebnis drin ist
   FR.redraw = function (season, key) {
     var cup = FR.cupByKey(season, key);
     var r = cup.rounds[cup.rounds.length - 1];
     if (!r || r.ties.some(function (t) { return t.hg != null; })) return false;
-    var teams = cup.rounds.length === 1 ? cup.teams : cup.rounds[cup.rounds.length - 2].ties.map(FR.cupWinner);
+    var teams = FR.cupEntrants(cup, cup.rounds.length - 1);
     cup.reroll = (cup.reroll || 0) + 1;
     cup.rounds[cup.rounds.length - 1] = FR.drawRound(season, cup, teams, cup.rounds.length - 1);
     return true;
@@ -286,12 +363,26 @@
   function byStrength(season, rep) {
     return function (a, b) { return FR.levelOf(season, a) - FR.levelOf(season, b) || (rep[b] || 0) - (rep[a] || 0); };
   }
-  FR.landField = function (season, st, rep, size) {
+  // Landespokal-Teilnehmer (ab 3. Bundesliga abwärts), in Rangfolge: erst alle Vereine aus einer Liga (nach Liga, dann
+  // Ansehen), dann die Amateure nach Ansehen. Kleine Länder: alle. Große Länder (FR.LAND_BIG): die besten 128, davon
+  // 20 Amateure zufällig gelost, damit nicht immer dieselben dabei sind (weniger, wenn die Liga schon fast alle Plätze füllt).
+  FR.LAND_BIG = ['Baden-Württemberg', 'Bayern', 'Niedersachsen', 'Nordrhein-Westfalen', 'Hessen'];
+  FR.LAND_MAX = 128;
+  FR.LAND_RANDOM = 20;
+  FR.landField = function (season, st, rep) {
     var cand = FR.TEAM_LIST.filter(function (t) { return t.bl === st && FR.levelOf(season, t.id) >= 3; }).map(function (t) { return t.id; });
-    cand.sort(byStrength(season, rep));
-    var n = size;
-    while (n > cand.length && n > 2) n /= 2;
-    return cand.slice(0, n);
+    var inLeague = cand.filter(function (id) { return FR.leagueOf(season, id); }).sort(byStrength(season, rep));
+    var ams = cand.filter(function (id) { return !FR.leagueOf(season, id); }).sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); });
+    if (FR.LAND_BIG.indexOf(st) < 0 || inLeague.length + ams.length <= FR.LAND_MAX) return inLeague.concat(ams);
+    var field = inLeague.slice(0, FR.LAND_MAX), free = FR.LAND_MAX - field.length;
+    var nRand = Math.min(FR.LAND_RANDOM, free), nRep = free - nRand;
+    var byRep = ams.slice(0, nRep);
+    var rnd = FR.rng(FR.seedOf(season.year + st + ':los' + (season.salt ? ':' + season.salt : '')));
+    var lucky = FR.shuffle(ams.slice(nRep), rnd).slice(0, nRand);
+    lucky.sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); });
+    var out = field.concat(byRep, lucky);
+    out.lucky = lucky;
+    return out;
   };
 
   FR.dfbField = function (season, prev, rep) {
@@ -372,13 +463,19 @@
       weeks: cal.dfb.slice(), rounds: [] };
     season.cups.dfb.rounds.push(FR.drawRound(season, season.cups.dfb, dfbTeams, 0));
     season.cups.land = {};
-    var size = (FR.state && FR.state.settings && FR.state.settings.landSize) || 16;
     FR.STATES.forEach(function (st) {
-      var teams = FR.landField(season, st, rep, size);
+      var teams = FR.landField(season, st, rep);
       if (teams.length < 2) return;
-      var names = FR.roundNames(teams.length);
-      var cup = { key: st, name: 'Landespokal ' + st, teams: teams, names: names,
-        weeks: cal.land.slice(-names.length), rounds: [] };
+      var names = FR.landNames(teams.length);
+      // Wochen: die Wochenend-Runden auf die letzten Landespokal-Wochenenden, Viertel-/Halbfinale unter der Woche, Finale am Finaltag
+      var we = names.filter(function (n) { return FR.landRoundType(n) === 'we'; }).length, wi = Math.max(0, cal.landWE.length - we);
+      var weeks = names.map(function (n) {
+        var t = FR.landRoundType(n);
+        return t === 'fin' ? cal.landFin : t === 'mw' ? cal.landMW[n === 'Viertelfinale' ? 0 : 1] : cal.landWE[Math.min(wi++, cal.landWE.length - 1)];
+      });
+      var cup = { key: st, name: 'Landespokal ' + st, v: 2, teams: teams, names: names, weeks: weeks, rounds: [] };
+      // Gelost ins Teilnehmerfeld (große Länder): merken für die Teilnehmerliste
+      if (teams.lucky) cup.lucky = teams.lucky.slice();
       cup.rounds.push(FR.drawRound(season, cup, teams, 0));
       season.cups.land[st] = cup;
     });

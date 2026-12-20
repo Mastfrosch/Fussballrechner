@@ -263,16 +263,17 @@
   // ---------- Saison anlegen ----------
   FR.createSeason = function (y, compositions, prev) {
     var rep = FR.ansehenAt ? FR.ansehenAt(y) : {};
-    var landSize = (FR.state && FR.state.settings && FR.state.settings.landSize) || 16;
-    var cal = FR.buildCalendar(Math.round(Math.log(landSize) / Math.LN2));
+    var cal = FR.buildCalendar();
+    // salt: Zufallszahl je Saison, damit nicht jede Fußballwelt denselben Spielplan und dieselben Auslosungen bekommt
     var season = { year: y, name: FR.seasonName(y), status: 'running', startOrder: FR.START_ORDER, cupRules: FR.CUP_RULES, weeks: cal.weeks, relWeeks: cal.rel,
+      salt: String(Math.floor(Math.random() * 1e9)),
       leagues: {}, relegation: {}, picks: {}, cups: {} };
     // Startaufstellung: Europapokal bzw. Absteiger oben, Aufsteiger unten, dazwischen nach Ansehen
     FR.LEAGUES.forEach(function (l) { season.leagues[l.id] = { teams: compositions[l.id].slice() }; });
     var tags = FR.seasonTags ? FR.seasonTags(season, prev || null) : {};
     FR.LEAGUES.forEach(function (l) {
       var teams = FR.startOrder(l.id, season.leagues[l.id].teams, tags, rep);
-      season.leagues[l.id] = { teams: teams, weeks: cal.leagues[l.id], days: FR.buildLeagueSchedule(l.id, teams, y), fixed: 0 };
+      season.leagues[l.id] = { teams: teams, weeks: cal.leagues[l.id], days: FR.buildLeagueSchedule(l.id, teams, y, season.salt), fixed: 0 };
     });
     if (FR.setupCups) FR.setupCups(season, prev, rep, cal);
     return season;

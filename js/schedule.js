@@ -40,25 +40,26 @@
     weekends: 42,
     cupWeekend: 4,
     start: { BL: 5, BL2: 2, BL3: 1, L4NO: 1, L4SW: 1, RGN: 1, RGNO: 1, RGW: 1, RGS: 1 },
-    // Pokalwochen unter der Woche: [nach Wochenende, Wettbewerb]
-    midweeks: [[7, 'land'], [11, 'dfb'], [14, 'land'], [18, 'dfb'], [22, 'land'], [27, 'dfb'], [31, 'land'], [35, 'dfb'], [38, 'land']]
+    // Pokalwochen unter der Woche: [nach Wochenende, Wettbewerb]; Landespokal: Viertel- und Halbfinale
+    midweeks: [[11, 'dfb'], [18, 'dfb'], [27, 'dfb'], [31, 'land'], [35, 'dfb'], [38, 'land']],
+    // Wochenenden nur für die Landespokale (Vorrunde bis Achtelfinale), jeweils nach diesem Liga-Wochenende
+    landWeekends: [1, 8, 15, 23]
   };
 
-  // Liefert {weeks:[{type,label}], leagues:{lid:[Woche je Spieltag]}, dfb:[Woche je Runde], land:[6 Wochen], rel:[Hin, Rück]}
-  // landRounds: Runden des größten Landespokals; unbenutzte Landespokal-Wochen fallen weg.
-  FR.buildCalendar = function (landRounds) {
-    var C = FR.CAL, weeks = [], weIdx = {}, dfb = [], land = [];
-    var landMw = C.midweeks.filter(function (m) { return m[1] === 'land'; });
-    var useLand = landMw.slice(Math.max(0, landMw.length - Math.max(0, (landRounds || 4) - 1)));
+  // Liefert {weeks:[{type,label}], leagues:{lid:[Woche je Spieltag]}, dfb:[Woche je Runde], land:[alle Landespokal-Wochen],
+  // landWE:[4 Wochenenden], landMW:[Viertel-, Halbfinale], landFin, rel:[Hin, Rück]}
+  FR.buildCalendar = function () {
+    var C = FR.CAL, weeks = [], weIdx = {}, dfb = [], land = [], landWE = [], landMW = [];
     for (var w = 1; w <= C.weekends; w++) {
       weIdx[w] = weeks.length;
       if (w === C.cupWeekend) { dfb.push(weeks.length); weeks.push({ type: 'WE', label: 'Pokalwochenende' }); }
       else weeks.push({ type: 'WE' });
       C.midweeks.forEach(function (m) {
-        if (m[0] !== w || (m[1] === 'land' && useLand.indexOf(m) < 0)) return;
-        (m[1] === 'dfb' ? dfb : land).push(weeks.length);
+        if (m[0] !== w) return;
+        if (m[1] === 'dfb') dfb.push(weeks.length); else { land.push(weeks.length); landMW.push(weeks.length); }
         weeks.push({ type: 'MW', label: m[1] === 'dfb' ? 'DFB-Pokal' : 'Landespokale' });
       });
+      if (C.landWeekends.indexOf(w) >= 0) { land.push(weeks.length); landWE.push(weeks.length); weeks.push({ type: 'WE', label: 'Landespokale' }); }
     }
     var rel = [weeks.length, weeks.length + 1];
     weeks.push({ type: 'MW', label: 'Relegation' });
@@ -81,7 +82,7 @@
       var list = avail.filter(function (w) { return !skip[w]; }).slice(-days);
       leagues[l.id] = list.map(function (w) { return weIdx[w]; });
     });
-    return { weeks: weeks, leagues: leagues, dfb: dfb, land: land, rel: rel };
+    return { weeks: weeks, leagues: leagues, dfb: dfb, land: land, landWE: landWE, landMW: landMW, landFin: fin, rel: rel };
   };
 
   // Entfernung in km (Luftlinie) zwischen den Sitzen zweier Vereine, null wenn unbekannt
@@ -128,8 +129,8 @@
 
   // Kompletter Ligaspielplan: Liste von Spieltagen, je Spiel [h, a, hg, ag, wochentag, zeit, art].
   // Termine setzt „Jetzt terminieren“; hier nur die letzten beiden Spieltage (alle gleichzeitig).
-  FR.buildLeagueSchedule = function (lid, teams, y) {
-    var rounds = FR.roundRobin(teams, FR.seedOf(lid + y)), fin = FR.slotsFor(lid).final;
+  FR.buildLeagueSchedule = function (lid, teams, y, salt) {
+    var rounds = FR.roundRobin(teams, FR.seedOf(lid + y + (salt ? ':' + salt : ''))), fin = FR.slotsFor(lid).final;
     return rounds.map(function (games, md) {
       var last = md >= rounds.length - FR.FINAL_DAYS;
       return games.map(function (g) { return last ? [g[0], g[1], null, null, fin[0], fin[1], 'gleich'] : [g[0], g[1], null, null, null, null, 'offen']; });
@@ -318,7 +319,7 @@
     var champ = Object.keys(tags).filter(function (id) { return tags[id].indexOf('M') >= 0; })[0];
     var tops = {}; // Topspiele je Verein in diesem Block
     for (var d = blk[0]; d < Math.min(blk[1], finalFrom); d++) {
-      var games = days[d], n = games.length, rnd = FR.rng(FR.seedOf(lid + season.year + ':' + d));
+      var games = days[d], n = games.length, rnd = FR.rng(FR.seedOf(lid + season.year + ':' + d + (season.salt ? ':' + season.salt : '')));
       var cols = [];
       slots.forEach(function (o) { for (var i = 0; i < o.cap; i++) cols.push(o); });
       while (cols.length > n) {

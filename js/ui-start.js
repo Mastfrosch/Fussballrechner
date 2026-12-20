@@ -416,7 +416,10 @@
   W.chronik = { title: 'Chronik', w: 4, render: function (season, n) { return UI.chronicleCard(season, 80); } };
 
   // Pokal-Kachel: Sieger groß, sonst Runde mit Fortschritt; breit auch die Vereine, die noch dabei sind
-  function cupTile(season, cup, n, title, href) {
+  // Pokal-Kachel: die Wappen aller Teilnehmer, bei fester Höhe Stufe für Stufe kleiner; passt es dann noch nicht, lässt sich blättern
+  var CUP_FIT = 4;
+  function cupTile(season, cup, fit, title, href) {
+    fit = fit || 0;
     var champ = FR.cupChampion(cup), ri = cup.rounds.length - 1, r = cup.rounds[ri];
     var body;
     if (champ) {
@@ -429,33 +432,31 @@
         ? '<button class="btn small pri" data-act="drawNext" data-key="' + esc(cup.key) + '">' + esc(cup.names[ri + 1]) + ' auslosen</button>' : '';
       body = '<div class="cup-round"><div class="cup-line"><b>' + esc(cup.names[ri]) + '</b><span class="muted">' + esc(UI.cupTiming(season, cup, ri)) + '</span><span class="grow"></span>' + draw + '</div>' +
         '<div class="cup-prog"><div class="bar"><i style="width:' + (100 * done / r.ties.length) + '%"></i></div><span>' + done + ' von ' + r.ties.length + ' entschieden</span></div></div>';
-      if (n >= 6) {
-        // alle Teilnehmer an fester Stelle; Ausgeschiedene grau, beim Überfahren: Runde, Ergebnis, Gegner
-        var out = {};
-        cup.rounds.forEach(function (rr) {
-          rr.ties.forEach(function (t) {
-            var w = FR.cupWinner(t);
-            if (!w) return;
-            var l = w === t.h ? t.a : t.h;
-            out[l] = 'ausgeschieden, ' + rr.name + ': ' + FR.cupScoreFor(t, l) + ' gegen ' + FR.nameOf(w);
-          });
+      // alle Teilnehmer an fester Stelle; Ausgeschiedene grau, beim Überfahren: Runde, Ergebnis, Gegner
+      var out = {};
+      cup.rounds.forEach(function (rr) {
+        rr.ties.forEach(function (t) {
+          var w = FR.cupWinner(t);
+          if (!w) return;
+          var l = w === t.h ? t.a : t.h;
+          out[l] = 'ausgeschieden, ' + rr.name + ': ' + FR.cupScoreFor(t, l) + ' gegen ' + FR.nameOf(w);
         });
-        var crests = function (ids) {
-          return ids.map(function (id) {
-            return '<a href="#/verein/' + id + '"' + (out[id] ? ' class="out"' : '') + ' title="' + esc(FR.nameOf(id) + (out[id] ? ' – ' + out[id] : ' – noch dabei')) + '">' + UI.crest(id) + '</a>';
-          }).join('');
-        };
-        var groups = [['Teilnehmer', cup.teams]];
-        if (cup.key === 'dfb' && FR.dfbPots) { var pots = FR.dfbPots(season, cup); groups = [['Profitopf', pots.pro], ['Amateurtopf', pots.am]]; }
-        body += groups.map(function (g) {
-          var left = g[1].filter(function (id) { return !out[id]; }).length;
-          return '<div class="cup-still"><span class="cs-h">' + g[0] + '<b>' + (left ? 'noch ' + left : 'keiner mehr') + '</b></span><div>' + crests(g[1]) + '</div></div>';
+      });
+      var crests = function (ids) {
+        return ids.map(function (id) {
+          return '<a href="#/verein/' + id + '"' + (out[id] ? ' class="out"' : '') + ' title="' + esc(FR.nameOf(id) + (out[id] ? ' – ' + out[id] : ' – noch dabei')) + '">' + UI.crest(id) + '</a>';
         }).join('');
-      }
+      };
+      var groups = [['Teilnehmer', cup.teams]];
+      if (cup.key === 'dfb' && FR.dfbPots) { var pots = FR.dfbPots(season, cup); groups = [['Profitopf', pots.pro], ['Amateurtopf', pots.am]]; }
+      body += groups.map(function (g) {
+        var left = g[1].filter(function (id) { return !out[id]; }).length;
+        return '<div class="cup-still"><span class="cs-h">' + g[0] + '<b>' + (left ? 'noch ' + left : 'keiner mehr') + '</b></span><div>' + crests(g[1]) + '</div></div>';
+      }).join('');
     }
-    return card(title, '<div class="card-body">' + body + '</div>', '<a class="btn small" href="' + href + '">Öffnen</a>', 'cup-card');
+    return card(title, '<div class="card-body">' + body + '</div>', '<a class="btn small" href="' + href + '">Öffnen</a>', 'cup-card cs' + fit);
   }
-  W.dfb = { title: 'DFB-Pokal', w: 8, levels: 1, render: function (season, n, it, fit) { return cupTile(season, season.cups.dfb, fit ? 4 : n, 'DFB-Pokal', '#/pokal/dfb'); } };
+  W.dfb = { title: 'DFB-Pokal', w: 8, levels: CUP_FIT, render: function (season, n, it, fit) { return cupTile(season, season.cups.dfb, fit, 'DFB-Pokal', '#/pokal/dfb'); } };
 
   W.land = { title: 'Landespokale', w: 6, render: function (season, n) {
     var cups = FR.STATES.map(function (st) { return season.cups.land && season.cups.land[st]; }).filter(Boolean);
@@ -535,10 +536,10 @@
     return card(esc(FR.L[lid].name) + ' <span class="muted">' + md + '. Spieltag</span>', '<div class="card-body flush mini-games">' + rows + '</div>', '<a class="btn small" href="#/liga/' + lid + '/tabelle/' + md + '">Eintragen</a>');
   } };
   // Ein Landespokal
-  W.lp = { title: 'Landespokal', w: 6, opt: 'land', levels: 1, label: function (it) { return 'Landespokal ' + (it.o || 'Bayern'); }, render: function (season, n, it, fit) {
+  W.lp = { title: 'Landespokal', w: 6, opt: 'land', levels: CUP_FIT, label: function (it) { return 'Landespokal ' + (it.o || 'Bayern'); }, render: function (season, n, it, fit) {
     var key = it.o || 'Bayern', cup = season.cups.land && season.cups.land[key];
     if (!cup) return card('Landespokal ' + esc(key), '<div class="empty">Kein Landespokal.</div>');
-    return cupTile(season, cup, fit ? 4 : n, 'Landespokal ' + esc(key), '#/pokal/' + encodeURIComponent(key));
+    return cupTile(season, cup, fit, 'Landespokal ' + esc(key), '#/pokal/' + encodeURIComponent(key));
   } };
   // Notiz: freier Text, wird beim Tippen gespeichert
   W.notiz = { title: 'Notiz', w: 4, render: function (season, n, it) {

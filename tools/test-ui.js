@@ -33,8 +33,8 @@ function allPages(tag) {
     ['archiv'], ['archiv', 'meister'], ['archiv', 'pokal'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'saison', String(s.year), 'RGN']];
   FR.LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
   FR.LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'termine', 'ewig', 'historie'].forEach(t => routes.push(['liga', l.id, t])));
-  ['dfb', 'Bayern', 'Bremen'].forEach(k => ['runden', 'teilnehmer', 'quali', 'sieger'].forEach(t => routes.push(['pokal', k, t])));
-  ['dfb', 'Bayern'].forEach(k => ['0', '1', '9'].forEach(r => routes.push(['pokal', k, 'runden', r])));
+  ['dfb', 'Bayern', 'Bremen', 'Berlin'].forEach(k => ['runden', 'teilnehmer', 'quali', 'sieger', 'finaltag'].forEach(t => routes.push(['pokal', k, t])));
+  ['dfb', 'Bayern', 'Berlin'].forEach(k => ['0', '1', '9'].forEach(r => routes.push(['pokal', k, 'runden', r])));
   ['dfb', 'Bayern', 'Bremen'].forEach(k => ['', '0', '3'].forEach(r => routes.push(['pokal', k, 'termine', r])));
   ids.forEach(id => ['uebersicht', 'spiele', 'bilanz', 'gegner', 'rekorde', 'ansehen'].forEach(t => routes.push(['verein', id, t])));
   routes.push(['verein', bay, 'gegner', s.leagues.BL.teams[3]]);

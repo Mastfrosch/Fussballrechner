@@ -39,9 +39,10 @@
   // Mein Verein (Einstellung): wird in Tabellen und Spielen hervorgehoben
   UI.fav = function () { var s = FR.state && FR.state.settings; return s && s.fav && FR.TEAMS[s.fav] ? s.fav : null; };
   UI.leagueLink = function (lid, label) { return '<a href="#/liga/' + lid + '">' + esc(label || FR.L[lid].name) + '</a>'; };
-  UI.form = function (f) {
+  // pop: Grundlage fürs Überfahren (Spiel hinter jedem Zeichen), siehe UI.POP.form
+  UI.form = function (f, pop) {
     var pts = (f || []).reduce(function (s, x) { return s + (x === 'S' ? 3 : x === 'U' ? 1 : 0); }, 0);
-    return '<span class="form" data-sort="' + ((f || []).length ? pts : '') + '">' + (f || []).map(function (x) { return '<i class="' + x + '">' + x + '</i>'; }).join('') + '</span>';
+    return '<span class="form" data-sort="' + ((f || []).length ? pts : '') + '">' + (f || []).map(function (x, k) { return '<i class="' + x + '"' + (pop ? ' data-pop="' + pop + '|' + k + '"' : '') + '>' + x + '</i>'; }).join('') + '</span>';
   };
   // Zonen einer Tabelle: feste Zonen oben, darunter aus dem (vorläufigen) Wechselplan
   var planMemo = {};
@@ -110,7 +111,9 @@
   UI.table = function (season, lid, rows, o) {
     o = o || {};
     var rep = FR.ansehenAt(season.year);
-    var head = '<tr><th>#</th><th class="l">Verein</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th>' +
+    var q = o.q || {};
+    var qk = season.year + '|' + lid + '|' + (q.from || 1) + '|' + (q.to || 999) + '|' + (q.side || 'all') + '|';
+    var head = '<tr><th>#</th><th class="l">Verein</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th title="Tore und Gegentore">T/GT</th><th>Diff</th><th>Pkt</th>' +
       (o.form ? '<th class="l formc">Form</th>' : '') + (o.rep ? '<th>Ansehen</th>' : '') + '</tr>';
     var zones = o.noZones || o.side ? {} : UI.zonesFor(season, lid, FR.table(season, lid));
     var tags = o.noTags ? {} : FR.seasonTags(season);
@@ -118,9 +121,9 @@
       var z = zones[r.id] || '';
       return '<tr data-id="' + r.id + '" class="' + (z ? 'z-' + z : '') + (o.mark && o.mark.indexOf(r.id) >= 0 ? ' mark' : '') + (r.id === UI.fav() ? ' fav' : '') + '">' +
         '<td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + UI.tagsHtml(tags[r.id]) + '</td>' +
-        '<td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td>' +
-        '<td>' + r.tg + ':' + r.gt + '</td><td>' + FR.signed(r.tg - r.gt) + '</td><td class="pts">' + r.pkt + '</td>' +
-        (o.form ? '<td class="l formc">' + UI.form(r.form) + '</td>' : '') +
+        '<td>' + r.sp + '</td>' + ['S', 'U', 'N'].map(function (x) { var v = r[x.toLowerCase()]; return '<td' + (v ? ' class="pp" data-pop="res|' + qk + r.id + '|' + x + '"' : '') + '>' + v + '</td>'; }).join('') +
+        '<td' + (r.sp ? ' class="pp" data-pop="goals|' + qk + r.id + '"' : '') + '>' + r.tg + ':' + r.gt + '</td><td>' + FR.signed(r.tg - r.gt) + '</td><td class="pts">' + r.pkt + '</td>' +
+        (o.form ? '<td class="l formc">' + UI.form(r.form, 'form|' + qk + r.id) + '</td>' : '') +
         (o.rep ? '<td class="muted">' + FR.fmt(rep[r.id]) + '</td>' : '') + '</tr>';
     }).join('');
     return '<table class="t lt"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
@@ -225,6 +228,21 @@
     back.querySelector('[data-x="yes"]').focus();
   };
 
+  // Fenster mit beliebigem Inhalt (z. B. komplette Liste), schließt mit ×, Klick daneben oder Esc
+  UI.showBox = function (title, html) {
+    var back = document.createElement('div');
+    back.className = 'dialog-back';
+    back.innerHTML = '<div class="dialog box" role="dialog" aria-modal="true"><div class="box-head"><h3>' + esc(title) + '</h3><button class="btn small" data-x="no" aria-label="Schließen">×</button></div><div class="box-body">' + html + '</div></div>';
+    document.body.appendChild(back);
+    var close = function () { back.remove(); document.removeEventListener('keydown', key); };
+    var key = function (e) { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', key);
+    back.addEventListener('click', function (e) {
+      var a = e.target.closest('a');
+      if (a) { close(); return; }
+      if (e.target.closest('[data-x]') || e.target === back) close();
+    });
+  };
   // Eingabedialog (eine Zeile Text)
   UI.prompt = function (title, label, value, okLabel, cb) {
     var back = document.createElement('div');
@@ -307,6 +325,9 @@
     var main = document.getElementById('main');
     var menu = route[0] === 'menu';
     document.body.classList.toggle('menu-mode', menu);
+    // Farbe der Leiste oben (aus dem Spielstand)
+    var bar = FR.state.settings.barColor || '';
+    if (UI.applyBar && UI.barApplied !== bar) { UI.barApplied = bar; UI.applyBar(); }
     if (!menu) { UI.menuFresh = false; if (UI.lastPage && location.hash) UI.lastPage(location.hash); }
     var html;
     try { html = page(route); }
@@ -485,6 +506,7 @@
       if (nav != null) UI.go(el.value);
     });
     window.addEventListener('hashchange', function () { UI.render(); window.scrollTo(0, 0); });
+    UI.popInit();
     // Tabellenverlauf: Verein unter der Maus hervorheben (Wappen links, Linie oder Eintrag unten)
     var hlGame = null;
     document.addEventListener('mouseover', function (e) {
@@ -506,6 +528,73 @@
       svg.classList.toggle('focus', !!ln);
       if (ln) { ln.classList.add('on'); if (ln.nextSibling) ln.parentNode.appendChild(ln); }
     });
+  };
+  // ---------- Anzeigen beim Überfahren (data-pop="art|…") ----------
+  // Tabelle: data-pop="res|Jahr|Liga|von|bis|Seite|Verein|S" usw.; das Spiel steht als Spieltag, Heim Wappen 3:2 Wappen Gast
+  UI.POP = {};
+  function popGames(a) {
+    var season = FR.state.seasons.filter(function (s) { return String(s.year) === a[0]; })[0];
+    if (!season || !season.leagues[a[1]]) return null;
+    var from = +a[2], to = +a[3], side = a[4], id = a[5];
+    return { id: id, list: FR.leagueGames(season, a[1]).filter(function (g) {
+      return FR.played([g.h, g.a, g.hg, g.ag]) && g.md >= from && g.md <= to && ((side !== 'away' && g.h === id) || (side !== 'home' && g.a === id));
+    }) };
+  }
+  function resOf(g, id) { var f = g.h === id ? g.hg - g.ag : g.ag - g.hg; return f > 0 ? 'S' : f < 0 ? 'N' : 'U'; }
+  function popLine(g, id) {
+    return '<div class="pg"><span class="pg-md">' + g.md + '.</span><span class="pg-h' + (g.h === id ? ' me' : '') + '">' + esc(FR.shortName(g.h)) + '</span>' + UI.crest(g.h) +
+      '<b class="pg-s ' + resOf(g, id) + '">' + g.hg + ':' + g.ag + '</b>' + UI.crest(g.a) + '<span class="pg-a' + (g.a === id ? ' me' : '') + '">' + esc(FR.shortName(g.a)) + '</span></div>';
+  }
+  var RES_NAME = { S: ['Sieg', 'Siege'], U: ['Unentschieden', 'Unentschieden'], N: ['Niederlage', 'Niederlagen'] };
+  UI.POP.form = function (a) {
+    var d = popGames(a); if (!d) return '';
+    var g = d.list.slice(-5)[+a[6]];
+    return g ? '<div class="pop-h">' + esc(FR.shortName(d.id)) + ' · ' + RES_NAME[resOf(g, d.id)][0] + '</div><div class="pgl">' + popLine(g, d.id) + '</div>' : '';
+  };
+  UI.POP.res = function (a) {
+    var d = popGames(a); if (!d) return '';
+    var l = d.list.filter(function (g) { return resOf(g, d.id) === a[6]; });
+    return l.length ? '<div class="pop-h">' + esc(FR.shortName(d.id)) + ' · ' + l.length + ' ' + RES_NAME[a[6]][l.length === 1 ? 0 : 1] + '</div><div class="pgl">' + l.map(function (g) { return popLine(g, d.id); }).join('') + '</div>' : '';
+  };
+  UI.POP.goals = function (a) {
+    var d = popGames(a); if (!d) return '';
+    var tg = {}, gt = {};
+    d.list.forEach(function (g) {
+      var home = g.h === d.id, opp = home ? g.a : g.h;
+      tg[opp] = (tg[opp] || 0) + (home ? g.hg : g.ag);
+      gt[opp] = (gt[opp] || 0) + (home ? g.ag : g.hg);
+    });
+    var top = function (m, title) {
+      var l = Object.keys(m).filter(function (k) { return m[k] > 0; }).sort(function (x, y) { return m[y] - m[x] || FR.shortName(x).localeCompare(FR.shortName(y), 'de'); }).slice(0, 10);
+      return '<div class="pop-col"><div class="pop-h">' + title + '</div>' + (l.length ? l.map(function (k) {
+        return '<div class="pgo">' + UI.crest(k) + '<span>' + esc(FR.shortName(k)) + '</span><b>' + m[k] + '</b></div>';
+      }).join('') : '<div class="muted">keine</div>') + '</div>';
+    };
+    return '<div class="pop-cols">' + top(tg, 'Tore gegen') + top(gt, 'Gegentore von') + '</div>';
+  };
+  var popEl = null, popFor = null;
+  function popHide() { if (popEl) { popEl.remove(); popEl = null; } popFor = null; }
+  UI.popInit = function () {
+    document.addEventListener('mouseover', function (e) {
+      var el = e.target.closest ? e.target.closest('[data-pop]') : null;
+      if (el === popFor) return;
+      popHide();
+      if (!el) return;
+      var a = el.getAttribute('data-pop').split('|'), f = UI.POP[a[0]];
+      var html = f && f(a.slice(1));
+      if (!html) return;
+      popFor = el;
+      popEl = document.createElement('div');
+      popEl.className = 'pop';
+      popEl.innerHTML = html;
+      document.body.appendChild(popEl);
+      var r = el.getBoundingClientRect(), w = popEl.offsetWidth, h = popEl.offsetHeight;
+      var x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+      var y = r.bottom + 8 + h > innerHeight - 8 ? Math.max(8, r.top - h - 8) : r.bottom + 8;
+      popEl.style.left = x + 'px'; popEl.style.top = y + 'px';
+    });
+    document.addEventListener('scroll', popHide, true);
+    window.addEventListener('hashchange', popHide);
   };
   UI.filters = {};
   UI.actions.season = function (el) { UI.viewIdx = +el.value; UI.render(); };

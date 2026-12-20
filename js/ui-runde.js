@@ -78,6 +78,7 @@
       var played = count(day.map(FR.played));
       return '<div class="card"><div class="card-head"><h2><a href="#/liga/' + x.lid + '/tabelle/' + x.md + '">' + esc(FR.L[x.lid].name) + '</a></h2><span class="muted">' + x.md + '. Spieltag</span>' +
         '<span class="tag">' + played + ' von ' + day.length + '</span><span class="grow"></span>' +
+        (editable && FR.dayOpen(season, x.lid, x.md) ? UI.terminButton(season, x.lid) + ' ' : '') +
         (editable && played < day.length ? '<button class="btn small" data-act="simLeagueDay" data-lid="' + x.lid + '" data-md="' + x.md + '">Simulieren</button>' : '') + '</div>' +
         '<div class="games">' + UI.leagueDayGames(season, x.lid, x.md) + '</div></div>';
     }).join('');

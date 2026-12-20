@@ -20,10 +20,10 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .hidden { display: none !important; }
 
 /* Kopfleiste */
-#top { position: sticky; top: 0; z-index: 20; background: var(--navy); color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+#top { position: sticky; top: 0; z-index: 20; background: var(--bar, var(--navy)); color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
 .top-row { display: flex; align-items: center; gap: 18px; height: 52px; padding: 0 20px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: .2px; white-space: nowrap; }
-.brand-mark { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 22%, transparent 23%), var(--accent); box-shadow: inset 0 0 0 3px #fff; }
+.brand-mark { width: 28px; height: 28px; flex: none; background: url("../logo.svg") center / contain no-repeat; }
 .mainnav { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; }
 .mainnav a { padding: 0 12px; height: 52px; display: flex; align-items: center; font-weight: 700; font-size: 13.5px; color: #c9d6e5; border-bottom: 3px solid transparent; white-space: nowrap; }
 .mainnav a:hover { color: #fff; }
@@ -40,11 +40,22 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .save-dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #3fbf6b; }
 .save-dot.busy::before { background: var(--accent2); }
 .save-dot.err::before { background: #ff5b4a; }
-.subnav { display: flex; gap: 4px; padding: 0 20px; background: var(--navy2); overflow-x: auto; }
+.subnav { display: flex; gap: 4px; padding: 0 20px; background: color-mix(in srgb, var(--bar, #0e1f33) 86%, #fff); overflow-x: auto; }
 .subnav a { padding: 9px 12px; font-size: 13px; font-weight: 700; color: #c9d6e5; white-space: nowrap; border-bottom: 3px solid transparent; }
 .subnav a:hover { color: #fff; }
 .subnav a.on { color: #fff; border-bottom-color: var(--accent); }
 .subnav .sep { width: 1px; background: var(--navy3); margin: 8px 6px; }
+
+/* eigene Farbe der Leiste: Knöpfe durchscheinend; helle Leiste mit dunkler Schrift */
+html[style*="--bar"] .top-btn:not(.pri), html[style*="--bar"] .season-pick { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.24); }
+html[style*="--bar"] .subnav .sep { background: rgba(255,255,255,.25); }
+html.bar-light #top { color: #1d232b; box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+html.bar-light .mainnav a, html.bar-light .subnav a { color: #3c4652; }
+html.bar-light .mainnav a:hover, html.bar-light .mainnav a.on, html.bar-light .subnav a:hover, html.bar-light .subnav a.on { color: #000; }
+html.bar-light .top-btn:not(.pri), html.bar-light .season-pick { background: rgba(0,0,0,.06); border-color: rgba(0,0,0,.18); color: #1d232b; }
+html.bar-light .save-dot { color: #4a5563; }
+html.bar-light .subnav { background: color-mix(in srgb, var(--bar) 88%, #000); }
+html.bar-light .subnav .sep { background: rgba(0,0,0,.2); }
 
 /* Seitenrahmen */
 #main { max-width: 1900px; margin: 0 auto; padding: 18px 20px 20px; }
@@ -227,6 +238,12 @@ details.state summary small { color: var(--mute); font-weight: 400; }
 .dialog-back { position: fixed; inset: 0; background: rgba(10, 20, 35, .45); display: grid; place-items: center; z-index: 50; }
 .dialog { background: #fff; border-radius: 8px; padding: 20px 22px; width: min(520px, 92vw); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
 .dialog h3 { font-size: 18px; margin-bottom: 10px; }
+.dialog.box { width: min(640px, 94vw); padding: 0; display: flex; flex-direction: column; max-height: 86vh; overflow: hidden; }
+.box-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.box-head h3 { flex: 1; margin: 0; }
+.box-body { overflow: auto; }
+.stat-card { cursor: pointer; transition: box-shadow .12s; }
+.stat-card:hover { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
 .dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 6px; font-weight: 700; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
 
@@ -344,6 +361,9 @@ span.koflag { cursor: default; }
 /* DFB-Pokal-Töpfe */
 .pot-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 24px; align-items: start; }
 .pot-group h3 { font-size: 13px; margin: 0 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.pot-group.wide { grid-column: 1 / -1; }
+.pot-group.wide .pg-list { columns: 250px; column-gap: 24px; }
+.pot-group.wide .pg-list > div { break-inside: avoid; }
 .card-head .tag { font-size: 12px; color: var(--mute); font-weight: 700; }
 .grid.pots { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 @media (max-width: 1250px) { .grid.pots { grid-template-columns: minmax(0, 1fr); } }
@@ -433,7 +453,6 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 @media (max-width: 1000px) { .rep-comp td, .rep-comp th { padding-left: 5px; padding-right: 5px; } .rep-comp .rep-what { font-size: 11px; } }
 
 /* ---------- Startbildschirm ---------- */
-body.menu-mode { background: radial-gradient(circle at 50% 0%, var(--navy3) 0, var(--navy) 60%) fixed; }
 body.menu-mode #top { display: none; }
 body.menu-mode #main { padding: 0; max-width: none; }
 .menu-ver { margin-top: 18px; text-align: center; font-size: 12px; color: rgba(255,255,255,.45); }
@@ -491,9 +510,7 @@ body.menu-mode #main { padding: 0; max-width: none; }
 .menu-back:hover { background: rgba(255,255,255,.16); }
 .slot-tag { margin-left: 6px; }
 /* Beim Öffnen gleich im Menü-Look, ohne hellen Zwischenschritt */
-html.boot-menu body { background: radial-gradient(circle at 50% 0%, var(--navy3) 0, var(--navy) 60%) fixed; }
 html.boot-menu #top { display: none; }
-html.boot-menu #main > .empty { color: rgba(255,255,255,.6); }
 
 /* ---------- Windows-App ---------- */
 /* wie ein Programm: kein Markieren (außer in Eingabefeldern), keine Hand als Mauszeiger, Bilder und Links nicht ziehbar */
@@ -515,90 +532,82 @@ html.wco ::-webkit-scrollbar-thumb { background-color: #b9c4d2; border: 3px soli
 html.wco ::-webkit-scrollbar-thumb:hover { background-color: #8e9db0; }
 html.wco::-webkit-scrollbar-track:vertical { margin-top: 52px; }
 
-/* ---------- Hauptmenü im Stil der Fußball-Manager um 2013 ---------- */
-/* Hintergrund in den Farben von „Mein Verein“ (aus dem Wappen), mit weichen Lichtbahnen */
-body.menu-mode, html.boot-menu body {
-  background:
-    linear-gradient(112deg, transparent 22%, rgba(255,255,255,.10) 30%, transparent 38%, transparent 55%, rgba(255,255,255,.07) 61%, transparent 67%),
-    radial-gradient(ellipse 75% 85% at 28% 58%, color-mix(in srgb, var(--club, #16365c) 72%, #fff) 0%, var(--club, #16365c) 40%, color-mix(in srgb, var(--club, #16365c) 42%, #000) 100%);
-  background-attachment: fixed;
-}
-/* Leiste oben (in der App mit den Windows-Knöpfen) */
-.fm-top { position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 30; display: flex; align-items: center; gap: 12px; padding: 0 20px; color: #fff;
-  background: var(--navy); border-bottom: 1px solid rgba(255,255,255,.08); box-shadow: 0 2px 12px rgba(0,0,0,.35); }
+/* ---------- Hauptmenü: schlicht schwarz, Einträge groß und linksbündig ---------- */
+body.menu-mode, html.boot-menu body { background: #000; }
+html.boot-menu #main > .empty { color: #6d6d6d; }
+.fm-top { position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 30; display: flex; align-items: center; gap: 12px; padding: 0 28px; color: #fff; background: #000; border-bottom: 1px solid #1d1d1d; }
 .fm-top b { font-size: 17px; letter-spacing: .2px; }
-.fm-top-sub { font-size: 13px; color: #9fb3c8; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.18); }
+.fm-top-sub { font-size: 13px; color: #8a8a8a; padding-left: 12px; border-left: 1px solid #2c2c2c; }
 html.wco .fm-top { -webkit-app-region: drag; }
-.menu-screen.fm, html.wco .menu-screen.fm { padding: 76px 24px 30px; }
-/* Unterseiten (Speichern & Laden, Einstellungen, Änderungen): ein breites Fenster */
-.fm-win.wide { width: min(820px, 100%); }
-.fm-pages { background: linear-gradient(180deg, #fff, #f1f3f6); max-height: calc(100vh - 210px); overflow: auto; }
-.fm-sec { padding: 16px 20px; border-bottom: 1px solid #dde1e6; }
+.menu-screen.fm, html.wco .menu-screen.fm { display: block; padding: 52px 0 0; }
+.fm-stage { display: flex; align-items: stretch; gap: 56px; min-height: calc(100vh - 52px); padding: 0 clamp(28px, 7vw, 150px); box-sizing: border-box; }
+.fm-left { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 36px; padding: 40px 0; }
+.fm-club { display: flex; align-items: center; gap: 16px; color: #fff; }
+.fm-club .crest, .fm-club .brand-mark { width: 58px; height: 58px; flex: none; }
+.fm-club b { display: block; font-size: 22px; font-weight: 800; }
+.fm-club small { color: #8a8a8a; font-size: 14px; }
+.fm-nav { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.fm-nav .fm-item { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: auto; padding: 6px 0 6px 24px; margin-left: -24px;
+  border: 0; border-radius: 0; background: none; box-shadow: none; color: #ececec; font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: color .12s; }
+.fm-nav .fm-item b { font-size: 46px; font-weight: 800; line-height: 1.08; letter-spacing: -.4px; }
+.fm-nav .fm-item.main b { font-size: 64px; }
+.fm-nav .fm-item small { font-size: 15.5px; font-weight: 400; color: #7a7a7a; opacity: 1; }
+.fm-nav .fm-item::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 6px; border-radius: 3px; background: var(--club-hi, var(--accent)); opacity: 0; transition: opacity .12s; }
+.fm-nav .fm-item:hover, .fm-nav .fm-item:focus-visible { outline: none; transform: none; filter: none; background: none; color: var(--club-hi, var(--accent)); }
+.fm-nav .fm-item:hover::before, .fm-nav .fm-item:focus-visible::before { opacity: 1; }
+.fm-nav .fm-item:hover small, .fm-nav .fm-item:focus-visible small { color: #b5b5b5; }
+.fm-foot { font-size: 12px; color: #5a5a5a; }
+/* Neuigkeiten rechts */
+.fm-news { width: 380px; flex: none; display: flex; align-items: center; padding: 40px 0; }
+.fm-news .menu-news { width: 100%; max-height: min(640px, calc(100vh - 140px)); contain: none; overflow: auto; padding: 0 0 14px; gap: 0; border: 1px solid #222; border-radius: 10px; background: #0b0b0b; color: #e8e8e8; }
+.fm-news .news-top { position: sticky; top: 0; z-index: 1; padding: 14px 16px 10px; background: #0b0b0b; border-bottom: 1px solid #1e1e1e; align-items: center; }
+.fm-news .news-top h2 { font-size: 13px; color: #fff; }
+.fm-news .news-top a { color: var(--club-hi, var(--accent2)); }
+.fm-news .news-e { padding: 12px 16px 0; }
+.fm-news .news-h b { color: #fff; }
+.fm-news .news-h span { color: #8a8a8a; opacity: 1; }
+.fm-news .news-h .news-new { color: #fff; }
+.fm-news .news-e ul { color: #c9c9c9; font-size: 13px; }
+/* Unterseiten: große Überschrift, Inhalt dunkel */
+.fm-sub .fm-left { justify-content: flex-start; gap: 14px; max-width: 920px; padding: 34px 0 40px; }
+.fm-back { display: flex; align-items: center; gap: 14px; }
+.fm-backlink { color: #bdbdbd; font-weight: 700; font-size: 15px; }
+.fm-backlink:hover { color: var(--club-hi, var(--accent)); }
+.fm-back .note { margin: 0; color: #5f5f5f; }
+.fm-h1 { font-size: 46px; font-weight: 800; letter-spacing: -.4px; color: #fff; margin: 0 0 6px; }
+.fm-pages { border: 1px solid #222; border-radius: 10px; background: #0b0b0b; color: #e8e8e8; overflow: hidden; }
+.fm-sec { padding: 18px 22px; border-bottom: 1px solid #1e1e1e; }
+.fm-sec:last-child { border-bottom: 0; }
 .fm-sec.flush { padding-left: 0; padding-right: 0; }
-.fm-sec.flush > h3, .fm-sec.flush > .note, .fm-sec.flush > .empty { padding-left: 20px; padding-right: 20px; }
-.fm-sec h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: #4a535d; margin-bottom: 8px; }
+.fm-sec.flush > h3, .fm-sec.flush > .note, .fm-sec.flush > .empty { padding-left: 22px; padding-right: 22px; }
+.fm-sec h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: #9a9a9a; margin-bottom: 10px; }
+.fm-pages .note, .fm-pages .muted, .fm-pages .empty { color: #8f8f8f; }
 .fm-sec .note { margin-bottom: 10px; }
 .fm-sec .empty { padding-top: 6px; padding-bottom: 6px; text-align: left; }
+.fm-pages label { color: #e8e8e8; }
+.fm-pages .btn:not(.pri):not(.danger) { background: #1b1b1b; border-color: #343434; color: #ececec; }
+.fm-pages .btn:not(.pri):not(.danger):hover { background: #262626; border-color: #4a4a4a; }
+.fm-pages .btn.danger { background: #1b1b1b; }
+.fm-pages .t th { background: #111; color: #8f8f8f; border-color: #222; }
+.fm-pages .t td { color: #e8e8e8; border-color: #1e1e1e; }
+.fm-pages .t tbody tr:hover td { background: #141414; }
 .fm-saves td { vertical-align: middle; }
+.fm-saves td:first-child { padding-left: 22px; }
+.fm-saves td:last-child { padding-right: 22px; }
 .fm-saves td.r { white-space: nowrap; }
-.fm-back { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
-.fm-pages .menu-news.all { color: #1d232b; gap: 14px; padding: 16px 20px; border: 0; background: transparent; box-shadow: none; }
-.fm-pages .news-h b { color: #1d232b; }
-.fm-pages .news-h span { color: #6b7580; opacity: 1; }
+.fm-list { margin: 0 0 10px; padding-left: 20px; font-size: 13.5px; line-height: 1.6; color: #cfcfcf; }
+.fm-list b { color: #fff; }
+.fm-color { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.fm-color:last-child { margin-bottom: 0; }
+.fm-color > span:first-child { width: 110px; flex: none; font-weight: 700; }
+.fm-color .note { margin: 0; }
+.fm-pages .menu-news.all { color: #e8e8e8; gap: 14px; padding: 18px 22px; border: 0; background: transparent; box-shadow: none; }
+.fm-pages .news-h b { color: #fff; }
+.fm-pages .news-h span { color: #8a8a8a; opacity: 1; }
 .fm-pages .news-h .news-new { color: #fff; }
-.fm-pages .news-e ul { color: #36404b; }
-.fm-stage { display: flex; align-items: center; justify-content: center; gap: 44px; width: 100%; max-width: 1500px; }
-/* großes Wappen als glänzende Plakette */
-.fm-badge { position: relative; flex: none; width: 300px; height: 300px; border-radius: 50%; display: grid; place-items: center;
-  background: radial-gradient(circle at 50% 30%, #fff 0%, #f3f5f7 45%, #cdd3da 100%);
-  box-shadow: inset 0 -10px 22px rgba(0,0,0,.18), inset 0 0 0 7px rgba(255,255,255,.9), inset 0 0 0 9px rgba(0,0,0,.08), 0 26px 54px rgba(0,0,0,.45); }
-.fm-badge::after { content: ''; position: absolute; left: 14%; right: 14%; top: 5%; height: 44%; border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,0)); pointer-events: none; }
-.fm-badge .crest { width: 62%; height: 62%; flex-basis: auto; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
-.fm-badge .brand-mark { width: 55%; height: 55%; box-shadow: inset 0 0 0 12px #fff, 0 6px 14px rgba(0,0,0,.25); }
-/* Fenster: dunkle glänzende Titelleiste, Vereinskopf, helle Liste */
-.fm-win { flex: none; width: 540px; border-radius: 7px; overflow: hidden; background: #f4f5f7; box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 26px 60px rgba(0,0,0,.5); }
-.fm-title { height: 30px; display: flex; align-items: center; padding: 0 14px; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; text-shadow: 0 -1px 0 rgba(0,0,0,.5);
-  background: linear-gradient(180deg, #5d636b 0%, #3b4047 50%, #2a2e34 51%, #34393f 100%); border-bottom: 1px solid #15181b; }
-.fm-head { display: flex; align-items: center; gap: 14px; padding: 14px 18px; color: #fff; background: linear-gradient(180deg, #353a40 0%, #23272c 100%); border-bottom: 3px solid var(--accent); }
-.fm-head .crest, .fm-head .brand-mark { width: 44px; height: 44px; flex: none; }
-.fm-head b { display: block; font-size: 19px; text-transform: uppercase; letter-spacing: .3px; }
-.fm-head small { color: #aab4bf; font-size: 12.5px; }
-.fm-body { display: flex; flex-direction: column; background: linear-gradient(180deg, #fff, #eef0f3); }
-.fm-body .menu-continue, .fm-body .menu-item { position: relative; display: flex; flex-direction: row; align-items: center; gap: 14px; width: 100%; padding: 12px 18px; border: 0; border-bottom: 1px solid #dde1e6; border-radius: 0;
-  background: transparent; color: #1d232b; text-align: left; text-decoration: none; font: inherit; box-shadow: none; transform: none; filter: none; transition: background .1s; }
-.fm-body .mi { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.fm-body .mi b { font-size: 16.5px; font-weight: 700; }
-.fm-body .mi small { font-size: 12.5px; font-weight: 400; color: #68727e; opacity: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fm-ic { flex: none; width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center;
-  background: linear-gradient(180deg, #6b7580 0%, #4a535d 50%, #3c444d 51%, #4b545e 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.25); }
-.fm-ic svg { width: 22px; height: 22px; }
-.fm-body .menu-continue { padding: 16px 18px; background: linear-gradient(180deg, #fff8f0, #ffecd9); }
-.fm-body .menu-continue .fm-ic { width: 50px; height: 50px; border-radius: 50%;
-  background: linear-gradient(180deg, #ffb45a 0%, #ff8a1c 50%, #ea6c00 51%, #ff9636 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 3px rgba(255,138,28,.25), 0 3px 8px rgba(0,0,0,.3); }
-.fm-body .menu-continue .mi b { font-size: 19px; }
-.fm-body .menu-continue:hover, .fm-body .menu-item:hover, .fm-body .menu-continue:focus-visible, .fm-body .menu-item:focus-visible { outline: none; transform: none; filter: none;
-  background: linear-gradient(180deg, #f3f8fd 0%, #dce8f4 100%); box-shadow: inset 4px 0 0 var(--accent); }
-.fm-foot { padding: 8px 18px; font-size: 11.5px; color: #7b8590; background: #e6e9ed; }
-/* Handy mit den Neuigkeiten */
-.fm-phone { position: relative; flex: none; width: 320px; height: 560px; padding: 46px 14px 56px; box-sizing: border-box; border-radius: 34px;
-  background: linear-gradient(145deg, #3c4046 0%, #17191c 45%, #0b0c0e 100%); box-shadow: inset 0 0 0 2px #52575e, inset 0 2px 0 rgba(255,255,255,.25), 0 26px 54px rgba(0,0,0,.5); }
-.fm-phone::before { content: ''; position: absolute; top: 20px; left: 50%; width: 60px; height: 6px; margin-left: -30px; border-radius: 3px; background: #2b2e33; box-shadow: inset 0 1px 2px rgba(0,0,0,.8); }
-.fm-phone::after { content: ''; position: absolute; bottom: 12px; left: 50%; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%; background: linear-gradient(180deg, #25282c, #121315); box-shadow: inset 0 0 0 2px #3b3f45; }
-.fm-screen { height: 100%; border-radius: 4px; overflow: hidden; background: linear-gradient(180deg, #f7f8fa, #e8ebef); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
-.fm-screen .menu-news { width: 100%; height: 100%; box-sizing: border-box; contain: none; overflow: auto; padding: 0 0 12px; gap: 10px; border: 0; border-radius: 0; background: transparent; color: #1d232b; box-shadow: none; }
-.fm-screen .news-top { position: sticky; top: 0; z-index: 1; padding: 10px 12px; align-items: center; color: #fff; border-bottom: 2px solid var(--accent);
-  background: linear-gradient(180deg, #3e444b 0%, #2a2e34 50%, #1f2226 51%, #2a2e33 100%); }
-.fm-screen .news-top h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; }
-.fm-screen .news-top a { color: var(--accent2); font-size: 11.5px; }
-.fm-screen .news-e { margin: 0 10px; padding: 9px 10px; background: #fff; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
-.fm-screen .news-h { flex-wrap: wrap; row-gap: 2px; }
-.fm-screen .news-h b { color: #1d232b; }
-.fm-screen .news-h span { color: #6b7580; opacity: 1; }
-.fm-screen .news-h .news-new { color: #fff; }
-.fm-screen .news-e ul { color: #36404b; font-size: 12.5px; }
-.color-pick { width: 46px; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; }
-@media (max-width: 1480px) { .fm-badge { display: none; } }
-@media (max-width: 960px) { .fm-stage { flex-direction: column; } .fm-win { width: min(540px, 100%); } .fm-phone { width: min(540px, 100%); height: 440px; } }
+.fm-pages .news-e ul { color: #c9c9c9; }
+@media (max-width: 1100px) { .fm-news { display: none; } }
+@media (max-height: 760px) { .fm-nav .fm-item b { font-size: 36px; } .fm-nav .fm-item.main b { font-size: 48px; } .fm-left { gap: 24px; } }
 
 /* ---------- Tabellen sortieren (Klick auf den Spaltenkopf) ---------- */
 #main table.t thead tr:last-child th { cursor: pointer; -webkit-user-select: none; user-select: none; }
@@ -614,8 +623,6 @@ html.wco .fm-top { -webkit-app-region: drag; }
 @media (min-width: 1960px) and (min-height: 1108px) { body:not(.menu-mode) #main { zoom: 1.13; --z: 1.13; } }
 @media (min-width: 2250px) and (min-height: 1190px) { body:not(.menu-mode) #main { zoom: 1.2; --z: 1.2; } }
 @media (min-width: 2500px) and (min-height: 1300px) { body:not(.menu-mode) #main { zoom: 1.3; --z: 1.3; } }
-.fm-saves td:first-child { padding-left: 20px; }
-.fm-saves td:last-child { padding-right: 20px; }
 
 /* ---------- Startseite aus Kacheln (js/ui-start.js) ---------- */
 .dash-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -674,6 +681,12 @@ html.wco .fm-top { -webkit-app-region: drag; }
 .cup-still + .cup-still { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .cup-still > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .cup-still .crest { width: 26px; height: 26px; flex-basis: 26px; }
+.cup-card.cs1 .cup-still .crest { width: 22px; height: 22px; flex-basis: 22px; }
+.cup-card.cs2 .cup-still .crest { width: 18px; height: 18px; flex-basis: 18px; }
+.cup-card.cs2 .cup-still > div, .cup-card.cs3 .cup-still > div, .cup-card.cs4 .cup-still > div { gap: 4px; margin-top: 4px; }
+.cup-card.cs3 .cup-still .crest { width: 15px; height: 15px; flex-basis: 15px; }
+.cup-card.cs4 .cup-still .crest { width: 12px; height: 12px; flex-basis: 12px; }
+.cup-card.cs3 .cup-still, .cup-card.cs4 .cup-still { margin-top: 8px; }
 .land-grid { display: grid; gap: 0 18px; padding: 4px 14px 10px; }
 .land-grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .land-grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .land-grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .land-row { display: flex; align-items: center; gap: 8px; height: 34px; border-bottom: 1px solid var(--line); color: var(--ink); font-size: 13px; }
@@ -767,8 +780,6 @@ td.rkpos { white-space: nowrap; }
 
 /* Terminierung */
 .slot-head.k-offen { background: repeating-linear-gradient(135deg, #f6f8fb 0 8px, #eef1f5 8px 16px); color: var(--mute); }
-.md-note { display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; margin: 0; padding: 6px 14px; font-size: 12.5px; color: #5d4a12; background: #fff7e0; border-bottom: 1px solid #f1e2b4; }
-.md-note a { font-weight: 700; margin-left: 4px; }
 .blocks { display: flex; flex-wrap: wrap; gap: 8px; }
 .blk { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px dashed #c9d2de; border-radius: 8px; background: var(--soft); min-width: 150px; }
 .blk b { font-size: 13px; }
@@ -822,6 +833,11 @@ dl.rules dd { margin: 0; color: #3d4a5c; }
 
 /* Ligatabelle: die freie Breite bekommt die Vereinsspalte */
 .t.lt td.team { width: 100%; }
+/* Tabellenzeilen von Anfang an hoch genug für zwei, drei Zeilen Vereinsname: nichts verschiebt sich, wenn ein Name umbricht */
+.t.lt tbody td { height: 54px; box-sizing: border-box; }
+.t.lt td.team { white-space: normal; line-height: 1.15; }
+.t.lt td.team .club { display: inline-flex; vertical-align: middle; }
+.t.lt td.team .club-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .stack { display: grid; gap: 16px; }
 .rules-t th:not(:last-child), .rules-t td:not(:last-child) { width: 1%; white-space: nowrap; padding-right: 22px; }
 /* Siegerlisten: Liga klein außen, Bundesland unter dem Namen */
@@ -943,3 +959,42 @@ body.dash-dragging { cursor: grabbing; }
 .why-row.cup { grid-template-columns: minmax(260px, 1.3fr) 120px 120px 130px minmax(0, 2fr); }
 .game .club-2l .club-name small .lvl { font-size: 11px; }
 
+
+/* Anzeige beim Überfahren (Form, S/U/N, T/GT in der Tabelle) */
+.t td.pp:hover, .form i[data-pop]:hover { box-shadow: inset 0 -2px 0 var(--accent); }
+.form i[data-pop]:hover { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--ink); }
+.pop { position: fixed; z-index: 1100; padding: 8px 10px; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 12px 34px rgba(10, 22, 40, .24); font-size: 13px; pointer-events: none; max-height: calc(100vh - 16px); overflow: hidden; }
+.pop-h { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); padding: 0 2px 6px; white-space: nowrap; }
+.pgl { display: grid; grid-template-columns: auto auto 20px 44px 20px auto; align-items: center; column-gap: 7px; row-gap: 5px; white-space: nowrap; }
+.pg { display: contents; }
+.pg .crest { width: 20px; height: 20px; flex-basis: 20px; }
+.pg-md { color: var(--mute); font-size: 12px; text-align: right; }
+.pg-h { text-align: right; }
+.pg-h.me, .pg-a.me { font-weight: 800; }
+.pg-s { text-align: center; border-radius: 4px; padding: 1px 0; color: #fff; }
+.pg-s.S { background: var(--green); } .pg-s.U { background: #9aa6b2; } .pg-s.N { background: var(--red); }
+.pop-cols { display: grid; grid-template-columns: auto auto; gap: 18px; }
+.pgo { display: flex; align-items: center; gap: 8px; padding: 2px 2px; white-space: nowrap; }
+.pgo .crest { width: 18px; height: 18px; flex-basis: 18px; }
+.pgo span { flex: 1; }
+.pgo b { min-width: 18px; text-align: right; }
+
+/* Meister & Historie: die ersten Vier bzw. die Aufsteiger */
+.hist-grid { grid-template-columns: minmax(0, 2.3fr) minmax(280px, 1fr); }
+@media (max-width: 1200px) { .hist-grid { grid-template-columns: 1fr; } }
+.t.hist-top td.hc .club { gap: 6px; font-weight: 600; }
+.t.hist-top td.hc .club + .club { margin-left: 14px; }
+.t.hist-top td.hc.first .club { font-weight: 800; }
+.t.hist-top td.hc .crest { width: 22px; height: 22px; flex-basis: 22px; }
+.t.hist-top td.hp { color: var(--mute); padding-left: 2px; padding-right: 14px; }
+
+/* Landespokal: Freilose; Finaltag der Amateure */
+.byes { border-top: 1px solid var(--line); }
+.bye-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bye-list .crest { width: 24px; height: 24px; flex-basis: 24px; }
+.ft-item { display: flex; flex-direction: column; }
+.ft-cup { display: block; padding: 6px 14px 0; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); text-align: center; }
+.ft-cup:hover { color: var(--accent); }
+.ft-wait { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 18px; }
+.ft-wait a { display: flex; flex-direction: column; padding: 4px 0; }
+.round .games.cols2 .ft-item:nth-child(even of .ft-item) { border-left: 1px solid var(--line); }

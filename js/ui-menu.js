@@ -29,17 +29,7 @@
     return route[1] === 'speichern' ? savePage() : route[1] === 'einstellungen' ? settingsPage() : route[1] === 'neu' ? newsPage() : mainMenu();
   };
 
-  // Hauptmenü im Stil der Fußball-Manager um 2013: Vereinsfarben im Hintergrund, großes Wappen,
-  // Fenster mit dunkler Titelleiste, Handy mit den Neuigkeiten, Leiste unten
   var COLOR = 'fussballrechner-menue-farbe';
-  var ICON = {
-    play: '<path d="M9 6l10 6-10 6z"/>',
-    neu: '<path d="M12 5v14M5 12h14" stroke-width="2.6" stroke-linecap="round" fill="none"/>',
-    save: '<path d="M5 4h11l3 3v13H5z" fill="none" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 4h7v5H8zM8 14h8v6H8z" stroke="none"/>',
-    einst: '<circle cx="12" cy="12" r="3.2" fill="none" stroke-width="2.4"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9L18 18M6 18l2.1-2.1M15.9 8.1L18 6" stroke-width="2.2" stroke-linecap="round" fill="none"/>',
-    install: '<path d="M12 4v10M7.5 9.5L12 14l4.5-4.5M5 19h14" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
-  };
-  function icon(k) { return '<span class="fm-ic"><svg viewBox="0 0 24 24" fill="#fff" stroke="#fff">' + ICON[k] + '</svg></span>'; }
   function fmTop(cur) {
     return '<div class="fm-top"><span class="brand-mark"></span><b>Fußballrechner</b><span class="fm-top-sub">Saison ' + esc(cur.name) + '</span></div>';
   }
@@ -48,32 +38,30 @@
     return i < 0 ? 'Saison beendet' : UI.roundLabel(cur, W[i]);
   }
   function manual() { return (UI.backupList || []).filter(function (m) { return m.manual; }); }
+  // Hauptmenü: schlicht schwarz, die Einträge groß und linksbündig, rechts die Neuigkeiten
   function mainMenu() {
     var cur = FR.current(FR.state);
     var fav = UI.fav();
     clubColor(fav);
     var saves = manual();
-    var row = function (open, ic, label, sub) { return open + icon(ic) + '<span class="mi"><b>' + label + '</b><small>' + sub + '</small></span>'; };
-    var lid = fav && FR.leagueOf(cur, fav);
-    var head = fav ? '<div class="fm-head">' + UI.crest(fav) + '<span><b>' + esc(FR.nameOf(fav)) + '</b><small>' + esc(FR.leagueName(cur, fav)) + ' · Saison ' + esc(cur.name) + '</small></span></div>'
-      : '<div class="fm-head"><span class="brand-mark"></span><span><b>Meine Fußballwelt</b><small>Saison ' + esc(cur.name) + '</small></span></div>';
-    return '<div class="menu-screen fm">' + fmTop(cur) + '<div class="fm-stage">' +
-      '<div class="fm-badge">' + (fav ? UI.crest(fav) : '<span class="brand-mark"></span>') + '</div>' +
-      '<div class="fm-win"><div class="fm-title">Hauptmenü</div>' + head + '<div class="fm-body">' +
-        row('<a class="menu-continue" href="' + esc(UI.lastPage()) + '">', 'play', 'Fortsetzen', 'Saison ' + esc(cur.name) + ' · ' + esc(whereNow(cur))) + '</a>' +
-        row('<a class="menu-item" href="#/menu/speichern">', 'save', 'Speichern &amp; Laden', saves.length ? saves.length + ' gespeichert · zuletzt ' + esc(when(saves[0].at)) : 'Den Stand speichern und später wieder laden') + '</a>' +
-        row('<button class="menu-item" data-act="newWorld">', 'neu', 'Neues Spiel', 'Neue Fußballwelt; der jetzige Stand wird vorher gespeichert') + '</button>' +
-        row('<a class="menu-item" href="#/menu/einstellungen">', 'einst', 'Einstellungen', 'Datei, Farbe, Testwerkzeuge') + '</a>' +
-        (UI.installEvt ? row('<button class="menu-item" data-act="install">', 'install', 'Als App installieren', 'Eigenes Fenster, Symbol in der Taskleiste') + '</button>' : '') +
-      '</div><div class="fm-foot">' + (appVersion() ? 'Windows-App ' + esc(appVersion()) + (appStand() ? ' · Stand ' + esc(appStand()) : '') : 'Fußballrechner · eigene Fußballwelt') + '</div></div>' +
-      '<div class="fm-phone"><div class="fm-screen">' + newsPanel() + '</div></div>' +
+    var item = function (open, close, label, sub, cls) { return open.replace('class="', 'class="fm-item ' + (cls || '')) + '<b>' + label + '</b><small>' + sub + '</small>' + close; };
+    var head = fav ? '<div class="fm-club">' + UI.crest(fav) + '<span><b>' + esc(FR.nameOf(fav)) + '</b><small>' + esc(FR.leagueName(cur, fav)) + ' · Saison ' + esc(cur.name) + '</small></span></div>'
+      : '<div class="fm-club"><span class="brand-mark"></span><span><b>Meine Fußballwelt</b><small>Saison ' + esc(cur.name) + '</small></span></div>';
+    return '<div class="menu-screen fm">' + fmTop(cur) + '<div class="fm-stage"><div class="fm-left">' + head + '<nav class="fm-nav">' +
+        item('<a class="menu-continue" href="' + esc(UI.lastPage()) + '">', '</a>', 'Fortsetzen', 'Saison ' + esc(cur.name) + ' · ' + esc(whereNow(cur)), 'main ') +
+        item('<a class="menu-item" href="#/menu/speichern">', '</a>', 'Speichern &amp; Laden', saves.length ? saves.length + ' gespeichert · zuletzt ' + esc(when(saves[0].at)) : 'Den Stand speichern und später wieder laden') +
+        item('<button class="menu-item" data-act="newWorld">', '</button>', 'Neues Spiel', 'Neue Fußballwelt; der jetzige Stand wird vorher gespeichert') +
+        item('<a class="menu-item" href="#/menu/einstellungen">', '</a>', 'Einstellungen', 'Datei, Farben, Testwerkzeuge') +
+        (UI.installEvt ? item('<button class="menu-item" data-act="install">', '</button>', 'Als App installieren', 'Eigenes Fenster, Symbol in der Taskleiste') : '') +
+      '</nav><div class="fm-foot">' + (appVersion() ? 'Windows-App ' + esc(appVersion()) + (appStand() ? ' · Stand ' + esc(appStand()) : '') : 'Fußballrechner · eigene Fußballwelt') + '</div></div>' +
+      '<div class="fm-news">' + newsPanel() + '</div>' +
       '</div></div>';
   }
-  // Unterseite des Menüs: ein Fenster mit Titelleiste, unten zurück zum Hauptmenü
+  // Unterseite des Menüs: große Überschrift links, Inhalt in einer dunklen Fläche
   function fmPage(title, body) {
-    return '<div class="menu-screen fm fm-sub">' + fmTop(FR.current(FR.state)) + '<div class="fm-stage">' +
-      '<div class="fm-win wide"><div class="fm-title">' + esc(title) + '</div><div class="fm-pages">' + body + '</div>' +
-      '<div class="fm-foot fm-back"><a class="btn" href="#/menu">‹ Hauptmenü</a><span class="note">Esc führt auch zurück</span></div></div></div></div>';
+    return '<div class="menu-screen fm fm-sub">' + fmTop(FR.current(FR.state)) + '<div class="fm-stage"><div class="fm-left">' +
+      '<div class="fm-back"><a class="fm-backlink" href="#/menu">‹ Hauptmenü</a><span class="note">Esc führt auch zurück</span></div>' +
+      '<h1 class="fm-h1">' + esc(title) + '</h1><div class="fm-pages">' + body + '</div></div></div></div>';
   }
 
   // ---------- Speichern & Laden ----------
@@ -146,9 +134,18 @@
       '<div class="fm-sec"><h3>Datei</h3><p class="note">Den Stand als Datei sichern, zum Beispiel für einen anderen Rechner. Eine geladene Datei ersetzt den jetzigen Stand; der wird vorher gesichert.</p>' +
         '<div class="inline"><button class="btn pri" data-act="export">Als Datei sichern</button><button class="btn" data-act="import">Datei laden</button>' +
         '<input type="file" id="importFile" accept=".json,.gz,application/json,application/gzip" hidden></div></div>' +
-      '<div class="fm-sec"><h3>Farbe im Hauptmenü</h3><div class="inline"><input type="color" class="color-pick" data-act-change="menuColor" value="' + esc(UI.menuColorHex()) + '">' +
-        (s.menuColor ? '<button class="btn small" data-act="menuColorAuto">Wieder aus dem Wappen</button>' : '<span class="note">Kommt aus dem Wappen von „Mein Verein“; hier eigene Farbe wählen</span>') + '</div></div>' +
-      '<div class="fm-sec"><h3>Testwerkzeuge</h3><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Knöpfe zum Auswürfeln anzeigen (zum Ausprobieren)</label></div>' +
+      '<div class="fm-sec"><h3>Farben</h3>' +
+        '<div class="fm-color"><span>Hauptmenü</span><input type="color" class="color-pick" data-act-change="menuColor" value="' + esc(UI.menuColorHex()) + '">' +
+          (s.menuColor ? '<button class="btn small" data-act="menuColorAuto">Wieder aus dem Wappen</button>' : '<span class="note">Hervorhebung im Menü; kommt aus dem Wappen von „Mein Verein“</span>') + '</div>' +
+        '<div class="fm-color"><span>Leiste oben</span><input type="color" class="color-pick" data-act-change="barColor" value="' + esc(UI.barColorHex()) + '">' +
+          (s.barColor ? '<button class="btn small" data-act="barColorAuto">Standard</button>' : '<span class="note">Die Leiste mit Start, Spielrunde, Ligen …; Standard ist Dunkelblau</span>') + '</div></div>' +
+      '<div class="fm-sec"><h3>Testwerkzeuge</h3><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Testwerkzeuge anzeigen</label>' +
+        '<p class="note">Würfelt Ergebnisse zufällig aus, ohne Vereinsstärke, nur zum Ausprobieren. Mit dem Häkchen erscheinen:</p><ul class="fm-list">' +
+        '<li><b>Start:</b> Karte „Testwerkzeuge“ mit „Ganze Saison auswürfeln“, „Nur Ligen auswürfeln“ und „Pokale auswürfeln“</li>' +
+        '<li><b>Spieltag einer Liga:</b> Knopf „Auswürfeln“ für alle offenen Spiele dieses Spieltags</li>' +
+        '<li><b>Pokalrunde:</b> Knopf „Auswürfeln“ für die offenen Spiele der aktuellen Runde</li>' +
+        '<li><b>Saisonabschluss:</b> Knopf „Automatisch (Test)“, der die Aufsteiger aus den Amateurligen nach Ansehen wählt</li></ul>' +
+        '<p class="note">Sonst ändert sich nichts: Eingetragene Ergebnisse, Tabellen und Spielstand bleiben, wie sie sind.</p></div>' +
       (FR.canUndoSeason(st) ? '<div class="fm-sec"><h3>Saisonwechsel zurücknehmen</h3><p class="note">In der Saison ' + esc(FR.current(st).name) + ' ist noch nichts eingetragen. Du kannst zurück in den Saisonabschluss der Saison ' + esc(st.seasons[st.seasons.length - 2].name) + '.</p>' +
         '<div class="inline"><button class="btn" data-act="undoSeason">Zurücknehmen</button></div></div>' : '') +
       '<div class="fm-sec"><p class="note">Gestartet am ' + esc((st.created || '').slice(0, 10).split('-').reverse().join('.')) + ' · ' + st.seasons.length + (st.seasons.length === 1 ? ' Saison' : ' Saisons') + ' · ' + FR.fmt(FR.allMatches().length) + ' Spiele' +
@@ -171,9 +168,38 @@
     delete FR.state.settings.menuColor; FR.save(); UI.clubColorFor = null;
     clubColor(UI.fav()); UI.render(); UI.toast('Farbe kommt wieder aus dem Wappen');
   };
+  // Farbe der Leiste oben (eigene Wahl, sonst Dunkelblau); helle Farben bekommen dunkle Schrift
+  var BAR = 'fussballrechner-leiste-farbe';
+  UI.barColorHex = function () { var c = FR.state.settings.barColor; return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#0e1f33'; };
+  UI.applyBar = function () {
+    if (!globalThis.document) return;
+    var c = FR.state.settings.barColor, h = document.documentElement;
+    if (c) h.style.setProperty('--bar', c); else h.style.removeProperty('--bar');
+    h.classList.toggle('bar-light', !!c && UI.isLight(c));
+    try { if (c) localStorage.setItem(BAR, c); else localStorage.removeItem(BAR); } catch (e) { /* egal */ }
+  };
+  UI.isLight = function (hex) {
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    return 0.299 * r + 0.587 * g + 0.114 * b > 150;
+  };
+  UI.actions.barColor = function (el) { FR.state.settings.barColor = el.value; FR.save(); UI.applyBar(); UI.render(); UI.toast('Farbe der Leiste gespeichert'); };
+  UI.actions.barColorAuto = function () { delete FR.state.settings.barColor; FR.save(); UI.applyBar(); UI.render(); UI.toast('Leiste wieder dunkelblau'); };
+  // Hervorhebung im schwarzen Menü: dunkle Vereinsfarben aufhellen, damit sie auf Schwarz leuchten
+  function hiColor(c) {
+    var m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(c), rgb;
+    if (m) rgb = [+m[1], +m[2], +m[3]];
+    else if (/^#[0-9a-f]{6}$/i.test(c)) { var n = parseInt(c.slice(1), 16); rgb = [n >> 16, (n >> 8) & 255, n & 255]; }
+    else return c;
+    var mx = Math.max(rgb[0], rgb[1], rgb[2]);
+    if (mx - Math.min(rgb[0], rgb[1], rgb[2]) < 40) return '#ff7a00'; // grau: Orange
+    var f = 235 / Math.max(mx, 1);
+    rgb = rgb.map(function (v) { return Math.min(255, Math.round(v * f + (255 - v * f) * 0.18)); });
+    return 'rgb(' + rgb.join(',') + ')';
+  }
   // Vereinsfarbe aus dem Wappen (häufigste kräftige Farbe), gemerkt für den nächsten Start
   function setColor(c) {
     document.documentElement.style.setProperty('--club', c);
+    document.documentElement.style.setProperty('--club-hi', hiColor(c));
     try { localStorage.setItem(COLOR, c); } catch (e) { /* egal */ }
   }
   function clubColor(id) {

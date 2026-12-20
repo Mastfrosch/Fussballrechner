@@ -3,6 +3,17 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '12:55', punkte: [
+      'Neues Logo: Fußball mit N; Hauptmenü schlicht schwarz, Einträge groß und linksbündig',
+      'Einstellungen: Farbe der Leiste oben wählbar; bei den Testwerkzeugen steht, was das Häkchen einblendet',
+      'Start: Pokal-Kacheln verkleinern die Wappen statt die Vereine auszublenden',
+      'Spielplan: Hinweiskasten weg, Knopf „Jetzt Sp. 1–6 terminieren“; jede Saison und jede neue Welt bekommt einen eigenen Spielplan',
+      'Tabelle: höhere Zeilen; beim Überfahren von Form, S, U, N und T/GT stehen die Spiele bzw. die Top-10-Gegner',
+      'Tabellenverlauf mit Wappen rechts; Statistik-Kacheln zeigen per Klick die ganze Liste; Ewige Tabelle ohne Titel',
+      'Meister & Historie: Bundesliga mit den ersten Vier, sonst Meister, Aufsteiger und Relegationssieger',
+      'Landespokale ab der nächsten Saison: kleine Länder alle Vereine mit Vorrunde, große Länder 128 (20 Amateure gelost), neue Termine',
+      'DFB-Pokal: neuer Reiter „Finaltag der Amateure“ mit allen Landespokal-Endspielen (12:30 regional, 15:00, 17:30 Topspiele)'
+    ] },
     { d: '2026-12-20', t: '03:06', punkte: [
       'Terminierung: nie dreimal hintereinander gilt nur noch für Topspiel-Termine; Konferenz und regional beliebig oft',
       'Amateurligen je Bundesland (Amateurliga Bayern, Amateurliga Berlin …), so auch im DFB-Pokal, auf den Vereinsseiten und im Ansehen',
