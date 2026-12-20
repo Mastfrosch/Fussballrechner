@@ -82,10 +82,6 @@
     clearTimeout(timer);
     timer = setTimeout(function () { pending = FR.saveNow(); }, 400);
   };
-  FR.clearSaved = function () {
-    return idb('readwrite', function (os) { return os.delete(FR.slot); }).catch(function () {})
-      .then(function () { try { localStorage.removeItem(FR.STORE_KEY); } catch (e) {} });
-  };
 
   // ---------- Sicherungen im Browser ----------
   // Vor dem Saisonstart, vor dem Simulieren der ganzen Saison, vor dem Laden oder Löschen und einmal am Tag beim Öffnen
@@ -177,47 +173,6 @@
         if (FR.state && !list.some(function (x) { return x.id === FR.slot; })) list = upsert(list, FR.slot, slotInfo(FR.state));
         return list;
       });
-  };
-  function activate(id, st) {
-    FR.slot = id; FR.state = st;
-    FR.invalidate(); if (FR.migrate) FR.migrate(st); FR.invalidateAll();
-    return idb('readwrite', function (os) { return os.put(id, ACTIVE); });
-  }
-  // Anderen Spielstand laden (der aktuelle wird vorher gespeichert)
-  FR.switchSlot = function (id) {
-    return FR.saveNow().then(function () { return readState(id); }).then(function (st) {
-      if (!FR.validState(st)) throw new Error('Dieser Spielstand ist beschädigt.');
-      return activate(id, st);
-    });
-  };
-  // Neuen Spielstand anlegen: leer oder aus einem geladenen Stand (Datei)
-  FR.newSlot = function (name, st) {
-    return FR.saveNow().then(function () {
-      var id = 'stand:' + Date.now();
-      FR.slot = id;
-      if (st) FR.state = st; else FR.newState();
-      return activate(id, FR.state);
-    }).then(function () { FR.pendingSlotName = name || null; return FR.saveNow(); });
-  };
-  FR.renameSlot = function (id, name) {
-    return FR.slotList().then(function (list) {
-      list.forEach(function (x) { if (x.id === id) x.name = name; });
-      return idb('readwrite', function (os) { return os.put(list, SLOTS); });
-    });
-  };
-  // Löschen geht nur für einen nicht aktiven Spielstand; seine Sicherungen verschwinden mit
-  FR.deleteSlot = function (id) {
-    if (id === FR.slot) return Promise.reject(new Error('Der aktive Spielstand kann nicht gelöscht werden.'));
-    return Promise.all([FR.slotList(), allBackups()]).then(function (r) {
-      var list = r[0].filter(function (x) { return x.id !== id; });
-      var bks = r[1], mine = bks.filter(function (m) { return slotOf(m) === id; });
-      return idb('readwrite', function (os) {
-        os.delete(id);
-        mine.forEach(function (m) { os.delete(m.key); });
-        os.put(bks.filter(function (m) { return slotOf(m) !== id; }), BK_META);
-        return os.put(list, SLOTS);
-      });
-    });
   };
 
   // Export als Datei (gepackt, falls möglich)

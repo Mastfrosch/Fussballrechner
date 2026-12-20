@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '15:36', punkte: [
+      'Amateurligen bringen kein Ansehen mehr (0); Amateure sammeln es nur über die Pokale',
+      'Behoben: Nach „Alle Spiele simulieren“ sprang Tabelle & Spieltag auseinander (Markierung beim Überfahren hat eine Zeile zerlegt)',
+      'Aufgeräumt: alte Spielstand-, Startseiten-, Menü- und Spielrunden-Reste entfernt'
+    ] },
     { d: '2026-12-20', t: '15:11', punkte: [
       '„So entsteht das Ansehen“ neu: alles auf einen Blick, Ligabereiche mit Plätzen und Punkten, DFB-Pokal, Landespokal je Größe, Europapokal und Titel als Balken'
     ] },

@@ -4,13 +4,6 @@
 
   var DFB_ROUNDS = ['1. Runde', '2. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
 
-  FR.roundNames = function (size) {
-    var all = ['1. Runde', '2. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
-    var k = Math.round(Math.log(size) / Math.LN2);
-    if (k >= 6) return all.slice();
-    if (k === 5) return ['1. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
-    return all.slice(6 - k);
-  };
 
   // Landespokal (ab Saison mit cup.v = 2): n Teilnehmer. Ist n keine Zweierpotenz, gibt es eine Vorrunde bis auf die
   // nächstkleinere Zweierpotenz; danach 1., 2., 3. Runde … bis zum Achtelfinale (16), Viertelfinale, Halbfinale, Finale.

@@ -512,12 +512,12 @@
         '<text x="' + (lg(s.top) + 5) + '" y="' + (yy + 15) + '" class="vl b">' + UI.num1(s.top) + '</text>';
     });
     var ya = 10 + levels.length * 34;
-    svg += '<text x="0" y="' + (ya + 15) + '" class="lb">6 · Amateurliga</text><rect x="' + (lg(A.pool) - 3) + '" y="' + ya + '" width="6" height="20" rx="3" fill="#9aa6b2"/><text x="' + (lg(A.pool) + 8) + '" y="' + (ya + 15) + '" class="vl b">' + A.pool + '</text>';
+    svg += '<text x="0" y="' + (ya + 15) + '" class="lb">6 · Amateurliga</text><text x="' + lg(5) + '" y="' + (ya + 15) + '" class="vl b">0 · kein Ansehen</text>';
     svg += '</svg>';
     var zone = function (z) { return '<span class="zchip z-' + z.k + '"><small>' + z.name + ' · Platz ' + (z.from === z.to ? z.from : z.from + '–' + z.to) + '</small><b>' + UI.num1(z.hi) + (z.hi !== z.lo ? ' – ' + UI.num1(z.lo) : '') + '</b></span>'; };
     var zoneTable = '<div class="zrows">' + levels.map(function (s) {
       return '<div class="zrow"><b class="zl">' + s.lv + ' · ' + esc(s.name) + '</b>' + s.zones.map(zone).join('') + '</div>';
-    }).join('') + '<div class="zrow"><b class="zl">6 · Amateurliga</b><span class="zchip z-am"><small>alle Vereine, ohne Platz</small><b>' + A.pool + ' je Saison</b></span></div></div>';
+    }).join('') + '<div class="zrow"><b class="zl">6 · Amateurliga</b><span class="zchip z-am"><small>alle Vereine, ohne Platz</small><b>' + (A.pool ? A.pool + ' je Saison' : '0 · kein Ansehen, nur über die Pokale') + '</b></span></div></div>';
     var c2 = card('1 · Der Ligaplatz',
       '<p>Je höher die Liga und je besser der Platz, desto mehr Punkte. Innerhalb einer Liga gibt es drei Bereiche: <b style="color:' + ZC.up + '">Aufstieg</b> (in der Bundesliga der Europapokal), <b style="color:' + ZC.mid + '">Mittelfeld</b> und <b style="color:' + ZC.down + '">Abstieg</b>. Der Letzte einer Liga bekommt immer noch mehr als der Meister eine Liga tiefer.</p>' +
       svg + zoneTable + '<p class="note">Der Deutsche Meister bekommt zusätzlich den Titel (+' + A.meister + '). Die Zahl der Auf- und Absteiger richtet sich im Rechner nach den tatsächlichen Wechseln; hier die übliche Aufteilung. In der echten Geschichte zählen auch die Verbands- und Landesligen (' + UI.num1(FR.placePoints(6, 16, 16, FR.realZone(6)[0], FR.realZone(6)[1])) + '–' + UI.num1(FR.placePoints(6, 1, 16, FR.realZone(6)[0], FR.realZone(6)[1])) + ').</p>');
@@ -558,14 +558,14 @@
       ['DFB-Pokalsieg', A.dfbTitle, C.titel, 'Titel, zusätzlich zum Finale'], ['Landespokalsieg', A.landTitle, C.titel, 'Titel, zusätzlich zum Finale']];
     var maxE = Math.max.apply(null, extras.map(function (x) { return x[1]; }));
     var hbars = '<div class="hbars">' + extras.map(function (x) {
-      return '<div class="hbar"><span class="hl">' + x[0] + '<small>' + x[3] + '</small></span><span class="ht"><i style="width:' + (x[1] / maxE * 100).toFixed(1) + '%;background:' + x[2] + '"></i></span><b>+' + x[1] + '</b></div>';
+      return '<div class="hbar"><span class="hb-l">' + x[0] + '<small>' + x[3] + '</small></span><span class="hb-t"><i style="width:' + (x[1] / maxE * 100).toFixed(1) + '%;background:' + x[2] + '"></i></span><b>+' + x[1] + '</b></div>';
     }).join('') + '</div>';
     var c3c = card('4 · Europapokal und Titel', hbars +
       '<p class="note">Europapokal im Rechner: Platz 1–4 Champions League, 5–6 Europa League, 7 Conference League; der DFB-Pokalsieger spielt Europa League. Steht er schon unter den ersten 6, spielt der 7. Europa League und der 8. Conference League. Es zählt die Teilnahme, Spiele im Europapokal gibt es im Rechner nicht.</p>');
     // Alles auf einen Blick: jede Quelle auf einer gemeinsamen Achse (logarithmisch)
     var OV = [
       ['liga', 'Bundesliga', [[levels[0].low, levels[0].top]]], ['liga', '2. Bundesliga', [[levels[1].low, levels[1].top]]], ['liga', '3. Bundesliga', [[levels[2].low, levels[2].top]]],
-      ['liga', '4. Liga', [[levels[3].low, levels[3].top]]], ['liga', 'Regionalliga', [[levels[4].low, levels[4].top]]], ['liga', 'Amateurliga', [[A.pool, A.pool]]],
+      ['liga', '4. Liga', [[levels[3].low, levels[3].top]]], ['liga', 'Regionalliga', [[levels[4].low, levels[4].top]]], ['liga', 'Amateurliga', [[0, 0]]],
       ['euro', 'Europapokal', [[A.euro.ecl, 0, 'ECL'], [A.euro.el, 0, 'EL'], [A.euro.cl, 0, 'CL']]],
       ['dfb', 'DFB-Pokal', R.map(function (r) { return [A.dfb[r], 0, r.replace('Viertelfinale', 'VF').replace('Achtelfinale', 'AF').replace('Halbfinale', 'HF').replace('1. Runde', '1. R').replace('2. Runde', '2. R').replace('Finale', 'F')]; })],
       ['land', 'Landespokal', [[2, 0, '2. R'], [4, 0, '3. R'], [6, 0, 'AF'], [8, 0, 'VF'], [A.land.Halbfinale, 0, 'HF'], [A.land.Finale, 0, 'F']]],
@@ -577,6 +577,7 @@
     OV.forEach(function (row, i) {
       var yy = 8 + i * RH, col = C[row[0]];
       ov += '<text x="0" y="' + (yy + 20) + '" class="lb">' + esc(row[1]) + '</text>';
+      if (row[0] === 'liga' && !row[2][0][1]) { ov += '<text x="' + ol(2) + '" y="' + (yy + 20) + '" class="vl b">0 · kein Ansehen</text>'; return; }
       if (row[0] === 'liga') {
         var lo = row[2][0][0], hi = row[2][0][1];
         ov += '<rect x="' + ol(lo) + '" y="' + (yy + 8) + '" width="' + Math.max(6, ol(hi) - ol(lo)) + '" height="16" rx="3" fill="' + col + '" opacity="' + (row[1] === 'Amateurliga' ? 0.5 : 0.9) + '"/>' +
@@ -616,7 +617,7 @@
       '<p>Punkte mal Gewicht ergibt den Wert jeder Zeile. Hier die neuesten; zusammen mit allen älteren ergibt das <b>' + FR.fmt(total) + '</b>.</p>' + calc +
       '<p class="note">Alle Zeilen stehen auf der Vereinsseite unter „Ansehen“.</p>');
     var c6 = card('Gut zu wissen',
-      '<ul class="ex-list"><li>Das Ansehen ändert sich erst, wenn eine neue Saison startet.</li>' +
+      '<ul class="ex-list"><li>Das Ansehen ändert sich erst, wenn eine neue Saison startet.</li><li>Die Amateurligen bringen kein Ansehen. Amateure sammeln es im Rechner nur über DFB-Pokal und Landespokal.</li>' +
       '<li>Es bestimmt die Topspiele bei den Anstoßzeiten, die Töpfe im DFB-Pokal und wer in den Landespokalen mitspielt.</li>' +
       '<li>Aus der echten Geschichte zählen die Ligen seit 2000/01 und die Titel: alle Deutschen Meister seit 1903, die DDR-Meister, die DFB- und FDGB-Pokalsieger und die Landespokalsieger. Punkte für Europapokal, DFB-Pokal-Runden und Landespokal-Runden gibt es erst aus Saisons im Rechner.</li>' +
       '<li>Jede Saison im Rechner kommt dazu, sobald die nächste beginnt.</li></ul>', true);
@@ -625,21 +626,6 @@
   function card(title, body, wide) {
     return '<div class="card ex-card' + (wide ? ' wide' : '') + '"><div class="card-head"><h2>' + esc(title) + '</h2></div><div class="card-body">' + body + '</div></div>';
   }
-  // Platzpunkte je Ligahöhe mit den Ligagrößen und Wechseln im Rechner
-  UI.ansehenScale = function () {
-    var L = [['BL', 0, 3], ['BL2', 3, 3], ['BL3', 3, 4], ['L4NO', 2, 3], ['RGN', 1, 3]];
-    var rows = L.map(function (x) {
-      var l = FR.L[x[0]], n = l.size, P = function (pl) { return UI.num1(FR.placePoints(l.level, pl, n, x[1], x[2])); };
-      var mid = x[1] + 1, last = n - x[2];
-      var top = l.level === 1 ? P(1) + ' – ' + P(FR.ANSEHEN.levels[1].euro) + ' <span class="muted">(Europapokal)</span>, ' + P(FR.ANSEHEN.levels[1].euro + 1) + ' – ' + P(last) : P(mid) + ' – ' + P(last);
-      return '<tr><td class="l">' + l.level + ' · ' + esc(UI.levelNames[l.level] || '') + '</td><td>' + P(1) + '</td><td class="l">' + top + '</td><td>' + P(n) + '</td></tr>';
-    }).join('');
-    var r6 = FR.realZone(6);
-    rows += '<tr><td class="l">6 · ' + esc(UI.levelNames[6]) + '</td><td>' + UI.num1(FR.placePoints(6, 1, 16, r6[0], r6[1])) + '</td><td class="l">' + UI.num1(FR.placePoints(6, r6[0] + 1, 16, r6[0], r6[1])) + ' – ' + UI.num1(FR.placePoints(6, 16 - r6[1], 16, r6[0], r6[1])) + '</td><td>' + UI.num1(FR.placePoints(6, 16, 16, r6[0], r6[1])) + '</td></tr>' +
-      '<tr><td class="l">Amateurligen im Rechner</td><td colspan="3">' + FR.ANSEHEN.pool + ' je Saison</td></tr>';
-    return '<table class="t"><thead><tr><th class="l">Ligahöhe</th><th>Meister</th><th class="l">Mittelfeld</th><th>Letzter</th></tr></thead><tbody>' + rows + '</tbody></table>';
-  };
-  UI.levelNames = { 1: 'Bundesliga', 2: '2. Bundesliga', 3: '3. Bundesliga · real 3. Liga, bis 2008 Regionalliga', 4: '4. Liga · real Regionalliga, bis 2008 Oberliga', 5: 'Regionalliga · real Oberliga', 6: 'Verbands- und Landesligen' };
   UI.num1 = function (v) { return (Math.round(v * 10) / 10).toLocaleString('de-DE', { maximumFractionDigits: 1 }); };
   UI.actions.repFilter = function (el) { UI.opts.repFilter = el.value; UI.render(); };
   UI.filters.rep = function (el) {

@@ -85,7 +85,7 @@
     },
     // Auf- und Absteiger in realen Tabellen je Ligahöhe (im Rechner zählen die tatsächlichen Wechsel)
     realZones: { 1: [0, 3], 2: [3, 3], 3: [3, 4], 4: [1, 3], 5: [1, 3], 6: [1, 2] },
-    pool: 6, // Amateurliga im Rechner (ohne Platz)
+    pool: 0, // Amateurliga im Rechner: kein Ansehen (Amateure sammeln es nur über die Pokale)
     meister: 180, // Meistertitel: Bundesliga, Deutscher Meister, DDR-Meister
     // Europapokal nach heutigem Schlüssel: 1–4 Champions League, 5 Europa League, 6 Conference League, Pokalsieger Europa League
     euro: { cl: 175, el: 130, ecl: 90 },
@@ -103,7 +103,6 @@
     titleFade: 0.02, titleFloor: 0.4
   };
 
-  FR.WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   FR.VERSION = 2;
   FR.STORE_KEY = 'fussballrechner-neu';
 })(globalThis.FR = globalThis.FR || {});

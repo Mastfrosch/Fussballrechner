@@ -9,7 +9,6 @@
     if (UI.viewIdx == null || UI.viewIdx >= s.length) return s[s.length - 1];
     return s[UI.viewIdx];
   };
-  UI.isCurrentView = function () { return UI.viewSeason() === FR.current(FR.state); };
 
   // ---------- Bausteine ----------
   UI.crest = function (id, cls) {
@@ -69,18 +68,6 @@
     var plan = UI.planFor(season);
     plan.moves.forEach(function (m) { if (m.from === lid) out[m.id] = m.type === 'up' ? 'up' : 'down'; });
     if (FR.L[lid].level === 5) rows.forEach(function (r) { if (r.pl === 2 && !out[r.id]) out[r.id] = 'rel'; });
-    return out;
-  };
-  // Neu in der Liga: kleines Dreieck hinter dem Namen (Aufsteiger grün, Absteiger rot), aus dem Wechsel der Saison davor
-  UI.newcomers = function (season, lid) {
-    var idx = FR.state.seasons.indexOf(season), prev = idx > 0 ? FR.state.seasons[idx - 1] : null, out = {};
-    if (!prev || prev.status !== 'closed') return out;
-    FR.transitionPlan(prev).moves.forEach(function (m) {
-      if (m.to !== lid) return;
-      var from = m.from === 'AM' ? 'der ' + FR.amName(m.id) : 'der ' + FR.L[m.from].name;
-      out[m.id] = m.type === 'up' ? '<span class="newtag up" title="Aufsteiger aus ' + esc(from) + (m.via === 'Relegation' ? ' (Relegation)' : '') + '">▲</span>'
-        : '<span class="newtag down" title="Absteiger aus ' + esc(from) + '">▼</span>';
-    });
     return out;
   };
   // Kennzeichen aus der Saison davor: (M) Meister (spielt CL), (CL) (EL) (ECL) Europapokal, (P) Pokalsieger, (Auf) (Ab)
@@ -146,12 +133,12 @@
   };
   UI.gameRow = function (o) {
     // o: {h, a, hg, ag, key, editable, extra, winner, tag, hin, flag (HTML über dem Ergebnis), bottom (Text darunter statt km)}
-    var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a, fav = UI.fav(), mk = o.marks || {}, eg = o.edge || {};
+    var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a, fav = UI.fav(), mk = o.marks || {};
     var clubOf = function (id) { return o.lines && o.lines[id] ? UI.clubLines(id, o.lines[id]) : o.noState ? UI.club(id) : UI.clubSub(id); };
     return '<div class="game' + (o.hg != null ? ' done' : '') + (fav && (o.h === fav || o.a === fav) ? ' fav' : '') + '" data-h="' + o.h + '" data-a="' + o.a + '">' +
-      '<span class="home' + (hw ? ' winner' : aw ? ' loser' : '') + (eg[o.h] ? ' has-edge' : '') + '">' + (eg[o.h] ? '<span class="edge">' + eg[o.h] + '</span>' : '') + (mk[o.h] || '') + clubOf(o.h) + '</span>' +
+      '<span class="home' + (hw ? ' winner' : aw ? ' loser' : '') + '">' + (mk[o.h] || '') + clubOf(o.h) + '</span>' +
       '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable, '', { hin: o.hin, km: o.neutral ? null : FR.km(o.h, o.a), top: o.flag, bottom: o.bottom }) + '</span>' +
-      '<span class="away' + (aw ? ' winner' : hw ? ' loser' : '') + (eg[o.a] ? ' has-edge' : '') + '">' + clubOf(o.a) + (mk[o.a] || '') + (eg[o.a] ? '<span class="edge">' + eg[o.a] + '</span>' : '') + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
+      '<span class="away' + (aw ? ' winner' : hw ? ' loser' : '') + '">' + clubOf(o.a) + (mk[o.a] || '') + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +
       (o.extra || '') + '</div>';
   };
   // Spiele nach Anstoßzeit gruppieren; die Zeit steht mittig als Kopf über dem ersten Spiel, die Farbe zeigt die Art

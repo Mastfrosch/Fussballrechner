@@ -81,7 +81,6 @@
     return q;
   };
   var EURO_NAME = { cl: 'Champions League', el: 'Europa League', ecl: 'Conference League' };
-  FR.euroName = function (k) { return EURO_NAME[k] || ''; };
 
   // Landespokal-Punkte für die erreichte Runde: Halbfinale und Finale fest, darunter je Runde seit der 1. Runde perRound
   FR.landRoundPoints = function (cup, round) {
@@ -119,7 +118,7 @@
       });
     });
     FR.TEAM_LIST.forEach(function (t) {
-      if (!inLeague[t.id]) push(t.id, { kind: 'liga', label: FR.amName(t.id) + ' (' + FR.AMATEUR_LEVEL + ')', pts: A.pool });
+      if (!inLeague[t.id] && A.pool) push(t.id, { kind: 'liga', label: FR.amName(t.id) + ' (' + FR.AMATEUR_LEVEL + ')', pts: A.pool });
     });
     var dfbChamp = season.cups.dfb ? FR.cupChampion(season.cups.dfb) : null;
     var eu = FR.euroSpots(blPlaces, dfbChamp);

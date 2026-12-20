@@ -11,19 +11,6 @@
   UI.actions.opt = function (b) { UI.opts[b.getAttribute('data-opt')] = b.getAttribute('data-val'); UI.render(); };
   UI.seg = seg;
 
-  // Pokalrunden und Relegation, die nach einem Ligaspieltag (vor dem nächsten) dran sind
-  UI.afterMatchday = function (season, lid, md) {
-    var wk = season.leagues[lid].weeks, from = wk[md - 1], to = md < wk.length ? wk[md] : 1e9;
-    var out = [];
-    FR.cupList(season).forEach(function (cup) {
-      cup.weeks.forEach(function (w, ri) {
-        if (w > from && w < to && (cup.key === 'dfb' || !out.some(function (o) { return o.land; }))) {
-          out.push(cup.key === 'dfb' ? { label: 'DFB-Pokal ' + cup.names[ri], href: '#/pokal/dfb' } : { land: true, label: 'Landespokale ' + cup.names[ri], href: '#/pokal/' + encodeURIComponent(cup.key) });
-        }
-      });
-    });
-    return out;
-  };
 
   // ---------- Darstellung einzelner Spiele ----------
   // Hinspielergebnis zu einem Rückrundenspiel
@@ -101,28 +88,6 @@
     return '<div class="card">' + head + '<div class="games">' + rows + '</div>' + res + '</div>';
   };
 
-  // ---------- Start ----------
-  // Startseite: js/ui-start.js (Kacheln)
-  // Startseite: Mein Verein mit Platz, Form, letztem und nächstem Spiel
-  UI.favCard = function (season, n) {
-    var id = UI.fav();
-    if (!id) return '';
-    var lid = FR.leagueOf(season, id), row = lid ? FR.table(season, lid).filter(function (r) { return r.id === id; })[0] : null;
-    var games = FR.clubSchedule(season, id);
-    var last = games.filter(function (g) { return g.hg != null; }).pop(), next = games.filter(function (g) { return g.hg == null; })[0];
-    var line = function (g, label) {
-      if (!g) return '';
-      var home = g.h === id, opp = home ? g.a : g.h;
-      var score = g.hg == null ? '' : '<b>' + esc(g.score || (home ? g.hg + ':' + g.ag : g.ag + ':' + g.hg)) + '</b> ';
-      var link = g.hg == null && FR.editable(season) && g.go ? ' <a class="btn small" href="' + g.go + '">Eintragen</a>' : '';
-      return '<div class="fav-line"><span class="muted fav-l">' + label + '</span><span class="grow">' + score + (home ? 'gegen ' : 'bei ') + UI.club(opp, { cls: 'sm' }) +
-        ' <span class="muted">· ' + esc(g.comp) + ', ' + esc(g.rd) + (g.hg == null ? (g.d ? ', ' + esc((FR.WD_LONG[g.d] || g.d) + ' ' + (g.t || '')) + ' Uhr' : ', Termin noch offen') : '') + '</span></span>' + link + '</div>';
-    };
-    var pos = row ? '<b>' + row.pl + '. Platz</b> in der ' + esc(FR.L[lid].name) + ' · ' + row.pkt + ' Punkte · ' + row.tg + ':' + row.gt + ' Tore ' + UI.form(row.form) : 'Amateurliga, keine Ligaspiele';
-    return '<div class="card fav-card"><div class="card-head">' + UI.crest(id) + '<h3><a href="#/verein/' + id + '">' + esc(FR.nameOf(id)) + '</a></h3><span class="grow"></span><a class="btn small" href="#/verein/' + id + '/spiele">Alle Spiele</a></div>' +
-      '<div class="card-body"><div class="fav-pos">' + pos + '</div>' + (n && n < 4 ? '' : line(last, 'Zuletzt') + line(next, 'Als Nächstes')) +
-      (!next && !last ? '<div class="muted">In dieser Saison keine Spiele.</div>' : '') + '</div></div>';
-  };
   // Chronik mit Reitern: Alle, jede Liga, DFB-Pokal, Landespokale, Relegation
   var CHRON_ICON = { meister: '🏆', pokalsieg: '🏆', herbst: '🍂', fuehrung: '★', aufstieg: '▲', abstieg: '▼', sensation: '⚡', ueberraschung: '❗', kantersieg: '💥', serie: '🔥', sieglos: '❄', finale: '🎟' };
   UI.chronComps = function () {

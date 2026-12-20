@@ -3,7 +3,7 @@
   'use strict';
 
   FR.newState = function () {
-    var st = { v: FR.VERSION, created: new Date().toISOString(), settings: { landSize: 16, tools: false }, seasons: [] };
+    var st = { v: FR.VERSION, created: new Date().toISOString(), settings: { tools: false }, seasons: [] };
     FR.state = st;
     FR.invalidate();
     var start = (globalThis.window || globalThis).FR_START;
@@ -214,20 +214,6 @@
       if (FR.tieNeedsExtra(tie) && !FR.tieWinner(tie)) tie.ext = { nv: true, ph: 5, pa: 4 };
     });
     changed(season);
-  };
-  // Offenes Pokalspiel auswürfeln. Steht schon ein Unentschieden drin, kommt nur das Elfmeterschießen dazu.
-  function simCupOpen(t, rnd) {
-    if (FR.cupWinner(t)) return 0;
-    if (t.hg != null && t.ag != null) { t.nv = true; t.ph = 3 + Math.floor(rnd() * 3); t.pa = t.ph + (rnd() < 0.5 ? 1 : -1); return 1; }
-    FR.simCupTie(t, rnd);
-    return 1;
-  }
-  // Laufende Runde eines Pokals auswürfeln
-  FR.simCupRound = function (season, key) {
-    var cup = FR.cupByKey(season, key), n = 0;
-    cup.rounds[cup.rounds.length - 1].ties.forEach(function (t) { n += simCupOpen(t, Math.random); });
-    changed(season);
-    return n;
   };
   FR.simSeason = function (season) {
     FR.simLeagues(season);

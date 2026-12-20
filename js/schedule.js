@@ -442,16 +442,6 @@
     });
   };
 
-  // Ist ein Spieltag schon angesetzt? Sonst {from, to, after}: Block und nach welchem Spieltag er angesetzt wird
-  FR.dayOpen = function (season, lid, md) {
-    var pack = season.leagues[lid];
-    if (pack.fixed == null) return null;
-    var blocks = FR.blocksOf(pack.days.length);
-    for (var b = 0; b < blocks.length; b++) {
-      if (md - 1 >= blocks[b][0] && md - 1 < blocks[b][1]) return b < pack.fixed ? null : { from: blocks[b][0] + 1, to: blocks[b][1], after: FR.blockDueAfter(blocks[b]) };
-    }
-    return null;
-  };
 
   // Übersicht für den Reiter Terminierung: je Verein und Termin gespielt und angesetzt, dazu die Blöcke
   FR.slotStats = function (season, lid) {
