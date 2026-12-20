@@ -3,6 +3,12 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '18:23', punkte: [
+      'Vereine → Derbys übersichtlicher: je Verein eine Karte mit Derbys und Duellen, alle Gegner mit Wappen (Amateurvereine bei langen Zeilen auf Klick)',
+      'Stadtderbys gehören jetzt zu den Derbys (z. B. Münchner Stadtderby), auch gegen alle anderen Vereine derselben Stadt',
+      'Duelle nach Region: Revier, Franken, Oberbayern, Niederbayern, Oberpfalz, Schwaben, Baden, Pfalz, Rheinhessen, Westfalen, Rheinland, Nord-, Mittel-, Südhessen, Ostfriesland, Oldenburger Land, Emsland, Osnabrücker und Braunschweiger Land, Hannover, Mecklenburg, Vorpommern, West- und Ostsachsen, Lausitz; dazu Landes- und Ostduell',
+      'Neuer Filter nach Region; „So ist es eingeteilt“ erklärt die Stufen'
+    ] },
     { d: '2026-12-20', t: '18:12', punkte: [
       'Vereine → Derbys neu geordnet: Derbys, Duelle (Der Klassiker, Fränkisches Duell, Landesduell wie Sachsen- oder Bayernduell, Ostduell) und Stadtderby/Stadtduell',
       'Es gilt immer das Engste; beim Überfahren einer Marke stehen die Gegner da. Fanfreundschaften entfernt'
