@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '15:11', punkte: [
+      '„So entsteht das Ansehen“ neu: alles auf einen Blick, Ligabereiche mit Plätzen und Punkten, DFB-Pokal, Landespokal je Größe, Europapokal und Titel als Balken'
+    ] },
     { d: '2026-12-20', t: '15:00', punkte: [
       'Tabelle: Zahlen mittig unter der Überschrift; T/GT wieder in normaler Schrift',
       'Finaltag der Amateure: 4× 12:30 regional, 2× 14:00 Topspiel, 8× 16:30 Konferenz, 2× 18:00 Topspiel',

@@ -993,3 +993,34 @@ body.dash-dragging { cursor: grabbing; }
 .twin .t.lt td { padding-top: 2px; padding-bottom: 2px; }
 .twin .md-card .game { padding-top: 1px; padding-bottom: 1px; }
 .twin .md-card .slot-head { padding-top: 1px; padding-bottom: 1px; }
+
+/* So entsteht das Ansehen: Zonen je Liga, DFB- und Landespokal, Europapokal und Titel */
+.zrows { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+.zrow { display: grid; grid-template-columns: 150px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
+.zl { align-self: center; font-size: 13px; }
+.zchip { display: flex; flex-direction: column; gap: 1px; padding: 5px 9px; border-radius: 6px; border-left: 4px solid; background: var(--soft); }
+.zchip small { font-size: 11px; color: var(--mute); }
+.zchip b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.zchip.z-up { border-color: #1f9d6b; background: #e8f6ef; }
+.zchip.z-mid { border-color: #2f6db3; background: #eaf1fa; }
+.zchip.z-down { border-color: #c0392b; background: #fbeceb; }
+.zchip.z-am { border-color: #9aa6b2; grid-column: 2 / -1; }
+.vbars.tall { height: 200px; }
+.vbar b { font-size: 13px; }
+.vbar.soft i { opacity: .55; }
+.lchart { display: flex; align-items: flex-end; gap: 10px; height: 190px; margin: 14px 0 8px; }
+.lcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.lcol > span { font-size: 11px; color: var(--mute); white-space: nowrap; }
+.lbars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; width: 100%; height: 150px; }
+.lbars i { position: relative; flex: 1; max-width: 22px; border-radius: 3px 3px 0 0; }
+.lbars i.none { background: transparent; }
+.lbars i b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 11.5px; font-style: normal; padding-bottom: 2px; }
+.lcol.same .lbars i { max-width: 48px; }
+.lp-legend { flex-direction: column; gap: 4px; }
+.hbars { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 12px; }
+.hbar { display: grid; grid-template-columns: 170px minmax(0, 1fr) 52px; align-items: center; gap: 10px; }
+.hl { display: flex; flex-direction: column; font-weight: 700; font-size: 13.5px; }
+.hl small { font-weight: 400; font-size: 11px; color: var(--mute); }
+.ht { height: 18px; background: var(--soft); border-radius: 4px; overflow: hidden; }
+.ht i { display: block; height: 100%; border-radius: 4px; }
+.hbar > b { text-align: right; font-variant-numeric: tabular-nums; }
