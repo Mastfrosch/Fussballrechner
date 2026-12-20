@@ -55,6 +55,10 @@ Intern läuft die Saison in fester Reihenfolge: Die 3. Bundesliga und die Ligen 
 
 Die Startseite besteht aus Kacheln: Saison (Kennzahlen), Ligen (Top 3 jeder Liga, die ganze Zeile leicht eingefärbt: der Bundesliga-Meister golden, sonst Aufsteiger grün und Relegation orange), Chronik (füllt die Höhe neben den Kacheln links, die Liste scrollt innen), DFB-Pokal (Runde mit Fortschritt; breit alle Teilnehmer getrennt nach Profi- und Amateurtopf, die Ausgeschiedenen grau, beim Überfahren Runde, Ergebnis und Gegner; am Ende der Pokalsieger), Ansehen (Top 15 bis Top 50 mit Pfeil für gewonnene oder verlorene Plätze), Ruhmeshalle (die Vereine mit den meisten Titeln aus Rechner und echter Geschichte: Meister = Deutsche Meister seit 1903 mit Bundesliga und DDR-Meister, Pokal = DFB- und FDGB-Pokal, Landespokale zählen nur bei Gleichstand) sowie zum Hinzufügen Landespokale (Übersicht), Tabelle einer Liga, Spieltag einer Liga, ein einzelner Landespokal und eine Notiz (freier Text). Die Startseite ist ein freies Raster (12 Spalten, Zeilen zu 8 px): Jede Kachel lässt sich an beliebiger Stelle packen und hinziehen, wohin man will. Landet sie auf einer anderen, nimmt sie deren Platz ein und die andere rutscht darunter; auf freier Fläche bleibt sie genau dort. Die Ecke unten rechts ändert Breite und Höhe (Doppelklick: Höhe wieder automatisch). Mit fester Höhe zeigt eine Kachel so viel, wie hineinpasst (Ansehen und Ruhmeshalle weniger Zeilen, Ligen kompakter, Kennzahlen als schmale Zeile, Pokal mit Stufe für Stufe kleineren Wappen); was dann noch übersteht, scrollt innen. Legt man eine Kachel in eine Lücke, die schmaler ist als die Kachel (mindestens ¼), wird sie so breit wie die Lücke. Rechtsklick auf den Hintergrund öffnet ein Menü zum Hinzufügen an genau dieser Stelle; Rechtsklick auf eine Kachel: Breite (¼, ⅓, ½, ⅔, ganz), Höhe automatisch, Liga oder Bundesland wechseln, Entfernen; dazu „Startseite zurücksetzen“. Jede Kachel zeigt je nach Breite mehr oder weniger. Die Anordnung gehört zum Spielstand (`settings.start = { v: 2, items }`, `js/ui-start.js`).
 
+## Chronik
+
+Die Chronik der Saison sammelt, was passiert ist, neueste oben und nach Wettbewerb und Runde gruppiert: Tabellenführung und Herbstmeister, Rote Laterne, Abstiegszone und Rettung, Meister (mit „zum dritten Mal in Folge“ oder „der erste Titel seit …“), Champions-League-Plätze, Auf- und Abstiege (mit „Rückkehr nach N Jahren“ bis zur 3. Liga), Rekorde der Liga, Kantersiege, erste Saisonsiege, Serien, sieglose Serien und Ungeschlagen-Marken; im Pokal Überraschungen und Sensationen, ausgeschiedene Titelverteidiger, der letzte Amateur im DFB-Pokal, Endspiele, Pokalsieger und der Finaltag der Amateure; dazu die Relegation. Filter je Liga und Pokal, „Nur Wichtiges“ und „Mein Verein“; ein Klick führt zum Spiel oder zur Tabelle. Ab wann ein Pokalspiel eine Überraschung oder Sensation ist, wird noch festgelegt.
+
 ## Reihenfolge
 
 Eine Spielrunde gibt es nicht: Du trägst Spieltage und Pokalrunden in der Reihenfolge ein, die du für richtig hältst. Pokalrunden werden beim Pokal ausgelost, sobald die Runde davor fertig ist; Zeitangaben wie „nach dem 4. Bundesliga-Spieltag“ gibt es nicht.
@@ -62,6 +66,10 @@ Eine Spielrunde gibt es nicht: Du trägst Spieltage und Pokalrunden in der Reihe
 ## Mein Verein
 
 Auf jeder Vereinsseite kannst du einen Verein als deinen merken (☆). Er steht dann oben im Hauptmenü (Wappen, Liga, Saison), gibt dem Menü seine Farbe, ist das Beispiel unter „So entsteht das Ansehen“ und ist in Tabellen und Spielen farbig hervorgehoben.
+
+## Derbys
+
+Vereine → Derbys listet für jeden Verein die recherchierten Derbys (mit Namen, z. B. Sachsenderby, Westsachsenderby) und besonderen Duelle (Rivalität ohne Nähe, z. B. Der Klassiker, Elbe-Clásico). Dazu zwei Regeln: Ostduell (Traditionsvereine aus der DDR-Oberliga untereinander) und Stadtderby (Vereine aus Berlin, Hamburg oder Bremen untereinander). Fanfreundschaften stehen daneben, sind aber bewusst kein Derby. Filter nach Verein, Liga, Bundesland und Art; beim Überfahren eines Eintrags steht die Quelle da. Die Liste ist zum Prüfen und wirkt sich im Rechner noch nicht aus (`js/derbys.js`).
 
 ## Saisonwechsel
 
@@ -106,6 +114,7 @@ Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regiona
 - `data.js`, `koordinaten.js`, `wappen/`: Vereine, Sitz, Stadion, Wappen
 - `js/historie.js`, `js/start.js`: reale Platzierungen und Startaufstellung (erzeugt mit `tools/build-history.js` und `tools/build-start.js`)
 - `js/titel.js`: reale Endspiele und Titel (erzeugt mit `tools/build-titles.js` aus `tools/landespokal-real.js`, `tools/meister-real.json` und `tools/ddr-meister-real.json`)
+- `js/derbys.js`: Derbys, besondere Duelle, Ost-Traditionsvereine und Fanfreundschaften mit Quellen
 - `js/config.js` … `js/game.js`: Regeln, Spielpläne, Tabellen, Pokale, Ansehen, Statistik, Speichern
 - `js/ui-*.js`, `css/app.css`: Oberfläche (`js/ui-menu.js`: Hauptmenü, Speichern & Laden, Einstellungen, `js/changelog.js`: Neuigkeiten)
 - `manifest.webmanifest`, `sw.js`, `icon-*.png`: Installation als App und Nutzung ohne Internet

@@ -88,8 +88,10 @@
     return '<div class="card">' + head + '<div class="games">' + rows + '</div>' + res + '</div>';
   };
 
-  // Chronik mit Reitern: Alle, jede Liga, DFB-Pokal, Landespokale, Relegation
-  var CHRON_ICON = { meister: '🏆', pokalsieg: '🏆', herbst: '🍂', fuehrung: '★', aufstieg: '▲', abstieg: '▼', sensation: '⚡', ueberraschung: '❗', kantersieg: '💥', serie: '🔥', sieglos: '❄', finale: '🎟' };
+  // Chronik mit Reitern: Alle, jede Liga, DFB-Pokal, Landespokale, Relegation; dazu „Nur Wichtiges“ und „Mein Verein“.
+  // Gruppiert nach Spieltag bzw. Runde; ein Klick auf ein Ereignis führt zum Spieltag oder zur Pokalrunde.
+  var CHRON_ICON = { meister: '🏆', pokalsieg: '🏆', herbst: '🍂', fuehrung: '★', aufstieg: '▲', abstieg: '▼', sensation: '⚡', ueberraschung: '❗', kantersieg: '💥', serie: '🔥', sieglos: '❄',
+    finale: '🎟', laterne: '🏮', abstiegszone: '↓', rettung: '↑', cl: '⭐', ungeschlagen: '🛡', erstersieg: '✔', auswaerts: '✈', rekord: '📈', titelverteidiger: '✖', amateur: '⚽', finaltag: '🎉' };
   UI.chronComps = function () {
     return [['all', 'Alle']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.short]; })).concat([['dfb', 'DFB-Pokal'], ['land', 'Landespokale'], ['rel', 'Relegation']]);
   };
@@ -97,22 +99,34 @@
   UI.chronText = function (text) {
     return esc(text).replace(/\{\{([^}]+)\}\}/g, function (m, id) { return FR.TEAMS[id] ? UI.club(id, { cls: 'sm' }) : esc(id); });
   };
+  var compName = function (c) { return c === 'dfb' ? 'DFB-Pokal' : c === 'land' ? 'Landespokale' : c === 'rel' ? 'Relegation' : FR.L[c].name; };
   UI.chronicleCard = function (season, limit) {
     var all = FR.chronicle(season);
-    var cur = UI.opts.chron || 'all';
-    var count = {};
-    all.forEach(function (c) { count[c.comp] = (count[c.comp] || 0) + 1; });
+    var cur = UI.opts.chron || 'all', imp = UI.opts.chronImp === '1', fav = UI.fav(), mine = UI.opts.chronFav === '1' && fav;
+    var pass = function (c) { return (!imp || c.big) && (!mine || c.text.indexOf('{{' + fav + '}}') >= 0); };
+    var count = {}, nAll = 0;
+    all.forEach(function (c) { if (!pass(c)) return; nAll++; count[c.comp] = (count[c.comp] || 0) + 1; });
     var tabs = '<div class="chron-tabs">' + UI.chronComps().map(function (c) {
-      var n = c[0] === 'all' ? all.length : (count[c[0]] || 0);
+      var n = c[0] === 'all' ? nAll : (count[c[0]] || 0);
       return '<button class="' + (cur === c[0] ? 'on' : '') + (n ? '' : ' none') + '" data-act="opt" data-opt="chron" data-val="' + c[0] + '">' + esc(c[1]) + '</button>';
-    }).join('') + '</div>';
-    var list = (cur === 'all' ? all : all.filter(function (c) { return c.comp === cur; })).slice().reverse();
-    var label = function (c) { return c.comp === 'dfb' ? 'DFB' : c.comp === 'land' ? 'LP' : c.comp === 'rel' ? 'Rel.' : FR.L[c.comp].short; };
-    var body = list.length ? '<ul class="feed chron">' + list.slice(0, limit || (cur === 'all' ? 60 : 400)).map(function (c) {
-      return '<li class="k-' + c.kind + '"><span class="ic">' + (CHRON_ICON[c.kind] || '•') + '</span><span class="grow">' + UI.chronText(c.text) + '</span>' +
-        '<span class="when">' + (cur === 'all' ? '<b>' + esc(label(c)) + '</b> ' : '') + esc(c.at || '') + '</span></li>';
-    }).join('') + '</ul>' : '<div class="empty">Hier ist noch nichts passiert.</div>';
+    }).join('') + '<span class="grow"></span>' +
+      '<button class="tog' + (imp ? ' on' : '') + '" data-act="opt" data-opt="chronImp" data-val="' + (imp ? '0' : '1') + '" title="Nur Meister, Auf- und Abstieg und Pokalsieger">Nur Wichtiges</button>' +
+      (fav ? '<button class="tog' + (mine ? ' on' : '') + '" data-act="opt" data-opt="chronFav" data-val="' + (mine ? '0' : '1') + '" title="Nur Ereignisse mit ' + esc(FR.nameOf(fav)) + '">Mein Verein</button>' : '') + '</div>';
+    var list = all.filter(function (c) { return pass(c) && (cur === 'all' || c.comp === cur); }).slice().reverse().slice(0, limit || 400);
+    // Überschrift je Spieltag bzw. Runde (bei „Alle“ mit dem Wettbewerb davor)
+    var lastKey = null, rows = [];
+    list.forEach(function (c) {
+      var key = c.comp + '|' + c.at;
+      if (key !== lastKey) { rows.push('<li class="chron-h">' + (cur === 'all' ? '<b>' + esc(compName(c.comp)) + '</b> · ' : '') + esc(c.at || '') + '</li>'); lastKey = key; }
+      rows.push('<li class="k-' + c.kind + (c.big ? ' big' : '') + (c.go ? ' go' : '') + '"' + (c.go ? ' data-act="chronGo" data-go="' + esc(c.go) + '" title="Zum ' + (c.comp === 'dfb' || c.comp === 'land' ? 'Pokal' : 'Spieltag') + '"' : '') + '><span class="ic">' + (CHRON_ICON[c.kind] || '•') + '</span><span class="grow">' + UI.chronText(c.text) + '</span></li>');
+    });
+    var body = list.length ? '<ul class="feed chron">' + rows.join('') + '</ul>' : '<div class="empty">' + (imp || mine ? 'Dazu gibt es noch nichts.' : 'Hier ist noch nichts passiert.') + '</div>';
     return '<div class="card"><div class="card-head"><h3>Chronik der Saison</h3><span class="grow"></span><span class="muted">' + list.length + ' Ereignisse</span></div>' + tabs + body + '</div>';
+  };
+  // Klick auf ein Ereignis: zum Spieltag bzw. zur Pokalrunde; ein Klick auf einen Verein im Text führt zum Verein
+  UI.actions.chronGo = function (el, e) {
+    var link = e && e.target.closest && e.target.closest('a');
+    UI.go(link && el.contains(link) ? link.getAttribute('href') : el.getAttribute('data-go'));
   };
   UI.actions.simSeason = function () { FR.simSeason(FR.current(FR.state)); UI.render(); UI.toast('Saison ausgewürfelt'); };
   UI.actions.simLeagues = function () { var s = FR.current(FR.state); FR.simLeagues(s); FR.simRelegation(s); UI.render(); };
