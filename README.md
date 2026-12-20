@@ -69,15 +69,9 @@ Auf jeder Vereinsseite kannst du einen Verein als deinen merken (☆). Er steht 
 
 ## Derbys
 
-Vereine → Derbys zeigt je Verein eine Karte mit allen Gegnern, die eine besondere Paarung sind, aufgeteilt in **Derbys** und **Duelle**. Jeder Gegner steht nur einmal, unter der engsten Stufe:
+Vereine → Derbys zeigt je Verein eine Karte mit seinen Derbys. Es gibt nur Derbys, keine Duelle: die bekannten Derbys, die irgendwo belegt sind, auch echte Stadtderbys (z. B. Münchner, Hamburger, Leipziger, Essener Stadtderby); beim Überfahren eines Vereins steht die Quelle. Was „Derby“ im Namen trägt, ist ein Derby; tools/test-core.js prüft die Liste (keine doppelten Paare, keine unbekannten Vereine).
 
-1. **Derby**: die bekannten Derbys, die irgendwo belegt sind, auch echte Stadtderbys (z. B. Münchner, Hamburger, Leipziger, Essener Stadtderby). Was „Derby“ im Namen trägt, ist immer ein Derby (wird von tools/test-core.js geprüft)
-2. **Duell mit festem Namen**: Der Klassiker, Nord-Süd-Gipfel, Nord-Süd-Klassiker, Südgipfel, Elbe-Clásico
-3. **Stadtduell**: jede andere Paarung aus derselben Stadt (Stadt aus Vereinsname und Stadionlage)
-4. **Landesduell**: beide aus demselben Bundesland (Bayernduell, Sachsenduell …)
-5. **Ostduell**: beide aus den ostdeutschen Ländern oder dem früheren Ost-Berlin
-
-Ligavereine stehen immer da, Amateurvereine bei langen Zeilen auf Klick. Filter nach Verein, Liga, Bundesland und „mit/ohne Derby“. Die Liste ist zum Prüfen und wirkt sich im Rechner noch nicht aus (`js/derbys.js`, `FR.duelOf`, `FR.duelGroups`).
+Eigene Derbys: oben auf der Seite zwei Vereine suchen, einen Namen eingeben (leer = „Derby“) und hinzufügen; „+ Derby“ auf einer Karte setzt den Verein schon ein. Eigene Derbys haben einen gepunkteten Rand, stehen in der Liste darunter (× löscht) und werden mit der Fußballwelt gespeichert (`settings.ownDerbys`); bei „Neues Spiel“ bleiben sie. Gibt es die Paarung schon, sagt der Rechner das. Filter nach Verein, Liga, Bundesland und „mit/ohne Derby“. Die Derbys wirken sich im Rechner noch nicht aus (`js/derbys.js`, `FR.derbyOf`, `FR.derbyGroups`).
 
 ## Saisonwechsel
 
@@ -122,7 +116,7 @@ Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regiona
 - `data.js`, `koordinaten.js`, `wappen/`: Vereine, Sitz, Stadion, Wappen
 - `js/historie.js`, `js/start.js`: reale Platzierungen und Startaufstellung (erzeugt mit `tools/build-history.js` und `tools/build-start.js`)
 - `js/titel.js`: reale Endspiele und Titel (erzeugt mit `tools/build-titles.js` aus `tools/landespokal-real.js`, `tools/meister-real.json` und `tools/ddr-meister-real.json`)
-- `js/derbys.js`: Derbys mit Quellen, Städte, Landes- und Ostduell (Städte erzeugt aus Vereinsnamen und Stadionlage)
+- `js/derbys.js`: recherchierte Derbys mit Quellen und die eigenen Derbys aus dem Spielstand
 - `js/config.js` … `js/game.js`: Regeln, Spielpläne, Tabellen, Pokale, Ansehen, Statistik, Speichern
 - `js/ui-*.js`, `css/app.css`: Oberfläche (`js/ui-menu.js`: Hauptmenü, Speichern & Laden, Einstellungen, `js/changelog.js`: Neuigkeiten)
 - `manifest.webmanifest`, `sw.js`, `icon-*.png`: Installation als App und Nutzung ohne Internet

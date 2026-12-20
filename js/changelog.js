@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '19:21', punkte: [
+      'Derbys: Es gibt nur noch Derbys, keine Duelle mehr (kein Stadt-, Landes- oder Ostduell, keine Duelle mit Namen wie Der Klassiker)',
+      'Eigene Derbys: unter Vereine → Derbys zwei Vereine suchen, Namen eingeben und hinzufügen („+ Derby“ auf jeder Karte setzt den Verein ein); löschen mit ×. Sie werden mit der Fußballwelt gespeichert und bleiben bei „Neues Spiel“'
+    ] },
     { d: '2026-12-20', t: '19:03', punkte: [
       'Derbys: Was „Derby“ im Namen trägt, steht unter Derbys (Borussen-Derby, Rhein-Main-Derby, Nordostderby). Neu: Oberlausitz-Derby (Bautzen–Bischofswerda), Brandenburger und Fuldaer Stadtderby',
       'Duelle nur noch mit festem Namen (neu: Südgipfel Bayern–VfB), aus derselben Stadt, aus demselben Bundesland und das Ostduell; die Regionen (Fränkisches Duell, Revierduell …) sowie Nord-, Süd- und Südwestduell sind weg, ebenso der Regionenfilter',
