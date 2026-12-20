@@ -4,12 +4,7 @@
   var UI = FR.UI, esc = FR.esc;
 
   // ---------- Vereinsliste ----------
-  var VEREINE_TABS = [['', 'Alle Vereine'], ['derbys', 'Derbys']];
-  UI.vereineTabs = function (on) {
-    return '<div class="tabs">' + VEREINE_TABS.map(function (x) { return '<a href="#/vereine' + (x[0] ? '/' + x[0] : '') + '" class="' + (on === x[0] ? 'on' : '') + '">' + x[1] + '</a>'; }).join('') + '</div>';
-  };
-  UI.pages.vereine = function (route) {
-    if (route && route[1] === 'derbys') return UI.derbyPage();
+  UI.pages.vereine = function () {
     var season = FR.current(FR.state);
     var rep = FR.ansehenAt(season.year);
     var f = UI.opts.clubFilter || 'BL';
@@ -27,7 +22,7 @@
       '<input class="field" placeholder="Verein suchen" data-filter="clubs" style="width:240px">' +
       '<select class="field" data-act-change="clubFilter">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' +
       '<select class="field" data-act-change="clubState"><option value="">Alle Bundesländer</option>' + FR.STATES.map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></div>' +
-      UI.vereineTabs('') + '<div class="league-cards" id="clubCards">' + cards + '</div>' + (ids.length > 400 ? '<p class="note">Die ersten 400 nach Ansehen. Die Suche findet alle.</p>' : '');
+      '<div class="league-cards" id="clubCards">' + cards + '</div>' + (ids.length > 400 ? '<p class="note">Die ersten 400 nach Ansehen. Die Suche findet alle.</p>' : '');
   };
   UI.actions.clubFilter = function (el) { UI.opts.clubFilter = el.value; UI.render(); };
   UI.actions.clubState = function (el) { UI.opts.clubState = el.value; UI.render(); };
@@ -44,139 +39,6 @@
       var lid = FR.leagueOf(season, t.id);
       return '<a class="lc" href="#/verein/' + t.id + '"><div class="row">' + UI.crest(t.id, 'lg') + '<div style="min-width:0"><b class="club-name" style="display:block">' + esc(t.name) + '</b><span class="muted">' + esc(lid ? FR.L[lid].name + ' · ' + t.bl : FR.amName(t.id)) + '</span></div><span class="num">' + FR.fmt(rep[t.id]) + '</span></div></a>';
     }).join('') || '<div class="empty">Kein Verein gefunden.</div>';
-  };
-
-  // ---------- Derbys (Vereine → Derbys) ----------
-  // Je Verein eine Karte mit seinen Derbys (FR.derbyGroups in js/derbys.js). Oben fügt man eigene Derbys hinzu;
-  // sie stehen in FR.state.settings.ownDerbys und werden mit der Fußballwelt gespeichert.
-  UI.derbyChip = function (id, src, own) {
-    var season = FR.current(FR.state), lid = FR.leagueOf(season, id);
-    var tip = FR.nameOf(id) + ' · ' + (lid ? FR.L[lid].name : FR.amName(id)) + (own ? '\nEigenes Derby' : src ? '\nQuelle: ' + src : '');
-    return '<a class="dchip' + (lid ? '' : ' am') + (own ? ' own' : '') + '" href="#/verein/' + id + '" title="' + esc(tip) + '">' + UI.crest(id) + '<span>' + esc(FR.shortName(id)) + '</span></a>';
-  };
-  UI.derbyCard = function (id) {
-    var season = FR.current(FR.state), rep = FR.ansehenAt(season.year), lid = FR.leagueOf(season, id), t = FR.team(id);
-    var byRank = function (a, b) { return FR.levelOf(season, a) - FR.levelOf(season, b) || (rep[b] || 0) - (rep[a] || 0); };
-    var gs = FR.derbyGroups(id);
-    var body = gs.length ? gs.map(function (g) {
-      return '<div class="dline"><span class="dlabel derby">' + esc(g.name) + '<small>' + g.ids.length + '</small></span>' +
-        '<div class="dchips">' + g.ids.slice().sort(byRank).map(function (o) { return UI.derbyChip(o, g.src[o], g.own[o]); }).join('') + '</div></div>';
-    }).join('') : '<div class="dnone">Kein Derby</div>';
-    return '<section class="dcard" data-name="' + esc(FR.nameOf(id).toLowerCase()) + '">' +
-      '<header>' + UI.crest(id, 'lg') + '<div class="dhead"><a href="#/verein/' + id + '"><b>' + esc(FR.nameOf(id)) + '</b></a>' +
-      '<small>' + esc((lid ? FR.L[lid].name : FR.amName(id)) + ' · ' + (t.bl || '')) + '</small></div>' +
-      '<button class="btn small" data-act="derbyFor" data-id="' + id + '" title="Eigenes Derby für diesen Verein anlegen">+ Derby</button></header>' +
-      '<div class="dsec">' + body + '</div></section>';
-  };
-  // Formular „Eigenes Derby“: zwei Vereine suchen, Name (frei lassen = Derby), darunter die eigenen Derbys
-  var derbyPicker = function (slot) {
-    var id = UI.opts['derby' + slot];
-    if (id && FR.TEAMS[id]) return '<span class="dpicked">' + UI.crest(id) + '<b>' + esc(FR.nameOf(id)) + '</b>' +
-      '<button class="dx" data-act="derbyPickClear" data-slot="' + slot + '" title="Anderen Verein wählen">×</button></span>';
-    return '<span class="dpick"><input class="field" data-filter="derbyPick" data-slot="' + slot + '" placeholder="' + (slot === 'A' ? 'Erster' : 'Zweiter') + ' Verein suchen" autocomplete="off"><span class="dhits" id="dhits' + slot + '"></span></span>';
-  };
-  UI.derbyAddBox = function () {
-    var own = FR.ownDerbys();
-    var list = own.length ? own.map(function (o, i) {
-      if (!FR.TEAMS[o[0]] || !FR.TEAMS[o[1]]) return '';
-      return '<span class="downed">' + UI.crest(o[0]) + esc(FR.shortName(o[0])) + ' – ' + UI.crest(o[1]) + esc(FR.shortName(o[1])) +
-        ' <i>' + esc(o[2] || 'Derby') + '</i><button class="dx" data-act="derbyDel" data-i="' + i + '" title="Eigenes Derby löschen">×</button></span>';
-    }).join('') : '<span class="muted">Noch keine eigenen Derbys.</span>';
-    return '<div class="card-head"><h2>Eigenes Derby hinzufügen</h2><span class="note">Gehört zu deiner Fußballwelt und wird mit ihr gespeichert. Eigene Derbys haben auf den Karten einen gepunkteten Rand.</span></div>' +
-      '<div class="dadd-row">' + derbyPicker('A') + '<span class="dvs">–</span>' + derbyPicker('B') +
-      '<input class="field dname" id="derbyName" data-filter="derbyName" placeholder="Name, z. B. Oberfrankenderby (leer = Derby)" value="' + esc(UI.opts.derbyName || '') + '">' +
-      '<button class="btn pri" data-act="derbyAdd">Hinzufügen</button></div>' +
-      '<div class="dadd-list"><b>Eigene Derbys (' + own.length + ')</b>' + list + '</div>';
-  };
-  var refreshAdd = function (focusSlot) {
-    var box = document.getElementById('derbyAdd');
-    if (!box) return;
-    box.innerHTML = UI.derbyAddBox();
-    var inp = focusSlot && box.querySelector('[data-slot="' + focusSlot + '"]');
-    if (inp && inp.focus) inp.focus();
-  };
-  UI.derbyPage = function () {
-    var season = FR.current(FR.state), rep = FR.ansehenAt(season.year);
-    var f = UI.opts.derbyLiga || 'all', st = UI.opts.derbyState || '', art = UI.opts.derbyArt || '';
-    var byRank = function (a, b) { return FR.levelOf(season, a) - FR.levelOf(season, b) || (rep[b] || 0) - (rep[a] || 0); };
-    var ids;
-    if (f === 'AM') ids = FR.poolOf(season).filter(FR.hasDerby);
-    else if (f === 'all') { ids = []; FR.LEAGUES.forEach(function (l) { ids = ids.concat(season.leagues[l.id].teams); }); }
-    else ids = season.leagues[f].teams.slice();
-    if (st) ids = ids.filter(function (id) { return FR.team(id).bl === st; });
-    if (art === 'D') ids = ids.filter(FR.hasDerby);
-    if (art === 'X') ids = ids.filter(function (id) { return !FR.hasDerby(id); });
-    var cards = ids.sort(byRank).map(UI.derbyCard);
-    var opts = [['all', 'Alle Ligen']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen (mit Derby)']]);
-    var arts = [['', 'Alle Vereine'], ['D', 'Mit Derby'], ['X', 'Ohne Derby']];
-    var sel = function (act, cur, list) { return '<select class="field" data-act-change="' + act + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
-    var nOwn = FR.ownDerbys().length;
-    return '<div class="page-head"><h1>Vereine</h1><span class="sub">' + FR.DERBYS.length + ' recherchierte Derbys' + (nOwn ? ' · ' + nOwn + ' eigene' : '') + '</span><span class="grow"></span>' +
-      '<input class="field" placeholder="Verein suchen" data-filter="derbys" style="width:220px">' +
-      sel('derbyLiga', f, opts) +
-      '<select class="field" data-act-change="derbyState"><option value="">Alle Bundesländer</option>' + FR.STATES.map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>' +
-      sel('derbyArt', art, arts) + '</div>' +
-      UI.vereineTabs('derbys') +
-      '<div class="card dadd" id="derbyAdd">' + UI.derbyAddBox() + '</div>' +
-      '<p class="note dnote">Recherchiert sind die bekannten Derbys, die irgendwo belegt sind, auch echte Stadtderbys wie das Münchner Stadtderby. Beim Überfahren eines Vereins steht die Quelle.</p>' +
-      (cards.length ? '<div class="dcards" id="derbyCards">' + cards.join('') + '</div>' : '<div class="card"><div class="empty">Keine Vereine für diese Auswahl.</div></div>');
-  };
-  UI.actions.derbyLiga = function (el) { UI.opts.derbyLiga = el.value; UI.render(); };
-  UI.actions.derbyState = function (el) { UI.opts.derbyState = el.value; UI.render(); };
-  UI.actions.derbyArt = function (el) { UI.opts.derbyArt = el.value; UI.render(); };
-  UI.filters.derbys = function (el) {
-    var q = el.value.trim().toLowerCase();
-    Array.prototype.forEach.call(document.querySelectorAll('#derbyCards .dcard'), function (c) {
-      c.style.display = !q || c.getAttribute('data-name').indexOf(q) >= 0 ? '' : 'none';
-    });
-  };
-  UI.filters.derbyName = function (el) { UI.opts.derbyName = el.value; };
-  // Vereinssuche im Formular: die 8 Treffer mit dem meisten Ansehen
-  UI.filters.derbyPick = function (el) {
-    var slot = el.getAttribute('data-slot'), box = document.getElementById('dhits' + slot), q = el.value.trim().toLowerCase();
-    if (!box) return;
-    if (q.length < 2) { box.innerHTML = ''; return; }
-    var season = FR.current(FR.state), rep = FR.ansehenAt(season.year);
-    var hits = FR.TEAM_LIST.filter(function (t) { return t.name.toLowerCase().indexOf(q) >= 0; })
-      .sort(function (a, b) { return (rep[b.id] || 0) - (rep[a.id] || 0); }).slice(0, 8);
-    box.innerHTML = hits.map(function (t) {
-      var lid = FR.leagueOf(season, t.id);
-      return '<button class="dhit" data-act="derbyPick" data-slot="' + slot + '" data-id="' + t.id + '">' + UI.crest(t.id) + '<b>' + esc(t.name) + '</b><small>' + esc(lid ? FR.L[lid].name : FR.amName(t.id)) + '</small></button>';
-    }).join('') || '<span class="dhit muted">Kein Verein gefunden</span>';
-  };
-  UI.actions.derbyPick = function (el) {
-    var slot = el.getAttribute('data-slot');
-    UI.opts['derby' + slot] = el.getAttribute('data-id');
-    refreshAdd(slot === 'A' && !UI.opts.derbyB ? 'B' : null);
-    if (slot === 'B' || UI.opts.derbyB) { var n = document.getElementById('derbyName'); if (n) n.focus(); }
-  };
-  UI.actions.derbyPickClear = function (el) { UI.opts['derby' + el.getAttribute('data-slot')] = null; refreshAdd(el.getAttribute('data-slot')); };
-  UI.actions.derbyFor = function (el) {
-    UI.opts.derbyA = el.getAttribute('data-id'); UI.opts.derbyB = null;
-    refreshAdd('B');
-    var box = document.getElementById('derbyAdd');
-    if (box) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  };
-  UI.actions.derbyAdd = function () {
-    var a = UI.opts.derbyA, b = UI.opts.derbyB, name = (UI.opts.derbyName || '').trim();
-    if (!a || !b) { UI.toast('Bitte zwei Vereine wählen'); return; }
-    if (a === b) { UI.toast('Zwei verschiedene Vereine wählen'); return; }
-    var d = FR.derbyOf(a, b);
-    if (d) { UI.toast('Gibt es schon: ' + d.name + (d.own ? ' (eigenes)' : '')); return; }
-    var s = FR.state.settings;
-    s.ownDerbys = (s.ownDerbys || []).concat([[a, b, name]]);
-    FR.save();
-    UI.opts.derbyA = UI.opts.derbyB = null; UI.opts.derbyName = '';
-    UI.render();
-    UI.toast('Derby hinzugefügt: ' + FR.shortName(a) + ' – ' + FR.shortName(b));
-  };
-  UI.actions.derbyDel = function (el) {
-    var i = +el.getAttribute('data-i'), o = FR.ownDerbys()[i];
-    if (!o) return;
-    UI.confirm('Eigenes Derby löschen?', FR.nameOf(o[0]) + ' – ' + FR.nameOf(o[1]) + ' (' + (o[2] || 'Derby') + ')', 'Löschen', function () {
-      FR.state.settings.ownDerbys = FR.ownDerbys().filter(function (x, n) { return n !== i; });
-      FR.save(); UI.render(); UI.toast('Eigenes Derby gelöscht');
-    });
   };
 
   // ---------- Vereinsseite ----------

@@ -67,12 +67,6 @@ Eine Spielrunde gibt es nicht: Du trägst Spieltage und Pokalrunden in der Reihe
 
 Auf jeder Vereinsseite kannst du einen Verein als deinen merken (☆). Er steht dann oben im Hauptmenü (Wappen, Liga, Saison), gibt dem Menü seine Farbe, ist das Beispiel unter „So entsteht das Ansehen“ und ist in Tabellen und Spielen farbig hervorgehoben.
 
-## Derbys
-
-Vereine → Derbys zeigt je Verein eine Karte mit seinen Derbys. Es gibt nur Derbys, keine Duelle: die bekannten Derbys, die irgendwo belegt sind, auch echte Stadtderbys (z. B. Münchner, Hamburger, Leipziger, Essener Stadtderby); beim Überfahren eines Vereins steht die Quelle. Was „Derby“ im Namen trägt, ist ein Derby; tools/test-core.js prüft die Liste (keine doppelten Paare, keine unbekannten Vereine).
-
-Eigene Derbys: oben auf der Seite zwei Vereine suchen, einen Namen eingeben (leer = „Derby“) und hinzufügen; „+ Derby“ auf einer Karte setzt den Verein schon ein. Eigene Derbys haben einen gepunkteten Rand, stehen in der Liste darunter (× löscht) und werden mit der Fußballwelt gespeichert (`settings.ownDerbys`); bei „Neues Spiel“ bleiben sie. Gibt es die Paarung schon, sagt der Rechner das. Filter nach Verein, Liga, Bundesland und „mit/ohne Derby“. Die Derbys wirken sich im Rechner noch nicht aus (`js/derbys.js`, `FR.derbyOf`, `FR.derbyGroups`).
-
 ## Saisonwechsel
 
 Der Saisonabschluss ist ein eigener Reiter neben Ansehen; er ist hervorgehoben, sobald alle Spiele gespielt sind.
@@ -116,7 +110,6 @@ Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regiona
 - `data.js`, `koordinaten.js`, `wappen/`: Vereine, Sitz, Stadion, Wappen
 - `js/historie.js`, `js/start.js`: reale Platzierungen und Startaufstellung (erzeugt mit `tools/build-history.js` und `tools/build-start.js`)
 - `js/titel.js`: reale Endspiele und Titel (erzeugt mit `tools/build-titles.js` aus `tools/landespokal-real.js`, `tools/meister-real.json` und `tools/ddr-meister-real.json`)
-- `js/derbys.js`: recherchierte Derbys mit Quellen und die eigenen Derbys aus dem Spielstand
 - `js/config.js` … `js/game.js`: Regeln, Spielpläne, Tabellen, Pokale, Ansehen, Statistik, Speichern
 - `js/ui-*.js`, `css/app.css`: Oberfläche (`js/ui-menu.js`: Hauptmenü, Speichern & Laden, Einstellungen, `js/changelog.js`: Neuigkeiten)
 - `manifest.webmanifest`, `sw.js`, `icon-*.png`: Installation als App und Nutzung ohne Internet

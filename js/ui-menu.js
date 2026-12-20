@@ -108,14 +108,14 @@
       FR.deleteBackup(key).then(function () { UI.toast('Gelöscht'); return UI.refreshSaves(); });
     });
   };
-  // Neues Spiel: jetzigen Stand speichern, dann neue Welt (Mein Verein, Farbe, Testwerkzeuge und eigene Derbys bleiben)
+  // Neues Spiel: jetzigen Stand speichern, dann neue Welt (Mein Verein, Farbe und Testwerkzeuge bleiben)
   UI.actions.newWorld = function () {
     var cur = FR.current(FR.state);
     UI.confirm('Neues Spiel beginnen?', 'Alle Saisons und Ergebnisse beginnen von vorn. Der jetzige Stand wird vorher gespeichert und lässt sich unter „Speichern & Laden“ wieder laden.', 'Neu beginnen', function () {
       var keep = FR.state.settings;
       FR.backup('Vor „Neues Spiel“ · Saison ' + cur.name, true).then(function () {
         FR.newState();
-        ['fav', 'menuColor', 'barColor', 'tools', 'start', 'ownDerbys'].forEach(function (k) { if (keep[k] != null) FR.state.settings[k] = keep[k]; });
+        ['fav', 'menuColor', 'barColor', 'tools', 'start'].forEach(function (k) { if (keep[k] != null) FR.state.settings[k] = keep[k]; });
         FR.saveNow();
         UI.viewIdx = null; UI.opts = {}; UI.backupList = null;
         UI.lastPage('#/start'); UI.go('#/start');

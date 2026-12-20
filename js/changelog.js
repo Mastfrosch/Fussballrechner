@@ -3,34 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
-    { d: '2026-12-20', t: '19:21', punkte: [
-      'Derbys: Es gibt nur noch Derbys, keine Duelle mehr (kein Stadt-, Landes- oder Ostduell, keine Duelle mit Namen wie Der Klassiker)',
-      'Eigene Derbys: unter Vereine → Derbys zwei Vereine suchen, Namen eingeben und hinzufügen („+ Derby“ auf jeder Karte setzt den Verein ein); löschen mit ×. Sie werden mit der Fußballwelt gespeichert und bleiben bei „Neues Spiel“'
-    ] },
-    { d: '2026-12-20', t: '19:03', punkte: [
-      'Derbys: Was „Derby“ im Namen trägt, steht unter Derbys (Borussen-Derby, Rhein-Main-Derby, Nordostderby). Neu: Oberlausitz-Derby (Bautzen–Bischofswerda), Brandenburger und Fuldaer Stadtderby',
-      'Duelle nur noch mit festem Namen (neu: Südgipfel Bayern–VfB), aus derselben Stadt, aus demselben Bundesland und das Ostduell; die Regionen (Fränkisches Duell, Revierduell …) sowie Nord-, Süd- und Südwestduell sind weg, ebenso der Regionenfilter',
-      'Automatische Prüfung der Derby-Liste (keine doppelten Paare, keine unbekannten Vereine, kein Duell mit „Derby“ im Namen)'
-    ] },
-    { d: '2026-12-20', t: '18:37', punkte: [
-      'Derbys neu geprüft: Derby nur noch bei gewachsener Rivalität (z. B. Nürnberg nur noch Frankenderby gegen Fürth, Bayreuth Oberfrankenderby gegen Hof und Bamberg); 102 Derbys statt 144, der Rest sind Duelle',
-      'Neue Großraum-Duelle: Nordduell, Südduell, Südwestduell (neben Ostduell); dazu Borussen-Derby (Gladbach–BVB) und Rhein-Main-Derby als Duelle mit Namen'
-    ] },
-    { d: '2026-12-20', t: '18:27', punkte: [
-      'Derbys: Stadtderby nur noch bei echter Rivalität (z. B. München, Hamburg, Leipzig, Essen, Mannheim), jede andere Paarung aus derselben Stadt ist ein Stadtduell (z. B. Dortmunder Stadtduell) und steht bei den Duellen'
-    ] },
-    { d: '2026-12-20', t: '18:23', punkte: [
-      'Vereine → Derbys übersichtlicher: je Verein eine Karte mit Derbys und Duellen, alle Gegner mit Wappen (Amateurvereine bei langen Zeilen auf Klick)',
-      'Stadtderbys gehören jetzt zu den Derbys (z. B. Münchner Stadtderby), auch gegen alle anderen Vereine derselben Stadt',
-      'Duelle nach Region: Revier, Franken, Oberbayern, Niederbayern, Oberpfalz, Schwaben, Baden, Pfalz, Rheinhessen, Westfalen, Rheinland, Nord-, Mittel-, Südhessen, Ostfriesland, Oldenburger Land, Emsland, Osnabrücker und Braunschweiger Land, Hannover, Mecklenburg, Vorpommern, West- und Ostsachsen, Lausitz; dazu Landes- und Ostduell',
-      'Neuer Filter nach Region; „So ist es eingeteilt“ erklärt die Stufen'
-    ] },
-    { d: '2026-12-20', t: '18:12', punkte: [
-      'Vereine → Derbys neu geordnet: Derbys, Duelle (Der Klassiker, Fränkisches Duell, Landesduell wie Sachsen- oder Bayernduell, Ostduell) und Stadtderby/Stadtduell',
-      'Es gilt immer das Engste; beim Überfahren einer Marke stehen die Gegner da. Fanfreundschaften entfernt'
+    { d: '2026-12-20', t: '20:18', punkte: [
+      'Derbys entfernt: der Reiter unter Vereine und alles dazu ist wieder raus'
     ] },
     { d: '2026-12-20', t: '18:04', punkte: [
-      'Neu: Vereine → Derbys zum Prüfen: für jeden Verein Derbys mit Namen, besondere Duelle, Ostduell, Stadtderby und Fanfreundschaften; Filter nach Verein, Liga, Bundesland und Art, Quelle beim Überfahren',
       'Chronik ausgebaut: Herbstmeister, Rote Laterne, Abstiegskampf und Rettung, Rekorde, Serien, Kantersiege, erste Saisonsiege, Titelverteidiger raus, letzter Amateur, Finaltag; nach Wettbewerb gruppiert, „Nur Wichtiges“ und „Mein Verein“, Klick führt zum Spiel'
     ] },
     { d: '2026-12-20', t: '15:36', punkte: [
