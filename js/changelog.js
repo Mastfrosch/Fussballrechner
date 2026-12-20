@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-21', t: '00:33', punkte: [
+      'Bundesliga-Tabelle: Platz 1 nur noch vorne golden markiert, die Zeile bleibt weiß'
+    ] },
     { d: '2026-12-21', t: '00:21', punkte: [
       '„Jahr simulieren“ geht ohne Rückfrage direkt los',
       'Der Meister der Vorsaison eröffnet die Bundesliga immer am Freitag, in der ersten Saison der echte Meister',

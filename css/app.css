@@ -119,7 +119,6 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .t td.pts { font-weight: 700; font-size: 15px; }
 .t tr.z-up td.pos { border-left-color: var(--green); }
 .t tr.z-champ td.pos { border-left-color: var(--z-champ); }
-.t tr.z-champ td { background: color-mix(in srgb, #f2c200 12%, #fff); }
 .t tr.z-cl td.pos { border-left-color: var(--z-cl); }
 .t tr.z-el td.pos { border-left-color: var(--z-el); }
 .t tr.z-ecl td.pos { border-left-color: var(--z-ecl); }
