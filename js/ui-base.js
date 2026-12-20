@@ -113,7 +113,7 @@
     var rep = FR.ansehenAt(season.year);
     var q = o.q || {};
     var qk = season.year + '|' + lid + '|' + (q.from || 1) + '|' + (q.to || 999) + '|' + (q.side || 'all') + '|';
-    var head = '<tr><th>#</th><th class="l">Verein</th><th class="n">Sp</th><th class="n">S</th><th class="n">U</th><th class="n">N</th><th class="tg" title="Tore und Gegentore">T/GT</th><th class="df">Diff</th><th class="pk">Pkt</th>' +
+    var head = '<tr><th>#</th><th class="l">Verein</th><th class="n">Sp</th><th class="n">S</th><th class="n">U</th><th class="n">N</th><th class="tgt" title="Tore und Gegentore">T/GT</th><th class="df">Diff</th><th class="pk">Pkt</th>' +
       (o.form ? '<th class="l formc">Form</th>' : '') + (o.rep ? '<th>Ansehen</th>' : '') + '</tr>';
     var zones = o.noZones || o.side ? {} : UI.zonesFor(season, lid, FR.table(season, lid));
     var tags = o.noTags ? {} : FR.seasonTags(season);
@@ -122,7 +122,7 @@
       return '<tr data-id="' + r.id + '" class="' + (z ? 'z-' + z : '') + (o.mark && o.mark.indexOf(r.id) >= 0 ? ' mark' : '') + (r.id === UI.fav() ? ' fav' : '') + '">' +
         '<td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + UI.tagsHtml(tags[r.id]) + '</td>' +
         '<td class="n">' + r.sp + '</td>' + ['S', 'U', 'N'].map(function (x) { var v = r[x.toLowerCase()]; return '<td class="n' + (v ? ' pp" data-pop="res|' + qk + r.id + '|' + x : '') + '">' + v + '</td>'; }).join('') +
-        '<td class="tg' + (r.sp ? ' pp" data-pop="goals|' + qk + r.id : '') + '">' + r.tg + ':' + r.gt + '</td><td class="df">' + FR.signed(r.tg - r.gt) + '</td><td class="pts">' + r.pkt + '</td>' +
+        '<td class="tgt' + (r.sp ? ' pp" data-pop="goals|' + qk + r.id : '') + '">' + r.tg + ':' + r.gt + '</td><td class="df">' + FR.signed(r.tg - r.gt) + '</td><td class="pts">' + r.pkt + '</td>' +
         (o.form ? '<td class="l formc">' + UI.form(r.form, 'form|' + qk + r.id) + '</td>' : '') +
         (o.rep ? '<td class="muted">' + FR.fmt(rep[r.id]) + '</td>' : '') + '</tr>';
     }).join('');

@@ -510,10 +510,10 @@
     var dfbBars = R.map(function (r) { var v = A.dfb[r] || 0; return '<div class="vbar"><i style="height:' + Math.round(v / 2.2 + 6) + 'px;background:' + C.dfb + '"></i><b>' + v + '</b><span>' + r.replace('Viertelfinale', 'Viertelf.').replace('Achtelfinale', 'Achtelf.').replace('Halbfinale', 'Halbf.') + '</span></div>'; }).join('') +
       '<div class="vbar win"><i style="height:' + Math.round(A.dfbTitle / 2.2 + 6) + 'px;background:' + C.titel + '"></i><b>+' + A.dfbTitle + '</b><span>Pokalsieg</span></div>';
     var tiles = [['Deutscher Meister', '+' + A.meister, C.titel], ['Champions League', '+' + A.euro.cl, C.euro], ['Europa League', '+' + A.euro.el, C.euro], ['Conference League', '+' + A.euro.ecl, C.euro],
-      ['Landespokal', A.land.Achtelfinale + ' bis ' + A.land.Finale + ', Sieg +' + A.landTitle, C.land]]
+      ['Landespokal', '+' + A.land.perRound + ' je Runde bis zum Viertelfinale, Halbfinale ' + A.land.Halbfinale + ', Finale ' + A.land.Finale + ', Sieg +' + A.landTitle, C.land]]
       .map(function (t) { return '<div class="tile" style="--c:' + t[2] + '"><b>' + t[1] + '</b><span>' + t[0] + '</span></div>'; }).join('');
     var c3 = card('2 · Pokale, Europapokal und Titel',
-      '<p>Im DFB-Pokal zählt die Runde, die ein Verein erreicht: je weiter, desto mehr. Der Sieger bekommt zusätzlich einen Titel. Runden, Europapokal und Landespokal zählen erst ab der 1. Saison im Rechner.</p><div class="vbars">' + dfbBars + '</div>' +
+      '<p>Im DFB-Pokal zählt die Runde, die ein Verein erreicht: je weiter, desto mehr, der große Sprung kommt ab dem Viertelfinale. Der Sieger bekommt zusätzlich einen Titel. Im Landespokal gibt es bis zum Viertelfinale ' + A.land.perRound + ' Punkte je überstandener Runde ab der 1. Runde (in großen Landespokalen mit mehr Runden also mehr); Halbfinale, Finale und Titel sind überall gleich. Runden, Europapokal und Landespokal zählen erst ab der 1. Saison im Rechner.</p><div class="vbars">' + dfbBars + '</div>' +
       '<p>Dazu kommen Meistertitel, Europapokal (im Rechner Platz 1–4 Champions League, 5–6 Europa League, 7 Conference League; der Pokalsieger spielt Europa League, steht er schon unter den ersten 6, spielt der 7. Europa League und der 8. Conference League) und die Landespokale:</p><div class="tiles">' + tiles + '</div>');
     // Bild 4: Gewicht nach Alter
     var Wd = 820, H = 150, yb = 120, xs = function (a) { return 30 + (a - 1) * (Wd - 40) / 49; }, ys = function (w) { return yb - w * 50; };

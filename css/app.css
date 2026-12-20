@@ -823,7 +823,9 @@ dl.rules dd { margin: 0; color: #3d4a5c; }
 .t.lt td.team { width: 100%; }
 /* Zahlenspalten mit fester Breite: aus 9 wird 22, ohne dass sich etwas verschiebt */
 .t.lt th.n, .t.lt td.n { width: 38px; min-width: 38px; font-variant-numeric: tabular-nums; }
-.t.lt th.tg, .t.lt td.tg { width: 66px; min-width: 66px; font-variant-numeric: tabular-nums; }
+.t.lt th.tgt, .t.lt td.tgt { width: 70px; min-width: 70px; font-variant-numeric: tabular-nums; }
+/* Zahlen mittig unter der Überschrift */
+.t.lt th.n, .t.lt td.n, .t.lt th.tgt, .t.lt td.tgt, .t.lt th.df, .t.lt td.df, .t.lt th.pk, .t.lt td.pts { text-align: center; }
 .t.lt th.df, .t.lt td.df { width: 48px; min-width: 48px; font-variant-numeric: tabular-nums; }
 .t.lt th.pk, .t.lt td.pts { width: 44px; min-width: 44px; font-variant-numeric: tabular-nums; }
 .stack { display: grid; gap: 16px; }

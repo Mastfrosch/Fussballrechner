@@ -89,10 +89,13 @@
     meister: 180, // Meistertitel: Bundesliga, Deutscher Meister, DDR-Meister
     // Europapokal nach heutigem Schlüssel: 1–4 Champions League, 5 Europa League, 6 Conference League, Pokalsieger Europa League
     euro: { cl: 175, el: 130, ecl: 90 },
-    dfb: { '1. Runde': 40, '2. Runde': 60, 'Achtelfinale': 80, 'Viertelfinale': 110, 'Halbfinale': 140, 'Finale': 170 },
+    // DFB-Pokal: erreichte Runde (nicht aufaddiert); der große Sprung ab dem Viertelfinale
+    dfb: { '1. Runde': 40, '2. Runde': 55, 'Achtelfinale': 70, 'Viertelfinale': 120, 'Halbfinale': 150, 'Finale': 200 },
     dfbTitle: 50,
-    land: { 'Achtelfinale': 2, 'Viertelfinale': 5, 'Halbfinale': 10, 'Finale': 15 },
-    landTitle: 10,
+    // Landespokal: Halbfinale, Finale und Titel überall gleich. Darunter je überstandener Runde perRound, gezählt ab der
+    // 1. Runde (die Vorrunde zählt nicht): In Bayern (128) ist das Viertelfinale 4 Runden entfernt = 8, in Berlin (53) 2 = 4.
+    land: { perRound: 2, 'Halbfinale': 12, 'Finale': 18 },
+    landTitle: 12,
     // Gewicht nach Alter: 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten nur
     // Saisons bis zur 3. Liga (Ligahöhe 1–3) und DFB-Pokal-Endspiele den Grundwert 0,25, alles andere zählt 0.
     weights: [[5, 2], [10, 1.5], [20, 1]], fade: 0.05, floor: 0.25, floorFrom: 35, keepLevel: 3,

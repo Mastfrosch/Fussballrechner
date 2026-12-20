@@ -213,7 +213,7 @@
     var rules = land2 ? [
       ['Termine', 'Vorrunde: alle Spiele ' + LS.vor[0] + ' ' + LS.vor[1] + '. Bis zum Achtelfinale am Wochenende: etwa die Hälfte ' + LS.sat[0] + ' ' + LS.sat[1] + ', immer zwei Topspiele (' + LS.top[0].join(' ') + ' und ' + LS.top[1].join(' ') + '), der Rest ' + LS.sun[0] + ' ' + LS.sun[1] + '. Viertel- und Halbfinale je zur Hälfte ' + LS.tue.join(' ') + ' und ' + LS.wed.join(' ') + '.'],
       ['Topspiele', 'Abwechselnd die ausgeglichenste starke Paarung und die Paarung mit dem meisten Ansehen.'],
-      ['Finale', 'Am Finaltag der Amateure: alle Landespokal-Endspiele am selben Samstag, zu sehen im DFB-Pokal unter „Finaltag der Amateure“. Bis zu 6 Topspiele um 17:30, bis zu 6 regional um 12:30 (kürzeste Anreise), der Rest um 15:00. Die Termine stehen, sobald alle Endspiele feststehen.'],
+      ['Finale', 'Am Finaltag der Amateure: alle Landespokal-Endspiele am selben Samstag, zu sehen im DFB-Pokal unter „Finaltag der Amateure“. 4× 12:30 regional (kürzeste Anreise), 2× 14:00 Topspiel, 8× 16:30 Konferenz, 2× 18:00 Topspiel. Die Termine stehen, sobald alle Endspiele feststehen.'],
       ['Heimrecht', 'Immer die niedrigere Liga zu Hause: zuerst Amateure, dann Regionalliga, dann 4. Liga und so weiter, auch im Finale. Gleiche Liga: Los.'],
       ['Wann', 'Die Termine einer Runde stehen fest, sobald sie ausgelost ist. Ist das Halbfinale gespielt, steht das Finale.']
     ] : [
@@ -908,7 +908,7 @@
       items.push({ n: n, wd: x.t.d, time: x.t.t, kind: x.t.k || '', html: '<div class="ft-item"><a class="ft-cup" href="#/pokal/' + encodeURIComponent(x.cup.key) + '">' + esc(x.cup.name) + '</a>' + UI.cupGame(season, x.cup, x.ri, 0, x.t) + '</div>' });
     });
     var F = FR.FINALTAG;
-    var info = '<p class="note">Alle ' + all.length + ' Landespokal-Endspiele am selben Samstag, am Tag des DFB-Pokalfinales. Bis zu ' + F.top[2] + ' Topspiele um ' + F.top[1] + ' (die attraktivsten, abwechselnd ausgeglichen und nach Ansehen), bis zu ' + F.reg[2] + ' regional um ' + F.reg[1] + ' (kürzeste Anreise), der Rest um ' + F.konf[1] + '. ' +
+    var info = '<p class="note">Alle ' + all.length + ' Landespokal-Endspiele am selben Samstag, am Tag des DFB-Pokalfinales: ' + F.reg[2] + '× ' + F.reg[1] + ' regional (kürzeste Anreise), ' + F.top1[2] + '× ' + F.top1[1] + ' Topspiel, ' + F.konf[2] + '× ' + F.konf[1] + ' Konferenz, ' + F.top2[2] + '× ' + F.top2[1] + ' Topspiel. Topspiele sind die attraktivsten Endspiele, abwechselnd ausgeglichen und nach Ansehen; die beiden ersten spielen um ' + F.top2[1] + '. ' +
       (wait.length ? 'Die Termine stehen, sobald alle Endspiele feststehen. ' : '') + 'Die Ergebnisse lassen sich hier oder im jeweiligen Landespokal eintragen.</p>';
     var list = items.length ? '<div class="card round"><div class="card-head"><h2>Endspiele</h2><span class="tag">' + items.length + ' von ' + all.length + ' stehen fest</span></div><div class="games cols2">' + UI.slotList(items) + '</div></div>' : '';
     var open = wait.length ? '<div class="card"><div class="card-head"><h3>Noch offen</h3><span class="tag">' + wait.length + '</span></div><div class="card-body ft-wait">' + wait.map(function (x) {

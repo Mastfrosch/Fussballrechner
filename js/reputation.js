@@ -83,6 +83,14 @@
   var EURO_NAME = { cl: 'Champions League', el: 'Europa League', ecl: 'Conference League' };
   FR.euroName = function (k) { return EURO_NAME[k] || ''; };
 
+  // Landespokal-Punkte für die erreichte Runde: Halbfinale und Finale fest, darunter je Runde seit der 1. Runde perRound
+  FR.landRoundPoints = function (cup, round) {
+    var L = A.land;
+    if (L[round]) return L[round];
+    var i = cup.names.indexOf(round);
+    if (i < 0) return 0;
+    return Math.max(0, i - (cup.names[0] === 'Vorrunde' ? 1 : 0)) * L.perRound;
+  };
   // Punkte-Zeilen einer abgeschlossenen Saison je Verein
   function seasonLines(season) {
     if (season.status === 'closed') return FR.perm('lines:' + season.year, function () { return buildLines(season); });
@@ -120,7 +128,7 @@
       var reach = FR.cupReach(cup), dfb = cup.key === 'dfb';
       Object.keys(reach).forEach(function (id) {
         var r = reach[id], won = r === 'Sieger', round = won ? 'Finale' : r;
-        var pts = (dfb ? A.dfb : A.land)[round];
+        var pts = dfb ? A.dfb[round] : FR.landRoundPoints(cup, round);
         if (pts) push(id, { kind: dfb ? 'dfb' : 'land', keep: dfb && round === 'Finale', label: cup.name + ': ' + r, pts: pts });
         if (won) push(id, { kind: 'titel', title: true, label: dfb ? 'DFB-Pokal-Titel' : 'Titel ' + cup.name, pts: dfb ? A.dfbTitle : A.landTitle });
       });

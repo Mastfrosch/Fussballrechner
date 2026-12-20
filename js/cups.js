@@ -143,8 +143,8 @@
   // Landespokale (neue Form): Vorrunde Sa 15:00; bis zum Achtelfinale etwa die Hälfte Sa 14:30, zwei Topspiele (Sa 17:30,
   // So 16:30), der Rest So 14:00; Viertel- und Halbfinale je zur Hälfte Di und Mi 18:00; Finale am Finaltag der Amateure.
   FR.LAND_SLOTS = { vor: ['Sa', '15:00'], sat: ['Sa', '14:30'], sun: ['So', '14:00'], top: [['Sa', '17:30'], ['So', '16:30']], tue: ['Di', '18:00'], wed: ['Mi', '18:00'] };
-  // Finaltag der Amateure: alle Landespokal-Endspiele am selben Samstag
-  FR.FINALTAG = { top: ['Sa', '17:30', 6], konf: ['Sa', '15:00', 6], reg: ['Sa', '12:30', 6] };
+  // Finaltag der Amateure: alle Landespokal-Endspiele am selben Samstag [Tag, Uhrzeit, Anzahl]
+  FR.FINALTAG = { reg: ['Sa', '12:30', 4], top1: ['Sa', '14:00', 2], konf: ['Sa', '16:30', 8], top2: ['Sa', '18:00', 2] };
   function landSlots(name, n) {
     var L = FR.LAND_SLOTS, t = FR.landRoundType(name);
     if (t === 'fin') return [[null, null, 'offen', n]];
@@ -319,9 +319,9 @@
     FR.timeFinaltag(season);
     return any;
   };
-  // Finaltag der Amateure: alle Landespokal-Endspiele am selben Samstag. Sobald alle feststehen: bis zu 6 Topspiele um
-  // 17:30 (die attraktivsten, abwechselnd ausgeglichen und nach Ansehen), bis zu 6 regional um 12:30 (kürzeste Anreise),
-  // der Rest um 15:00. Bis dahin steht bei den schon bekannten Endspielen „Termin noch offen“.
+  // Finaltag der Amateure: alle Landespokal-Endspiele am selben Samstag. Sobald alle feststehen: 4 Topspiele (die
+  // attraktivsten, abwechselnd ausgeglichen und nach Ansehen), die ersten zwei um 18:00, die nächsten zwei um 14:00;
+  // 4 regional um 12:30 (kürzeste Anreise), der Rest in der Konferenz um 16:30. Bis dahin steht bei den schon bekannten Endspielen „Termin noch offen“.
   FR.finaltagList = function (season) {
     return FR.cupList(season).filter(function (c) { return c.key !== 'dfb'; }).map(function (c) {
       var ri = c.rounds.length - 1, r = c.rounds[ri];
@@ -336,15 +336,16 @@
       season.finaltag = null;
       return;
     }
-    var sig = fins.map(function (x) { return x.cup.key + ':' + x.t.h + '-' + x.t.a; }).join(',');
+    // v2: Termine 12:30/14:00/16:30/18:00 (ältere Finaltage werden einmal neu angesetzt)
+    var sig = 'v2|' + fins.map(function (x) { return x.cup.key + ':' + x.t.h + '-' + x.t.a; }).join(',');
     if (season.finaltag === sig && fins.every(function (x) { return x.t.k && x.t.k !== 'offen'; })) return;
     season.finaltag = sig;
     var rep = FR.ansehenAt(season.year), ties = fins.map(function (x) { return x.t; }), F = FR.FINALTAG;
-    var tops = FR.cupTopPicks(ties, rep, Math.min(F.top[2], ties.length)).map(function (x) { return x.i; });
+    var tops = FR.cupTopPicks(ties, rep, Math.min(F.top1[2] + F.top2[2], ties.length)).map(function (x) { return x.i; });
     var rest = ties.map(function (t, i) { return i; }).filter(function (i) { return tops.indexOf(i) < 0; });
     rest.sort(function (a, b) { var x = FR.km(ties[a].h, ties[a].a), y = FR.km(ties[b].h, ties[b].a); return (x == null ? 9e9 : x) - (y == null ? 9e9 : y) || a - b; });
     var set = function (i, s, k) { ties[i].d = s[0]; ties[i].t = s[1]; ties[i].k = k; };
-    tops.forEach(function (i) { set(i, F.top, 'top'); });
+    tops.forEach(function (i, n) { set(i, n < F.top2[2] ? F.top2 : F.top1, 'top'); });
     rest.forEach(function (i, n) { set(i, n < F.reg[2] ? F.reg : F.konf, n < F.reg[2] ? 'reg' : 'konf'); });
   };
 

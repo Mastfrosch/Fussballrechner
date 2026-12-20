@@ -3,6 +3,12 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '15:00', punkte: [
+      'Tabelle: Zahlen mittig unter der Überschrift; T/GT wieder in normaler Schrift',
+      'Finaltag der Amateure: 4× 12:30 regional, 2× 14:00 Topspiel, 8× 16:30 Konferenz, 2× 18:00 Topspiel',
+      'Ansehen DFB-Pokal: 40, 55, 70, Viertelfinale 120, Halbfinale 150, Finale 200, Sieg +50',
+      'Ansehen Landespokal: Halbfinale 12, Finale 18, Sieg +12 überall gleich; darunter 2 je Runde, große Landespokale bringen dadurch mehr'
+    ] },
     { d: '2026-12-20', t: '14:21', punkte: [
       'Spielrunde entfernt: Spieltage und Pokalrunden in eigener Reihenfolge, keine Angaben wie „nach dem 4. Bundesliga-Spieltag“ mehr',
       'Tabelle wieder in alter Größe; Sp, S, U, N, T/GT feste Breite, Tabelle & Spieltag ohne Scrollen',
