@@ -1,5 +1,5 @@
 /* Fußballrechner – Derbys und Duelle (Recherche Dezember 2026, noch zur Prüfung).
-   Vorrang (es gilt immer das Engste): recherchiertes Derby/Stadtderby, Duell mit festem Namen, Stadtderby (gleiche Stadt),
+   Vorrang (es gilt immer das Engste): recherchiertes Derby (auch Stadtderby), Duell mit festem Namen, Stadtduell (gleiche Stadt),
    Duell der Region (Reihenfolge in FR.REGIONS), Landesduell, Ostduell. */
 (function (FR) {
   'use strict';
@@ -33,7 +33,6 @@
     ["t025", "t010", "D", "Badisches Derby", "de.wikipedia \"SC Freiburg\"; en.wikipedia \"German football rivalries\""],
     ["t016", "t010", "D", "Baden-Derby", "tsg-hoffenheim.de, scfreiburg.com, sport1, Sky"],
     ["t010", "t007", "D", "Baden-Württemberg-Derby", "de.wikipedia \"SC Freiburg\" (größte Rivalität; Name aus Freiburger Sicht)"],
-    ["t010", "t1969", "D", "Freiburger Stadtderby", "de.wikipedia \"SC Freiburg\" (Ortskonkurrent)"],
     ["t036", "t051", "D", "Ostalbderby", "de.wikipedia \"1. FC Heidenheim\", \"VfR Aalen\"; en.wikipedia \"German football rivalries\""],
     ["t036", "t066", "D", "", "de.wikipedia \"1. FC Heidenheim\", \"SSV Ulm 1846\""],
     ["t036", "t270", "D", "", "de.wikipedia \"1. FC Heidenheim\" (älteste Rivalität)"],
@@ -69,7 +68,6 @@
     ["t049", "t054", "D", "", "de.wikipedia \"FSV Frankfurt\""],
     ["t049", "t041", "D", "", "de.wikipedia \"FSV Frankfurt\""],
     ["t035", "t077", "D", "", "de.wikipedia \"SV Darmstadt 98\""],
-    ["t035", "t840", "D", "Darmstädter Stadtderby", "de.wikipedia \"SV Darmstadt 98\""],
     ["t008", "t014", "D", "Rheinisches Derby", "de.wikipedia \"Rheinisches Derby\", \"Borussia Mönchengladbach\", \"1. FC Köln\""],
     ["t014", "t003", "D", "Rheinisches Derby", "de.wikipedia \"Rheinisches Derby\", \"Bayer 04 Leverkusen\", \"1. FC Köln\""],
     ["t014", "t027", "D", "Rheinisches Derby", "de.wikipedia \"Rheinisches Derby\", \"Fortuna Düsseldorf\", \"1. FC Köln\""],
@@ -78,10 +76,7 @@
     ["t003", "t008", "D", "Rheinisches Derby", "en.wikipedia \"German football rivalries\""],
     ["t027", "t030", "D", "Niederrhein-Derby", "de.wikipedia \"Rheinisches Derby\", \"Fortuna Düsseldorf\" (auch Straßenbahn-Derby)"],
     ["t027", "t048", "D", "Niederrhein-Derby", "de.wikipedia \"Fortuna Düsseldorf\""],
-    ["t027", "t1469", "D", "Düsseldorfer Stadtderby", "de.wikipedia \"Fortuna Düsseldorf\""],
-    ["t027", "t1655", "D", "Düsseldorfer Stadtderby", "de.wikipedia \"Fortuna Düsseldorf\""],
     ["t014", "t072", "D", "Kölner Stadtderby", "de.wikipedia \"Derby\", \"SC Fortuna Köln\"; en.wikipedia \"German football rivalries\""],
-    ["t014", "t073", "D", "Kölner Stadtderby", "en.wikipedia \"German football rivalries\""],
     ["t073", "t072", "D", "Kölner Stadtderby", "de.wikipedia \"Derby\"; en.wikipedia \"German football rivalries\""],
     ["t003", "t101", "D", "", "de.wikipedia \"Bayer 04 Leverkusen\""],
     ["t101", "t1690", "D", "Krefelder Stadtderby", "de.wikipedia \"KFC Uerdingen 05\""],
@@ -90,7 +85,6 @@
     ["t002", "t006", "D", "Revierderby", "de.wikipedia \"Revierderby\", \"Borussia Dortmund\", \"FC Schalke 04\"; en.wikipedia \"German football rivalries\""],
     ["t018", "t109", "D", "Bochumer Stadtderby", "de.wikipedia \"Derby\", \"VfL Bochum\", \"SG Wattenscheid 09\"; en.wikipedia \"German football rivalries\""],
     ["t057", "t170", "D", "Essener Stadtderby", "de.wikipedia \"Rot-Weiss Essen\"; en.wikipedia \"German football rivalries\""],
-    ["t002", "t741", "D", "Dortmunder Stadtderby", "en.wikipedia \"German football rivalries\""],
     ["t018", "t002", "D", "kleines Revierderby", "de.wikipedia \"VfL Bochum\", \"Revierderby\""],
     ["t018", "t006", "D", "kleines Revierderby", "de.wikipedia \"VfL Bochum\", \"Revierderby\""],
     ["t018", "t030", "D", "kleines Revierderby", "de.wikipedia \"VfL Bochum\", \"MSV Duisburg\"; en.wikipedia \"German football rivalries\""],
@@ -140,8 +134,6 @@
     ["t029", "t013", "D", "Nordderby", "de.wikipedia \"F.C. Hansa Rostock\""],
     ["t029", "t023", "D", "Nordderby (politisch aufgeladen)", "de.wikipedia \"F.C. Hansa Rostock\", \"FC St. Pauli\"; en.wikipedia \"German football rivalries\""],
     ["t013", "t023", "D", "Hamburger Stadtderby", "de.wikipedia \"Derby\", \"Hamburger SV\", \"FC St. Pauli\"; en.wikipedia \"German football rivalries\""],
-    ["t013", "t100", "D", "Hamburger Stadtderby", "de.wikipedia \"Altonaer FC von 1893\" (vor allem 1950er)"],
-    ["t005", "t123", "D", "Bremer Stadtderby", "en.wikipedia \"German football rivalries\""],
     ["t061", "t039", "D", "Schleswig-Holstein-Derby", "de.wikipedia \"Nordderby\", \"VfB Lübeck\"; en.wikipedia \"German football rivalries\""],
     ["t061", "t128", "D", "Lübecker Stadtderby", "de.wikipedia \"VfB Lübeck\", \"1. FC Phönix Lübeck\""],
     ["t061", "t023", "D", "Nordderby", "de.wikipedia \"VfB Lübeck\", \"FC St. Pauli\""],
@@ -158,12 +150,9 @@
     ["t033", "t056", "D", "Westsachsenderby", "diefalsche9.de (Bezirksderby), freiepresse.de"],
     ["t056", "t069", "D", "Westsachsenderby", "freiepresse.de"],
     ["t084", "t139", "D", "Leipziger Stadtderby", "de.wikipedia \"Derby\", \"Ostderby\", \"1. FC Lokomotive Leipzig\"; l-iz.de, taz.de"],
-    ["t037", "t136", "D", "Dresdner Stadtderby", "de.wikipedia \"Ostderby\" (früheres Stadtderby)"],
-    ["t056", "t1400", "D", "Chemnitzer Stadtderby", "de.wikipedia \"Chemnitzer FC\" (historischer Stadtrivale)"],
     ["t093", "t098", "D", "Vogtlandderby", "freiepresse.de, vfc-plauen.de, volksstimme.de"],
     ["t046", "t059", "D", "Sachsen-Anhalt-Derby", "de.wikipedia \"Ostderby\", \"Hallescher FC\", \"1. FC Magdeburg\"; volksstimme.de"],
     ["t058", "t053", "D", "Thüringenderby", "de.wikipedia \"Derby\", \"Ostderby\", \"FC Carl Zeiss Jena\"; en.wikipedia \"German football rivalries\""],
-    ["t029", "t418", "D", "Rostocker Stadtderby", "de.wikipedia \"F.C. Hansa Rostock\" (Lokalrivale, heute weniger Bedeutung)"],
     ["t046", "t037", "B", "Elbe-Clásico", "de.wikipedia \"Ostderby\", \"1. FC Magdeburg\"; bundesliga.de, volksstimme.de"]
   ];
   // Vereine aus derselben Stadt (aus Vereinsnamen und Stadionlage; Berlin, Hamburg, Bremen nach Bundesland, Bremerhaven eigene Stadt)
@@ -323,7 +312,7 @@
     });
   };
   FR.cityOf = function (id) { prep(); return (info[id] && info[id].city) || ""; };
-  FR.cityDerbyName = function (c) { return FR.CITY_ADJ[c] ? FR.CITY_ADJ[c] + " Stadtderby" : "Stadtderby " + c; };
+  FR.cityDuelName = function (c) { return FR.CITY_ADJ[c] ? FR.CITY_ADJ[c] + " Stadtduell" : "Stadtduell " + c; };
   FR.regionsOf = function (id) { prep(); var r = info[id] ? info[id].reg : {}; return FR.REGIONS.filter(function (x, n) { return r[n]; }); };
   FR.isOst = function (id) { prep(); return !!ostSet[id]; };
   // Art und Name einer Paarung: { kind: "derby" | "duell", name, src } oder null
@@ -332,7 +321,7 @@
     var p = pairOf[a + "|" + b];
     if (p) return { kind: p[2] === "D" ? "derby" : "duell", name: p[3] || "Derby", src: p[4], researched: true };
     var ia = info[a], ib = info[b];
-    if (ia && ib && ia.city && ia.city === ib.city) return { kind: "derby", name: FR.cityDerbyName(ia.city) };
+    if (ia && ib && ia.city && ia.city === ib.city) return { kind: "duell", name: FR.cityDuelName(ia.city) };
     if (ia && ib) for (var n = 0; n < FR.REGIONS.length; n++) if (ia.reg[n] && ib.reg[n]) return { kind: "duell", name: FR.REGIONS[n][1] };
     var ta = FR.team(a), tb = FR.team(b);
     if (ta && tb && ta.bl === tb.bl && FR.LAND_DUELL[ta.bl]) return { kind: "duell", name: FR.LAND_DUELL[ta.bl] };
@@ -355,7 +344,7 @@
       var p = mine[o];
       if (p) { if (p[2] === "D") add("derby", p[3] || "Derby", 0, o, p[4]); else add("duell", p[3], 0, o, p[4]); return; }
       var io = info[o];
-      if (io && me.city && io.city === me.city) { add("derby", FR.cityDerbyName(me.city), 1, o); return; }
+      if (io && me.city && io.city === me.city) { add("duell", FR.cityDuelName(me.city), 1, o); return; }
       if (io) for (var n = 0; n < myReg.length; n++) if (io.reg[myReg[n]]) { add("duell", FR.REGIONS[myReg[n]][1], 10 + myReg[n], o); return; }
       if (x.bl === t.bl && FR.LAND_DUELL[t.bl]) { add("duell", FR.LAND_DUELL[t.bl], 100, o); return; }
       if (ost && ostSet[o]) add("duell", "Ostduell", 101, o);

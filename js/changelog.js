@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '18:27', punkte: [
+      'Derbys: Stadtderby nur noch bei echter Rivalität (z. B. München, Hamburg, Leipzig, Essen, Mannheim), jede andere Paarung aus derselben Stadt ist ein Stadtduell (z. B. Dortmunder Stadtduell) und steht bei den Duellen'
+    ] },
     { d: '2026-12-20', t: '18:23', punkte: [
       'Vereine → Derbys übersichtlicher: je Verein eine Karte mit Derbys und Duellen, alle Gegner mit Wappen (Amateurvereine bei langen Zeilen auf Klick)',
       'Stadtderbys gehören jetzt zu den Derbys (z. B. Münchner Stadtderby), auch gegen alle anderen Vereine derselben Stadt',

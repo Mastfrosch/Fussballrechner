@@ -108,9 +108,9 @@
     var sel = function (act, cur, list) { return '<select class="field" data-act-change="' + act + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
     var legend = '<details class="dlegend"><summary>So ist es eingeteilt</summary><div>' +
       '<p>Es gilt immer das Engste. Jeder Gegner steht nur einmal, unter der ersten passenden Stufe:</p><ol>' +
-      '<li><b>Derby</b> mit Namen, recherchiert (Quelle beim Überfahren eines Vereins)</li>' +
+      '<li><b>Derby</b> mit Namen, recherchiert, dazu echte Stadtderbys wie das Münchner Stadtderby (Quelle beim Überfahren eines Vereins)</li>' +
       '<li><b>Duell</b> mit festem Namen: Der Klassiker, Nord-Süd-Gipfel, Nord-Süd-Klassiker, Elbe-Clásico, Nordostderby</li>' +
-      '<li><b>Stadtderby</b>: jede andere Paarung aus derselben Stadt, z. B. Münchner Stadtderby</li>' +
+      '<li><b>Stadtduell</b>: jede andere Paarung aus derselben Stadt, z. B. Dortmunder Stadtduell</li>' +
       '<li><b>Duell der Region</b>, die engste zuerst: ' + FR.REGIONS.map(function (r) { return esc(r[1]) + ' <span class="muted">(' + esc(r[2]) + ')</span>'; }).join(', ') + '</li>' +
       '<li><b>Landesduell</b>: beide aus demselben Bundesland, z. B. Sachsenduell, Bayernduell</li>' +
       '<li><b>Ostduell</b>: beide aus den ostdeutschen Ländern oder dem früheren Ost-Berlin</li></ol>' +

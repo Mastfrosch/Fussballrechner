@@ -71,9 +71,9 @@ Auf jeder Vereinsseite kannst du einen Verein als deinen merken (☆). Er steht 
 
 Vereine → Derbys zeigt je Verein eine Karte mit allen Gegnern, die eine besondere Paarung sind, aufgeteilt in **Derbys** und **Duelle**. Jeder Gegner steht nur einmal, unter der engsten Stufe:
 
-1. **Derby** mit Namen, recherchiert und mit Quelle (z. B. Sachsenderby, Westsachsenderby, Revierderby, Ostberliner Stadtderby)
+1. **Derby** mit Namen, recherchiert und mit Quelle (z. B. Sachsenderby, Westsachsenderby, Revierderby); dazu nur echte Stadtderbys mit gewachsener Rivalität (z. B. Münchner, Hamburger, Leipziger, Essener Stadtderby)
 2. **Duell mit festem Namen**: Der Klassiker, Nord-Süd-Gipfel, Nord-Süd-Klassiker, Elbe-Clásico, Nordostderby
-3. **Stadtderby**: jede andere Paarung aus derselben Stadt, z. B. Münchner Stadtderby (Stadt aus Vereinsnamen und Stadionlage; Berlin, Hamburg, Bremen nach Bundesland)
+3. **Stadtduell**: jede andere Paarung aus derselben Stadt, z. B. Dortmunder Stadtduell (Stadt aus Vereinsnamen und Stadionlage; Berlin, Hamburg, Bremen nach Bundesland)
 4. **Duell der Region** nach Landkreis des Stadions, die engste zuerst: Lausitz, Ruhrgebiet (Revierduell), Franken, Oberbayern, Niederbayern, Oberpfalz, Schwaben (Württemberg, Hohenzollern, Bayerisch-Schwaben), Baden, Pfalz, Rheinhessen, Westfalen, Rheinland (mit Koblenz und Trier), Nord-, Mittel-, Südhessen, Ostfriesland, Oldenburger Land, Emsland, Osnabrücker Land, Braunschweiger Land, Region Hannover, Vorpommern, Mecklenburg, West- und Ostsachsen
 5. **Landesduell**: beide aus demselben Bundesland (Sachsenduell, Bayernduell, NRW-Duell …)
 6. **Ostduell**: beide aus den ostdeutschen Ländern oder dem früheren Ost-Berlin
