@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '21:32', punkte: [
+      'Beim Spieltag: „Spieltag simulieren“ und „Spielblock simulieren“ (alle offenen Spiele des Blocks, z. B. 1.–6. Spieltag)',
+      'Was du angeklickt hast, bleibt: der Reiter beim Wechsel von Liga, Pokal und Verein; Ligen, Pokale, Archiv und Ansehen oben führen dorthin zurück, wo du zuletzt warst',
+      'Behoben: Pfeile und Auswahl (Spieltag, Runde) springen nicht mehr nach oben'
+    ] },
     { d: '2026-12-20', t: '21:11', punkte: [
       'Terminierung: Jeder Verein bekommt jeden Termin mindestens einmal in der Saison, organisch: Wer einen Termin noch nicht hatte, hat bei passenden Partien einen Vorteil, der mit der Saison wächst und deutlich wird, wenn die passenden Gelegenheiten knapp werden (Topspiel gegen die obere Hälfte oder im Derby, regional bei kurzer Anreise)',
       'Reiter Terminierung: je Block Gewichtung Ansehen/Erfolg, Grundlage und neue Termine; Grafik zum Verlauf der Gewichtung über die Saison; „Jeder Termin mindestens einmal“ mit den Vereinen, die noch fehlen; fehlende Termine in „Wie oft“ rot',

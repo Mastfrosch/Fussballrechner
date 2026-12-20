@@ -134,6 +134,7 @@
 
   // ---------- Liga ----------
   var LEAGUE_TABS = [['tabelle', 'Tabelle & Spieltag'], ['heimaus', 'Heim/Auswärts'], ['hinrueck', 'Hin-/Rückrunde'], ['kreuz', 'Kreuztabelle'], ['verlauf', 'Tabellenverlauf'], ['statistik', 'Statistik'], ['termine', 'Terminierung'], ['ewig', 'Ewige Tabelle'], ['historie', 'Meister & Historie']];
+  UI.LEAGUE_TAB_KEYS = LEAGUE_TABS.map(function (t) { return t[0]; });
   UI.pages.liga = function (route) {
     var lid = FR.L[route[1]] ? route[1] : 'BL';
     var tab = route[2] || 'tabelle';
@@ -159,9 +160,18 @@
       var done = d.every(FR.played);
       return '<option value="#/liga/' + lid + '/tabelle/' + (i + 1) + '"' + (i + 1 === md ? ' selected' : '') + '>' + (i + 1) + '. Spieltag' + (done ? ' ✓' : '') + '</option>';
     }).join('');
-    var tools = FR.state.settings.tools && FR.editable(season) ? '<button class="btn small" data-act="simDay" data-lid="' + lid + '" data-md="' + md + '">Auswürfeln</button>' : '';
+    var tools = '';
     if (FR.editable(season)) {
-      tools = UI.terminButton(season, lid) + tools;
+      // Simulieren (reiner Zufall, zum Testen): dieser Spieltag oder sein ganzer Block
+      var pk = season.leagues[lid], bl = FR.blocksOf(days.length), bi = 0;
+      bl.forEach(function (b, i) { if (md - 1 >= b[0] && md - 1 < b[1]) bi = i; });
+      var openIn = function (a, z) { for (var d = a; d < z; d++) if (days[d].some(function (m) { return !FR.played(m); })) return true; return false; };
+      var ts0 = FR.terminState(season, lid), blkOk = pk.fixed == null || bi < pk.fixed || (ts0 && !ts0.done && ts0.b === bi && ts0.ready);
+      var openD = openIn(md - 1, md), openB = openIn(bl[bi][0], bl[bi][1]), bName = bl[bi][0] + 1 + '.–' + bl[bi][1] + '. Spieltag';
+      tools = UI.terminButton(season, lid) +
+        '<button class="btn small" data-act="simDay" data-lid="' + lid + '" data-md="' + md + '"' + (openD ? ' title="Alle offenen Spiele des ' + md + '. Spieltags auswürfeln (reiner Zufall)"' : ' disabled title="Alle Spiele sind gespielt"') + '>Spieltag simulieren</button>' +
+        '<button class="btn small" data-act="simBlock" data-lid="' + lid + '" data-from="' + (bl[bi][0] + 1) + '" data-to="' + bl[bi][1] + '"' +
+        (!openB ? ' disabled title="Alle Spiele des Blocks (' + bName + ') sind gespielt"' : !blkOk ? ' disabled title="Der Block ' + bName + ' kann erst simuliert werden, wenn der Block davor fertig ist"' : ' title="Alle offenen Spiele des Blocks ' + bName + ' auswürfeln (reiner Zufall)"') + '>Spielblock simulieren</button>';
       var any = days[md - 1].some(function (m) { return m[2] != null || m[3] != null; });
       tools += '<button class="btn small" data-act="clearDay" data-lid="' + lid + '" data-md="' + md + '"' + (any ? '' : ' disabled title="Noch keine Ergebnisse eingetragen"') + '>Spieltag leeren</button>';
     }
@@ -507,7 +517,17 @@
     var y = window.scrollY; UI.render(); window.scrollTo(0, y);
     UI.toast(FR.L[lid].name + ': ' + ts.from + '.–' + ts.to + '. Spieltag terminiert');
   };
-  UI.actions.simDay = function (b) { FR.simLeagues(FR.current(FR.state), b.getAttribute('data-lid'), +b.getAttribute('data-md')); UI.render(); };
+  UI.actions.simDay = function (b) {
+    var lid = b.getAttribute('data-lid'), md = +b.getAttribute('data-md');
+    FR.simLeagues(FR.current(FR.state), lid, md); UI.render();
+    UI.toast(FR.L[lid].name + ': ' + md + '. Spieltag simuliert');
+  };
+  UI.actions.simBlock = function (b) {
+    var lid = b.getAttribute('data-lid'), from = +b.getAttribute('data-from'), to = +b.getAttribute('data-to'), s = FR.current(FR.state);
+    for (var md = from; md <= to; md++) FR.simLeagues(s, lid, md);
+    UI.render();
+    UI.toast(FR.L[lid].name + ': ' + from + '.–' + to + '. Spieltag simuliert');
+  };
 
   UI.leagueTabs.kreuz = function (season, lid) {
     var teams = FR.table(season, lid).map(function (r) { return r.id; });
@@ -841,7 +861,7 @@
     var champ = FR.cupChampion(cup);
     var head = '<div class="page-head"><h1>' + esc(cup.name) + '</h1><span class="sub">' + season.name + ' · ' + cup.teams.length + ' Teilnehmer</span><span class="grow"></span>' +
       (champ ? '<span class="badge gold" style="background:var(--accent2);padding:6px 12px;border-radius:14px;font-weight:700">Pokalsieger: ' + esc(FR.nameOf(champ)) + '</span>' : '') + '</div>' +
-      '<div class="tabs"><a href="' + base + '" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a>' + (key === 'dfb' ? '<a href="' + base + '/finaltag" class="' + (tab === 'finaltag' ? 'on' : '') + '">Finaltag der Amateure</a>' : '') + '<a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
+      '<div class="tabs"><a href="' + base + '/runden" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a>' + (key === 'dfb' ? '<a href="' + base + '/finaltag" class="' + (tab === 'finaltag' ? 'on' : '') + '">Finaltag der Amateure</a>' : '') + '<a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
     if (tab === 'termine') return head + UI.cupTermine(season, cup, route[3]);
     if (tab === 'finaltag' && key === 'dfb') return head + UI.finaltag(season);
     if (tab === 'quali' && key !== 'dfb') return head + UI.landQuali(season, cup);
@@ -976,7 +996,7 @@
   UI.actions.drawNext = function (b) {
     var key = b.getAttribute('data-key');
     FR.drawNext(FR.current(FR.state), key); FR.invalidate(); FR.save();
-    if (/^#\/pokal\//.test(location.hash)) location.hash = '#/pokal/' + encodeURIComponent(key); // neue Runde zeigen
+    if (/^#\/pokal\//.test(location.hash)) location.hash = '#/pokal/' + encodeURIComponent(key) + '/runden'; // neue Runde zeigen
     UI.render(); UI.toast('Ausgelost');
   };
   UI.actions.redraw = function (b) { FR.redraw(FR.current(FR.state), b.getAttribute('data-key')); FR.invalidate(); FR.save(); UI.render(); UI.toast('Neu ausgelost'); };

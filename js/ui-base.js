@@ -270,7 +270,7 @@
     var done = cur.status === 'done';
     var nav = MAIN.map(function (m) {
       var on = route[0] === m[0] || (m[0] === 'vereine' && route[0] === 'verein');
-      var href = m[0] === 'liga' ? '#/liga/' + (UI.lastLeague || 'BL') : m[0] === 'pokal' ? '#/pokal/' + encodeURIComponent(UI.lastCup || 'dfb') : '#/' + m[0];
+      var href = UI.lastHash[m[0]] || (m[0] === 'liga' ? '#/liga/' + (UI.lastLeague || 'BL') : m[0] === 'pokal' ? '#/pokal/' + encodeURIComponent(UI.lastCup || 'dfb') : '#/' + m[0]);
       // Saisonabschluss: immer da, hervorgehoben, sobald alles gespielt ist
       return '<a href="' + href + '" class="' + (on ? 'on' : '') + (m[0] === 'abschluss' && done ? ' attn' : '') + '"' + (m[0] === 'abschluss' && done ? ' title="Alle Spiele sind gespielt"' : '') + '>' + m[1] + '</a>';
     }).join('');
@@ -283,9 +283,10 @@
       sub = FR.LEAGUES.map(function (l) { return '<a href="#/liga/' + l.id + '/' + (route[2] || 'tabelle') + '" class="' + (route[1] === l.id ? 'on' : '') + '">' + esc(l.name) + '</a>'; }).join('');
     } else if (route[0] === 'pokal') {
       var s = UI.viewSeason();
-      sub = '<a href="#/pokal/dfb" class="' + (route[1] === 'dfb' || !route[1] ? 'on' : '') + '">DFB-Pokal</a><span class="sep"></span>' +
+      var ct = function (key) { var t = route[2]; return t && TAB_OK.pokal(key, t) ? '/' + t : ''; };
+      sub = '<a href="#/pokal/dfb' + ct('dfb') + '" class="' + (route[1] === 'dfb' || !route[1] ? 'on' : '') + '">DFB-Pokal</a><span class="sep"></span>' +
         FR.STATES.filter(function (st) { return s.cups.land && s.cups.land[st]; }).map(function (st) {
-          return '<a href="#/pokal/' + encodeURIComponent(st) + '" class="' + (route[1] === st ? 'on' : '') + '">' + esc(st) + '</a>';
+          return '<a href="#/pokal/' + encodeURIComponent(st) + ct(st) + '" class="' + (route[1] === st ? 'on' : '') + '">' + esc(st) + '</a>';
         }).join('');
     }
     var slot = UI.slots && UI.slots.length > 1 && UI.slotName ? '<span class="brand-slot">' + esc(UI.slotName()) + '</span>' : '';
@@ -302,10 +303,33 @@
     return '<button class="top-btn" data-act="simAll"' + (done ? ' disabled title="Alle Spiele sind gespielt"' : '') + '>Alle Spiele simulieren</button>' +
       '<button class="top-btn pri" data-act="toNext"' + (done ? '' : ' disabled title="Geht erst, wenn alle Spiele gespielt sind"') + '>In die neue Saison</button>';
   }
+  // Was man angeklickt hat, bleibt: der Reiter beim Wechsel der Liga, des Pokals oder des Vereins, und in der Leiste oben
+  // führt jeder Bereich dorthin zurück, wo man zuletzt war (Liga, Reiter, Spieltag …)
+  UI.lastTab = {}; UI.lastHash = {};
+  var TAB_OK = {
+    liga: function (id, t) { return (UI.LEAGUE_TAB_KEYS || []).indexOf(t) >= 0; },
+    pokal: function (key, t) { return ['runden', 'termine', 'teilnehmer', 'quali', 'sieger'].indexOf(t) >= 0 || (t === 'finaltag' && key === 'dfb'); },
+    verein: function (id, t) { return (UI.CLUB_TAB_KEYS || []).indexOf(t) >= 0; }
+  };
+  var TAB_DEF = { liga: 'tabelle', pokal: 'runden', verein: 'uebersicht' };
+  // Seite und Reiter ohne Feinheiten (Spieltag, Runde): ändert sich nur der Spieltag (Pfeile), bleibt die Seite stehen
+  UI.pageKey = function (route) {
+    if (TAB_DEF[route[0]]) return route[0] + '/' + (route[1] || '') + '/' + (route[2] || TAB_DEF[route[0]]);
+    return route.slice(0, 2).join('/');
+  };
   UI.render = function () {
     var route = UI.route();
     // Einstellungen gibt es nur noch im Hauptmenü
     if (route[0] === 'einstellungen' && globalThis.history) { history.replaceState(null, '', '#/menu/einstellungen'); route = UI.route(); }
+    // ohne Reiter: den zuletzt gewählten nehmen, wenn es ihn hier gibt
+    var ok = TAB_OK[route[0]];
+    if (ok && route[1] && !route[2] && UI.lastTab[route[0]] && UI.lastTab[route[0]] !== TAB_DEF[route[0]] && ok(route[1], UI.lastTab[route[0]]) && globalThis.history) {
+      history.replaceState(null, '', '#/' + route[0] + '/' + encodeURIComponent(route[1]) + '/' + UI.lastTab[route[0]]);
+      route = UI.route();
+    }
+    if (ok && route[1]) UI.lastTab[route[0]] = route[2] && ok(route[1], route[2]) ? route[2] : TAB_DEF[route[0]];
+    if (route[0] !== 'menu' && globalThis.location && location.hash) UI.lastHash[route[0]] = location.hash;
+    UI.curKey = UI.pageKey(route);
     if (route[0] === 'liga' && route[1]) UI.lastLeague = route[1];
     if (route[0] === 'pokal' && route[1]) UI.lastCup = route[1];
     var page = UI.pages[route[0] === 'verein' ? 'verein' : route[0]] || UI.pages.start;
@@ -492,7 +516,12 @@
       var nav = el.getAttribute('data-nav');
       if (nav != null) UI.go(el.value);
     });
-    window.addEventListener('hashchange', function () { UI.render(); window.scrollTo(0, 0); });
+    // Pfeile und Auswahl (Spieltag, Runde) ändern nur die Feinheit: dann bleibt die Seite, wo sie ist
+    window.addEventListener('hashchange', function () {
+      var before = UI.curKey, y = window.scrollY;
+      UI.render();
+      window.scrollTo(0, UI.curKey === before ? y : 0);
+    });
     UI.popInit();
     // Tabellenverlauf: Verein unter der Maus hervorheben (Wappen links, Linie oder Eintrag unten)
     var hlGame = null;

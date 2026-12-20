@@ -43,6 +43,7 @@
 
   // ---------- Vereinsseite ----------
   var CLUB_TABS = [['uebersicht', 'Übersicht'], ['spiele', 'Spiele'], ['bilanz', 'Bilanz'], ['gegner', 'Gegner & Vergleich'], ['rekorde', 'Rekorde & Serien'], ['ansehen', 'Ansehen']];
+  UI.CLUB_TAB_KEYS = CLUB_TABS.map(function (x) { return x[0]; });
   UI.pages.verein = function (route) {
     var id = route[1];
     if (!FR.TEAMS[id]) return '<div class="card"><div class="empty">Verein nicht gefunden.</div></div>';
