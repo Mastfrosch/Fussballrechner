@@ -329,7 +329,8 @@
       }
       while (cols.length < n) cols.push(slots.filter(function (o) { return o.main; })[0] || slots[0]);
       var tie = games.map(function () { return rnd() * 1e-6; }), at = games.map(function () { return null; });
-      var twice = function (id, o) { var h = st.hist[id]; return !!h && h[d - 1] === o.k && h[d - 2] === o.k; };
+      // nie dreimal hintereinander derselbe Topspiel-Termin; Konferenz und regional ohne Grenze
+      var twice = function (id, o) { var h = st.hist[id]; return o.kind === 'top' && !!h && h[d - 1] === o.k && h[d - 2] === o.k; };
       var ok = function (gi, o) {
         return [games[gi][0], games[gi][1]].every(function (id) { return !(o.kind === 'top' && (tops[id] || 0) >= cap) && !twice(id, o); });
       };
@@ -351,7 +352,7 @@
       // 2. Regional, der späteste Termin zuerst
       cols.filter(function (o) { return o.kind === 'reg'; }).sort(function (x, y) { return y.strict - x.strict; })
         .forEach(function (o) { pick(o, function (gi) { return regValueAt(games[gi][0], games[gi][1], o.strict); }); });
-      // 3. Konferenz: Rest verteilen, möglichst ohne dreimal hintereinander
+      // 3. Konferenz: der Rest, zufällig auf die Konferenz-Termine verteilt
       var restG = games.map(function (m, gi) { return gi; }).filter(function (gi) { return !at[gi]; });
       var restC = cols.filter(function (o) { return o.kind !== 'top' && o.kind !== 'reg'; });
       var used = cols.filter(function (o) { return o.kind === 'top' || o.kind === 'reg'; }).length;
@@ -396,9 +397,9 @@
       var byTv = games.slice().sort(function (x, y) { return y.tv - x.tv; }), byKm = games.slice().sort(function (x, y) { return (x.km == null ? 9e9 : x.km) - (y.km == null ? 9e9 : y.km); });
       games.forEach(function (g) {
         g.tvRank = byTv.indexOf(g) + 1; g.kmRank = byKm.indexOf(g) + 1;
-        // Grenzen vor diesem Spieltag: Topspiele im Block, zweimal hintereinander derselbe Termin
+        // Grenzen vor diesem Spieltag: Topspiele im Block, zweimal hintereinander derselbe Topspiel-Termin
         g.capped = [g.m[0], g.m[1]].filter(function (id) { return (tops[id] || 0) >= out.cap; });
-        g.twice = [g.m[0], g.m[1]].map(function (id) { var h = st.hist[id] || []; return h[d - 1] != null && h[d - 1] === h[d - 2] ? { id: id, k: h[d - 1] } : null; }).filter(Boolean);
+        g.twice = [g.m[0], g.m[1]].map(function (id) { var h = st.hist[id] || []; return h[d - 1] != null && h[d - 1] === h[d - 2] && slots[h[d - 1]].kind === 'top' ? { id: id, k: h[d - 1] } : null; }).filter(Boolean);
         g.opener = d === 0 && g.k != null && slots[g.k].opener && champ && (g.m[0] === champ || g.m[1] === champ);
         if (g.k != null && g.kind === 'reg') { g.strict = slots[g.k].strict; g.maxKm = FR.regMaxKm(g.strict); }
       });

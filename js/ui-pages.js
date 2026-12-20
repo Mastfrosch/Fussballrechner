@@ -424,7 +424,6 @@
     var topRanks = day.games.filter(function (g) { return g.kind === 'top'; }).map(function (g) { return g.tvRank; });
     var worstTop = topRanks.length ? Math.max.apply(null, topRanks) : 0;
     var names = function (ids) { return ids.map(function (id) { return FR.shortName(id); }).join(' und '); };
-    var slotOf = function (k) { return FR.WD_LONG[W.slots[k].wd] + ' ' + W.slots[k].time; };
     var reasons = function (g) {
       var r = [];
       if (g.kind === 'gleich') return [['gleich', 'Letzte Spieltage: alle Spiele gleichzeitig']];
@@ -436,13 +435,9 @@
       // Grenzen, die dieses Spiel betroffen haben
       if (g.kind !== 'top' && !g.opener && g.tvRank < worstTop) {
         if (g.capped.length) r.push(['cap', 'Grenze: ' + names(g.capped) + (g.capped.length > 1 ? ' hatten' : ' hatte') + ' in diesem Block schon ' + W.cap + ' Topspiele']);
-        else if (g.twice.some(function (t) { return W.slots[t.k].kind === 'top'; })) r.push(['cap', names(g.twice.map(function (t) { return t.id; })) + ' wäre sonst 3× hintereinander im Topspiel']);
+        else if (g.twice.some(function (t) { return W.slots[t.k].kind === 'top'; })) r.push(['cap', names(g.twice.map(function (t) { return t.id; })) + ' wäre sonst 3× hintereinander im selben Topspiel-Termin']);
         else if (opener) r.push(['fair', 'Hätte ins Topspiel gepasst, aber am Freitag eröffnet der Meister']);
       }
-      g.twice.forEach(function (t) {
-        if (g.k === t.k) r.push(['fair', FR.shortName(t.id) + ' 3× in Folge ' + slotOf(t.k) + (W.slots[t.k].main ? ': in der großen Konferenz nicht vermeidbar, ohne Topspiel oder Regional zu verbiegen' : ': ging nicht anders')]);
-        else if (g.kind === 'konf') r.push(['swap', 'Wechsel: ' + FR.shortName(t.id) + ' war zuletzt 2× ' + slotOf(t.k)]);
-      });
       return r;
     };
     var groups = {}, order = [];
@@ -490,9 +485,9 @@
       ['Topspiele', 'Die attraktivste Partie, die die Grenzen erlaubt. Anziehungskraft eines Vereins: Ansehen und sportlicher Erfolg (Tabellenplatz und die letzten 5 Spiele beim Terminieren' + (season === FR.state.seasons[0] ? '' : ', beim ersten Block die Saison davor') + '). Zum Saisonstart zählt das Ansehen 80 %, mit der Saison verschiebt es sich bis 80 % Erfolg am Ende. Am besten sind beide Vereine stark; Derbys (unter 60 km) und Spiele unter den ersten Drei zählen extra.'],
       ['Regional', 'Die kürzeste Anreise, die die Grenzen erlaubt, gleiches Bundesland bevorzugt. Je später der Anstoß, desto kürzer muss der Weg sein: der späteste regionale Termin wird zuerst vergeben (So 19:30 nur die nächsten, etwa bis 120 km; So 13:30 auch weiter, etwa bis 300 km).'],
       ['Konferenz', 'Alle übrigen Spiele, ohne besondere Regel.'],
-      ['Grenzen', 'Höchstens ' + FR.topCap(lid) + ' Topspiele je Verein und Block' + (FR.topCap(lid) === 2 ? ' (nur ein Topspiel je Spieltag)' : '') + '. Nie dreimal hintereinander derselbe Termin. Stößt eine Partie an eine Grenze, wird sie übersprungen und die nächste rückt nach.'],
+      ['Grenzen', 'Höchstens ' + FR.topCap(lid) + ' Topspiele je Verein und Block' + (FR.topCap(lid) === 2 ? ' (nur ein Topspiel je Spieltag)' : '') + '. Nie dreimal hintereinander derselbe Topspiel-Termin (zweimal Samstag und dann Freitag geht). In Konferenz und regional gibt es keine solche Grenze. Stößt eine Partie an eine Grenze, wird sie übersprungen und die nächste rückt nach.'],
       ['Keine Quoten', 'Niemand rutscht wegen einer Quote in einen Termin. Alles ist organisch: Topspiel nach Anziehungskraft, regional nach Anreise, nur die Grenzen greifen. Wer nie attraktiv genug ist, hat eben kein Topspiel.'],
-      ['Reihenfolge', 'Je Spieltag: erst die Topspiele (das wichtigere zuerst), dann die regionalen Termine (der späteste zuerst), dann die Konferenz mit dem Rest, so verteilt, dass möglichst niemand dreimal hintereinander denselben Termin hat. Hat eine Liga nur einen Konferenz-Termin (Bundesliga Sa 15:30, 3. Liga Sa 14:00), lässt sich das dort nicht immer vermeiden, ohne eine Partie ins Topspiel oder regional zu drücken; dann bleibt es so.']
+      ['Reihenfolge', 'Je Spieltag: erst die Topspiele (das wichtigere zuerst), dann die regionalen Termine (der späteste zuerst), dann die Konferenz mit dem Rest.']
     ];
     return '<div class="card"><div class="card-head"><h2>Ansetzungsregeln</h2><span class="grow"></span><span class="muted">' + esc(FR.L[lid].name) + ' · ' + games + ' Spiele je Spieltag</span></div>' +
       '<div class="card-body flush">' + table + '</div><div class="card-body"><dl class="rules">' + li.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl></div></div>';
@@ -818,7 +813,7 @@
         if (!list.length) return '';
         return '<div class="card"><div class="card-head"><h2>' + w[1] + '</h2><span class="tag">' + list.length + '</span></div><div class="card-body flush"><table class="t quali-t"><tbody>' + list.map(function (id) {
           var v = via[id] || {}, lid = FR.leagueOf(season, id);
-          return '<tr><td class="l team">' + UI.club(id) + '</td><td class="l det">' + esc(v.d || '') + (v.n ? '<small class="muted">' + esc(v.n) + '</small>' : '') + '</td><td><span class="comp-tag">' + esc(lid ? FR.L[lid].short : 'Amateurliga') + '</span></td></tr>';
+          return '<tr><td class="l team">' + UI.club(id) + '</td><td class="l det">' + esc(v.d || '') + (v.n ? '<small class="muted">' + esc(v.n) + '</small>' : '') + '</td><td><span class="comp-tag">' + esc(lid ? FR.L[lid].short : FR.amName(id)) + '</span></td></tr>';
         }).join('') + '</tbody></table></div></div>';
       };
       return head + '<p class="note">Die ' + am.length + ' Vereine aus dem Amateurtopf und wie sie in den Pokal gekommen sind. Rechts die Liga, in der sie jetzt spielen.</p><div class="grid quali">' +
@@ -829,9 +824,11 @@
       // Vereine nach Liga gruppiert
       var groups = function (list) {
         var by = {};
-        list.forEach(function (id) { var lv = FR.leagueOf(season, id) || 'AM'; (by[lv] || (by[lv] = [])).push(id); });
-        return order.filter(function (k) { return by[k]; }).map(function (k) {
-          return '<div class="pot-group"><h3>' + esc(k === 'AM' ? 'Amateurliga' : FR.L[k].name) + ' <span class="muted">' + by[k].length + '</span></h3>' +
+        list.forEach(function (id) { var lv = FR.leagueOf(season, id) || 'AM:' + FR.team(id).bl; (by[lv] || (by[lv] = [])).push(id); });
+        // Amateure je Bundesland in eigener Gruppe, nach Bundesland sortiert
+        var keys = order.filter(function (k) { return by[k]; }).concat(Object.keys(by).filter(function (k) { return k.indexOf('AM:') === 0; }).sort(function (a, b) { return a.localeCompare(b, 'de'); }));
+        return keys.map(function (k) {
+          return '<div class="pot-group"><h3>' + esc(k.indexOf('AM:') === 0 ? FR.amName(by[k][0]) : FR.L[k].name) + ' <span class="muted">' + by[k].length + '</span></h3>' +
             by[k].map(function (id) { return '<div style="padding:3px 0">' + UI.club(id) + (key === 'dfb' ? UI.tagsHtml(FR.seasonTags(season)[id], ['P']) : '') + '</div>'; }).join('') + '</div>';
         }).join('');
       };

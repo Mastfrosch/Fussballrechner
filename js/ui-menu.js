@@ -55,7 +55,7 @@
     var saves = manual();
     var row = function (open, ic, label, sub) { return open + icon(ic) + '<span class="mi"><b>' + label + '</b><small>' + sub + '</small></span>'; };
     var lid = fav && FR.leagueOf(cur, fav);
-    var head = fav ? '<div class="fm-head">' + UI.crest(fav) + '<span><b>' + esc(FR.nameOf(fav)) + '</b><small>' + esc(lid ? FR.L[lid].name : 'Amateurliga') + ' · Saison ' + esc(cur.name) + '</small></span></div>'
+    var head = fav ? '<div class="fm-head">' + UI.crest(fav) + '<span><b>' + esc(FR.nameOf(fav)) + '</b><small>' + esc(FR.leagueName(cur, fav)) + ' · Saison ' + esc(cur.name) + '</small></span></div>'
       : '<div class="fm-head"><span class="brand-mark"></span><span><b>Meine Fußballwelt</b><small>Saison ' + esc(cur.name) + '</small></span></div>';
     return '<div class="menu-screen fm">' + fmTop(cur) + '<div class="fm-stage">' +
       '<div class="fm-badge">' + (fav ? UI.crest(fav) : '<span class="brand-mark"></span>') + '</div>' +

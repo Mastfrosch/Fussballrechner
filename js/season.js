@@ -234,7 +234,7 @@
       var k = fromL4[lid], u = ups[lid];
       var d = Math.max(2, u + k - 1);
       need[lid] = u + d - k;
-      down(lid, d).forEach(function (id) { if (next[lid].indexOf(id) >= 0) move(id, lid, null, 'down', 'Amateurliga'); });
+      down(lid, d).forEach(function (id) { if (next[lid].indexOf(id) >= 0) move(id, lid, null, 'down', FR.amName(id)); });
     });
     // Amateur-Aufsteiger aus der Auswahl
     var picks = season.picks || {};
@@ -244,7 +244,7 @@
       if (list.length !== need[lid]) { ok = false; return; }
       list.forEach(function (id) {
         next[lid].push(id);
-        moves.push({ id: id, from: 'AM', to: lid, type: 'up', pl: null, via: 'Amateurliga' });
+        moves.push({ id: id, from: 'AM', to: lid, type: 'up', pl: null, via: FR.amName(id) });
       });
     });
     return { moves: moves, next: next, need: need, complete: ok };

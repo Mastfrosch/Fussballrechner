@@ -109,7 +109,7 @@
       var out = [];
       FR.state.seasons.forEach(function (s) {
         var lid = FR.leagueOf(s, id);
-        var row = { y: s.year, name: s.name, lid: lid, level: lid ? FR.L[lid].level : FR.AMATEUR_LEVEL, league: lid ? FR.L[lid].name : 'Amateurliga', live: s.status !== 'closed' };
+        var row = { y: s.year, name: s.name, lid: lid, level: lid ? FR.L[lid].level : FR.AMATEUR_LEVEL, league: lid ? FR.L[lid].name : FR.amName(id), live: s.status !== 'closed' };
         if (lid) {
           var tab = FR.table(s, lid);
           var r = tab.filter(function (x) { return x.id === id; })[0];

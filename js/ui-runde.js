@@ -70,7 +70,7 @@
 
     var head = '<div class="page-head"><h1>Spielrunde</h1><span class="sub">' + season.name + ' · ' + esc(UI.roundLabel(season, w)) + '</span></div>';
     var doneBanner = '';
-    if (cur < 0 && editable) doneBanner = '<div class="banner"><div class="grow"><strong>Alle Spiele der Saison ' + season.name + ' sind gespielt.</strong><br>Im Saisonabschluss wählst du die Aufsteiger aus der Amateurliga und startest die neue Saison.</div><a class="btn pri" href="#/abschluss">Zum Saisonabschluss</a></div>';
+    if (cur < 0 && editable) doneBanner = '<div class="banner"><div class="grow"><strong>Alle Spiele der Saison ' + season.name + ' sind gespielt.</strong><br>Im Saisonabschluss wählst du die Aufsteiger aus den Amateurligen und startest die neue Saison.</div><a class="btn pri" href="#/abschluss">Zum Saisonabschluss</a></div>';
 
     // Ligen
     var leagues = w.leagues.map(function (x) {

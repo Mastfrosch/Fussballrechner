@@ -76,7 +76,7 @@
     if (!prev || prev.status !== 'closed') return out;
     FR.transitionPlan(prev).moves.forEach(function (m) {
       if (m.to !== lid) return;
-      var from = m.from === 'AM' ? 'der Amateurliga' : 'der ' + FR.L[m.from].name;
+      var from = m.from === 'AM' ? 'der ' + FR.amName(m.id) : 'der ' + FR.L[m.from].name;
       out[m.id] = m.type === 'up' ? '<span class="newtag up" title="Aufsteiger aus ' + esc(from) + (m.via === 'Relegation' ? ' (Relegation)' : '') + '">▲</span>'
         : '<span class="newtag down" title="Absteiger aus ' + esc(from) + '">▼</span>';
     });
@@ -102,7 +102,7 @@
     if (lid === 'BL') items = [['var(--green)', 'Champions League'], ['var(--blue)', 'Europa League'], ['var(--violet)', 'Conference League'], ['var(--red)', 'Abstieg']];
     else if (l.level <= 3) items = [['var(--green)', 'Aufstieg'], ['var(--red)', 'Abstieg']];
     else if (l.level === 4) items = [['var(--green)', 'Aufstieg'], ['var(--red)', 'Abstieg (Anzahl hängt von der 3. Bundesliga ab)']];
-    else items = [['var(--green)', 'Aufstieg'], ['var(--amber)', 'Relegation zur 4. Liga'], ['var(--red)', 'Abstieg in die Amateurliga (Anzahl je nach Saison)']];
+    else items = [['var(--green)', 'Aufstieg'], ['var(--amber)', 'Relegation zur 4. Liga'], ['var(--red)', 'Abstieg in die Amateurligen (Anzahl je nach Saison)']];
     return '<div class="legend">' + items.map(function (i) { return '<span style="--c:' + i[0] + '">' + esc(i[1]) + '</span>'; }).join('') +
       (news || '') + '</div>';
   };
@@ -199,7 +199,7 @@
   };
   // Liga eines Vereins in einer Saison, klein; im DFB-Pokal dunkelblau (Profitopf) oder orange (Amateurtopf)
   UI.leagueLabel = function (season, id, pots) {
-    var lid = FR.leagueOf(season, id), name = lid ? FR.L[lid].name : 'Amateurliga';
+    var name = FR.leagueName(season, id);
     var cls = pots ? (pots[id] === 'am' ? ' am' : ' pro') : '';
     return '<i class="lvl' + cls + '" title="' + esc(name + (pots ? (pots[id] === 'am' ? ' · Amateurtopf' : ' · Profitopf') : '')) + '">' + esc(name) + '</i>';
   };
@@ -346,8 +346,8 @@
     if (!FR.progress(cur).done) { UI.toast('Erst wenn alle Spiele gespielt sind'); return; }
     if (!FR.transitionPlan(cur).complete) {
       var open = FR.openPicks(cur), next = FR.seasonName(cur.year + 1);
-      if (!open) { UI.go('#/abschluss'); UI.toast('Bei den Aufsteigern aus der Amateurliga stimmt die Zahl nicht'); return; }
-      UI.confirm('Saison ' + next + ' starten?', (open === 1 ? 'Ein Aufsteiger' : open + ' Aufsteiger') + ' aus der Amateurliga ' + (open === 1 ? 'ist' : 'sind') + ' noch nicht gewählt. Die freien Plätze werden mit den Vereinen mit dem meisten Ansehen aufgefüllt. Selbst wählen kannst du im Saisonabschluss.',
+      if (!open) { UI.go('#/abschluss'); UI.toast('Bei den Aufsteigern aus den Amateurligen stimmt die Zahl nicht'); return; }
+      UI.confirm('Saison ' + next + ' starten?', (open === 1 ? 'Ein Aufsteiger' : open + ' Aufsteiger') + ' aus den Amateurligen ' + (open === 1 ? 'ist' : 'sind') + ' noch nicht gewählt. Die freien Plätze werden mit den Vereinen mit dem meisten Ansehen aufgefüllt. Selbst wählen kannst du im Saisonabschluss.',
         'Auffüllen und starten', function () { FR.fillPicks(cur); UI.startNextSeason(); }, function () {});
       return;
     }

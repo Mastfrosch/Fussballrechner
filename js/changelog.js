@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '03:06', punkte: [
+      'Terminierung: nie dreimal hintereinander gilt nur noch für Topspiel-Termine; Konferenz und regional beliebig oft',
+      'Amateurligen je Bundesland (Amateurliga Bayern, Amateurliga Berlin …), so auch im DFB-Pokal, auf den Vereinsseiten und im Ansehen',
+      'Saisonhistorie: Spalte „Wechsel“ entfernt, dafür ist der Platz farbig (Aufstieg/Meister grün, Abstieg rot usw.)'
+    ] },
     { d: '2026-12-20', t: '02:46', punkte: [
       'Terminierung ohne Quoten: Topspiel = attraktivste erlaubte Partie, regional = kürzeste Anreise, dann Konferenz',
       'Grenzen: höchstens 3 Topspiele je Verein und Block (2 bei nur einem Topspiel), nie 3× hintereinander derselbe Termin',
