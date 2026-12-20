@@ -46,49 +46,38 @@
     }).join('') || '<div class="empty">Kein Verein gefunden.</div>';
   };
 
-  // ---------- Derbys und besondere Duelle (Liste zum Prüfen, noch ohne Wirkung im Rechner) ----------
-  // Je Verein: belegte Derbys, besondere Duelle, Ostduell (Traditionsvereine der DDR-Oberliga untereinander),
-  // Stadtderby-Regel (Berlin, Hamburg, Bremen) und Fanfreundschaften, die bewusst kein Derby sind
-  FR.derbyCity = function (id) {
-    var t = FR.team(id), c = FR.DERBY_CITY && FR.DERBY_CITY[t.bl];
-    if (!c || (FR.DERBY_NOT_CITY || []).some(function (w) { return t.name.indexOf(w) >= 0; })) return '';
-    return c;
-  };
-  FR.derbyMap = function () {
-    if (FR._derbyMap) return FR._derbyMap;
-    var m = {};
-    var get = function (id) { return m[id] || (m[id] = { D: [], B: [], FF: [] }); };
+  // ---------- Derbys und Duelle (Liste zum Prüfen, noch ohne Wirkung im Rechner) ----------
+  // Je Verein: recherchierte Derbys, Duelle (feste Namen wie Der Klassiker, dazu Fränkisches Duell, Landesduell, Ostduell)
+  // und Stadtderbys/Stadtduelle. Die Regeln stehen in js/derbys.js (FR.duelOf).
+  UI.derbyPage = function () {
+    var season = FR.current(FR.state), rep = FR.ansehenAt(season.year);
+    var f = UI.opts.derbyLiga || 'all', st = UI.opts.derbyState || '', art = UI.opts.derbyArt || '';
+    var byRank = function (a, b) { return FR.levelOf(season, a) - FR.levelOf(season, b) || (rep[b] || 0) - (rep[a] || 0); };
+    var map = {};
+    var get = function (id) { return map[id] || (map[id] = { D: [], S: [], B: [] }); };
     (FR.DERBYS || []).forEach(function (p) {
       if (!FR.TEAMS[p[0]] || !FR.TEAMS[p[1]]) return;
       get(p[0])[p[2]].push({ id: p[1], name: p[3], src: p[4] });
       get(p[1])[p[2]].push({ id: p[0], name: p[3], src: p[4] });
     });
-    (FR.FANFREUNDE || []).forEach(function (p) {
-      if (!FR.TEAMS[p[0]] || !FR.TEAMS[p[1]]) return;
-      get(p[0]).FF.push(p[1]); get(p[1]).FF.push(p[0]);
-    });
-    return (FR._derbyMap = m);
-  };
-  UI.derbyPage = function () {
-    var season = FR.current(FR.state), rep = FR.ansehenAt(season.year);
-    var map = FR.derbyMap(), ost = {}, ostList = (FR.OST_TRAD || []).filter(function (id) { return FR.TEAMS[id]; });
-    ostList.forEach(function (id) { ost[id] = 1; });
-    var f = UI.opts.derbyLiga || 'all', st = UI.opts.derbyState || '', art = UI.opts.derbyArt || '';
-    var byRank = function (a, b) { return FR.levelOf(season, a) - FR.levelOf(season, b) || (rep[b] || 0) - (rep[a] || 0); };
-    var has = function (id) { var e = map[id]; return !!(ost[id] || (e && (e.D.length || e.B.length))); };
+    var empty = { D: [], S: [], B: [] };
+    var known = function (id) { var e = map[id]; return !!(e && (e.D.length || e.S.length || e.B.length)); };
+    var leagueIds = [];
+    FR.LEAGUES.forEach(function (l) { leagueIds = leagueIds.concat(season.leagues[l.id].teams); });
+    leagueIds.sort(byRank);
     var ids;
-    if (f === 'all') ids = FR.TEAM_LIST.map(function (t) { return t.id; }).filter(function (id) { return has(id) || (FR.leagueOf(season, id) && FR.derbyCity(id)); });
-    else if (f === 'AM') ids = FR.poolOf(season).filter(has);
+    if (f === 'all') ids = leagueIds.concat(FR.poolOf(season).filter(known));
+    else if (f === 'AM') ids = FR.poolOf(season).filter(known);
     else ids = season.leagues[f].teams.slice();
     if (st) ids = ids.filter(function (id) { return FR.team(id).bl === st; });
-    var empty = { D: [], B: [], FF: [] };
     ids = ids.filter(function (id) {
       var e = map[id] || empty;
       if (art === 'D') return e.D.length > 0;
+      if (art === 'S') return e.S.length > 0 || !!FR.cityOf(id);
       if (art === 'B') return e.B.length > 0;
-      if (art === 'O') return !!ost[id];
-      if (art === 'S') return !!FR.derbyCity(id);
-      if (art === 'X') return !e.D.length && !e.B.length && !ost[id] && !FR.derbyCity(id);
+      if (art === 'F') return FR.isFranken(id);
+      if (art === 'O') return FR.isOst(id);
+      if (art === 'X') return !e.D.length && !e.S.length;
       return true;
     }).sort(byRank);
     var list = function (arr) {
@@ -96,32 +85,41 @@
         return '<div class="dby" title="Quelle: ' + esc(x.src) + '">' + UI.club(x.id) + (x.name ? '<span class="dby-n">' + esc(x.name) + '</span>' : '<span class="dby-n none">kein fester Name</span>') + '</div>';
       }).join('');
     };
+    // Regel-Duell als Marke; beim Überfahren die Ligavereine, gegen die es genau dieses Duell ist
+    var chip = function (id, name, pool) {
+      var others = pool.filter(function (o) { if (o === id) return false; var d = FR.duelOf(id, o); return d && d.name === name; });
+      return '<span class="dby-tag" title="' + esc(others.length ? name + ' gegen: ' + others.map(FR.nameOf).join(', ') : name + ': derzeit kein Gegner in den Ligen') + '">' + esc(name) + ' · ' + others.length + '</span>';
+    };
+    var dash = '<span class="muted">–</span>';
     var rows = ids.map(function (id) {
-      var e = map[id] || empty, lid = FR.leagueOf(season, id), city = FR.derbyCity(id);
-      var others = ost[id] ? ostList.filter(function (o) { return o !== id; }).sort(byRank) : [];
+      var e = map[id] || empty, lid = FR.leagueOf(season, id), t = FR.team(id), city = FR.cityOf(id);
+      var duels = [];
+      if (FR.isFranken(id)) duels.push(chip(id, 'Fränkisches Duell', leagueIds));
+      if (FR.LAND_DUELL[t.bl]) duels.push(chip(id, FR.LAND_DUELL[t.bl], leagueIds));
+      if (FR.isOst(id)) duels.push(chip(id, 'Ostduell', leagueIds));
+      var cityPart = city ? chip(id, 'Stadtduell ' + city, FR.CITY_CLUBS[city]) : '';
       return '<tr data-name="' + esc(FR.nameOf(id).toLowerCase()) + '"><td class="l">' + UI.clubSub(id) + '</td>' +
         '<td class="l">' + (lid ? UI.leagueLink(lid) : esc(FR.amName(id))) + '</td>' +
-        '<td class="l">' + (list(e.D) || '<span class="muted">–</span>') + '</td>' +
-        '<td class="l">' + (list(e.B) || '<span class="muted">–</span>') + '</td>' +
-        '<td class="l">' + (others.length ? '<span class="dby-tag" title="' + esc('Ostduell gegen: ' + others.map(FR.nameOf).join(', ')) + '">Ostduell · ' + others.length + ' Vereine</span>' : '<span class="muted">–</span>') + '</td>' +
-        '<td class="l">' + (city ? '<span class="dby-tag" title="' + esc('Gegen jeden anderen Verein aus ' + FR.team(id).bl) + '">' + esc(city) + '</span>' : '<span class="muted">–</span>') + '</td>' +
-        '<td class="l">' + (e.FF.length ? e.FF.slice().sort(byRank).map(function (o) { return UI.club(o); }).join('<br>') : '<span class="muted">–</span>') + '</td></tr>';
+        '<td class="l">' + (list(e.D) || dash) + '</td>' +
+        '<td class="l">' + (list(e.B) + (duels.length ? '<div class="dby-tags">' + duels.join('') + '</div>' : '') || dash) + '</td>' +
+        '<td class="l">' + (list(e.S) + (cityPart ? '<div class="dby-tags">' + cityPart + '</div>' : '') || dash) + '</td></tr>';
     }).join('');
-    var nD = 0, nB = 0;
-    (FR.DERBYS || []).forEach(function (p) { if (p[2] === 'D') nD++; else nB++; });
+    var n = { D: 0, S: 0, B: 0 };
+    (FR.DERBYS || []).forEach(function (p) { n[p[2]]++; });
     var opts = [['all', 'Alle Ligen']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]);
-    var arts = [['', 'Alle Einträge'], ['D', 'Mit Derby'], ['B', 'Mit besonderem Duell'], ['O', 'Ostduell'], ['S', 'Stadtderby-Regel'], ['X', 'Ohne Eintrag']];
+    var arts = [['', 'Alle'], ['D', 'Mit Derby'], ['S', 'Mit Stadtderby/-duell'], ['B', 'Mit Duell mit Namen'], ['F', 'Fränkisches Duell'], ['O', 'Ostduell'], ['X', 'Ohne Derby']];
     var sel = function (act, cur, list) { return '<select class="field" data-act-change="' + act + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
-    return '<div class="page-head"><h1>Vereine</h1><span class="sub">' + nD + ' Derbys · ' + nB + ' besondere Duelle</span><span class="grow"></span>' +
+    return '<div class="page-head"><h1>Vereine</h1><span class="sub">' + n.D + ' Derbys · ' + n.S + ' Stadtderbys · ' + n.B + ' Duelle mit Namen</span><span class="grow"></span>' +
       '<input class="field" placeholder="Verein suchen" data-filter="derbys" style="width:240px">' +
       sel('derbyLiga', f, opts) +
       '<select class="field" data-act-change="derbyState"><option value="">Alle Bundesländer</option>' + FR.STATES.map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>' +
       sel('derbyArt', art, arts) + '</div>' +
       UI.vereineTabs('derbys') +
-      '<p class="note">Zum Prüfen, noch ohne Wirkung im Rechner. <b>Derby</b>: Duell mit räumlicher Nähe. <b>Besonderes Duell</b>: Rivalität ohne Nähe. ' +
-      '<b>Ostduell</b>: Traditionsvereine aus der DDR-Oberliga untereinander. <b>Stadtderby-Regel</b>: Vereine aus Berlin, Hamburg oder Bremen untereinander. Fahre über einen Eintrag, um die Quelle zu sehen.</p>' +
-      '<div class="card"><div class="card-body flush"><table class="t dbt" id="derbyRows"><thead><tr><th class="l">Verein</th><th class="l">Liga</th><th class="l">Derbys</th><th class="l">Besondere Duelle</th><th class="l">Ostduell</th><th class="l">Stadtderby</th><th class="l">Fanfreundschaft (kein Derby)</th></tr></thead><tbody>' +
-      (rows || '<tr><td class="l" colspan="7"><div class="empty">Keine Vereine für diese Auswahl.</div></td></tr>') + '</tbody></table></div></div>';
+      '<p class="note">Zum Prüfen, noch ohne Wirkung im Rechner. <b>Derby</b>: belegte Rivalität mit Nähe (Quelle beim Überfahren). ' +
+      '<b>Duell</b>: Paarung mit festem Namen (Der Klassiker) oder nach Gegend: Fränkisches Duell, Landesduell (z. B. Sachsenduell, Bayernduell), Ostduell. ' +
+      '<b>Stadtderby</b>: belegt; <b>Stadtduell</b>: sonst jede Paarung aus derselben Stadt. Es gilt immer das Engste: Stadtderby, Derby, Duell mit Namen, Stadtduell, Fränkisches Duell, Landesduell, Ostduell. Die Zahl an einer Marke sagt, gegen wie viele Vereine sie gilt (Stadtduell: alle Vereine der Stadt, sonst die Ligavereine); beim Überfahren stehen sie da.</p>' +
+      '<div class="card"><div class="card-body flush"><table class="t dbt" id="derbyRows"><thead><tr><th class="l">Verein</th><th class="l">Liga</th><th class="l">Derbys</th><th class="l">Duelle</th><th class="l">Stadtderby / Stadtduell</th></tr></thead><tbody>' +
+      (rows || '<tr><td class="l" colspan="5"><div class="empty">Keine Vereine für diese Auswahl.</div></td></tr>') + '</tbody></table></div></div>';
   };
   UI.actions.derbyLiga = function (el) { UI.opts.derbyLiga = el.value; UI.render(); };
   UI.actions.derbyState = function (el) { UI.opts.derbyState = el.value; UI.render(); };

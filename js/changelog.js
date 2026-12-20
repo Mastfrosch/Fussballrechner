@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '18:12', punkte: [
+      'Vereine → Derbys neu geordnet: Derbys, Duelle (Der Klassiker, Fränkisches Duell, Landesduell wie Sachsen- oder Bayernduell, Ostduell) und Stadtderby/Stadtduell',
+      'Es gilt immer das Engste; beim Überfahren einer Marke stehen die Gegner da. Fanfreundschaften entfernt'
+    ] },
     { d: '2026-12-20', t: '18:04', punkte: [
       'Neu: Vereine → Derbys zum Prüfen: für jeden Verein Derbys mit Namen, besondere Duelle, Ostduell, Stadtderby und Fanfreundschaften; Filter nach Verein, Liga, Bundesland und Art, Quelle beim Überfahren',
       'Chronik ausgebaut: Herbstmeister, Rote Laterne, Abstiegskampf und Rettung, Rekorde, Serien, Kantersiege, erste Saisonsiege, Titelverteidiger raus, letzter Amateur, Finaltag; nach Wettbewerb gruppiert, „Nur Wichtiges“ und „Mein Verein“, Klick führt zum Spiel'

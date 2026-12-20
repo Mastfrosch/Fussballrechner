@@ -69,7 +69,17 @@ Auf jeder Vereinsseite kannst du einen Verein als deinen merken (☆). Er steht 
 
 ## Derbys
 
-Vereine → Derbys listet für jeden Verein die recherchierten Derbys (mit Namen, z. B. Sachsenderby, Westsachsenderby) und besonderen Duelle (Rivalität ohne Nähe, z. B. Der Klassiker, Elbe-Clásico). Dazu zwei Regeln: Ostduell (Traditionsvereine aus der DDR-Oberliga untereinander) und Stadtderby (Vereine aus Berlin, Hamburg oder Bremen untereinander). Fanfreundschaften stehen daneben, sind aber bewusst kein Derby. Filter nach Verein, Liga, Bundesland und Art; beim Überfahren eines Eintrags steht die Quelle da. Die Liste ist zum Prüfen und wirkt sich im Rechner noch nicht aus (`js/derbys.js`).
+Vereine → Derbys zeigt für jeden Verein, welche Paarungen besonders sind. Es gilt immer das Engste:
+
+1. **Stadtderby**: recherchiert und belegt (z. B. Münchner Stadtderby, Leipziger Stadtderby)
+2. **Derby**: recherchierte Rivalität mit Nähe, meist mit Namen (z. B. Sachsenderby, Westsachsenderby, Revierderby)
+3. **Duell mit festem Namen**: Der Klassiker, Nord-Süd-Gipfel, Nord-Süd-Klassiker, Elbe-Clásico, Nordostderby
+4. **Stadtduell**: jede andere Paarung aus derselben Stadt (aus Vereinsnamen und Stadionlage; Berlin, Hamburg und Bremen nach Bundesland)
+5. **Fränkisches Duell**: beide aus Ober-, Mittel- oder Unterfranken
+6. **Landesduell**: beide aus demselben Bundesland (Sachsenduell, Bayernduell, NRW-Duell …)
+7. **Ostduell**: beide aus den ostdeutschen Ländern oder dem früheren Ost-Berlin
+
+Filter nach Verein, Liga, Bundesland und Art; beim Überfahren steht die Quelle oder die Gegner. Die Liste ist zum Prüfen und wirkt sich im Rechner noch nicht aus (`js/derbys.js`, `FR.duelOf`).
 
 ## Saisonwechsel
 
@@ -114,7 +124,7 @@ Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regiona
 - `data.js`, `koordinaten.js`, `wappen/`: Vereine, Sitz, Stadion, Wappen
 - `js/historie.js`, `js/start.js`: reale Platzierungen und Startaufstellung (erzeugt mit `tools/build-history.js` und `tools/build-start.js`)
 - `js/titel.js`: reale Endspiele und Titel (erzeugt mit `tools/build-titles.js` aus `tools/landespokal-real.js`, `tools/meister-real.json` und `tools/ddr-meister-real.json`)
-- `js/derbys.js`: Derbys, besondere Duelle, Ost-Traditionsvereine und Fanfreundschaften mit Quellen
+- `js/derbys.js`: Derbys und Stadtderbys mit Quellen, Städte, Franken, Landes- und Ostduell
 - `js/config.js` … `js/game.js`: Regeln, Spielpläne, Tabellen, Pokale, Ansehen, Statistik, Speichern
 - `js/ui-*.js`, `css/app.css`: Oberfläche (`js/ui-menu.js`: Hauptmenü, Speichern & Laden, Einstellungen, `js/changelog.js`: Neuigkeiten)
 - `manifest.webmanifest`, `sw.js`, `icon-*.png`: Installation als App und Nutzung ohne Internet

@@ -974,4 +974,5 @@ body.dash-dragging { cursor: grabbing; }
 .dby-n { font-size: 12px; color: var(--mute); white-space: nowrap; }
 .dby-n::before { content: '· '; }
 .dby-n.none { font-style: italic; }
+.dby-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0; }
 .dby-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--soft); font-size: 12px; font-weight: 700; white-space: nowrap; cursor: help; }
