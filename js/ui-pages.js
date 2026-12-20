@@ -357,7 +357,10 @@
       if (g.kind === 'konf') r.push(['konf', 'Konferenz']);
       // Grenzen, die dieses Spiel betroffen haben
       if (g.kind !== 'top' && !g.opener && g.tvRank < worstTop) {
-        if (g.capped.length) r.push(['cap', 'Grenze: ' + names(g.capped) + (g.capped.length > 1 ? ' hatten' : ' hatte') + ' in diesem Block schon ' + W.cap + ' Topspiele']);
+        if (g.capped.length) g.capped.forEach(function (id) {
+          var ds = W.topDays[id] || [];
+          r.push(['cap', 'Grenze: ' + FR.shortName(id) + ' hat ' + (ds.length > W.cap ? ds.length : 'seine ' + W.cap) + ' Topspiele des Blocks am ' + ds.slice(0, -1).join('., ') + (ds.length > 1 ? '. und ' : '') + ds[ds.length - 1] + '. Spieltag']);
+        });
         else if (g.twice.some(function (t) { return W.slots[t.k].kind === 'top'; })) r.push(['cap', names(g.twice.map(function (t) { return t.id; })) + ' wäre sonst 3× hintereinander im selben Topspiel-Termin']);
         else if (opener) r.push(['fair', 'Hätte ins Topspiel gepasst, aber am Freitag eröffnet der Meister']);
       }
@@ -393,7 +396,7 @@
     var games = season.leagues[lid].teams.length / 2, tops = slots.filter(function (o) { return o.kind === 'top'; });
     var mainTop = tops.slice().sort(function (a, b) { return b.w - a.w; })[0];
     var RULE = {
-      top: function (o) { return 'Das ' + (tops.length > 1 ? (o === mainTop ? 'attraktivste' : 'zweitattraktivste') : 'attraktivste') + ' Spiel des Spieltags' + (o.opener ? '; am 1. Spieltag eröffnet hier der Meister die Saison' : ''); },
+      top: function (o) { return (tops.length > 1 ? (o === mainTop ? 'Das attraktivere der beiden Topspiele des Spieltags' : 'Das zweite Topspiel des Spieltags') : 'Das Topspiel des Spieltags') + ' (welche Partien Topspiele werden, entscheidet der ganze Block)' + (o.opener ? '; am 1. Spieltag eröffnet hier der Meister die Saison' : ''); },
       reg: function () { return 'Kurze Anreise: gleiches Bundesland bevorzugt, möglichst nicht weiter als 300 km'; },
       konf: function (o) { return o.cap > 1 ? 'Mehrere Spiele gleichzeitig, ohne besondere Regel' : 'Ohne besondere Regel'; }
     };
@@ -406,12 +409,12 @@
       ['Blöcke', '1.–6. Spieltag zum Saisonstart, danach je 4 Spieltage bis zum Ende der Hinrunde (' + half + '. Spieltag). Mit der Rückrunde beginnt es neu: ' + (half + 1) + '.–' + (half + 4) + '. Spieltag und so weiter. Ein einzelner übriger Spieltag hängt am Block davor.'],
       ['Spielplan', 'Jede Saison und jede neue Fußballwelt bekommt einen eigenen, zufällig ausgelosten Spielplan. So ist nicht jedes Jahr dasselbe Spiel am 1. Spieltag das Topspiel.'],
       ['Terminieren', 'Der Knopf „Jetzt Sp. 1–6 terminieren“ (die Spieltage des nächsten Blocks) legt die Anstoßzeiten fest. Der erste Block geht sofort, jeder weitere erst, wenn der Block davor fertig gespielt ist. Bis dahin steht im Spielplan „Termin noch offen“.'],
-      ['Topspiele', 'Die attraktivste Partie, die die Grenzen erlaubt. Anziehungskraft eines Vereins: Ansehen und sportlicher Erfolg (Tabellenplatz und die letzten 5 Spiele beim Terminieren' + (season === FR.state.seasons[0] ? '' : ', beim ersten Block die Saison davor') + '). Zum Saisonstart zählt das Ansehen 80 %, mit der Saison verschiebt es sich bis 80 % Erfolg am Ende. Am besten sind beide Vereine stark; Derbys (unter 60 km) und Spiele unter den ersten Drei zählen extra.'],
+      ['Topspiele', 'Der Rechner schaut sich alle Partien des Blocks an und wählt die Topspiele so, dass im ganzen Block zusammen die meiste Anziehungskraft oben steht; erst dann kommen sie auf die Spieltage. Ein Verein bekommt seine Topspiele also bei seinen attraktivsten Partien des Blocks und nicht einfach an den ersten Spieltagen; ein Spieltag mit wenig anderen starken Partien zählt dabei mit. Anziehungskraft eines Vereins: Ansehen und sportlicher Erfolg (Tabellenplatz und die letzten 5 Spiele beim Terminieren' + (season === FR.state.seasons[0] ? '' : ', beim ersten Block die Saison davor') + '). Zum Saisonstart zählt das Ansehen 80 %, mit der Saison verschiebt es sich bis 80 % Erfolg am Ende. Am besten sind beide Vereine stark; Derbys (unter 60 km) und Spiele unter den ersten Drei zählen extra.'],
       ['Regional', 'Die kürzeste Anreise, die die Grenzen erlaubt, gleiches Bundesland bevorzugt. Je später der Anstoß, desto kürzer muss der Weg sein: der späteste regionale Termin wird zuerst vergeben (So 19:30 nur die nächsten, etwa bis 120 km; So 13:30 auch weiter, etwa bis 300 km).'],
       ['Konferenz', 'Alle übrigen Spiele, ohne besondere Regel.'],
-      ['Grenzen', 'Höchstens ' + FR.topCap(lid) + ' Topspiele je Verein und Block' + (FR.topCap(lid) === 2 ? ' (nur ein Topspiel je Spieltag)' : '') + '. Nie dreimal hintereinander derselbe Topspiel-Termin (zweimal Samstag und dann Freitag geht). In Konferenz und regional gibt es keine solche Grenze. Stößt eine Partie an eine Grenze, wird sie übersprungen und die nächste rückt nach.'],
+      ['Grenzen', 'Höchstens ' + FR.topCap(lid) + ' Topspiele je Verein und Block' + (FR.topCap(lid) === 2 ? ' (nur ein Topspiel je Spieltag)' : '') + ', verteilt auf den ganzen Block. Nie dreimal hintereinander derselbe Topspiel-Termin (zweimal Samstag und dann Freitag geht). In Konferenz und regional gibt es keine solche Grenze. Stößt eine Partie an eine Grenze, rückt die nächste nach.'],
       ['Keine Quoten', 'Niemand rutscht wegen einer Quote in einen Termin. Alles ist organisch: Topspiel nach Anziehungskraft, regional nach Anreise, nur die Grenzen greifen. Wer nie attraktiv genug ist, hat eben kein Topspiel.'],
-      ['Reihenfolge', 'Je Spieltag: erst die Topspiele (das wichtigere zuerst), dann die regionalen Termine (der späteste zuerst), dann die Konferenz mit dem Rest.']
+      ['Reihenfolge', 'Erst die Topspiele für den ganzen Block, dann je Spieltag: die Topspiele auf ihre Termine (die attraktivere Partie aufs wichtigere Topspiel), die regionalen Termine (der späteste zuerst), die Konferenz mit dem Rest.']
     ];
     return '<div class="card"><div class="card-head"><h2>Ansetzungsregeln</h2><span class="grow"></span><span class="muted">' + esc(FR.L[lid].name) + ' · ' + games + ' Spiele je Spieltag</span></div>' +
       '<div class="card-body flush">' + table + '</div><div class="card-body"><dl class="rules">' + li.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl></div></div>';

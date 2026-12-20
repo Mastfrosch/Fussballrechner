@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '20:49', punkte: [
+      'Terminierung: Die Topspiele werden jetzt für den ganzen Block ausgewählt. Der Rechner schaut sich alle Partien des Blocks an, und ein Verein wie Bayern bekommt seine Topspiele bei seinen attraktivsten Partien statt immer an den ersten drei Spieltagen',
+      'Gilt ab dem nächsten Block, den du terminierst; schon angesetzte Spieltage bleiben. „Warum so terminiert?“ zeigt, an welchen Spieltagen ein Verein seine Topspiele des Blocks hat'
+    ] },
     { d: '2026-12-20', t: '20:18', punkte: [
       'Derbys entfernt: der Reiter unter Vereine und alles dazu ist wieder raus'
     ] },

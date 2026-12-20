@@ -304,36 +304,118 @@
     return { cnt: cnt, hist: hist };
   }
 
-  // Einen Block ansetzen, organisch und Schritt für Schritt je Spieltag:
-  //   1. Topspiele (das wichtigere zuerst): die attraktivste Partie, die die Grenzen erlaubt; am 1. Spieltag eröffnet
-  //      der Meister am Freitag.
-  //   2. Regionale Termine (der späteste zuerst): die kürzeste Anreise, die die Grenzen erlaubt.
-  //   3. Konferenz: der Rest, so verteilt, dass möglichst niemand dreimal hintereinander denselben Termin hat.
-  // Keine Quoten. Grenzen: höchstens 3 Topspiele je Verein und Block (2 bei nur einem Topspiel je Spieltag), nie dreimal
-  // hintereinander derselbe Termin. Wer an eine Grenze stößt, wird übersprungen, die nächste Partie rückt nach.
+  // Einen Block ansetzen:
+  //   0. Topspiele für den ganzen Block auswählen (FR.pickBlockTops): der Rechner schaut sich alle Partien des Blocks an
+  //      und nimmt die Auswahl mit der größten Anziehungskraft insgesamt, so viele je Spieltag wie Topspiel-Termine,
+  //      höchstens 3 je Verein (2 bei nur einem Topspiel je Spieltag). Ein Verein bekommt seine Topspiele also bei seinen
+  //      attraktivsten Partien des Blocks, nicht einfach an den ersten Spieltagen. Am 1. Spieltag eröffnet der Meister.
+  //   Dann je Spieltag:
+  //   1. Die ausgewählten Topspiele auf die Topspiel-Termine (das attraktivere aufs wichtigere), nie dreimal
+  //      hintereinander derselbe Topspiel-Termin; passt keins, rückt die nächste Partie nach.
+  //   2. Regionale Termine (der späteste zuerst): die kürzeste Anreise.
+  //   3. Konferenz: der Rest.
+  // Keine Quoten.
   var HARD = 1000;
+  function dayCols(slots, n) {
+    var cols = [];
+    slots.forEach(function (o) { for (var i = 0; i < o.cap; i++) cols.push(o); });
+    while (cols.length > n) {
+      var drop = -1;
+      for (var q = cols.length - 1; q >= 0; q--) if (cols[q].main) { drop = q; break; }
+      if (drop < 0) drop = cols.length - 1;
+      cols.splice(drop, 1);
+    }
+    while (cols.length < n) cols.push(slots.filter(function (o) { return o.main; })[0] || slots[0]);
+    return cols;
+  }
+  // Auswahl der Topspiele eines Blocks. items: [{ d, gi, h, a, v }], need: {d: Zahl der Topspiele}, forced: Liste von items,
+  // die fest dabei sind (Eröffnungsspiel). Erst gierig nach Anziehungskraft, dann Tausch, solange die Summe steigt:
+  // eine Partie gegen eine andere desselben Spieltags oder zwei Partien über zwei Spieltage hinweg (so wandert ein Topspiel
+  // eines Vereins dorthin, wo es am meisten bringt). Ergebnis: Liste der ausgewählten items.
+  FR.pickBlockTops = function (items, need, cap, forced) {
+    var cnt = {}, dayN = {}, chosen = [], on = new Set();
+    var add = function (it) { on.add(it); chosen.push(it); cnt[it.h] = (cnt[it.h] || 0) + 1; cnt[it.a] = (cnt[it.a] || 0) + 1; dayN[it.d] = (dayN[it.d] || 0) + 1; };
+    var del = function (it) { on.delete(it); chosen.splice(chosen.indexOf(it), 1); cnt[it.h]--; cnt[it.a]--; dayN[it.d]--; };
+    (forced || []).forEach(add);
+    var byV = items.slice().sort(function (x, y) { return y.v - x.v; });
+    byV.forEach(function (it) {
+      if (on.has(it) || (dayN[it.d] || 0) >= (need[it.d] || 0)) return;
+      if ((cnt[it.h] || 0) < cap && (cnt[it.a] || 0) < cap) add(it);
+    });
+    // Spieltage, an denen jede Partie an die Grenze stößt: die attraktivste trotzdem (wie bisher „rückt nach“)
+    byV.forEach(function (it) { if (!on.has(it) && (dayN[it.d] || 0) < (need[it.d] || 0)) add(it); });
+    // passen die Vereine nach dem Tausch (raus: out, rein: inn) noch unter die Grenze?
+    var fits = function (out, inn) {
+      var dl = {};
+      out.forEach(function (x) { dl[x.h] = (dl[x.h] || 0) - 1; dl[x.a] = (dl[x.a] || 0) - 1; });
+      inn.forEach(function (x) { dl[x.h] = (dl[x.h] || 0) + 1; dl[x.a] = (dl[x.a] || 0) + 1; });
+      return Object.keys(dl).every(function (id) { return dl[id] <= 0 || (cnt[id] || 0) + dl[id] <= cap; });
+    };
+    var fixed = new Set(forced || []);
+    for (var round = 0; round < 60; round++) {
+      var best = null, bestGain = 1e-9;
+      var free = items.filter(function (x) { return !on.has(x); }), mov = chosen.filter(function (x) { return !fixed.has(x); });
+      var freeBy = {};
+      free.forEach(function (u) { (freeBy[u.d] || (freeBy[u.d] = [])).push(u); });
+      mov.forEach(function (s) {
+        // eine gegen eine am selben Spieltag
+        (freeBy[s.d] || []).forEach(function (u) {
+          var g = u.v - s.v;
+          if (g > bestGain && fits([s], [u])) { bestGain = g; best = [[s], [u]]; }
+        });
+        // zwei über zwei Spieltage: s (Tag 1) raus, u (Tag 2) rein, s2 (Tag 2) raus, u2 (Tag 1) rein
+        free.forEach(function (u) {
+          if (u.d === s.d) return;
+          if (!(u.h === s.h || u.h === s.a || u.a === s.h || u.a === s.a)) return; // nur sinnvoll, wenn ein Verein wandert
+          mov.forEach(function (s2) {
+            if (s2 === s || s2.d !== u.d) return;
+            var g0 = u.v - s.v - s2.v;
+            (freeBy[s.d] || []).forEach(function (u2) {
+              if (u2 === u) return;
+              var g = g0 + u2.v;
+              if (g > bestGain && fits([s, s2], [u, u2])) { bestGain = g; best = [[s, s2], [u, u2]]; }
+            });
+          });
+        });
+      });
+      if (!best) break;
+      best[0].forEach(del); best[1].forEach(add);
+    }
+    return chosen;
+  };
   function scheduleBlock(season, lid, blk, prev) {
     var W = FR.TERMIN_W, pack = season.leagues[lid], days = pack.days, nd = days.length, finalFrom = nd - FR.FINAL_DAYS;
     var slots = slotObjs(lid), P = clubPull(season, lid, blk, prev), st = slotCounts(pack, slots, blk[0]), cap = FR.topCap(lid);
     var tags = blk[0] === 0 ? FR.seasonTags(season, prev === undefined ? (function () { var i = FR.state.seasons.indexOf(season); return i > 0 ? FR.state.seasons[i - 1] : null; })() : prev) : {};
     var champ = Object.keys(tags).filter(function (id) { return tags[id].indexOf('M') >= 0; })[0];
-    var tops = {}; // Topspiele je Verein in diesem Block
-    for (var d = blk[0]; d < Math.min(blk[1], finalFrom); d++) {
-      var games = days[d], n = games.length, rnd = FR.rng(FR.seedOf(lid + season.year + ':' + d + (season.salt ? ':' + season.salt : '')));
-      var cols = [];
-      slots.forEach(function (o) { for (var i = 0; i < o.cap; i++) cols.push(o); });
-      while (cols.length > n) {
-        var drop = -1;
-        for (var q = cols.length - 1; q >= 0; q--) if (cols[q].main) { drop = q; break; }
-        if (drop < 0) drop = cols.length - 1;
-        cols.splice(drop, 1);
-      }
-      while (cols.length < n) cols.push(slots.filter(function (o) { return o.main; })[0] || slots[0]);
-      var tie = games.map(function () { return rnd() * 1e-6; }), at = games.map(function () { return null; });
+    var end = Math.min(blk[1], finalFrom), info = {}, items = [], need = {}, forced = [], d;
+    // 0. Topspiele für den ganzen Block
+    for (d = blk[0]; d < end; d++) {
+      var g0 = days[d], rnd0 = FR.rng(FR.seedOf(lid + season.year + ':' + d + (season.salt ? ':' + season.salt : '')));
+      var cols0 = dayCols(slots, g0.length), tie0 = g0.map(function () { return rnd0() * 1e-6; });
+      info[d] = { rnd: rnd0, cols: cols0, tie: tie0, items: [] };
+      need[d] = cols0.filter(function (o) { return o.kind === 'top'; }).length;
+      g0.forEach(function (m, gi) {
+        var it = { d: d, gi: gi, h: m[0], a: m[1], v: topValue(m[0], m[1], P) + tie0[gi] };
+        items.push(it); info[d].items[gi] = it;
+      });
+    }
+    var opener = null;
+    if (blk[0] === 0 && champ && info[0] && slots.some(function (o) { return o.kind === 'top' && o.opener; })) {
+      var cg = days[0].map(function (m) { return m[0] === champ || m[1] === champ; }).indexOf(true);
+      if (cg >= 0) { opener = info[0].items[cg]; forced.push(opener); }
+    }
+    var picked = FR.pickBlockTops(items, need, cap, forced), sel = new Set(picked);
+    var tops = {}; // Topspiele je Verein in diesem Block (beim Verteilen)
+    for (d = blk[0]; d < end; d++) {
+      var games = days[d], I = info[d], rnd = I.rnd, cols = I.cols, tie = I.tie, at = games.map(function () { return null; });
       // nie dreimal hintereinander derselbe Topspiel-Termin; Konferenz und regional ohne Grenze
       var twice = function (id, o) { var h = st.hist[id]; return o.kind === 'top' && !!h && h[d - 1] === o.k && h[d - 2] === o.k; };
+      // Topspiele, die für spätere Spieltage des Blocks schon ausgewählt sind, zählen bei der Grenze mit
+      var later = {};
+      picked.forEach(function (it) { if (it.d > d) { later[it.h] = (later[it.h] || 0) + 1; later[it.a] = (later[it.a] || 0) + 1; } });
       var ok = function (gi, o) {
-        return [games[gi][0], games[gi][1]].every(function (id) { return !(o.kind === 'top' && (tops[id] || 0) >= cap) && !twice(id, o); });
+        return [games[gi][0], games[gi][1]].every(function (id) { return !(o.kind === 'top' && (tops[id] || 0) + (later[id] || 0) >= cap) && !twice(id, o); });
       };
       var pick = function (o, score) {
         var free = games.map(function (m, gi) { return gi; }).filter(function (gi) { return !at[gi]; });
@@ -342,21 +424,24 @@
         if (gi == null) gi = free[0];
         if (gi != null) at[gi] = o;
       };
-      // 1. Topspiele
+      // 1. Topspiele: die für den Block ausgewählten, die attraktivere aufs wichtigere Topspiel
       var topCols = cols.filter(function (o) { return o.kind === 'top'; }).sort(function (x, y) { return y.w - x.w; });
-      if (d === 0 && champ) topCols.forEach(function (o) {
-        if (!o.opener) return;
-        var gi = games.map(function (m) { return m[0] === champ || m[1] === champ; }).indexOf(true);
-        if (gi >= 0 && !at[gi]) { at[gi] = o; topCols = topCols.filter(function (x) { return x !== o; }); }
+      if (opener && opener.d === d) topCols.forEach(function (o) {
+        if (!o.opener || at[opener.gi]) return;
+        at[opener.gi] = o; topCols = topCols.filter(function (x) { return x !== o; });
       });
-      topCols.forEach(function (o) { pick(o, function (gi) { return topValue(games[gi][0], games[gi][1], P); }); });
+      topCols.forEach(function (o) {
+        var mine = I.items.filter(function (it) { return sel.has(it) && !at[it.gi]; }).sort(function (x, y) { return y.v - x.v; });
+        var hit = mine.filter(function (it) { return [it.h, it.a].every(function (id) { return !twice(id, o); }); })[0];
+        if (hit) at[hit.gi] = o;
+        else pick(o, function (gi) { return topValue(games[gi][0], games[gi][1], P); });
+      });
       // 2. Regional, der späteste Termin zuerst
       cols.filter(function (o) { return o.kind === 'reg'; }).sort(function (x, y) { return y.strict - x.strict; })
         .forEach(function (o) { pick(o, function (gi) { return regValueAt(games[gi][0], games[gi][1], o.strict); }); });
       // 3. Konferenz: der Rest, zufällig auf die Konferenz-Termine verteilt
       var restG = games.map(function (m, gi) { return gi; }).filter(function (gi) { return !at[gi]; });
       var restC = cols.filter(function (o) { return o.kind !== 'top' && o.kind !== 'reg'; });
-      var used = cols.filter(function (o) { return o.kind === 'top' || o.kind === 'reg'; }).length;
       // falls Top-/Regional-Plätze leer blieben (zu wenige Spiele), bleiben sie leer; restC hat genau so viele Plätze wie übrig
       restC = restC.slice(0, restG.length);
       while (restC.length < restG.length) restC.push(slots.filter(function (o) { return o.main; })[0] || slots[0]);
@@ -379,7 +464,7 @@
   }
 
   // Warum so terminiert? Für einen angesetzten Block je Spiel: Anziehungskraft (Topspiel-Wert) mit Rang am Spieltag,
-  // Entfernung mit Rang, ob ein Verein diesen Termin zum ersten Mal hat, Eröffnungsspiel. Wird aus dem gespeicherten
+  // Entfernung mit Rang, an welchen Spieltagen des Blocks ein Verein seine Topspiele hat, Eröffnungsspiel. Wird aus dem gespeicherten
   // Spielplan und der Tabelle vor dem Block nachgerechnet.
   FR.terminWhy = function (season, lid, b) {
     var pack = season.leagues[lid], days = pack.days, blocks = FR.blocksOf(days.length), blk = blocks[b];
@@ -387,9 +472,13 @@
     var slots = slotObjs(lid), idx = {}, P = clubPull(season, lid, blk), st = slotCounts(pack, slots, blk[0]), finalFrom = days.length - FR.FINAL_DAYS;
     slots.forEach(function (o) { idx[o.key] = o.k; });
     var tags = blk[0] === 0 ? FR.seasonTags(season) : {}, champ = Object.keys(tags).filter(function (id) { return tags[id].indexOf('M') >= 0; })[0];
-    var out = { block: b, from: blk[0] + 1, to: blk[1], upTo: blk[0], fromTable: P.fromTable, ws: P.ws, cap: FR.topCap(lid), pull: {}, slots: slots, days: [] };
-    var tops = {};
+    var out = { block: b, from: blk[0] + 1, to: blk[1], upTo: blk[0], fromTable: P.fromTable, ws: P.ws, cap: FR.topCap(lid), pull: {}, slots: slots, days: [], topDays: {} };
     pack.teams.forEach(function (id) { out.pull[id] = { A: P.A[id], S: P.S[id], v: P.pull[id] }; });
+    // Topspiele je Verein im ganzen Block (Spieltage), denn ausgewählt wird für den ganzen Block
+    for (var d0 = blk[0]; d0 < Math.min(blk[1], finalFrom); d0++) days[d0].forEach(function (m) {
+      var k = idx[m[4] + '|' + m[5]];
+      if (k != null && slots[k].kind === 'top') [m[0], m[1]].forEach(function (id) { (out.topDays[id] || (out.topDays[id] = [])).push(d0 + 1); });
+    });
     for (var d = blk[0]; d < blk[1]; d++) {
       var games = days[d].map(function (m, i) {
         var k = idx[m[4] + '|' + m[5]];
@@ -398,8 +487,8 @@
       var byTv = games.slice().sort(function (x, y) { return y.tv - x.tv; }), byKm = games.slice().sort(function (x, y) { return (x.km == null ? 9e9 : x.km) - (y.km == null ? 9e9 : y.km); });
       games.forEach(function (g) {
         g.tvRank = byTv.indexOf(g) + 1; g.kmRank = byKm.indexOf(g) + 1;
-        // Grenzen vor diesem Spieltag: Topspiele im Block, zweimal hintereinander derselbe Topspiel-Termin
-        g.capped = [g.m[0], g.m[1]].filter(function (id) { return (tops[id] || 0) >= out.cap; });
+        // Grenzen: Verein hat seine Topspiele des Blocks schon (an anderen Spieltagen), zweimal hintereinander derselbe Topspiel-Termin
+        g.capped = g.kind === 'top' ? [] : [g.m[0], g.m[1]].filter(function (id) { return (out.topDays[id] || []).length >= out.cap; });
         g.twice = [g.m[0], g.m[1]].map(function (id) { var h = st.hist[id] || []; return h[d - 1] != null && h[d - 1] === h[d - 2] && slots[h[d - 1]].kind === 'top' ? { id: id, k: h[d - 1] } : null; }).filter(Boolean);
         g.opener = d === 0 && g.k != null && slots[g.k].opener && champ && (g.m[0] === champ || g.m[1] === champ);
         if (g.k != null && g.kind === 'reg') { g.strict = slots[g.k].strict; g.maxKm = FR.regMaxKm(g.strict); }
@@ -408,7 +497,6 @@
         if (g.k == null || d >= finalFrom) return;
         [g.m[0], g.m[1]].forEach(function (id) {
           if (st.cnt[id]) { st.cnt[id][g.k]++; st.hist[id][d] = g.k; }
-          if (g.kind === 'top') tops[id] = (tops[id] || 0) + 1;
         });
       });
       out.days.push({ d: d, md: d + 1, games: games, maxTv: byTv[0] ? byTv[0].tv : 1, maxKm: Math.max.apply(null, games.map(function (g) { return g.km || 0; }).concat([1])) });
