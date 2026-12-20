@@ -237,8 +237,12 @@
   // nie dreimal hintereinander derselbe Termin
   FR.topCap = function (lid) { return slotObjs(lid).filter(function (o) { return o.kind === 'top'; }).reduce(function (s, o) { return s + o.cap; }, 0) >= 2 ? 3 : 2; };
   function sameState(h, a) { var x = FR.team(h).bl; return !!x && x === FR.team(a).bl; }
+  // Wert einer Partie fürs Topspiel, mit der Balance aus dem DFB-Pokal (FR.cupTopValue): halb die Anziehungskraft beider
+  // im Schnitt, halb abgewertet mit der Wurzel aus schwächer durch stärker. So ist 2. gegen 5. eher ein Topspiel als
+  // 1. gegen 19.; Bayern gegen einen aus dem Mittelfeld kann es noch sein, gegen einen von ganz unten kaum.
   function topValue(h, a, P) {
-    var x = P.pull[h], y = P.pull[a], v = 0.55 * Math.max(x, y) + 0.45 * Math.min(x, y), km = FR.km(h, a);
+    var x = P.pull[h] || 0, y = P.pull[a] || 0, hi = Math.max(x, y), lo = Math.min(x, y), km = FR.km(h, a);
+    var v = (x + y) / 2 * (0.5 + 0.5 * (hi > 0 ? Math.sqrt(lo / hi) : 0));
     if (km != null && km < 60) v += 0.1; else if (sameState(h, a)) v += 0.04;
     if (P.pos && P.pos[h] <= 3 && P.pos[a] <= 3) v += 0.08;
     return v;
