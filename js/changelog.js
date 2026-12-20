@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '21:11', punkte: [
+      'Terminierung: Jeder Verein bekommt jeden Termin mindestens einmal in der Saison, organisch: Wer einen Termin noch nicht hatte, hat bei passenden Partien einen Vorteil, der mit der Saison wächst und deutlich wird, wenn die passenden Gelegenheiten knapp werden (Topspiel gegen die obere Hälfte oder im Derby, regional bei kurzer Anreise)',
+      'Reiter Terminierung: je Block Gewichtung Ansehen/Erfolg, Grundlage und neue Termine; Grafik zum Verlauf der Gewichtung über die Saison; „Jeder Termin mindestens einmal“ mit den Vereinen, die noch fehlen; fehlende Termine in „Wie oft“ rot',
+      '„Warum so terminiert?“ sagt jetzt auch, wenn eine Partie ins Topspiel oder in einen regionalen Termin kam, weil ein Verein ihn noch nicht hatte'
+    ] },
     { d: '2026-12-20', t: '20:57', punkte: [
       'Terminierung: Topspiele mit der Balance aus dem DFB-Pokal. Eine Partie zählt halb nach der Anziehungskraft beider und halb danach, wie ausgeglichen sie ist. So wird 2. gegen 5. eher Topspiel als 1. gegen 19., und Bayern bekommt kaum noch Topspiele gegen Vereine von ganz unten',
       'Gilt ab dem nächsten Block, den du terminierst'

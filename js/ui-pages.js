@@ -257,13 +257,8 @@
     var S = FR.slotStats(season, lid), cols = S.cols, order = FR.table(season, lid);
     var label = function (c) { return c.wd + ' ' + c.time; };
     var short = function (c) { return c.wd + c.time.slice(0, 2); };
-    // Blöcke
-    var blocks = S.blocks.length ? '<div class="card"><div class="card-head"><h2>Ansetzung in Blöcken</h2><span class="grow"></span>' + UI.terminButton(season, lid) + '</div><div class="card-body"><div class="blocks">' +
-      S.blocks.map(function (b) {
-        var fin = b.to >= S.finalFrom;
-        return '<div class="blk' + (b.fixed ? ' on' : '') + '"><b>' + (b.from === b.to ? b.from + '.' : b.from + '.–' + b.to + '.') + ' Spieltag</b><span>' +
-          (b.fixed ? 'terminiert' : b.after ? 'wenn der ' + b.after + '. Spieltag fertig ist' : 'zum Saisonstart') + '</span>' + (fin ? '<small>' + (S.finalFrom) + '.–' + b.to + '. alle gleichzeitig, ' + FR.WD_LONG[S.final[0]] + ' ' + S.final[1] + '</small>' : '') + '</div>';
-      }).join('') + '</div></div></div>' : '<div class="card"><div class="card-body muted">Diese Saison wurde noch nach der alten Terminierung angesetzt.</div></div>';
+    // Blöcke mit Gewichtung, Verlauf und „jeder Termin mindestens einmal“
+    var blocks = S.blocks.length ? UI.terminPlan(season, lid, S) : '<div class="card"><div class="card-body muted">Diese Saison wurde noch nach der alten Terminierung angesetzt.</div></div>';
     blocks += UI.terminWhyCard(season, lid, route && route[3]) + UI.terminRules(season, lid, S);
     // Wie oft
     var head = '<tr><th>#</th><th class="l">Verein</th>' + cols.map(function (c) { return '<th class="tk k-' + (c.kind || 'normal') + '" title="' + esc(KIND_NAME[c.kind] || '') + '">' + esc(label(c)) + '<small>' + esc(KIND_NAME[c.kind] || '') + '</small></th>'; }).join('') +
@@ -273,10 +268,10 @@
       return '<tr data-id="' + r.id + '"><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td>' +
         cols.map(function (c, k) {
           var n = x.n[k], p = x.p[k], tot = n + p;
-          return '<td data-sort="' + tot + '">' + (tot ? '<b>' + n + '</b>' + (p ? '<small class="plan">+' + p + '</small>' : '') : '<span class="muted">–</span>') + '</td>';
+          return '<td data-sort="' + tot + '"' + (!tot && x.days.some(Boolean) ? ' class="miss" title="Diesen Termin hatte ' + esc(FR.shortName(r.id)) + ' noch nicht"' : '') + '>' + (tot ? '<b>' + n + '</b>' + (p ? '<small class="plan">+' + p + '</small>' : '') : '<span class="muted">–</span>') + '</td>';
         }).join('') + '<td class="muted">' + (x.gleich || '–') + '</td><td class="muted">' + (x.offen || '–') + '</td></tr>';
     }).join('');
-    var often = '<div class="card"><div class="card-head"><h2>Wie oft</h2><span class="grow"></span><span class="muted"><b>gespielt</b> <small class="plan">+angesetzt</small> · ohne Quote: wer nie im Topspiel war, war nie attraktiv genug</span></div>' +
+    var often = '<div class="card"><div class="card-head"><h2>Wie oft</h2><span class="grow"></span><span class="muted"><b>gespielt</b> <small class="plan">+angesetzt</small> · Ziel: jeder Verein jeden Termin mindestens einmal, <span class="miss-key">rot</span> = fehlt noch</span></div>' +
       '<div class="card-body flush"><table class="t termin-t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
     // Wann
     var nd = season.leagues[lid].days.length, mds = '';
@@ -347,13 +342,25 @@
     var topRanks = day.games.filter(function (g) { return g.kind === 'top'; }).map(function (g) { return g.tvRank; });
     var worstTop = topRanks.length ? Math.max.apply(null, topRanks) : 0;
     var names = function (ids) { return ids.map(function (id) { return FR.shortName(id); }).join(' und '); };
+    // Topspiele, die nur wegen „jeder Termin mindestens einmal“ dort liegen (nicht unter den attraktivsten), und wer sie brauchte
+    var covTops = day.games.filter(function (g) { return g.kind === 'top' && !g.opener && g.tvRank > nTop && g.first && g.first.length; });
+    var covIds = [];
+    covTops.forEach(function (g) { g.first.forEach(function (id) { if (covIds.indexOf(id) < 0) covIds.push(id); }); });
+    var regByKm = day.games.filter(function (g) { return g.kind === 'reg'; }).length;
     var reasons = function (g) {
       var r = [];
       if (g.kind === 'gleich') return [['gleich', 'Letzte Spieltage: alle Spiele gleichzeitig']];
       if (g.opener) r.push(['top', 'Eröffnungsspiel: der Meister spielt am Freitag']);
-      else if (g.kind === 'top') r.push(['top', g.tvRank === 1 ? 'Attraktivste Partie des Spieltags' : g.tvRank <= nTop ? g.tvRank + '.-attraktivste Partie' : 'Rückt nach (Nr. ' + g.tvRank + '): die stärkeren Partien durften nicht']);
-      if (g.kind === 'reg') r.push(['reg', (g.km != null ? g.km + ' km' : 'Entfernung unbekannt') + (g.same ? ', gleiches Bundesland' : '') + ' · ' +
-        (g.strict >= 0.85 ? 'später Termin: nur die kürzesten Wege' : g.strict <= 0.3 ? 'früher Termin: auch weitere Wege' : 'Termin bis etwa ' + g.maxKm + ' km')]);
+      else if (g.kind === 'top') {
+        if (g.tvRank <= nTop) r.push(['top', g.tvRank === 1 ? 'Attraktivste Partie des Spieltags' : g.tvRank + '.-attraktivste Partie']);
+        else if (g.first && g.first.length) r.push(['new', names(g.first) + (g.first.length > 1 ? ' hatten ' : ' hatte ') + 'noch kein Topspiel ' + slotName(g) + '; die Partie passt (Gegner aus der oberen Hälfte, selbst obere Hälfte oder Derby)']);
+        else r.push(['top', 'Rückt nach (Nr. ' + g.tvRank + '): die stärkeren Partien durften nicht']);
+      }
+      if (g.kind === 'reg') {
+        r.push(['reg', (g.km != null ? g.km + ' km' : 'Entfernung unbekannt') + (g.same ? ', gleiches Bundesland' : '') + ' · ' +
+          (g.strict >= 0.85 ? 'später Termin: nur die kürzesten Wege' : g.strict <= 0.3 ? 'früher Termin: auch weitere Wege' : 'Termin bis etwa ' + g.maxKm + ' km')]);
+        if (g.kmRank > regByKm && g.first && g.first.length) r.push(['new', names(g.first) + (g.first.length > 1 ? ' hatten ' : ' hatte ') + slotName(g) + ' noch nicht']);
+      }
       if (g.kind === 'konf') r.push(['konf', 'Konferenz']);
       // Grenzen, die dieses Spiel betroffen haben
       if (g.kind !== 'top' && !g.opener && g.tvRank < worstTop) {
@@ -362,7 +369,9 @@
           r.push(['cap', 'Grenze: ' + FR.shortName(id) + ' hat ' + (ds.length > W.cap ? ds.length : 'seine ' + W.cap) + ' Topspiele des Blocks am ' + ds.slice(0, -1).join('., ') + (ds.length > 1 ? '. und ' : '') + ds[ds.length - 1] + '. Spieltag']);
         });
         else if (g.twice.some(function (t) { return W.slots[t.k].kind === 'top'; })) r.push(['cap', names(g.twice.map(function (t) { return t.id; })) + ' wäre sonst 3× hintereinander im selben Topspiel-Termin']);
+        else if (covIds.length) r.push(['fair', 'Stärker, aber ins Topspiel kam ' + names(covIds) + ': ' + (covIds.length > 1 ? 'hatten' : 'hatte') + ' diesen Termin noch nicht']);
         else if (opener) r.push(['fair', 'Hätte ins Topspiel gepasst, aber am Freitag eröffnet der Meister']);
+        else r.push(['fair', 'Im Block anders verteilt: die Topspiele dieses Blocks bringen so insgesamt mehr']);
       }
       return r;
     };
@@ -410,14 +419,79 @@
       ['Spielplan', 'Jede Saison und jede neue Fußballwelt bekommt einen eigenen, zufällig ausgelosten Spielplan. So ist nicht jedes Jahr dasselbe Spiel am 1. Spieltag das Topspiel.'],
       ['Terminieren', 'Der Knopf „Jetzt Sp. 1–6 terminieren“ (die Spieltage des nächsten Blocks) legt die Anstoßzeiten fest. Der erste Block geht sofort, jeder weitere erst, wenn der Block davor fertig gespielt ist. Bis dahin steht im Spielplan „Termin noch offen“.'],
       ['Topspiele', 'Der Rechner schaut sich alle Partien des Blocks an und wählt die Topspiele so, dass im ganzen Block zusammen die meiste Anziehungskraft oben steht; erst dann kommen sie auf die Spieltage. Ein Verein bekommt seine Topspiele also bei seinen attraktivsten Partien des Blocks und nicht einfach an den ersten Spieltagen; ein Spieltag mit wenig anderen starken Partien zählt dabei mit. Anziehungskraft eines Vereins: Ansehen und sportlicher Erfolg (Tabellenplatz und die letzten 5 Spiele beim Terminieren' + (season === FR.state.seasons[0] ? '' : ', beim ersten Block die Saison davor') + '). Zum Saisonstart zählt das Ansehen 80 %, mit der Saison verschiebt es sich bis 80 % Erfolg am Ende. Gewertet wie im DFB-Pokal: halb die Anziehungskraft beider im Schnitt, halb abgewertet, je unausgeglichener die Partie ist (Wurzel aus schwächer durch stärker). So ist 2. gegen 5. eher ein Topspiel als 1. gegen 19.; der Erste gegen einen aus dem Mittelfeld kann es noch sein, gegen einen von ganz unten kaum. Derbys (unter 60 km) und Spiele unter den ersten Drei zählen extra.'],
-      ['Regional', 'Die kürzeste Anreise, die die Grenzen erlaubt, gleiches Bundesland bevorzugt. Je später der Anstoß, desto kürzer muss der Weg sein: der späteste regionale Termin wird zuerst vergeben (So 19:30 nur die nächsten, etwa bis 120 km; So 13:30 auch weiter, etwa bis 300 km).'],
+      ['Regional', 'Die kürzeste Anreise, gleiches Bundesland bevorzugt. Je später der Anstoß, desto kürzer muss der Weg sein (So 19:30 nur die nächsten, etwa bis 120 km; So 13:30 auch weiter, etwa bis 300 km).'],
       ['Konferenz', 'Alle übrigen Spiele, ohne besondere Regel.'],
       ['Grenzen', 'Höchstens ' + FR.topCap(lid) + ' Topspiele je Verein und Block' + (FR.topCap(lid) === 2 ? ' (nur ein Topspiel je Spieltag)' : '') + ', verteilt auf den ganzen Block. Nie dreimal hintereinander derselbe Topspiel-Termin (zweimal Samstag und dann Freitag geht). In Konferenz und regional gibt es keine solche Grenze. Stößt eine Partie an eine Grenze, rückt die nächste nach.'],
-      ['Keine Quoten', 'Niemand rutscht wegen einer Quote in einen Termin. Alles ist organisch: Topspiel nach Anziehungskraft, regional nach Anreise, nur die Grenzen greifen. Wer nie attraktiv genug ist, hat eben kein Topspiel.'],
-      ['Reihenfolge', 'Erst die Topspiele für den ganzen Block, dann je Spieltag: die Topspiele auf ihre Termine (die attraktivere Partie aufs wichtigere Topspiel), die regionalen Termine (der späteste zuerst), die Konferenz mit dem Rest.']
+      ['Jeder Termin', 'Jeder Verein soll jeden Termin mindestens einmal in der Saison haben, organisch und ohne Quote. Der Rechner merkt sich, wer welchen Termin noch nicht hatte, und gibt ihm bei passenden Partien einen Vorteil: im Topspiel gegen einen Gegner aus der oberen Hälfte (oder selbst obere Hälfte oder Derby), regional bei kurzer Anreise (wer keine nahen Gegner hat: gegen einen der nächsten drei), in der Konferenz bei jedem Spiel. Der Vorteil wächst mit der Saison, mit der Zahl der Vereine, die den Termin noch brauchen, und deutlich, wenn für einen Verein nur noch wenige passende Gelegenheiten kommen. So kommt ein kleiner Verein ins Topspiel, wenn er gegen einen Großen spielt, und nicht am Ende in irgendeiner Partie. Nur wenn keine passende Gelegenheit mehr kommt, zählt jede.'],
+      ['Reihenfolge', 'Erst die Topspiele für den ganzen Block, dann je Spieltag: die Topspiele auf ihre Termine (die attraktivere Partie aufs wichtigere Topspiel), die regionalen Termine (alle zusammen, damit zwei Vereine nicht um denselben streiten), die Konferenz mit dem Rest.']
     ];
     return '<div class="card"><div class="card-head"><h2>Ansetzungsregeln</h2><span class="grow"></span><span class="muted">' + esc(FR.L[lid].name) + ' · ' + games + ' Spiele je Spieltag</span></div>' +
       '<div class="card-body flush">' + table + '</div><div class="card-body"><dl class="rules">' + li.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl></div></div>';
+  };
+  // Ansetzung in Blöcken: je Block Gewichtung Ansehen/Erfolg, Grundlage und Stand; darunter der Verlauf der Gewichtung
+  // über die Saison und wie viele Vereine jeden Termin schon hatten
+  UI.terminPlan = function (season, lid, S) {
+    var pack = season.leagues[lid], nd = pack.days.length, raw = FR.blocksOf(nd), fin = nd - FR.FINAL_DAYS, half = Math.ceil(nd / 2);
+    var ts = FR.terminState(season, lid), nextB = ts && !ts.done ? ts.b : -1, cap = FR.topCap(lid), first = season === FR.state.seasons[0];
+    var pct = function (x) { return Math.round(100 * x); };
+    // erstes Mal je Verein und Termin: an welchem Spieltag
+    var firstAt = {};
+    Object.keys(S.rows).forEach(function (id) {
+      var seen = {};
+      S.rows[id].days.forEach(function (c, d) { if (c && typeof c.k === 'number' && !seen[c.k]) { seen[c.k] = 1; firstAt[d] = (firstAt[d] || 0) + 1; } });
+    });
+    var info = raw.map(function (b, i) {
+      var ws = FR.successWeight(b[0], nd), n1 = 0;
+      for (var d = b[0]; d < b[1]; d++) n1 += firstAt[d] || 0;
+      return { i: i, from: b[0] + 1, to: b[1], ws: ws, fixed: i < pack.fixed, next: i === nextB, after: FR.blockDueAfter(b), firsts: n1, fin: b[1] > fin };
+    });
+    var boxes = info.map(function (b) {
+      var basis = b.from === 1 ? (first ? 'Grundlage: Ansehen und die Saison davor (Startaufstellung)' : 'Grundlage: Ansehen und die Saison davor') : 'Grundlage: Tabelle und Form nach dem ' + (b.from - 1) + '. Spieltag';
+      return '<div class="blk' + (b.fixed ? ' on' : '') + (b.next ? ' next' : '') + '"><b>' + (b.from === b.to ? b.from + '.' : b.from + '.–' + b.to + '.') + ' Spieltag</b>' +
+        '<span class="st">' + (b.fixed ? 'terminiert' : b.next && ts.ready ? 'jetzt möglich' : b.after ? 'wenn der ' + b.after + '. Spieltag fertig ist' : 'zum Saisonstart') + '</span>' +
+        '<span class="wbar2" title="Anziehungskraft in diesem Block: ' + pct(1 - b.ws) + ' % Ansehen, ' + pct(b.ws) + ' % Erfolg"><i class="a" style="width:' + pct(1 - b.ws) + '%">' + pct(1 - b.ws) + ' %</i><i class="s" style="width:' + pct(b.ws) + '%">' + pct(b.ws) + ' %</i></span>' +
+        '<span class="bx">' + esc(basis) + '</span>' +
+        '<span class="bx">Topspiele: höchstens ' + cap + ' je Verein</span>' +
+        (b.fixed ? '<span class="bx ok">' + (b.firsts ? b.firsts + '× zum ersten Mal auf einem Termin' : 'Alle schon einmal dagewesen') + '</span>' : '') +
+        (b.fin ? '<small>' + (fin + 1) + '.–' + nd + '. alle gleichzeitig, ' + FR.WD_LONG[S.final[0]] + ' ' + S.final[1] + '</small>' : '') + '</div>';
+    }).join('');
+    // Verlauf: je Spieltag oben Ansehen, unten Erfolg (Anteil an der Anziehungskraft)
+    var X0 = 46, X1 = 990, Y0 = 18, H = 110, w = (X1 - X0) / nd, svg = '';
+    info.forEach(function (b) {
+      var x = X0 + (b.from - 1) * w, bw = (Math.min(b.to, fin) - b.from + 1) * w, hs = H * b.ws;
+      if (bw > 0) {
+        svg += '<rect class="ga" x="' + x.toFixed(1) + '" y="' + Y0 + '" width="' + bw.toFixed(1) + '" height="' + (H - hs).toFixed(1) + '"/>' +
+          '<rect class="gs" x="' + x.toFixed(1) + '" y="' + (Y0 + H - hs).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hs.toFixed(1) + '"/>';
+        if (bw > 34) svg += '<text class="gt" x="' + (x + bw / 2).toFixed(1) + '" y="' + (Y0 + (H - hs) / 2 + 4).toFixed(1) + '">' + pct(1 - b.ws) + ' %</text>' +
+          '<text class="gt" x="' + (x + bw / 2).toFixed(1) + '" y="' + (Y0 + H - hs / 2 + 4).toFixed(1) + '">' + pct(b.ws) + ' %</text>';
+      }
+      if (b.next || b.fixed) svg += '<rect class="' + (b.next ? 'gnext' : 'gdone') + '" x="' + x.toFixed(1) + '" y="' + (Y0 + H + 4) + '" width="' + ((b.to - b.from + 1) * w).toFixed(1) + '" height="4" rx="2"/>';
+      svg += '<line class="gl" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (Y0 - 4) + '" y2="' + (Y0 + H + 10) + '"/>';
+    });
+    var xf = X0 + fin * w;
+    svg += '<rect class="gf" x="' + xf.toFixed(1) + '" y="' + Y0 + '" width="' + (X1 - xf).toFixed(1) + '" height="' + H + '"/>';
+    var xr = X0 + half * w;
+    svg += '<line class="grr" x1="' + xr.toFixed(1) + '" x2="' + xr.toFixed(1) + '" y1="' + (Y0 - 14) + '" y2="' + (Y0 + H + 10) + '"/><text class="gax e" x="' + (xr - 5).toFixed(1) + '" y="' + (Y0 - 6) + '">Hinrunde</text><text class="gax s" x="' + (xr + 5).toFixed(1) + '" y="' + (Y0 - 6) + '">Rückrunde</text>';
+    for (var d = 1; d <= nd; d++) {
+      var isStart = info.some(function (b) { return b.from === d; });
+      if (isStart || d === nd) svg += '<text class="gax' + (isStart ? ' b' : '') + '" x="' + (X0 + (d - 0.5) * w).toFixed(1) + '" y="' + (Y0 + H + 22) + '">' + d + '</text>';
+    }
+    svg += '<text class="gax e" x="' + (X0 - 6) + '" y="' + (Y0 + 8) + '">100 %</text><text class="gax e" x="' + (X0 - 6) + '" y="' + (Y0 + H) + '">0 %</text>';
+    var chart = '<div class="wchart"><div class="why-sub">Gewichtung im Saisonverlauf<small>Anziehungskraft eines Vereins beim Terminieren: oben der Anteil Ansehen, unten der Anteil Erfolg (70 % Tabellenplatz, 30 % Form der letzten 5 Spiele). ' +
+      'Er gilt für den ganzen Block und wird beim Terminieren festgelegt: zum Saisonstart ' + pct(1 - info[0].ws) + ' % Ansehen, dann je Block mehr Erfolg, im letzten Block ' + pct(info[info.length - 1].ws) + ' % Erfolg.</small></div>' +
+      '<svg class="wsvg" viewBox="0 0 1000 ' + (Y0 + H + 30) + '" preserveAspectRatio="xMidYMid meet">' + svg + '</svg>' +
+      '<div class="why-leg"><span class="lg-a">Ansehen</span><span class="lg-s">Erfolg</span><span class="lg-f">' + (fin + 1) + '.–' + nd + '. alle gleichzeitig</span><span class="lg-n">nächster Block</span><span class="lg-d">terminiert</span></div></div>';
+    // Jeder Termin mindestens einmal
+    var ids = Object.keys(S.rows), total = ids.length;
+    var cov = S.cols.filter(function (c) { return c.kind; }).map(function (c) {
+      var k = S.cols.indexOf(c), miss = ids.filter(function (id) { var r = S.rows[id]; return !r.n[k] && !r.p[k]; });
+      var have = total - miss.length;
+      return '<div class="cv-row"><span class="tchip k-' + (c.kind || 'normal') + '">' + esc(c.wd + ' ' + c.time) + '</span><span class="cv-bar"><i style="width:' + Math.round(100 * have / Math.max(1, total)) + '%"></i></span>' +
+        '<b>' + have + '/' + total + '</b><span class="cv-miss">' + (miss.length ? miss.map(function (id) { return '<span title="' + esc(FR.nameOf(id)) + ' fehlt noch">' + UI.crest(id) + '</span>'; }).join('') : '<span class="ok">alle</span>') + '</span></div>';
+    }).join('');
+    var covBox = '<div class="cvbox"><div class="why-sub">Jeder Termin mindestens einmal<small>Wie viele Vereine jeden Termin schon hatten (gespielt oder angesetzt); die Wappen fehlen noch. Der Rechner gibt ihnen bei passenden Partien einen Vorteil, der mit der Saison wächst.</small></div>' + cov + '</div>';
+    return '<div class="card"><div class="card-head"><h2>Ansetzung in Blöcken</h2><span class="grow"></span>' + UI.terminButton(season, lid) + '</div>' +
+      '<div class="card-body"><div class="blocks pb">' + boxes + '</div><div class="plan-grid">' + chart + covBox + '</div></div></div>';
   };
   // Knopf „Jetzt terminieren“: setzt den nächsten Block an; erst wieder aktiv, wenn der Block davor fertig ist
   UI.terminButton = function (season, lid) {
