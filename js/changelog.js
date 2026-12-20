@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '19:03', punkte: [
+      'Derbys: Was „Derby“ im Namen trägt, steht unter Derbys (Borussen-Derby, Rhein-Main-Derby, Nordostderby). Neu: Oberlausitz-Derby (Bautzen–Bischofswerda), Brandenburger und Fuldaer Stadtderby',
+      'Duelle nur noch mit festem Namen (neu: Südgipfel Bayern–VfB), aus derselben Stadt, aus demselben Bundesland und das Ostduell; die Regionen (Fränkisches Duell, Revierduell …) sowie Nord-, Süd- und Südwestduell sind weg, ebenso der Regionenfilter',
+      'Automatische Prüfung der Derby-Liste (keine doppelten Paare, keine unbekannten Vereine, kein Duell mit „Derby“ im Namen)'
+    ] },
     { d: '2026-12-20', t: '18:37', punkte: [
       'Derbys neu geprüft: Derby nur noch bei gewachsener Rivalität (z. B. Nürnberg nur noch Frankenderby gegen Fürth, Bayreuth Oberfrankenderby gegen Hof und Bamberg); 102 Derbys statt 144, der Rest sind Duelle',
       'Neue Großraum-Duelle: Nordduell, Südduell, Südwestduell (neben Ostduell); dazu Borussen-Derby (Gladbach–BVB) und Rhein-Main-Derby als Duelle mit Namen'

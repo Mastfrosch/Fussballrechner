@@ -1,6 +1,6 @@
 // Kerntest ohne Browser: mehrere Saisons durchspielen und prüfen.
 global.window = {};
-['../data.js','../koordinaten.js','../dfb-2026.js','../js/historie.js', '../js/titel.js','../js/start.js','../js/config.js','../js/core.js','../js/schedule.js','../js/season.js','../js/cups.js','../js/reputation.js','../js/stats.js','../js/game.js'].forEach(f => require(f));
+['../data.js','../koordinaten.js','../dfb-2026.js','../js/historie.js', '../js/titel.js','../js/start.js','../js/config.js','../js/core.js','../js/schedule.js','../js/season.js','../js/cups.js','../js/reputation.js','../js/stats.js','../js/game.js','../js/derbys.js'].forEach(f => require(f));
 FR.save = function () {};
 FR.initTeams();
 let t0 = Date.now();
@@ -50,4 +50,19 @@ console.log('Serien Bayern', JSON.stringify(Object.fromEntries(Object.entries(FR
 console.log('Titel', JSON.stringify(FR.titleRanking().slice(0, 3)));
 console.log('Chronik', FR.chronicle(st.seasons[0]).length, 'Einträge');
 console.log('JSON-Größe je Saison ca.', Math.round(JSON.stringify(st).length / st.seasons.length / 1024), 'KB');
+// Derbys: Daten stimmig, nichts mit „Derby“ im Namen als Duell
+(function () {
+  const seen = {}, ids = id => FR.TEAMS[id];
+  FR.DERBYS.forEach(p => {
+    const k = [p[0], p[1]].sort().join('-');
+    if (!ids(p[0]) || !ids(p[1]) || p[0] === p[1]) fails.push('Derby-Paar ungültig ' + k);
+    if (seen[k]) fails.push('Derby-Paar doppelt ' + k); seen[k] = 1;
+    if (p[2] === 'B' && /derby/i.test(p[3])) fails.push('Duell heißt Derby ' + p[3]);
+    const d = FR.duelOf(p[0], p[1]); if (!d || d.kind !== (p[2] === 'D' ? 'derby' : 'duell')) fails.push('Derby-Art falsch ' + k);
+  });
+  Object.keys(FR.CITY_CLUBS).forEach(c => FR.CITY_CLUBS[c].forEach(id => { if (!ids(id)) fails.push('Stadt ' + c + ' ' + id); }));
+  let n = 0;
+  FR.TEAM_LIST.forEach(t => FR.duelGroups(t.id).forEach(g => { n++; if (g.kind !== 'derby' && /derby/i.test(g.name)) fails.push('Duell heißt Derby ' + t.id + ' ' + g.name); if (g.kind === 'derby' && /duell/i.test(g.name)) fails.push('Derby heißt Duell ' + g.name); }));
+  console.log('Derbys', FR.DERBYS.length, 'Paare,', n, 'Gruppen geprüft');
+})();
 console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 30).join('\n') : 'Alle Prüfungen bestanden.');

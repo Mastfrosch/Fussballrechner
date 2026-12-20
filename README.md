@@ -71,14 +71,13 @@ Auf jeder Vereinsseite kannst du einen Verein als deinen merken (☆). Er steht 
 
 Vereine → Derbys zeigt je Verein eine Karte mit allen Gegnern, die eine besondere Paarung sind, aufgeteilt in **Derbys** und **Duelle**. Jeder Gegner steht nur einmal, unter der engsten Stufe:
 
-1. **Derby**: nur gewachsene Rivalitäten, belegt von beiden Seiten oder als feste Derbys (z. B. Sachsenderby, Frankenderby nur Nürnberg–Fürth, Oberfrankenderby, Revierderby); dazu echte Stadtderbys (z. B. Münchner, Hamburger, Leipziger, Essener Stadtderby). Wenn Medien jedes Regionalspiel „Derby“ nennen, zählt das nicht
-2. **Duell mit festem Namen**: Der Klassiker, Borussen-Derby, Nord-Süd-Gipfel, Nord-Süd-Klassiker, Elbe-Clásico, Nordostderby, Rhein-Main-Derby
-3. **Stadtduell**: jede andere Paarung aus derselben Stadt, z. B. Dortmunder Stadtduell (Stadt aus Vereinsnamen und Stadionlage; Berlin, Hamburg, Bremen nach Bundesland)
-4. **Duell der Region** nach Landkreis des Stadions, die engste zuerst: Lausitz, Ruhrgebiet (Revierduell), Franken, Oberbayern, Niederbayern, Oberpfalz, Schwaben (Württemberg, Hohenzollern, Bayerisch-Schwaben), Baden, Pfalz, Rheinhessen, Westfalen, Rheinland (mit Koblenz und Trier), Nord-, Mittel-, Südhessen, Ostfriesland, Oldenburger Land, Emsland, Osnabrücker Land, Braunschweiger Land, Region Hannover, Vorpommern, Mecklenburg, West- und Ostsachsen
-5. **Landesduell**: beide aus demselben Bundesland (Sachsenduell, Bayernduell, NRW-Duell …)
-6. **Großraum**: Nordduell (HH, HB, SH, NI, MV), Ostduell (ostdeutsche Länder und früheres Ost-Berlin), Südduell (BY, BW), Südwestduell (RP, SL)
+1. **Derby**: die bekannten Derbys, die irgendwo belegt sind, auch echte Stadtderbys (z. B. Münchner, Hamburger, Leipziger, Essener Stadtderby). Was „Derby“ im Namen trägt, ist immer ein Derby (wird von tools/test-core.js geprüft)
+2. **Duell mit festem Namen**: Der Klassiker, Nord-Süd-Gipfel, Nord-Süd-Klassiker, Südgipfel, Elbe-Clásico
+3. **Stadtduell**: jede andere Paarung aus derselben Stadt (Stadt aus Vereinsname und Stadionlage)
+4. **Landesduell**: beide aus demselben Bundesland (Bayernduell, Sachsenduell …)
+5. **Ostduell**: beide aus den ostdeutschen Ländern oder dem früheren Ost-Berlin
 
-Ligavereine stehen immer da, Amateurvereine bei langen Zeilen auf Klick. Filter nach Verein, Liga, Bundesland, Region und „mit/ohne Derby“. Die Liste ist zum Prüfen und wirkt sich im Rechner noch nicht aus (`js/derbys.js`, `FR.duelOf`, `FR.duelGroups`).
+Ligavereine stehen immer da, Amateurvereine bei langen Zeilen auf Klick. Filter nach Verein, Liga, Bundesland und „mit/ohne Derby“. Die Liste ist zum Prüfen und wirkt sich im Rechner noch nicht aus (`js/derbys.js`, `FR.duelOf`, `FR.duelGroups`).
 
 ## Saisonwechsel
 
@@ -123,7 +122,7 @@ Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regiona
 - `data.js`, `koordinaten.js`, `wappen/`: Vereine, Sitz, Stadion, Wappen
 - `js/historie.js`, `js/start.js`: reale Platzierungen und Startaufstellung (erzeugt mit `tools/build-history.js` und `tools/build-start.js`)
 - `js/titel.js`: reale Endspiele und Titel (erzeugt mit `tools/build-titles.js` aus `tools/landespokal-real.js`, `tools/meister-real.json` und `tools/ddr-meister-real.json`)
-- `js/derbys.js`: Derbys mit Quellen, Städte, Regionen, Landes- und Ostduell (Regionen und Städte erzeugt aus Landkreisgrenzen und Stadionlage)
+- `js/derbys.js`: Derbys mit Quellen, Städte, Landes- und Ostduell (Städte erzeugt aus Vereinsnamen und Stadionlage)
 - `js/config.js` … `js/game.js`: Regeln, Spielpläne, Tabellen, Pokale, Ansehen, Statistik, Speichern
 - `js/ui-*.js`, `css/app.css`: Oberfläche (`js/ui-menu.js`: Hauptmenü, Speichern & Laden, Einstellungen, `js/changelog.js`: Neuigkeiten)
 - `manifest.webmanifest`, `sw.js`, `icon-*.png`: Installation als App und Nutzung ohne Internet
