@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '14:21', punkte: [
+      'Spielrunde entfernt: Spieltage und Pokalrunden in eigener Reihenfolge, keine Angaben wie „nach dem 4. Bundesliga-Spieltag“ mehr',
+      'Tabelle wieder in alter Größe; Sp, S, U, N, T/GT feste Breite, Tabelle & Spieltag ohne Scrollen',
+      'Landespokale: Reiter „Qualifikation“ (Liga, Ansehen, Auslosung, mit Rang und Vorrunde/Freilos)'
+    ] },
     { d: '2026-12-20', t: '12:55', punkte: [
       'Neues Logo: Fußball mit N; Hauptmenü schlicht schwarz, Einträge groß und linksbündig',
       'Einstellungen: Farbe der Leiste oben wählbar; bei den Testwerkzeugen steht, was das Häkchen einblendet',

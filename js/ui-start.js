@@ -45,7 +45,7 @@
     Object.keys(fitCache).forEach(function (id) { fitCache[id].key = ''; }); // Inhalt kann sich geändert haben: neu prüfen
     var banner = '';
     if (FR.canUndoSeason(FR.state)) banner = '<div class="banner"><div class="grow"><strong>Neue Saison ' + season.name + '</strong><br>Noch ist nichts eingetragen. Der Saisonwechsel lässt sich zurücknehmen.</div>' +
-      '<button class="btn" data-act="undoSeason">Saisonwechsel zurücknehmen</button><a class="btn pri" href="#/runde">Zur Spielrunde</a></div>';
+      '<button class="btn" data-act="undoSeason">Saisonwechsel zurücknehmen</button></div>';
     var tiles = list.map(function (it) {
       var html;
       try { html = W[it.t].render(season, it.w, it, it.h && fitCache[it.id] ? fitCache[it.id].lvl : 0); } catch (e) { console.error(e); html = card(titleOf(it), '<div class="empty">Konnte nicht angezeigt werden.</div>'); }
@@ -430,7 +430,7 @@
       var done = r.ties.filter(function (t) { return FR.cupWinner(t); }).length;
       var draw = FR.cupRoundDone(r) && cup.names[ri + 1] && FR.editable(season)
         ? '<button class="btn small pri" data-act="drawNext" data-key="' + esc(cup.key) + '">' + esc(cup.names[ri + 1]) + ' auslosen</button>' : '';
-      body = '<div class="cup-round"><div class="cup-line"><b>' + esc(cup.names[ri]) + '</b><span class="muted">' + esc(UI.cupTiming(season, cup, ri)) + '</span><span class="grow"></span>' + draw + '</div>' +
+      body = '<div class="cup-round"><div class="cup-line"><b>' + esc(cup.names[ri]) + '</b><span class="grow"></span>' + draw + '</div>' +
         '<div class="cup-prog"><div class="bar"><i style="width:' + (100 * done / r.ties.length) + '%"></i></div><span>' + done + ' von ' + r.ties.length + ' entschieden</span></div></div>';
       // alle Teilnehmer an fester Stelle; Ausgeschiedene grau, beim Überfahren: Runde, Ergebnis, Gegner
       var out = {};

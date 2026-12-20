@@ -1,7 +1,7 @@
 // Oberflächentest ohne Browser: jede Seite als HTML erzeugen und auf Fehler prüfen.
 global.window = { scrollY: 0, scrollTo() {} };
 ['../data.js', '../koordinaten.js', '../dfb-2026.js', '../js/historie.js', '../js/titel.js', '../js/start.js', '../js/config.js', '../js/core.js', '../js/schedule.js',
-  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/store.js', '../js/ui-base.js', '../js/ui-sort.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/ui-start.js', '../js/ui-runde.js', '../js/changelog.js', '../js/ui-menu.js'].forEach(f => require(f));
+  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/store.js', '../js/ui-base.js', '../js/ui-sort.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/ui-start.js', '../js/changelog.js', '../js/ui-menu.js'].forEach(f => require(f));
 FR.save = function () {};
 FR.initTeams();
 const UI = FR.UI;
@@ -29,11 +29,11 @@ function allPages(tag) {
   const s = FR.current(st);
   const bay = FR.TEAM_LIST.find(t => /Bayern München/.test(t.name)).id;
   const ids = [bay, s.leagues.BL3.teams[0], s.leagues.RGS.teams[5], FR.poolOf(s)[0]];
-  const routes = [['start'], ['menu'], ['menu', 'speichern'], ['menu', 'einstellungen'], ['menu', 'neu'], ['runde'], ['runde', '0'], ['runde', '20'], ['runde', '45'], ['vereine'], ['ansehen'], ['abschluss'],
+  const routes = [['start'], ['menu'], ['menu', 'speichern'], ['menu', 'einstellungen'], ['menu', 'neu'], ['vereine'], ['ansehen'], ['abschluss'],
     ['archiv'], ['archiv', 'meister'], ['archiv', 'pokal'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'saison', String(s.year), 'RGN']];
   FR.LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
   FR.LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'termine', 'ewig', 'historie'].forEach(t => routes.push(['liga', l.id, t])));
-  ['dfb', 'Bayern', 'Bremen', 'Berlin'].forEach(k => ['runden', 'teilnehmer', 'quali', 'sieger', 'finaltag'].forEach(t => routes.push(['pokal', k, t])));
+  ['dfb', 'Bayern', 'Bremen', 'Berlin'].forEach(k => ['runden', 'termine', 'teilnehmer', 'quali', 'sieger', 'finaltag'].forEach(t => routes.push(['pokal', k, t])));
   ['dfb', 'Bayern', 'Berlin'].forEach(k => ['0', '1', '9'].forEach(r => routes.push(['pokal', k, 'runden', r])));
   ['dfb', 'Bayern', 'Bremen'].forEach(k => ['', '0', '3'].forEach(r => routes.push(['pokal', k, 'termine', r])));
   ids.forEach(id => ['uebersicht', 'spiele', 'bilanz', 'gegner', 'rekorde', 'ansehen'].forEach(t => routes.push(['verein', id, t])));
@@ -95,7 +95,7 @@ allPages('Saison 3 fertig');
 st.settings.fav = FR.TEAM_LIST.find(t => /Bayern München/.test(t.name)).id;
 allPages('Mein Verein gesetzt');
 st.settings.fav = FR.current(st).leagues.RGS.teams[2];
-check(['start']); check(['runde']);
+check(['start']);
 st.settings.fav = FR.poolOf(FR.current(st))[3];
 check(['start']);
 delete st.settings.fav;

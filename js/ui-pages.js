@@ -11,67 +11,6 @@
   UI.actions.opt = function (b) { UI.opts[b.getAttribute('data-opt')] = b.getAttribute('data-val'); UI.render(); };
   UI.seg = seg;
 
-  // ---------- Saisonablauf (intern) ----------
-  // Intern ist die Saison eine Folge von Wochen. Angezeigt wird das nicht, es bestimmt nur die Reihenfolge
-  // (was als Nächstes dran ist, zwischen welchen Spieltagen eine Pokalrunde liegt).
-  var weekMemo = {};
-  UI.weekPlan = function (season) {
-    var k = season.year + ':' + FR.version;
-    if (weekMemo.k === k) return weekMemo.v;
-    var W = season.weeks.map(function (w, i) { return { i: i, leagues: [], cups: [], rel: [], open: 0, pending: 0 }; });
-    FR.LEAGUES.forEach(function (l) {
-      var pack = season.leagues[l.id];
-      pack.weeks.forEach(function (wk, d) {
-        W[wk].leagues.push({ lid: l.id, md: d + 1 });
-        W[wk].open += pack.days[d].filter(function (m) { return !FR.played(m); }).length;
-      });
-    });
-    FR.cupList(season).forEach(function (cup) {
-      cup.weeks.forEach(function (wk, ri) {
-        var r = cup.rounds[ri];
-        W[wk].cups.push({ cup: cup, ri: ri });
-        if (r) W[wk].open += r.ties.filter(function (t) { return !FR.cupWinner(t); }).length; else W[wk].pending++;
-      });
-    });
-    (season.relWeeks || []).forEach(function (wk, leg) {
-      Object.keys(FR.RELEGATION).forEach(function (target) {
-        var tie = season.relegation && season.relegation[target];
-        W[wk].rel.push({ target: target, leg: leg });
-        if (!tie) W[wk].pending++; else if (!FR.played(tie.legs[leg])) W[wk].open++;
-      });
-    });
-    weekMemo = { k: k, v: W };
-    return W;
-  };
-  // Was ist als Nächstes dran? Liefert Liste von {label, href}
-  UI.nextUp = function (season) {
-    var W = UI.weekPlan(season);
-    for (var i = 0; i < W.length; i++) {
-      var w = W[i], out = [];
-      w.cups.forEach(function (x) {
-        var r = x.cup.rounds[x.ri];
-        if (x.cup.key !== 'dfb' || (r && FR.cupRoundDone(r))) return;
-        out.push({ label: 'DFB-Pokal ' + x.cup.names[x.ri], href: '#/pokal/dfb' });
-      });
-      w.leagues.forEach(function (x) {
-        if (season.leagues[x.lid].days[x.md - 1].every(FR.played)) return;
-        out.push({ label: FR.L[x.lid].name + ' ' + x.md + '. Spieltag', href: '#/liga/' + x.lid + '/tabelle/' + x.md });
-      });
-      var land = w.cups.filter(function (x) { var r = x.cup.rounds[x.ri]; return x.cup.key !== 'dfb' && !(r && FR.cupRoundDone(r)); });
-      if (land.length) out.push({ label: 'Landespokale ' + land[0].cup.names[land[0].ri], href: '#/pokal/' + encodeURIComponent(land[0].cup.key) });
-      if (w.rel.some(function (x) { var t = season.relegation && season.relegation[x.target]; return !t || !FR.played(t.legs[x.leg]); })) out.push({ label: 'Relegation', href: '#/liga/RGN' });
-      if (out.length) return out;
-    }
-    return [];
-  };
-  // Wo liegt eine Pokalrunde? Beschreibung relativ zu den Bundesliga-Spieltagen
-  UI.cupTiming = function (season, cup, ri) {
-    var wk = cup.weeks[ri], bl = season.leagues.BL.weeks;
-    var before = bl.filter(function (w) { return w < wk; }).length;
-    if (before === 0) return 'vor dem 1. Bundesliga-Spieltag';
-    if (before >= bl.length) return 'nach dem letzten Spieltag';
-    return 'nach dem ' + before + '. Bundesliga-Spieltag';
-  };
   // Pokalrunden und Relegation, die nach einem Ligaspieltag (vor dem nächsten) dran sind
   UI.afterMatchday = function (season, lid, md) {
     var wk = season.leagues[lid].weeks, from = wk[md - 1], to = md < wk.length ? wk[md] : 1e9;
@@ -175,7 +114,7 @@
       if (!g) return '';
       var home = g.h === id, opp = home ? g.a : g.h;
       var score = g.hg == null ? '' : '<b>' + esc(g.score || (home ? g.hg + ':' + g.ag : g.ag + ':' + g.hg)) + '</b> ';
-      var link = g.hg == null && FR.editable(season) ? ' <a class="btn small" href="#/runde/' + g.wk + '">Eintragen</a>' : '';
+      var link = g.hg == null && FR.editable(season) && g.go ? ' <a class="btn small" href="' + g.go + '">Eintragen</a>' : '';
       return '<div class="fav-line"><span class="muted fav-l">' + label + '</span><span class="grow">' + score + (home ? 'gegen ' : 'bei ') + UI.club(opp, { cls: 'sm' }) +
         ' <span class="muted">· ' + esc(g.comp) + ', ' + esc(g.rd) + (g.hg == null ? (g.d ? ', ' + esc((FR.WD_LONG[g.d] || g.d) + ' ' + (g.t || '')) + ' Uhr' : ', Termin noch offen') : '') + '</span></span>' + link + '</div>';
     };
@@ -846,9 +785,10 @@
     var champ = FR.cupChampion(cup);
     var head = '<div class="page-head"><h1>' + esc(cup.name) + '</h1><span class="sub">' + season.name + ' · ' + cup.teams.length + ' Teilnehmer</span><span class="grow"></span>' +
       (champ ? '<span class="badge gold" style="background:var(--accent2);padding:6px 12px;border-radius:14px;font-weight:700">Pokalsieger: ' + esc(FR.nameOf(champ)) + '</span>' : '') + '</div>' +
-      '<div class="tabs"><a href="' + base + '" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + (key === 'dfb' ? '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a><a href="' + base + '/finaltag" class="' + (tab === 'finaltag' ? 'on' : '') + '">Finaltag der Amateure</a>' : '') + '<a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
+      '<div class="tabs"><a href="' + base + '" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a>' + (key === 'dfb' ? '<a href="' + base + '/finaltag" class="' + (tab === 'finaltag' ? 'on' : '') + '">Finaltag der Amateure</a>' : '') + '<a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
     if (tab === 'termine') return head + UI.cupTermine(season, cup, route[3]);
     if (tab === 'finaltag' && key === 'dfb') return head + UI.finaltag(season);
+    if (tab === 'quali' && key !== 'dfb') return head + UI.landQuali(season, cup);
     if (tab === 'quali' && key === 'dfb') {
       // Amateurtopf: wer über die Liga, den Landespokalsieg oder das Landespokal-Finale dabei ist
       var am = FR.dfbPots(season, cup).am, via = FR.dfbVia(season);
@@ -921,14 +861,44 @@
         '<a class="btn small" href="' + base + '/runden/' + Math.min(nR - 1, ri + 1) + '" aria-label="Nächste Runde">›</a>';
       var cls = r.ties.length > 4 ? 'games cols2' : 'games';
       var byes = r.byes && r.byes.length ? '<div class="card-body byes"><b>Freilos</b> <span class="muted">' + r.byes.length + ' Vereine steigen in der ' + esc(cup.names[ri + 1] || 'nächsten Runde') + ' ein</span><div class="bye-list">' + r.byes.map(function (id) { return '<a href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id) + '</a>'; }).join('') + '</div></div>' : '';
-      rounds = '<div class="card round"><div class="card-head">' + nav + '<span class="muted">' + UI.cupTiming(season, cup, ri) + '</span><span class="tag">' + r.ties.filter(function (t) { return FR.cupWinner(t); }).length + ' von ' + r.ties.length + ' entschieden</span><span class="grow"></span>' + btns + '</div><div class="' + cls + '">' + UI.cupRoundGames(season, cup, ri) + '</div>' + byes + '</div>';
+      rounds = '<div class="card round"><div class="card-head">' + nav + '<span class="tag">' + r.ties.filter(function (t) { return FR.cupWinner(t); }).length + ' von ' + r.ties.length + ' entschieden</span><span class="grow"></span>' + btns + '</div><div class="' + cls + '">' + UI.cupRoundGames(season, cup, ri) + '</div>' + byes + '</div>';
     }
-    var upcoming = cup.rounds.length < cup.names.length ? '<p class="note">Noch auszulosen: ' + cup.names.slice(cup.rounds.length).map(function (n, i) { return esc(n) + ' (' + UI.cupTiming(season, cup, cup.rounds.length + i) + ')'; }).join(', ') + '</p>' : '';
+    var upcoming = cup.rounds.length < cup.names.length ? '<p class="note">Noch auszulosen: ' + cup.names.slice(cup.rounds.length).map(esc).join(', ') + '</p>' : '';
     var rule = key === 'dfb' ? '<p class="note">1. Runde: Profitopf (die 32 stärksten, Liga, dann Ansehen) gegen Amateurtopf. Bis zum Halbfinale werden die Amateure (Amateurtopf) zuerst gelost, möglichst gegen einen Profi, und haben immer Heimrecht; Amateur gegen Amateur und Profi gegen Profi: Zufall. Ist das Halbfinale gespielt, steht das Finale fest. Finale neutral in Berlin (zählt weder als Heim- noch als Auswärtsspiel). Topspiele: die Paarungen mit dem meisten Ansehen; regional: kürzeste Anreise.</p>' :
       '<p class="note">Die niedrigere Liga hat immer Heimrecht (Amateure, dann Regionalliga, 4. Liga …), auch im Finale; bei gleicher Liga entscheidet das Los. ' +
       (cup.v >= 2 ? 'Bis zum Achtelfinale am Wochenende, Viertel- und Halbfinale unter der Woche, das Finale am Finaltag der Amateure (alle Endspiele am selben Samstag, siehe DFB-Pokal). ' : '1. Runde am Wochenende, danach unter der Woche, das Finale am Finaltag der Amateure. ') +
       'Ist das Halbfinale gespielt, steht das Finale fest. Der Sieger spielt in der nächsten Saison im DFB-Pokal.</p>';
     return head + upcoming + rounds + rule;
+  };
+  // Landespokal-Qualifikation: wer über die Liga, das Ansehen oder die Auslosung dabei ist, in Rangfolge.
+  // Rang = Platz in der Reihenfolge (Liga vorn, dann Amateure nach Ansehen); die Letzten spielen ggf. die Vorrunde.
+  UI.landQuali = function (season, cup) {
+    var rep = FR.ansehenAt(season.year), lucky = {}, rank = {};
+    (cup.lucky || []).forEach(function (id) { lucky[id] = 1; });
+    cup.teams.forEach(function (id, i) { rank[id] = i + 1; });
+    var r0 = cup.rounds[0], vor = cup.names[0] === 'Vorrunde', bye = {};
+    if (vor && r0) (r0.byes || []).forEach(function (id) { bye[id] = 1; });
+    var start = function (id) { return !vor ? '' : bye[id] ? '<span class="muted">Freilos</span>' : '<b>Vorrunde</b>'; };
+    var ways = [
+      ['Über die Liga', 'Alle Vereine ab der 3. Bundesliga abwärts, nach Liga, bei gleicher Liga nach Ansehen.', cup.teams.filter(function (id) { return FR.leagueOf(season, id); })],
+      ['Über das Ansehen', 'Amateure, nach Ansehen.', cup.teams.filter(function (id) { return !FR.leagueOf(season, id) && !lucky[id]; })],
+      ['Ausgelost', 'Amateure, zufällig gelost, damit nicht immer dieselben dabei sind.', cup.teams.filter(function (id) { return lucky[id]; })]
+    ];
+    var card = function (w) {
+      if (!w[2].length) return '';
+      return '<div class="card"><div class="card-head"><h2>' + w[0] + '</h2><span class="tag">' + w[2].length + '</span></div><div class="card-body flush"><p class="note" style="padding:8px 14px 0;margin:0 0 6px">' + w[1] + '</p><table class="t quali-t"><thead><tr><th>Rang</th><th class="l">Verein</th><th class="l">Liga</th><th>Ansehen</th>' + (vor ? '<th class="l">Start</th>' : '') + '</tr></thead><tbody>' +
+        w[2].map(function (id) {
+          var lid = FR.leagueOf(season, id);
+          return '<tr><td class="pos">' + rank[id] + '.</td><td class="l team">' + UI.club(id) + '</td><td class="l"><span class="comp-tag">' + esc(lid ? FR.L[lid].short : FR.amName(id)) + '</span></td><td class="muted">' + FR.fmt(rep[id] || 0) + '</td>' + (vor ? '<td class="l">' + start(id) + '</td>' : '') + '</tr>';
+        }).join('') + '</tbody></table></div></div>';
+    };
+    var n = cup.teams.length, P = 1;
+    while (P * 2 <= n) P *= 2;
+    var big = FR.LAND_BIG.indexOf(cup.key) >= 0;
+    var note = cup.v >= 2 ? (big ? 'Die besten ' + FR.LAND_MAX + ' aus ' + esc(cup.key) + ': zuerst alle aus einer Liga, dann Amateure nach Ansehen; ' + (cup.lucky || []).length + ' Amateure sind ausgelost.'
+      : 'Alle Vereine aus ' + esc(cup.key) + ' ab der 3. Bundesliga abwärts sind dabei: zuerst die aus einer Liga, dann die Amateure nach Ansehen.') : 'Teilnehmer nach Liga und Ansehen.';
+    if (vor) note += ' ' + n + ' Teilnehmer: ' + (n - P) + (n - P === 1 ? ' Spiel' : ' Spiele') + ' in der Vorrunde, damit es ' + P + ' für eine saubere 1. Runde sind. Die Vorrunde spielen die Letzten der Rangfolge (' + 2 * (n - P) + ' Vereine), die übrigen ' + (n - 2 * (n - P)) + ' haben ein Freilos.';
+    return '<p class="note">' + note + '</p><div class="grid quali">' + ways.map(card).join('') + '</div>';
   };
   // Finaltag der Amateure: alle Landespokal-Endspiele, nach Anstoßzeit; über jedem Spiel der Landespokal
   UI.finaltag = function (season) {

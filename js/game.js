@@ -222,19 +222,6 @@
     FR.simCupTie(t, rnd);
     return 1;
   }
-  function simLegs(season, k, legs, rnd) {
-    var tie = season.relegation[k], n = 0;
-    tie.legs.forEach(function (m, i) {
-      if (legs.indexOf(i) < 0 || FR.played(m)) return;
-      var g = FR.simGoals(rnd); m[2] = g[0]; m[3] = g[1]; n++;
-    });
-    if (legs.indexOf(1) >= 0 && FR.tieNeedsExtra(tie) && !FR.tieWinner(tie)) {
-      var ph = 3 + Math.floor(rnd() * 3);
-      tie.ext = { nv: true, ph: ph, pa: ph + (rnd() < 0.5 ? 1 : -1) };
-      n++;
-    }
-    return n;
-  }
   // Laufende Runde eines Pokals auswürfeln
   FR.simCupRound = function (season, key) {
     var cup = FR.cupByKey(season, key), n = 0;
@@ -242,43 +229,6 @@
     changed(season);
     return n;
   };
-  // Alle offenen Spiele einer Spielwoche (Runde) auswürfeln: Ligen, ausgeloste Pokalrunden, Relegation
-  FR.simWeek = function (season, wk) {
-    var rnd = Math.random, n = 0;
-    FR.LEAGUES.forEach(function (l) {
-      var pack = season.leagues[l.id];
-      pack.weeks.forEach(function (w, d) {
-        if (w !== wk) return;
-        FR.autoTermin(season, l.id, d);
-        pack.days[d].forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(rnd); m[2] = g[0]; m[3] = g[1]; n++; } });
-      });
-    });
-    FR.cupList(season).forEach(function (cup) {
-      cup.weeks.forEach(function (w, ri) {
-        var r = cup.rounds[ri];
-        if (w !== wk || !r || ri !== cup.rounds.length - 1) return;
-        r.ties.forEach(function (t) { n += simCupOpen(t, rnd); });
-      });
-    });
-    FR.syncRelegation(season);
-    var legs = [];
-    (season.relWeeks || []).forEach(function (w, leg) { if (w === wk) legs.push(leg); });
-    if (legs.length) Object.keys(season.relegation || {}).forEach(function (k) { n += simLegs(season, k, legs, rnd); });
-    changed(season);
-    return n;
-  };
-  // Alle Pokalrunden einer Spielwoche auslosen, deren Runde davor fertig ist
-  FR.drawWeek = function (season, wk) {
-    var n = 0;
-    FR.cupList(season).forEach(function (cup) {
-      var ri = cup.rounds.length;
-      if (cup.weeks[ri] === wk && FR.drawNext(season, cup.key)) n++;
-    });
-    FR.invalidate();
-    FR.save();
-    return n;
-  };
-
   FR.simSeason = function (season) {
     FR.simLeagues(season);
     FR.simRelegation(season);

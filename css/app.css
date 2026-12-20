@@ -409,17 +409,6 @@ span.koflag { cursor: default; }
 @media (max-width: 1250px) { .pt-rowline.n2, .pt-rowline.n4 { grid-template-columns: minmax(0, 1fr); gap: 12px; } .pt-link { display: none; } .pt-rowline { margin-bottom: 12px; } }
 hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .t.backups td { padding: 6px 10px; }
-/* Spielrunde */
-.round-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: 16px; flex-wrap: wrap; }
-.round-bar select { min-width: 420px; }
-.round-bar .btn.off { opacity: .4; pointer-events: none; }
-.runde > .grid { margin-bottom: 16px; }
-.runde-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-@media (max-width: 1250px) { .runde-grid { grid-template-columns: minmax(0, 1fr); } }
-.runde .card-head h2 a { color: inherit; }
-.runde .card-head h2 a:hover { color: var(--accent); }
-.sec-title { font-size: 18px; margin: 6px 0 10px; }
-.sec-title .muted { font-size: 14px; }
 .t.champs { table-layout: fixed; width: 100%; }
 .t.champs td.team { max-width: none; overflow: hidden; }
 .t.champs .club { max-width: 100%; gap: 6px; }
@@ -441,7 +430,6 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .fav-line { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); }
 .fav-line .fav-l { width: 92px; flex: none; }
 .fav-line .club { vertical-align: middle; }
-.round-bar { position: sticky; top: calc(60px / var(--z, 1)); z-index: 15; box-shadow: 0 3px 10px rgba(16, 32, 56, .10); }
 .club-games + .club-games { margin-top: 16px; }
 .club-games-t { table-layout: fixed; }
 .club-games-t .c-when { width: 170px; } .club-games-t .c-rd { width: 190px; } .club-games-t .c-res { width: 56px; }
@@ -833,11 +821,11 @@ dl.rules dd { margin: 0; color: #3d4a5c; }
 
 /* Ligatabelle: die freie Breite bekommt die Vereinsspalte */
 .t.lt td.team { width: 100%; }
-/* Tabellenzeilen von Anfang an hoch genug für zwei, drei Zeilen Vereinsname: nichts verschiebt sich, wenn ein Name umbricht */
-.t.lt tbody td { height: 54px; box-sizing: border-box; }
-.t.lt td.team { white-space: normal; line-height: 1.15; }
-.t.lt td.team .club { display: inline-flex; vertical-align: middle; }
-.t.lt td.team .club-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+/* Zahlenspalten mit fester Breite: aus 9 wird 22, ohne dass sich etwas verschiebt */
+.t.lt th.n, .t.lt td.n { width: 38px; min-width: 38px; font-variant-numeric: tabular-nums; }
+.t.lt th.tg, .t.lt td.tg { width: 66px; min-width: 66px; font-variant-numeric: tabular-nums; }
+.t.lt th.df, .t.lt td.df { width: 48px; min-width: 48px; font-variant-numeric: tabular-nums; }
+.t.lt th.pk, .t.lt td.pts { width: 44px; min-width: 44px; font-variant-numeric: tabular-nums; }
 .stack { display: grid; gap: 16px; }
 .rules-t th:not(:last-child), .rules-t td:not(:last-child) { width: 1%; white-space: nowrap; padding-right: 22px; }
 /* Siegerlisten: Liga klein außen, Bundesland unter dem Namen */
@@ -998,3 +986,8 @@ body.dash-dragging { cursor: grabbing; }
 .ft-wait { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 18px; }
 .ft-wait a { display: flex; flex-direction: column; padding: 4px 0; }
 .round .games.cols2 .ft-item:nth-child(even of .ft-item) { border-left: 1px solid var(--line); }
+
+/* Tabelle & Spieltag: etwas dichter, damit beides ohne Scrollen auf den Bildschirm passt */
+.twin .t.lt td { padding-top: 2px; padding-bottom: 2px; }
+.twin .md-card .game { padding-top: 1px; padding-bottom: 1px; }
+.twin .md-card .slot-head { padding-top: 1px; padding-bottom: 1px; }

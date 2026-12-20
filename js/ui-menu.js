@@ -8,7 +8,8 @@
   UI.lastPage = function (h) {
     try {
       if (h) localStorage.setItem(LAST, h);
-      return localStorage.getItem(LAST) || '#/start';
+      var v = localStorage.getItem(LAST) || '#/start';
+      return /^#\/runde/.test(v) ? '#/start' : v; // die Spielrunde gibt es nicht mehr
     } catch (e) { return '#/start'; }
   };
   function when(iso) {
@@ -33,10 +34,6 @@
   function fmTop(cur) {
     return '<div class="fm-top"><span class="brand-mark"></span><b>Fußballrechner</b><span class="fm-top-sub">Saison ' + esc(cur.name) + '</span></div>';
   }
-  function whereNow(cur) {
-    var W = UI.weekPlan(cur), i = UI.currentRound(cur);
-    return i < 0 ? 'Saison beendet' : UI.roundLabel(cur, W[i]);
-  }
   function manual() { return (UI.backupList || []).filter(function (m) { return m.manual; }); }
   // Hauptmenü: schlicht schwarz, die Einträge groß und linksbündig, rechts die Neuigkeiten
   function mainMenu() {
@@ -48,7 +45,7 @@
     var head = fav ? '<div class="fm-club">' + UI.crest(fav) + '<span><b>' + esc(FR.nameOf(fav)) + '</b><small>' + esc(FR.leagueName(cur, fav)) + ' · Saison ' + esc(cur.name) + '</small></span></div>'
       : '<div class="fm-club"><span class="brand-mark"></span><span><b>Meine Fußballwelt</b><small>Saison ' + esc(cur.name) + '</small></span></div>';
     return '<div class="menu-screen fm">' + fmTop(cur) + '<div class="fm-stage"><div class="fm-left">' + head + '<nav class="fm-nav">' +
-        item('<a class="menu-continue" href="' + esc(UI.lastPage()) + '">', '</a>', 'Fortsetzen', 'Saison ' + esc(cur.name) + ' · ' + esc(whereNow(cur)), 'main ') +
+        item('<a class="menu-continue" href="' + esc(UI.lastPage()) + '">', '</a>', 'Fortsetzen', 'Saison ' + esc(cur.name) + ' · weiter, wo du warst', 'main ') +
         item('<a class="menu-item" href="#/menu/speichern">', '</a>', 'Speichern &amp; Laden', saves.length ? saves.length + ' gespeichert · zuletzt ' + esc(when(saves[0].at)) : 'Den Stand speichern und später wieder laden') +
         item('<button class="menu-item" data-act="newWorld">', '</button>', 'Neues Spiel', 'Neue Fußballwelt; der jetzige Stand wird vorher gespeichert') +
         item('<a class="menu-item" href="#/menu/einstellungen">', '</a>', 'Einstellungen', 'Datei, Farben, Testwerkzeuge') +
@@ -138,7 +135,7 @@
         '<div class="fm-color"><span>Hauptmenü</span><input type="color" class="color-pick" data-act-change="menuColor" value="' + esc(UI.menuColorHex()) + '">' +
           (s.menuColor ? '<button class="btn small" data-act="menuColorAuto">Wieder aus dem Wappen</button>' : '<span class="note">Hervorhebung im Menü; kommt aus dem Wappen von „Mein Verein“</span>') + '</div>' +
         '<div class="fm-color"><span>Leiste oben</span><input type="color" class="color-pick" data-act-change="barColor" value="' + esc(UI.barColorHex()) + '">' +
-          (s.barColor ? '<button class="btn small" data-act="barColorAuto">Standard</button>' : '<span class="note">Die Leiste mit Start, Spielrunde, Ligen …; Standard ist Dunkelblau</span>') + '</div></div>' +
+          (s.barColor ? '<button class="btn small" data-act="barColorAuto">Standard</button>' : '<span class="note">Die Leiste mit Start, Ligen, Pokale …; Standard ist Dunkelblau</span>') + '</div></div>' +
       '<div class="fm-sec"><h3>Testwerkzeuge</h3><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Testwerkzeuge anzeigen</label>' +
         '<p class="note">Würfelt Ergebnisse zufällig aus, ohne Vereinsstärke, nur zum Ausprobieren. Mit dem Häkchen erscheinen:</p><ul class="fm-list">' +
         '<li><b>Start:</b> Karte „Testwerkzeuge“ mit „Ganze Saison auswürfeln“, „Nur Ligen auswürfeln“ und „Pokale auswürfeln“</li>' +
