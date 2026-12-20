@@ -1,6 +1,6 @@
 /* Fußballrechner – Derbys und Duelle (Recherche Dezember 2026, noch zur Prüfung).
    Vorrang (es gilt immer das Engste): recherchiertes Derby (auch Stadtderby), Duell mit festem Namen, Stadtduell (gleiche Stadt),
-   Duell der Region (Reihenfolge in FR.REGIONS), Landesduell, Ostduell. */
+   Duell der Region (Reihenfolge in FR.REGIONS), Landesduell, Nord-, Ost-, Süd- oder Südwestduell. */
 (function (FR) {
   'use strict';
   // [Verein, Verein, D = Derby | B = Duell mit festem Namen, Name, Quellen]
@@ -8,40 +8,23 @@
     ["t001", "t002", "B", "Der Klassiker", "en.wikipedia \"German football rivalries\""],
     ["t001", "t013", "B", "Nord-Süd-Gipfel", "en.wikipedia \"German football rivalries\"; de.wikipedia \"Derby\" (Nord-Süd-Derby)"],
     ["t001", "t005", "B", "Nord-Süd-Klassiker", "en.wikipedia \"German football rivalries\"; de.wikipedia \"SV Werder Bremen\""],
-    ["t001", "t007", "D", "Südderby", "en.wikipedia \"German football rivalries\""],
     ["t001", "t028", "D", "Münchner Stadtderby", "de.wikipedia \"Derby\", \"FC Bayern München\", \"TSV 1860 München\""],
-    ["t001", "t017", "D", "Fränkisch-bayerisches Derby", "de.wikipedia \"Derby\", \"1. FC Nürnberg\"; en.wikipedia \"German football rivalries\""],
     ["t017", "t022", "D", "Frankenderby", "de.wikipedia \"Frankenderby\", \"1. FC Nürnberg\", \"SpVgg Greuther Fürth\"; en.wikipedia \"German football rivalries\""],
-    ["t017", "t055", "D", "Frankenderby", "de.wikipedia \"Frankenderby\" (manchmal)"],
-    ["t017", "t075", "D", "Frankenderby", "de.wikipedia \"Frankenderby\" (manchmal); \"1. FC Schweinfurt 05\" (fränkischer Rivale)"],
-    ["t017", "t082", "D", "Frankenderby", "de.wikipedia \"Frankenderby\" (manchmal)"],
-    ["t022", "t075", "D", "Frankenderby", "de.wikipedia \"1. FC Schweinfurt 05\""],
     ["t075", "t055", "D", "", "de.wikipedia \"1. FC Schweinfurt 05\" (größte Rivalität der Fans)"],
     ["t055", "t249", "D", "Würzburger Stadtderby", "de.wikipedia \"Würzburger Kickers\""],
-    ["t082", "t251", "D", "", "de.wikipedia \"SpVgg Bayreuth\" (ausgeprägteste Rivalität)"],
     ["t028", "t044", "D", "S-Bahn-Derby", "de.wikipedia \"TSV 1860 München\", \"SpVgg Unterhaching\""],
     ["t019", "t028", "D", "", "de.wikipedia \"FC Augsburg\" (Regionalderby Schwaben–Altbayern), \"TSV 1860 München\"; en.wikipedia \"German football rivalries\""],
     ["t019", "t032", "D", "", "de.wikipedia \"FC Augsburg\", \"FC Ingolstadt 04\"; en.wikipedia \"German football rivalries\""],
     ["t019", "t248", "D", "Augsburger Stadtderby", "de.wikipedia \"FC Augsburg\""],
-    ["t019", "t007", "D", "Schwabenderby", "de.wikipedia \"FC Augsburg\""],
     ["t040", "t032", "D", "Donauderby", "de.wikipedia \"SSV Jahn Regensburg\", \"FC Ingolstadt 04\"; en.wikipedia \"German football rivalries\""],
     ["t040", "t052", "D", "Ostbayern-Derby", "de.wikipedia \"SSV Jahn Regensburg\", \"SV Wacker Burghausen\""],
     ["t108", "t612", "D", "Allgäu-Derby", "de.wikipedia \"FC Memmingen\""],
-    ["t108", "t066", "D", "", "de.wikipedia \"FC Memmingen\" (Lokalrivale)"],
     ["t007", "t063", "D", "Stuttgarter Stadtderby", "de.wikipedia \"Derby\", \"VfB Stuttgart\", \"Stuttgarter Kickers\"; en.wikipedia \"German football rivalries\""],
     ["t025", "t007", "D", "Baden-Württemberg-Derby", "de.wikipedia \"Derby\", \"Karlsruher SC\", \"VfB Stuttgart\"; en.wikipedia \"German football rivalries\""],
     ["t025", "t010", "D", "Badisches Derby", "de.wikipedia \"SC Freiburg\"; en.wikipedia \"German football rivalries\""],
     ["t016", "t010", "D", "Baden-Derby", "tsg-hoffenheim.de, scfreiburg.com, sport1, Sky"],
     ["t010", "t007", "D", "Baden-Württemberg-Derby", "de.wikipedia \"SC Freiburg\" (größte Rivalität; Name aus Freiburger Sicht)"],
     ["t036", "t051", "D", "Ostalbderby", "de.wikipedia \"1. FC Heidenheim\", \"VfR Aalen\"; en.wikipedia \"German football rivalries\""],
-    ["t036", "t066", "D", "", "de.wikipedia \"1. FC Heidenheim\", \"SSV Ulm 1846\""],
-    ["t036", "t270", "D", "", "de.wikipedia \"1. FC Heidenheim\" (älteste Rivalität)"],
-    ["t066", "t110", "D", "", "de.wikipedia \"SSV Ulm 1846\" (größte Rivalen; zugleich Fanfreundschaft)"],
-    ["t063", "t110", "D", "", "de.wikipedia \"Stuttgarter Kickers\""],
-    ["t063", "t066", "D", "", "de.wikipedia \"Stuttgarter Kickers\""],
-    ["t063", "t051", "D", "", "de.wikipedia \"Stuttgarter Kickers\", \"VfR Aalen\""],
-    ["t063", "t036", "D", "", "de.wikipedia \"Stuttgarter Kickers\""],
-    ["t051", "t110", "D", "", "de.wikipedia \"VfR Aalen\""],
     ["t074", "t273", "D", "", "de.wikipedia \"SG Sonnenhof Großaspach\" (Lokalderby)"],
     ["t060", "t264", "D", "Mannheimer Stadtderby", "de.wikipedia \"SV Waldhof Mannheim\", \"VfR Mannheim\""],
     ["t025", "t021", "D", "", "de.wikipedia \"Karlsruher SC\", \"1. FC Kaiserslautern\""],
@@ -50,24 +33,16 @@
     ["t021", "t060", "D", "Südwestderby", "de.wikipedia \"SV Waldhof Mannheim\", \"1. FC Kaiserslautern\""],
     ["t012", "t021", "D", "Rheinland-Pfalz-Derby", "de.wikipedia \"1. FSV Mainz 05\"; rheinpfalz.de, goal.com"],
     ["t021", "t113", "D", "", "de.wikipedia \"FK Pirmasens\", \"1. FC Kaiserslautern\" (erste große Rivalität)"],
-    ["t113", "t078", "D", "", "de.wikipedia \"FK Pirmasens\" (Derbycharakter)"],
-    ["t113", "t045", "D", "", "de.wikipedia \"FK Pirmasens\" (Derbycharakter)"],
     ["t113", "t1844", "D", "", "de.wikipedia \"FK Pirmasens\" (Derbycharakter)"],
-    ["t107", "t021", "D", "", "de.wikipedia \"VfR Wormatia Worms\""],
-    ["t107", "t012", "D", "", "de.wikipedia \"VfR Wormatia Worms\""],
-    ["t107", "t070", "D", "", "de.wikipedia \"VfR Wormatia Worms\""],
     ["t107", "t1895", "D", "Wormser Stadtderby", "de.wikipedia \"VfR Wormatia Worms\""],
     ["t045", "t078", "D", "Saarlandderby", "en.wikipedia \"German football rivalries\"; de.wikipedia \"FC 08 Homburg\""],
     ["t045", "t050", "D", "Saarlandderby", "dfb.de, rheinpfalz.de"],
     ["t009", "t054", "D", "Mainderby", "de.wikipedia \"Derby\", \"Eintracht Frankfurt\"; en.wikipedia \"German football rivalries\""],
     ["t009", "t035", "D", "Hessenderby", "de.wikipedia \"SV Darmstadt 98\", \"Eintracht Frankfurt\"; en.wikipedia \"German football rivalries\""],
     ["t009", "t049", "D", "Frankfurter Stadtderby", "de.wikipedia \"Eintracht Frankfurt\", \"FSV Frankfurt\" (heute eher freundschaftlich)"],
-    ["t009", "t012", "D", "Rhein-Main-Derby", "de.wikipedia \"1. FSV Mainz 05\", \"Eintracht Frankfurt\" (vor allem Medien)"],
+    ["t009", "t012", "B", "Rhein-Main-Derby", "de.wikipedia \"1. FSV Mainz 05\", \"Eintracht Frankfurt\" (vor allem Medien)"],
     ["t035", "t054", "D", "", "de.wikipedia \"SV Darmstadt 98\" (größte Rivalität)"],
-    ["t041", "t054", "D", "Hessenderby", "de.wikipedia \"SV Wehen Wiesbaden\""],
     ["t049", "t054", "D", "", "de.wikipedia \"FSV Frankfurt\""],
-    ["t049", "t041", "D", "", "de.wikipedia \"FSV Frankfurt\""],
-    ["t035", "t077", "D", "", "de.wikipedia \"SV Darmstadt 98\""],
     ["t008", "t014", "D", "Rheinisches Derby", "de.wikipedia \"Rheinisches Derby\", \"Borussia Mönchengladbach\", \"1. FC Köln\""],
     ["t014", "t003", "D", "Rheinisches Derby", "de.wikipedia \"Rheinisches Derby\", \"Bayer 04 Leverkusen\", \"1. FC Köln\""],
     ["t014", "t027", "D", "Rheinisches Derby", "de.wikipedia \"Rheinisches Derby\", \"Fortuna Düsseldorf\", \"1. FC Köln\""],
@@ -78,9 +53,7 @@
     ["t027", "t048", "D", "Niederrhein-Derby", "de.wikipedia \"Fortuna Düsseldorf\""],
     ["t014", "t072", "D", "Kölner Stadtderby", "de.wikipedia \"Derby\", \"SC Fortuna Köln\"; en.wikipedia \"German football rivalries\""],
     ["t073", "t072", "D", "Kölner Stadtderby", "de.wikipedia \"Derby\"; en.wikipedia \"German football rivalries\""],
-    ["t003", "t101", "D", "", "de.wikipedia \"Bayer 04 Leverkusen\""],
     ["t101", "t1690", "D", "Krefelder Stadtderby", "de.wikipedia \"KFC Uerdingen 05\""],
-    ["t014", "t043", "D", "", "de.wikipedia \"1. FC Köln\" (heute kaum noch)"],
     ["t118", "t1481", "D", "Bonner Stadtderby", "de.wikipedia \"Bonner SC\""],
     ["t002", "t006", "D", "Revierderby", "de.wikipedia \"Revierderby\", \"Borussia Dortmund\", \"FC Schalke 04\"; en.wikipedia \"German football rivalries\""],
     ["t018", "t109", "D", "Bochumer Stadtderby", "de.wikipedia \"Derby\", \"VfL Bochum\", \"SG Wattenscheid 09\"; en.wikipedia \"German football rivalries\""],
@@ -88,15 +61,9 @@
     ["t018", "t002", "D", "kleines Revierderby", "de.wikipedia \"VfL Bochum\", \"Revierderby\""],
     ["t018", "t006", "D", "kleines Revierderby", "de.wikipedia \"VfL Bochum\", \"Revierderby\""],
     ["t018", "t030", "D", "kleines Revierderby", "de.wikipedia \"VfL Bochum\", \"MSV Duisburg\"; en.wikipedia \"German football rivalries\""],
-    ["t018", "t057", "D", "kleines Revierderby", "en.wikipedia \"German football rivalries\""],
-    ["t018", "t048", "D", "kleines Revierderby", "en.wikipedia \"German football rivalries\""],
     ["t030", "t057", "D", "kleines Revierderby", "de.wikipedia \"MSV Duisburg\", \"Rot-Weiss Essen\"; en.wikipedia \"German football rivalries\""],
     ["t030", "t048", "D", "kleines Revierderby", "de.wikipedia \"MSV Duisburg\", \"Rot-Weiß Oberhausen\"; en.wikipedia \"German football rivalries\""],
-    ["t030", "t109", "D", "kleines Revierderby", "en.wikipedia \"German football rivalries\""],
-    ["t030", "t006", "D", "kleines Revierderby", "de.wikipedia \"MSV Duisburg\""],
     ["t057", "t048", "D", "kleines Revierderby", "de.wikipedia \"Rot-Weiss Essen\", \"Rot-Weiß Oberhausen\"; en.wikipedia \"German football rivalries\""],
-    ["t057", "t109", "D", "kleines Revierderby", "en.wikipedia \"German football rivalries\""],
-    ["t048", "t109", "D", "kleines Revierderby", "en.wikipedia \"German football rivalries\""],
     ["t057", "t006", "D", "kleines Revierderby", "de.wikipedia \"Rot-Weiss Essen\" (größte Abneigung, 10 km)"],
     ["t057", "t027", "D", "", "de.wikipedia \"Rot-Weiss Essen\", \"Fortuna Düsseldorf\""],
     ["t067", "t057", "D", "", "de.wikipedia \"Wuppertaler SV\" (Erzrivale), \"Rot-Weiss Essen\""],
@@ -107,7 +74,6 @@
     ["t024", "t047", "D", "Westfalenderby", "en.wikipedia \"German football rivalries\"; de.wikipedia \"DSC Arminia Bielefeld\""],
     ["t024", "t038", "D", "", "de.wikipedia \"DSC Arminia Bielefeld\" (Derby laut Fans und Medien; \"Derby-Dreieck\")"],
     ["t024", "t026", "D", "Ostwestfalenderby", "de.wikipedia \"DSC Arminia Bielefeld\""],
-    ["t024", "t062", "D", "", "de.wikipedia \"SC Verl\" (Derbys)"],
     ["t168", "t062", "D", "Kreisderby Gütersloh", "en.wikipedia \"German football rivalries\"; de.wikipedia \"SC Verl\""],
     ["t168", "t106", "D", "Kreisderby Gütersloh", "en.wikipedia \"German football rivalries\""],
     ["t062", "t106", "D", "Kreisderby Gütersloh", "en.wikipedia \"German football rivalries\""],
@@ -115,35 +81,23 @@
     ["t080", "t767", "D", "Kreisderby", "de.wikipedia \"SV Rödinghausen\""],
     ["t104", "t294", "D", "", "de.wikipedia \"Sportfreunde Siegen\" (Nachbar-Derby)"],
     ["t015", "t031", "D", "Niedersachsenderby", "de.wikipedia \"Niedersachsenderby\", \"Hannover 96\", \"Eintracht Braunschweig\"; en.wikipedia \"German football rivalries\""],
-    ["t004", "t015", "D", "Niedersachsenderby", "de.wikipedia \"VfL Wolfsburg\", \"Niedersachsenderby\" (vor allem Medien)"],
-    ["t004", "t031", "D", "Niedersachsenderby", "de.wikipedia \"VfL Wolfsburg\", \"Niedersachsenderby\" (vor allem Medien)"],
-    ["t015", "t081", "D", "", "de.wikipedia \"TSV Havelse\""],
     ["t068", "t038", "D", "", "de.wikipedia \"SV Meppen\" (Hauptrivale), \"VfL Osnabrück\"; t-online.de; en.wikipedia \"German football rivalries\""],
-    ["t038", "t083", "D", "", "taz.de (Drittliga-Derby in Niedersachsen); de.wikipedia \"VfL Osnabrück\" (brisant)"],
-    ["t015", "t038", "D", "Niedersachsenderby", "bundesliga.com; de.wikipedia \"Niedersachsenderby\" (manchmal)"],
     ["t071", "t297", "D", "Koblenzer Stadtderby", "fv-rheinland.de (Rheinlandpokal-Finale 2018)"],
     ["t068", "t083", "D", "", "de.wikipedia \"SV Meppen\" (Hauptrivale)"],
     ["t091", "t083", "D", "", "de.wikipedia \"BSV Kickers Emden\" (Hauptrivale)"],
     ["t091", "t131", "D", "", "de.wikipedia \"BSV Kickers Emden\" (Hauptrivale)"],
     ["t083", "t195", "D", "Oldenburger Stadtderby", "de.wikipedia \"VfB Oldenburg\"; en.wikipedia \"German football rivalries\""],
     ["t005", "t013", "D", "Nordderby", "de.wikipedia \"Nordderby\", \"Derby\", \"Hamburger SV\", \"SV Werder Bremen\"; en.wikipedia \"German football rivalries\""],
-    ["t013", "t015", "D", "Nordderby", "de.wikipedia \"Nordderby\""],
-    ["t005", "t015", "D", "Nordderby", "de.wikipedia \"Nordderby\""],
-    ["t013", "t039", "D", "Nordderby", "sport1, web.de, goal.com"],
-    ["t039", "t023", "D", "Nordderby", "t-online (dpa), taz, nau.ch, fcstpauli.com"],
-    ["t029", "t013", "D", "Nordderby", "de.wikipedia \"F.C. Hansa Rostock\""],
     ["t029", "t023", "D", "Nordderby (politisch aufgeladen)", "de.wikipedia \"F.C. Hansa Rostock\", \"FC St. Pauli\"; en.wikipedia \"German football rivalries\""],
     ["t013", "t023", "D", "Hamburger Stadtderby", "de.wikipedia \"Derby\", \"Hamburger SV\", \"FC St. Pauli\"; en.wikipedia \"German football rivalries\""],
     ["t061", "t039", "D", "Schleswig-Holstein-Derby", "de.wikipedia \"Nordderby\", \"VfB Lübeck\"; en.wikipedia \"German football rivalries\""],
     ["t061", "t128", "D", "Lübecker Stadtderby", "de.wikipedia \"VfB Lübeck\", \"1. FC Phönix Lübeck\""],
     ["t061", "t023", "D", "Nordderby", "de.wikipedia \"VfB Lübeck\", \"FC St. Pauli\""],
-    ["t061", "t029", "D", "Ostsee-Derby", "de.wikipedia \"F.C. Hansa Rostock\""],
     ["t011", "t020", "D", "Berliner Stadtderby", "de.wikipedia \"Derby\", \"Ostderby\", \"Hertha BSC\""],
     ["t011", "t137", "D", "Berliner Stadtderby", "de.wikipedia \"Derby\", \"Ostderby\", \"Tennis Borussia Berlin\""],
     ["t020", "t085", "D", "Ostberliner Stadtderby", "de.wikipedia \"Derby\", \"Ostderby\", \"BFC Dynamo\"; en.wikipedia \"German football rivalries\""],
     ["t011", "t034", "D", "Berlin-Brandenburg-Derby", "de.wikipedia \"Derby\", \"Hertha BSC\"; volksstimme.de"],
     ["t034", "t065", "D", "Brandenburgderby", "de.wikipedia \"SV Babelsberg 03\" (Erzrivale); tagesspiegel.de, berliner-zeitung.de; en.wikipedia \"German football rivalries\""],
-    ["t065", "t020", "D", "", "de.wikipedia \"SV Babelsberg 03\""],
     ["t011", "t029", "B", "Nordostderby", "de.wikipedia \"F.C. Hansa Rostock\", \"Hertha BSC\""],
     ["t033", "t037", "D", "Sachsenderby", "de.wikipedia \"FC Erzgebirge Aue\"; polizei.sachsen.de, dfb.de, sport1"],
     ["t033", "t069", "D", "Westsachsenderby", "polizei.sachsen.de, diefalsche9.de, freiepresse.de; de.wikipedia \"FSV Zwickau\" (größte Rivalität)"],
@@ -153,6 +107,12 @@
     ["t093", "t098", "D", "Vogtlandderby", "freiepresse.de, vfc-plauen.de, volksstimme.de"],
     ["t046", "t059", "D", "Sachsen-Anhalt-Derby", "de.wikipedia \"Ostderby\", \"Hallescher FC\", \"1. FC Magdeburg\"; volksstimme.de"],
     ["t058", "t053", "D", "Thüringenderby", "de.wikipedia \"Derby\", \"Ostderby\", \"FC Carl Zeiss Jena\"; en.wikipedia \"German football rivalries\""],
+    ["t082", "t251", "D", "Oberfrankenderby", "Nutzerangabe; de.wikipedia \"SpVgg Bayreuth\" (ausgeprägteste Rivalität mit Bayern Hof)"],
+    ["t082", "t157", "D", "Oberfrankenderby", "Nutzerangabe"],
+    ["t103", "t108", "D", "", "de.wikipedia \"FV Illertissen\" (Derbyrivalität seit der Regionalliga)"],
+    ["t087", "t085", "D", "Berliner politisches Derby", "en.wikipedia \"German football rivalries\""],
+    ["t008", "t002", "B", "Borussen-Derby", "en.wikipedia \"German football rivalries\""],
+    ["t066", "t036", "D", "", "de.wikipedia \"SSV Ulm 1846\" (größte Rivalen), \"1. FC Heidenheim\" (Rivalität)"],
     ["t046", "t037", "B", "Elbe-Clásico", "de.wikipedia \"Ostderby\", \"1. FC Magdeburg\"; bundesliga.de, volksstimme.de"]
   ];
   // Vereine aus derselben Stadt (aus Vereinsnamen und Stadionlage; Berlin, Hamburg, Bremen nach Bundesland, Bremerhaven eigene Stadt)
@@ -293,6 +253,8 @@
     ["ostsachsen", "Ostsächsisches Duell", "Ostsachsen (Dresden, Oberlausitz)", ["t037", "t099", "t136", "t144", "t145", "t148", "t231", "t233", "t235", "t243", "t244", "t566", "t569", "t575", "t578", "t587", "t593", "t1377", "t1378", "t1380", "t1381", "t1384", "t1388", "t1390", "t1391", "t1397", "t1401"]]
   ];
   FR.OST_STATES = ['Brandenburg', 'Mecklenburg-Vorpommern', 'Sachsen', 'Sachsen-Anhalt', 'Thüringen'];
+  // Großräume nach dem Landesduell: [Name, Bundesländer]; Ost zusätzlich mit dem früheren Ost-Berlin
+  FR.BIG_DUELS = [['Nordduell', ['Hamburg', 'Bremen', 'Schleswig-Holstein', 'Niedersachsen', 'Mecklenburg-Vorpommern']], ['Ostduell', null], ['Südduell', ['Bayern', 'Baden-Württemberg']], ['Südwestduell', ['Rheinland-Pfalz', 'Saarland']]];
   FR.OST_BERLIN = ['t020', 't085', 't140', 't096', 't229', 't485', 't521', 't539', 't1313', 't1314', 't1316', 't1328', 't514'];
   FR.LAND_DUELL = {"Bayern": "Bayernduell", "Baden-Württemberg": "Baden-Württemberg-Duell", "Hessen": "Hessenduell", "Niedersachsen": "Niedersachsenduell", "Nordrhein-Westfalen": "NRW-Duell", "Rheinland-Pfalz": "Rheinland-Pfalz-Duell", "Saarland": "Saarlandduell", "Schleswig-Holstein": "Schleswig-Holstein-Duell", "Mecklenburg-Vorpommern": "Mecklenburg-Vorpommern-Duell", "Brandenburg": "Brandenburgduell", "Sachsen": "Sachsenduell", "Sachsen-Anhalt": "Sachsen-Anhalt-Duell", "Thüringen": "Thüringenduell", "Bremen": "Bremenduell"};
 
@@ -325,7 +287,7 @@
     if (ia && ib) for (var n = 0; n < FR.REGIONS.length; n++) if (ia.reg[n] && ib.reg[n]) return { kind: "duell", name: FR.REGIONS[n][1] };
     var ta = FR.team(a), tb = FR.team(b);
     if (ta && tb && ta.bl === tb.bl && FR.LAND_DUELL[ta.bl]) return { kind: "duell", name: FR.LAND_DUELL[ta.bl] };
-    if (FR.isOst(a) && FR.isOst(b)) return { kind: "duell", name: "Ostduell" };
+    for (var k = 0; k < FR.BIG_DUELS.length; k++) { var g = FR.BIG_DUELS[k]; if (g[1] ? g[1].indexOf(ta.bl) >= 0 && g[1].indexOf(tb.bl) >= 0 : ostSet[a] && ostSet[b]) return { kind: "duell", name: g[0] }; }
     return null;
   };
   // Alle Gegner eines Vereins nach Art und Name gruppiert (schnell, für die Übersicht):
@@ -347,7 +309,7 @@
       if (io && me.city && io.city === me.city) { add("duell", FR.cityDuelName(me.city), 1, o); return; }
       if (io) for (var n = 0; n < myReg.length; n++) if (io.reg[myReg[n]]) { add("duell", FR.REGIONS[myReg[n]][1], 10 + myReg[n], o); return; }
       if (x.bl === t.bl && FR.LAND_DUELL[t.bl]) { add("duell", FR.LAND_DUELL[t.bl], 100, o); return; }
-      if (ost && ostSet[o]) add("duell", "Ostduell", 101, o);
+      for (var k = 0; k < FR.BIG_DUELS.length; k++) { var g = FR.BIG_DUELS[k]; if (g[1] ? g[1].indexOf(t.bl) >= 0 && g[1].indexOf(x.bl) >= 0 : ost && ostSet[o]) { add("duell", g[0], 101 + k, o); return; } }
     });
     return list.sort(function (a, b) { return a.rank - b.rank; });
   };

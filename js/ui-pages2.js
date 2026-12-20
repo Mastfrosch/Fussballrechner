@@ -108,12 +108,12 @@
     var sel = function (act, cur, list) { return '<select class="field" data-act-change="' + act + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
     var legend = '<details class="dlegend"><summary>So ist es eingeteilt</summary><div>' +
       '<p>Es gilt immer das Engste. Jeder Gegner steht nur einmal, unter der ersten passenden Stufe:</p><ol>' +
-      '<li><b>Derby</b> mit Namen, recherchiert, dazu echte Stadtderbys wie das Münchner Stadtderby (Quelle beim Überfahren eines Vereins)</li>' +
-      '<li><b>Duell</b> mit festem Namen: Der Klassiker, Nord-Süd-Gipfel, Nord-Süd-Klassiker, Elbe-Clásico, Nordostderby</li>' +
+      '<li><b>Derby</b>: nur gewachsene Rivalitäten, die in den Quellen von beiden Seiten oder als feste Derbys belegt sind, dazu echte Stadtderbys wie das Münchner Stadtderby (Quelle beim Überfahren eines Vereins). Wenn Medien jedes Regionalspiel „Derby“ nennen, zählt das nicht.</li>' +
+      '<li><b>Duell</b> mit festem Namen: Der Klassiker, Borussen-Derby, Nord-Süd-Gipfel, Nord-Süd-Klassiker, Elbe-Clásico, Nordostderby, Rhein-Main-Derby</li>' +
       '<li><b>Stadtduell</b>: jede andere Paarung aus derselben Stadt, z. B. Dortmunder Stadtduell</li>' +
       '<li><b>Duell der Region</b>, die engste zuerst: ' + FR.REGIONS.map(function (r) { return esc(r[1]) + ' <span class="muted">(' + esc(r[2]) + ')</span>'; }).join(', ') + '</li>' +
       '<li><b>Landesduell</b>: beide aus demselben Bundesland, z. B. Sachsenduell, Bayernduell</li>' +
-      '<li><b>Ostduell</b>: beide aus den ostdeutschen Ländern oder dem früheren Ost-Berlin</li></ol>' +
+      '<li><b>Großraum</b>: Nordduell (Hamburg, Bremen, Schleswig-Holstein, Niedersachsen, Mecklenburg-Vorpommern), Ostduell (ostdeutsche Länder und früheres Ost-Berlin), Südduell (Bayern, Baden-Württemberg), Südwestduell (Rheinland-Pfalz, Saarland)</li></ol>' +
       '<p class="muted">Region und Stadt kommen aus der Lage des Stadions. Ein paar gemischte Landkreise in Baden-Württemberg (Main-Tauber, Bodensee, Enzkreis, Schwarzwald-Baar) zählen weder zu Baden noch zu Schwaben.</p></div></details>';
     return '<div class="page-head"><h1>Vereine</h1><span class="sub">' + nD + ' recherchierte Derbys · ' + nB + ' Duelle mit Namen</span><span class="grow"></span>' +
       '<input class="field" placeholder="Verein suchen" data-filter="derbys" style="width:220px">' +
