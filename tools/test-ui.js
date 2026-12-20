@@ -91,14 +91,6 @@ allPages('Saison 2 leer');
 FR.simSeason(FR.current(st)); FR.autoPicks(FR.current(st)); FR.nextSeason(st);
 FR.simSeason(FR.current(st));
 allPages('Saison 3 fertig');
-// Mein Verein
-st.settings.fav = FR.TEAM_LIST.find(t => /Bayern München/.test(t.name)).id;
-allPages('Mein Verein gesetzt');
-st.settings.fav = FR.current(st).leagues.RGS.teams[2];
-check(['start']);
-st.settings.fav = FR.poolOf(FR.current(st))[3];
-check(['start']);
-delete st.settings.fav;
 console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 40).join('\n') : 'Alle Seiten fehlerfrei (' + pagesRendered + ').');
 // Migration: Art der Anstoßzeit entfernen und wiederherstellen
 {

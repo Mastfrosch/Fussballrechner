@@ -61,34 +61,26 @@
     Object.keys(titles.leagues).forEach(function (k) { if (k !== 'BL') badges.push('<span class="badge">' + titles.leagues[k].length + '× Meister ' + esc(FR.L[k].short) + '</span>'); });
     if (nLand) badges.push('<span class="badge">' + nLand + '× Landespokal</span>');
     var row = (lid ? FR.table(season, lid).filter(function (r) { return r.id === id; })[0] : null);
-    var isFav = UI.fav() === id;
-    var favBtn = '<button class="btn fav-btn' + (isFav ? ' on' : '') + '" data-act="fav" data-id="' + id + '" title="' + (isFav ? 'Nicht mehr als meinen Verein führen' : 'Wird auf der Startseite gezeigt und überall hervorgehoben') + '">' + (isFav ? '★ Mein Verein' : '☆ Als meinen Verein merken') + '</button>';
     var hero = '<div class="club-hero">' + UI.crest(id, 'xl') + '<div style="flex:1;min-width:0"><h1>' + esc(t.name) + '</h1><div class="facts">' +
       '<span>Liga<b>' + esc(lid ? FR.L[lid].name : FR.amName(id)) + (row ? ' · ' + row.pl + '. Platz' : '') + '</b></span>' +
       '<span>Bundesland<b>' + esc(t.bl || '–') + '</b></span><span>Stadion<b>' + esc(t.stadium || '–') + '</b></span>' +
       '<span>Ansehen<b>' + FR.fmt(rank ? rank.v : 0) + ' · Rang ' + (rank ? rank.rank : '–') + '</b></span></div>' +
-      (badges.length ? '<div class="badges">' + badges.join('') + '</div>' : '') + '</div>' + favBtn + '</div>';
+      (badges.length ? '<div class="badges">' + badges.join('') + '</div>' : '') + '</div></div>';
     var tabs = '<div class="tabs">' + CLUB_TABS.map(function (x) { return '<a href="#/verein/' + id + '/' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</a>'; }).join('') + '</div>';
     return hero + tabs + (UI.clubTabs[tab] || UI.clubTabs.uebersicht)(id, route);
-  };
-  UI.actions.fav = function (b) {
-    var id = b.getAttribute('data-id');
-    FR.state.settings.fav = UI.fav() === id ? null : id;
-    FR.save(); UI.render();
-    UI.toast(FR.state.settings.fav ? FR.nameOf(id) + ' ist jetzt dein Verein' : 'Kein Verein mehr gemerkt');
   };
   UI.clubTabs = {};
   UI.clubTabs.uebersicht = function (id) {
     var rows = FR.clubSeasons(id).slice().reverse();
     var real = FR.realHistory(id);
     var lvl = function (n) { return ' <span class="lvl">(' + n + ')</span>'; };
-    // Platz farbig wie in der Tabelle: Aufstieg/Champions League grün, Europa League blau, Conference League lila,
-    // Relegation orange, Abstieg rot; in abgeschlossenen Saisons nach dem tatsächlichen Wechsel
+    // Platz farbig wie in der Tabelle: Meister golden, Champions League blau, Europa League orange, Conference League
+    // dunkelgrün, Aufstieg grün, Relegation orange, Abstieg rot; in abgeschlossenen Saisons nach dem tatsächlichen Wechsel
     var ZL = { up: 'Aufstieg', cl: 'Champions League', el: 'Europa League', ecl: 'Conference League', rel: 'Relegation', down: 'Abstieg', champ: 'Deutscher Meister' };
     var used = {};
     var place = function (pl, z, tip, n) {
-      if (z) used[z === 'champ' ? 'cl' : z] = 1;
-      return '<span class="plc' + (z ? ' z-' + (z === 'champ' ? 'cl' : z) : '') + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + pl + '.</span>' + (n ? '<small class="muted"> /' + n + '</small>' : '');
+      if (z) used[z] = 1;
+      return '<span class="plc' + (z ? ' z-' + z : '') + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + pl + '.</span>' + (n ? '<small class="muted"> /' + n + '</small>' : '');
     };
     var byYear = {};
     FR.state.seasons.forEach(function (s) { byYear[s.year] = s; });
@@ -96,7 +88,7 @@
       var level = r.lid ? FR.L[r.lid].level : FR.AMATEUR_LEVEL, z = '', tip = '';
       if (r.move) { z = r.move === 'up' ? 'up' : 'down'; tip = ZL[z] + (r.via && r.via.indexOf('Amateurliga') !== 0 ? ' (' + r.via + ')' : ''); }
       else if (r.lid && r.sp) { var s = byYear[r.y]; z = UI.zonesFor(s, r.lid, FR.table(s, r.lid))[id] || ''; tip = z ? ZL[z] + (r.live ? ' (vorläufig)' : '') : ''; }
-      if (z === 'cl' && r.pl === 1 && level === 1) tip = 'Deutscher Meister · ' + tip;
+      if (z === 'champ') tip = 'Deutscher Meister · Champions League' + (r.live && !r.move ? ' (vorläufig)' : '');
       return '<tr><td class="l">' + r.name + (r.live ? ' <span class="comp-tag">läuft</span>' : '') + '</td><td class="l">' + (r.lid ? UI.leagueLink(r.lid) : esc(FR.amName(id))) + lvl(level) + '</td>' +
         '<td>' + (r.pl ? place(r.pl, z, tip) : '–') + '</td><td>' + (r.sp != null ? r.sp : '') + '</td><td>' + (r.sp != null ? r.s + '-' + r.u + '-' + r.nn : '') + '</td><td>' + (r.sp != null ? r.tg + ':' + r.gt : '') + '</td><td class="pts">' + (r.pkt != null ? r.pkt : '') + '</td>' +
         '<td class="l">' + esc(r.dfb) + '</td><td class="l">' + esc(r.land) + '</td></tr>';
@@ -112,8 +104,7 @@
         '<td colspan="6"></td></tr>';
     }).join('');
     var head = '<tr><th class="l">Saison</th><th class="l">Liga (Ligahöhe)</th><th>Platz</th><th>Sp</th><th>S-U-N</th><th>Tore</th><th>Pkt</th><th class="l">DFB-Pokal</th><th class="l">Landespokal</th></tr>';
-    var LEG = [['up', 'var(--green)', 'Aufstieg / Meister / Champions League'], ['el', 'var(--blue)', 'Europa League'], ['ecl', 'var(--violet)', 'Conference League'], ['rel', 'var(--amber)', 'Relegation'], ['down', 'var(--red)', 'Abstieg']];
-    if (used.cl) used.up = 1;
+    var LEG = [['champ', 'var(--z-champ)', 'Deutscher Meister'], ['cl', 'var(--z-cl)', 'Champions League'], ['el', 'var(--z-el)', 'Europa League'], ['ecl', 'var(--z-ecl)', 'Conference League'], ['up', 'var(--green)', 'Aufstieg'], ['rel', 'var(--amber)', 'Relegation'], ['down', 'var(--red)', 'Abstieg']];
     var legend = LEG.filter(function (x) { return used[x[0]]; });
     var table = '<table class="t hist"><thead>' + head + '</thead><tbody>' +
       '<tr class="sec"><td colspan="9">Im Rechner</td></tr>' + body +
@@ -475,7 +466,7 @@
   // „So entsteht das Ansehen“: einfach erklärt, mit Bildern aus den echten Zahlen
   function repExplain(season) {
     var A = FR.ANSEHEN, C = UI.REP_COLORS, y = season.year;
-    var ex = UI.fav() || FR.ansehenRanking(y)[0].id;
+    var ex = FR.ansehenRanking(y)[0].id;
     var parts = FR.ansehenParts(y)[ex], total = FR.ansehenAt(y)[ex] || 0;
     // Bild 1: Zusammensetzung eines Vereins als Balken
     var seg = FR.ANSEHEN_PARTS.filter(function (k) { return parts[k[0]] >= 0.5; }).map(function (k) {

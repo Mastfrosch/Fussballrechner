@@ -5,6 +5,8 @@
   --bg: #eef1f5; --card: #fff; --ink: #142030; --mute: #607080; --line: #e1e6ed; --soft: #f6f8fb;
   --navy: #0e1f33; --navy2: #17324f; --navy3: #22466d; --accent: #ff7a00; --accent2: #ffb000;
   --green: #1e8a4b; --red: #c33a2c; --blue: #2b6db0; --violet: #7656c2; --amber: #d98a00;
+  /* Bundesliga oben: Meister golden, Champions League blau, Europa League orange, Conference League dunkelgrün */
+  --z-champ: #d4a300; --z-cl: #2b6db0; --z-el: #e06400; --z-ecl: #17703f;
   --r: 6px; --shadow: 0 1px 2px rgba(15, 30, 50, .06), 0 2px 8px rgba(15, 30, 50, .05);
 }
 * { box-sizing: border-box; }
@@ -115,9 +117,12 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .t tbody tr:hover td { background: #f8fafc; }
 .t td.pos { width: 34px; font-weight: 700; text-align: center; border-left: 4px solid transparent; }
 .t td.pts { font-weight: 700; font-size: 15px; }
-.t tr.z-cl td.pos, .t tr.z-up td.pos { border-left-color: var(--green); }
-.t tr.z-el td.pos { border-left-color: var(--blue); }
-.t tr.z-ecl td.pos { border-left-color: var(--violet); }
+.t tr.z-up td.pos { border-left-color: var(--green); }
+.t tr.z-champ td.pos { border-left-color: var(--z-champ); }
+.t tr.z-champ td { background: color-mix(in srgb, #f2c200 12%, #fff); }
+.t tr.z-cl td.pos { border-left-color: var(--z-cl); }
+.t tr.z-el td.pos { border-left-color: var(--z-el); }
+.t tr.z-ecl td.pos { border-left-color: var(--z-ecl); }
 .t tr.z-rel td.pos { border-left-color: var(--amber); }
 .t tr.z-down td.pos { border-left-color: var(--red); }
 .t tr.mark td { background: #fff7ec; }
@@ -330,9 +335,11 @@ span.koflag { cursor: default; }
 .t.hist tr.sec td { background: var(--navy2); color: #fff; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 5px 10px; text-align: left; }
 .t.hist tr.sec.real td { background: #8392a5; }
 .t.hist .plc { display: inline-block; min-width: 30px; padding: 1px 5px; border-radius: 4px; text-align: center; font-weight: 700; line-height: 18px; }
-.t.hist .plc.z-up, .t.hist .plc.z-cl { background: var(--green); color: #fff; }
-.t.hist .plc.z-el { background: var(--blue); color: #fff; }
-.t.hist .plc.z-ecl { background: var(--violet); color: #fff; }
+.t.hist .plc.z-up { background: var(--green); color: #fff; }
+.t.hist .plc.z-champ { background: #f2c200; color: #2b2100; }
+.t.hist .plc.z-cl { background: var(--z-cl); color: #fff; }
+.t.hist .plc.z-el { background: var(--z-el); color: #fff; }
+.t.hist .plc.z-ecl { background: var(--z-ecl); color: #fff; }
 .t.hist .plc.z-rel { background: var(--amber); color: #fff; }
 .t.hist .plc.z-down { background: var(--red); color: #fff; }
 .t tr.real td { background: #f6f7f9; color: #4b5869; }
@@ -415,19 +422,6 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .newtag.down { color: var(--red); }
 .legend .nt::before { display: none; }
 .legend .nt .newtag { margin: 0 2px 0 0; }
-/* Mein Verein */
-.t tr.fav td { background: #fff4e6; }
-.t tr.fav td.team .club-name { color: #b45300; }
-.game.fav { background: #fff8ef; box-shadow: inset 3px 0 0 var(--accent); }
-.club-hero .fav-btn { align-self: flex-start; background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.3); color: #fff; }
-.club-hero .fav-btn.on { background: var(--accent2); border-color: var(--accent2); color: #1d1300; }
-.fav-card .card-head .crest { width: 26px; height: 26px; flex-basis: 26px; }
-.fav-card .card-head h3 a { color: inherit; }
-.fav-pos { margin-bottom: 8px; line-height: 24px; }
-.fav-pos .form { margin-left: 6px; vertical-align: middle; }
-.fav-line { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); }
-.fav-line .fav-l { width: 92px; flex: none; }
-.fav-line .club { vertical-align: middle; }
 .club-games + .club-games { margin-top: 16px; }
 .club-games-t { table-layout: fixed; }
 .club-games-t .c-when { width: 170px; } .club-games-t .c-rd { width: 190px; } .club-games-t .c-res { width: 56px; }
@@ -595,10 +589,10 @@ html.wco .fm-top { -webkit-app-region: drag; }
 /* Ligen: ganze Zeile leicht in der Farbe der Zone (Meister golden, Champions League blau …) */
 .lc .row { margin: 0 -8px; padding: 3px 8px; border-radius: 5px; }
 .lc .row .pl, .lc-line .row .pl { width: 20px; color: var(--mute); }
-.row.z-gold { background: color-mix(in srgb, #f2c200 24%, #fff); }
-.row.z-cl { background: color-mix(in srgb, #2f6db3 13%, #fff); }
-.row.z-el { background: color-mix(in srgb, #1aa3c8 13%, #fff); }
-.row.z-ecl { background: color-mix(in srgb, var(--violet) 12%, #fff); }
+.row.z-champ, .row.z-gold { background: color-mix(in srgb, #f2c200 24%, #fff); }
+.row.z-cl { background: color-mix(in srgb, var(--z-cl) 13%, #fff); }
+.row.z-el { background: color-mix(in srgb, var(--z-el) 13%, #fff); }
+.row.z-ecl { background: color-mix(in srgb, var(--z-ecl) 13%, #fff); }
 .row.z-up { background: color-mix(in srgb, var(--green) 13%, #fff); }
 .row.z-rel { background: color-mix(in srgb, #ff7a00 12%, #fff); }
 .row.z-down { background: color-mix(in srgb, var(--red) 11%, #fff); }
@@ -709,7 +703,7 @@ td.rkpos { white-space: nowrap; }
 .stags { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 1px; }
 .game .home .stags { margin-left: 0; margin-right: 6px; }
 .tg { font-style: normal; font-size: 11px; font-weight: 800; color: var(--mute); white-space: nowrap; }
-.tg-m { color: #b08800; } .tg-p { color: #4a5f7a; } .tg-cl { color: #1f5fae; } .tg-el { color: #e06400; } .tg-ecl { color: #1f9d6b; }
+.tg-m { color: #b08800; } .tg-p { color: #4a5f7a; } .tg-cl { color: var(--z-cl); } .tg-el { color: var(--z-el); } .tg-ecl { color: var(--z-ecl); }
 .tg-auf { color: var(--green); } .tg-ab { color: var(--red); }
 .legend .nt .tg { margin-left: 4px; }
 /* Spiel überfahren: die beiden Vereine in der Tabelle hervorheben */

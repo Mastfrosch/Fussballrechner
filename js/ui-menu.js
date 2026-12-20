@@ -38,12 +38,10 @@
   // Hauptmenü: schlicht schwarz, die Einträge groß und linksbündig, rechts die Neuigkeiten
   function mainMenu() {
     var cur = FR.current(FR.state);
-    var fav = UI.fav();
-    clubColor(fav);
+    clubColor();
     var saves = manual();
     var item = function (open, close, label, sub, cls) { return open.replace('class="', 'class="fm-item ' + (cls || '')) + '<b>' + label + '</b><small>' + sub + '</small>' + close; };
-    var head = fav ? '<div class="fm-club">' + UI.crest(fav) + '<span><b>' + esc(FR.nameOf(fav)) + '</b><small>' + esc(FR.leagueName(cur, fav)) + ' · Saison ' + esc(cur.name) + '</small></span></div>'
-      : '<div class="fm-club"><span class="brand-mark"></span><span><b>Meine Fußballwelt</b><small>Saison ' + esc(cur.name) + '</small></span></div>';
+    var head = '<div class="fm-club"><span class="brand-mark"></span><span><b>Meine Fußballwelt</b><small>Saison ' + esc(cur.name) + '</small></span></div>';
     return '<div class="menu-screen fm">' + fmTop(cur) + '<div class="fm-stage"><div class="fm-left">' + head + '<nav class="fm-nav">' +
         item('<a class="menu-continue" href="' + esc(UI.lastPage()) + '">', '</a>', 'Fortsetzen', 'Saison ' + esc(cur.name) + ' · weiter, wo du warst', 'main ') +
         item('<a class="menu-item" href="#/menu/speichern">', '</a>', 'Speichern &amp; Laden', saves.length ? saves.length + ' gespeichert · zuletzt ' + esc(when(saves[0].at)) : 'Den Stand speichern und später wieder laden') +
@@ -108,14 +106,14 @@
       FR.deleteBackup(key).then(function () { UI.toast('Gelöscht'); return UI.refreshSaves(); });
     });
   };
-  // Neues Spiel: jetzigen Stand speichern, dann neue Welt (Mein Verein, Farbe und Testwerkzeuge bleiben)
+  // Neues Spiel: jetzigen Stand speichern, dann neue Welt (Farben und Testwerkzeuge bleiben)
   UI.actions.newWorld = function () {
     var cur = FR.current(FR.state);
     UI.confirm('Neues Spiel beginnen?', 'Alle Saisons und Ergebnisse beginnen von vorn. Der jetzige Stand wird vorher gespeichert und lässt sich unter „Speichern & Laden“ wieder laden.', 'Neu beginnen', function () {
       var keep = FR.state.settings;
       FR.backup('Vor „Neues Spiel“ · Saison ' + cur.name, true).then(function () {
         FR.newState();
-        ['fav', 'menuColor', 'barColor', 'tools', 'start'].forEach(function (k) { if (keep[k] != null) FR.state.settings[k] = keep[k]; });
+        ['menuColor', 'barColor', 'tools', 'start'].forEach(function (k) { if (keep[k] != null) FR.state.settings[k] = keep[k]; });
         FR.saveNow();
         UI.viewIdx = null; UI.opts = {}; UI.backupList = null;
         UI.lastPage('#/start'); UI.go('#/start');
@@ -133,7 +131,7 @@
         '<input type="file" id="importFile" accept=".json,.gz,application/json,application/gzip" hidden></div></div>' +
       '<div class="fm-sec"><h3>Farben</h3>' +
         '<div class="fm-color"><span>Hauptmenü</span><input type="color" class="color-pick" data-act-change="menuColor" value="' + esc(UI.menuColorHex()) + '">' +
-          (s.menuColor ? '<button class="btn small" data-act="menuColorAuto">Wieder aus dem Wappen</button>' : '<span class="note">Hervorhebung im Menü; kommt aus dem Wappen von „Mein Verein“</span>') + '</div>' +
+          (s.menuColor ? '<button class="btn small" data-act="menuColorAuto">Standard</button>' : '<span class="note">Hervorhebung im Menü; Standard ist Dunkelblau</span>') + '</div>' +
         '<div class="fm-color"><span>Leiste oben</span><input type="color" class="color-pick" data-act-change="barColor" value="' + esc(UI.barColorHex()) + '">' +
           (s.barColor ? '<button class="btn small" data-act="barColorAuto">Standard</button>' : '<span class="note">Die Leiste mit Start, Ligen, Pokale …; Standard ist Dunkelblau</span>') + '</div></div>' +
       '<div class="fm-sec"><h3>Testwerkzeuge</h3><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Testwerkzeuge anzeigen</label>' +
@@ -163,7 +161,7 @@
   };
   UI.actions.menuColorAuto = function () {
     delete FR.state.settings.menuColor; FR.save(); UI.clubColorFor = null;
-    clubColor(UI.fav()); UI.render(); UI.toast('Farbe kommt wieder aus dem Wappen');
+    clubColor(); UI.render(); UI.toast('Farbe fürs Hauptmenü wieder Standard');
   };
   // Farbe der Leiste oben (eigene Wahl, sonst Dunkelblau); helle Farben bekommen dunkle Schrift
   var BAR = 'fussballrechner-leiste-farbe';
@@ -199,36 +197,12 @@
     document.documentElement.style.setProperty('--club-hi', hiColor(c));
     try { localStorage.setItem(COLOR, c); } catch (e) { /* egal */ }
   }
-  function clubColor(id) {
+  // Farbe fürs Hauptmenü: eigene Wahl, sonst Dunkelblau
+  function clubColor() {
     if (!globalThis.document) return;
-    var own = FR.state.settings.menuColor;
-    if (own) { if (UI.clubColorFor !== 'own:' + own) { UI.clubColorFor = 'own:' + own; setColor(own); } return; }
-    var t = id && FR.team(id);
-    if (!t || !t.crest) { setColor('#16365c'); return; }
-    if (UI.clubColorFor === id) return;
-    UI.clubColorFor = id;
-    var img = new Image();
-    img.onload = function () {
-      try {
-        var cv = document.createElement('canvas'); cv.width = cv.height = 40;
-        var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, 40, 40);
-        var d = cx.getImageData(0, 0, 40, 40).data, bins = {}, best = null;
-        for (var k = 0; k < d.length; k += 4) {
-          if (d[k + 3] < 200) continue;
-          var r = d[k], g = d[k + 1], b = d[k + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-          if (mx - mn < 60 || mx < 60) continue; // grau, weiß, schwarz
-          var key = (r >> 5) + '-' + (g >> 5) + '-' + (b >> 5);
-          var e = bins[key] || (bins[key] = { n: 0, r: 0, g: 0, b: 0 });
-          e.n++; e.r += r; e.g += g; e.b += b;
-        }
-        Object.keys(bins).forEach(function (k2) { if (!best || bins[k2].n > best.n) best = bins[k2]; });
-        if (!best || best.n < 20) { setColor('#2a3440'); return; } // Wappen ohne Farbe: dunkles Grau
-        // etwas abdunkeln, damit weiße Schrift gut lesbar bleibt
-        var f = function (v) { return Math.round(v / best.n * 0.72); };
-        setColor('rgb(' + f(best.r) + ',' + f(best.g) + ',' + f(best.b) + ')');
-      } catch (e) { /* egal */ }
-    };
-    img.src = t.crest;
+    var own = FR.state.settings.menuColor || '#16365c';
+    if (UI.clubColorFor === own) return;
+    UI.clubColorFor = own; setColor(own);
   }
 
   // Pfeiltasten hoch/runter wählen im Menü, Enter öffnet

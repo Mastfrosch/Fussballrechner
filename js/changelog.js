@@ -3,6 +3,12 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-21', t: '00:21', punkte: [
+      '„Jahr simulieren“ geht ohne Rückfrage direkt los',
+      'Der Meister der Vorsaison eröffnet die Bundesliga immer am Freitag, in der ersten Saison der echte Meister',
+      '„Mein Verein“ ist weg (Knopf auf der Vereinsseite, Hervorhebung, Kopf im Hauptmenü, Chronik-Filter); das Hauptmenü ist ohne eigene Farbe dunkelblau',
+      'Bundesliga-Farben überall gleich: Platz 1 golden, 2–4 blau (Champions League), 5–6 orange (Europa League, 5–7, wenn der Pokalsieger schon oben steht), 7 dunkelgrün (Conference League, dann 8)'
+    ] },
     { d: '2026-12-20', t: '23:44', punkte: [
       'Oben „Jahr simulieren“ (zum Testen): Saison auswürfeln, Aufsteiger automatisch wählen, direkt in die neue Saison',
       'Terminierung: In der Rückrunde zählt der Erfolg mehr, vor allem in den letzten Blöcken (Bundesliga je Block 20, 30, 37, 44, 54, 63, 72, 80, 88 % Erfolg, bisher bis 80 %)',

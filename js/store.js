@@ -157,7 +157,7 @@
   // ---------- Mehrere Spielstände ----------
   function slotInfo(st) {
     var cur = st.seasons[st.seasons.length - 1];
-    return { updated: st.updated || '', season: cur.name, seasons: st.seasons.length, fav: (st.settings && st.settings.fav) || null };
+    return { updated: st.updated || '', season: cur.name, seasons: st.seasons.length };
   }
   function upsert(list, id, info) {
     var e = list.filter(function (x) { return x.id === id; })[0];

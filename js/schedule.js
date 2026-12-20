@@ -497,11 +497,20 @@
     go(0, [], 0);
     return best || cols.map(function () { return null; });
   }
+  // Wer am 1. Spieltag am Freitag eröffnet: der Meister der Saison davor (in der ersten Saison der echte Meister)
+  FR.openerClub = function (season, lid, tags) {
+    var pack = season.leagues[lid], id = Object.keys(tags || {}).filter(function (x) { return tags[x].indexOf('M') >= 0; })[0];
+    if (!id && lid === 'BL' && FR.REAL) {
+      var rm = (FR.REAL().meister || []).filter(function (m) { return m[0] === season.year; })[0];
+      if (rm && rm[3]) id = rm[3];
+    }
+    return id && pack.teams.indexOf(id) >= 0 ? id : null;
+  };
   function scheduleBlock(season, lid, blk, prev) {
     var W = FR.TERMIN_W, pack = season.leagues[lid], days = pack.days, nd = days.length, finalFrom = nd - FR.FINAL_DAYS;
     var slots = slotObjs(lid), P = clubPull(season, lid, blk, prev), st = slotCounts(pack, slots, blk[0]), cap = FR.topCap(lid);
     var tags = blk[0] === 0 ? FR.seasonTags(season, prev === undefined ? (function () { var i = FR.state.seasons.indexOf(season); return i > 0 ? FR.state.seasons[i - 1] : null; })() : prev) : {};
-    var champ = Object.keys(tags).filter(function (id) { return tags[id].indexOf('M') >= 0; })[0];
+    var champ = FR.openerClub(season, lid, tags);
     var end = Math.min(blk[1], finalFrom), info = {}, items = [], need = {}, forced = [], d;
     // „Jeder Termin mindestens einmal“ zählt erst ab dem zweiten Block: im ersten geht es ums Ansehen
     var CV = coverage(pack, slots, st, P, blk[0], finalFrom), cov = CV.bonus, topO = slots.filter(function (o) { return o.kind === 'top'; })[0] || { kind: 'top' };
@@ -633,7 +642,7 @@
     if (!blk || pack.fixed == null || b >= pack.fixed) return null;
     var slots = slotObjs(lid), idx = {}, P = clubPull(season, lid, blk), st = slotCounts(pack, slots, blk[0]), finalFrom = days.length - FR.FINAL_DAYS;
     slots.forEach(function (o) { idx[o.key] = o.k; });
-    var tags = blk[0] === 0 ? FR.seasonTags(season) : {}, champ = Object.keys(tags).filter(function (id) { return tags[id].indexOf('M') >= 0; })[0];
+    var tags = blk[0] === 0 ? FR.seasonTags(season) : {}, champ = blk[0] === 0 ? FR.openerClub(season, lid, tags) : null;
     var out = { block: b, from: blk[0] + 1, to: blk[1], upTo: blk[0], fromTable: P.fromTable, ws: P.ws, cap: FR.topCap(lid), pull: {}, slots: slots, days: [], topDays: {} };
     pack.teams.forEach(function (id) { out.pull[id] = { A: P.A[id], S: P.S[id], v: P.pull[id] }; });
     // Topspiele je Verein im ganzen Block (Spieltage), denn ausgewählt wird für den ganzen Block

@@ -392,9 +392,10 @@
     return '<div class="kpi c' + (n >= 12 ? 4 : 2) + '">' + items.map(function (k) { return '<div class="card"><b>' + esc(k[0]) + '</b><span>' + esc(k[1]) + '</span></div>'; }).join('') + '</div>';
   } };
 
-  // Zonenfarbe einer Zeile: Meister der Bundesliga golden, sonst nur Aufsteiger grün und Relegation orange
+  // Zonenfarbe einer Zeile: Bundesliga Meister golden, Champions League blau, Europa League orange, Conference League
+  // dunkelgrün; sonst nur Aufsteiger grün und Relegation orange
   function zoneOf(r, zones, lid) {
-    if (lid === 'BL') return r.pl === 1 ? 'gold' : '';
+    if (lid === 'BL') { var b = zones[r.id]; return b === 'champ' || b === 'cl' || b === 'el' || b === 'ecl' ? b : ''; }
     var z = zones[r.id];
     return z === 'up' || z === 'rel' ? z : '';
   }
