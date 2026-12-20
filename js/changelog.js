@@ -3,6 +3,13 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-20', t: '23:44', punkte: [
+      'Oben „Jahr simulieren“ (zum Testen): Saison auswürfeln, Aufsteiger automatisch wählen, direkt in die neue Saison',
+      'Terminierung: In der Rückrunde zählt der Erfolg mehr, vor allem in den letzten Blöcken (Bundesliga je Block 20, 30, 37, 44, 54, 63, 72, 80, 88 % Erfolg, bisher bis 80 %)',
+      '„Jeder Termin mindestens einmal“ zählt erst ab dem zweiten Block; im ersten geht es ums Ansehen, dort steht auch kein „zum ersten Mal“ mehr',
+      'In Ligen mit nur einem Topspiel je Spieltag achtet die Auswahl für den Block schon darauf, dass kein Verein dreimal hintereinander im Topspiel wäre',
+      'Nach 500 Testsaisons: viel schneller bei vielen Saisons (Ansehen, Saisonwechsel, Siegerliste DFB-Pokal, Startseite, Vereinsseite Ansehen)'
+    ] },
     { d: '2026-12-20', t: '21:32', punkte: [
       'Beim Spieltag: „Spieltag simulieren“ und „Spielblock simulieren“ (alle offenen Spiele des Blocks, z. B. 1.–6. Spieltag)',
       'Was du angeklickt hast, bleibt: der Reiter beim Wechsel von Liga, Pokal und Verein; Ligen, Pokale, Archiv und Ansehen oben führen dorthin zurück, wo du zuletzt warst',

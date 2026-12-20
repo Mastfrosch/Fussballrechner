@@ -18,7 +18,13 @@
   var perm = {}, permState = null;
   FR.permGen = 0;
   FR.perm = function (key, fn) { if (!(key in perm)) perm[key] = fn(); return perm[key]; };
-  FR.invalidateAll = function () { FR.permGen++; perm = {}; FR.invalidate(); };
+  // keepClosed (beim Saisonwechsel): die Zeilen der schon abgeschlossenen Saisons und die alten Summen bleiben gültig
+  FR.invalidateAll = function (keepClosed) {
+    FR.permGen++;
+    var keep = {};
+    if (keepClosed) Object.keys(perm).forEach(function (k) { if (/^(lines|repold|sm):/.test(k)) keep[k] = perm[k]; });
+    perm = keep; FR.invalidate();
+  };
 
   // Punkte für einen Ligaplatz. up/down: Zahl der Auf- und Absteiger dieser Tabelle (Zonen, siehe config.js)
   FR.placePoints = function (level, pl, n, up, down) {
@@ -232,6 +238,16 @@
     lines.sort(function (a, b) { return b.year - a.year || b.pts - a.pts; });
     return lines;
   };
+  // Ansehen eines Vereins zu mehreren Saisonbeginnen auf einmal (gleich wie ansehenOf je Jahr, aber ohne alles neu zu sammeln)
+  FR.ansehenSeries = function (id, years) {
+    var lines = (realLines()[id] || []).slice();
+    (FR.state ? FR.state.seasons : []).forEach(function (s) { if (s.status === 'closed') (seasonLines(s)[id] || []).forEach(function (l) { lines.push(l); }); });
+    return years.map(function (Y) {
+      var v = 0;
+      for (var i = 0; i < lines.length; i++) if (lines[i].year < Y) v += lines[i].pts * weightOf(lines[i], Y - lines[i].year);
+      return v;
+    });
+  };
   FR.ansehenOf = function (id, refYear) {
     return FR.ansehenLines(id, refYear).reduce(function (s, l) { return s + l.val; }, 0);
   };
@@ -243,17 +259,56 @@
     if (extraSeason) return computeAnsehen(refYear);
     return FR.perm('rep:' + refYear, function () { return computeAnsehen(refYear); });
   };
+  // Ab diesem Alter ändern sich die Gewichte nicht mehr (Saisons mit Grundwert 0,25 oder 0, Titel 0,4). Alles, was so alt
+  // ist, steckt als feste Summe in oldPart; neu gerechnet wird nur der jüngere Teil. So bleibt das Ansehen auch nach
+  // Hunderten von Saisons schnell.
+  var HOR = null;
+  function horizon() {
+    if (HOR) return HOR;
+    for (var a = 1; a < 500; a++) if (FR.weightFor(a, true) === A.floor && FR.weightFor(a, false) === 0 && FR.titleWeight(a) === A.titleFloor) return (HOR = a);
+    return (HOR = 500);
+  }
+  function constWeight(l) { return l.title ? A.titleFloor : l.keep ? A.floor : 0; }
+  var realByYear = null;
+  function initRealByYear() {
+    if (realByYear) return;
+    realByYear = {};
+    var real = realLines();
+    Object.keys(real).forEach(function (id) { real[id].forEach(function (l) { (realByYear[l.year] || (realByYear[l.year] = [])).push([id, l]); }); });
+  }
+  function linesOfYear(y) {
+    initRealByYear();
+    var out = (realByYear[y] || []).slice();
+    var st = FR.state, s = st && st.seasons.filter(function (x) { return x.year === y && x.status === 'closed'; })[0];
+    if (s) { var m = seasonLines(s); Object.keys(m).forEach(function (id) { m[id].forEach(function (l) { out.push([id, l]); }); }); }
+    return out;
+  }
+  // Summe der festen Gewichte aller Zeilen bis einschließlich Jahr y (nur abgeschlossene Saisons)
+  // (zwischengespeichert für y und alle zehn Jahre, damit auch rückwärts abgefragte Jahre schnell sind)
+  function oldPart(y) {
+    var key = 'repold:' + y;
+    if (key in perm) return perm[key];
+    var from = y - 1, base = null;
+    for (; from >= 1850; from--) if (('repold:' + from) in perm) { base = perm['repold:' + from]; break; }
+    if (!base) { from = 1850; base = {}; }
+    var v = {};
+    for (var id in base) v[id] = base[id];
+    for (var yy = from + 1; yy <= y; yy++) {
+      linesOfYear(yy).forEach(function (x) { var w = constWeight(x[1]); if (w) v[x[0]] = (v[x[0]] || 0) + x[1].pts * w; });
+      if (yy % 10 === 0 && yy < y && !(('repold:' + yy) in perm)) { var c = {}; for (var k in v) c[k] = v[k]; perm['repold:' + yy] = c; }
+    }
+    perm[key] = v;
+    return v;
+  }
   function computeAnsehen(refYear) {
-    var out = {}, real = realLines();
-    var closed = closedSeasons(refYear), seasons = closed.map(seasonLines);
-    FR.TEAM_LIST.forEach(function (t) {
-      var v = 0;
-      (real[t.id] || []).forEach(function (l) { if (l.year < refYear) v += l.pts * weightOf(l, refYear - l.year); });
-      seasons.forEach(function (map, i) {
-        var age = refYear - closed[i].year;
-        (map[t.id] || []).forEach(function (l) { v += l.pts * weightOf(l, age); });
-      });
-      out[t.id] = v;
+    var out = {}, H = horizon(), cut = refYear - H, old = oldPart(cut);
+    FR.TEAM_LIST.forEach(function (t) { out[t.id] = old[t.id] || 0; });
+    initRealByYear();
+    for (var y = cut + 1; y < refYear; y++) (realByYear[y] || []).forEach(function (x) { if (x[0] in out) out[x[0]] += x[1].pts * weightOf(x[1], refYear - y); });
+    closedSeasons(refYear).forEach(function (s) {
+      if (s.year <= cut) return;
+      var map = seasonLines(s), age = refYear - s.year;
+      for (var id in map) if (id in out) map[id].forEach(function (l) { out[id] += l.pts * weightOf(l, age); });
     });
     return out;
   }

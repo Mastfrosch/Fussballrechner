@@ -43,10 +43,19 @@
     return a.y - b.y || a.wk - b.wk || (FR.WD_ORDER[a.d] || 9) - (FR.WD_ORDER[b.d] || 9) || (a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
   };
   // Spiele abgeschlossener Saisons ändern sich nicht mehr: einmal sammeln und sortieren, dann nur die laufende dazu
+  // je Saison sortiert (abgeschlossene im dauerhaften Zwischenspeicher), dann der Reihe nach angehängt
+  function sortedSeason(s) {
+    var f = function () { return seasonMatches(s).sort(FR.byMatchTime); };
+    return s.status === 'closed' ? FR.perm('sm:' + s.year, f) : f();
+  }
   function part(closed) {
     var out = [];
-    FR.state.seasons.forEach(function (s) { if ((s.status === 'closed') === closed) out = out.concat(seasonMatches(s)); });
-    return out.sort(FR.byMatchTime);
+    FR.state.seasons.slice().sort(function (a, b) { return a.year - b.year; }).forEach(function (s) {
+      if ((s.status === 'closed') !== closed) return;
+      var list = sortedSeason(s);
+      for (var i = 0; i < list.length; i++) out.push(list[i]);
+    });
+    return out;
   }
   function closedMatches() { return FR.perm('matches:closed', function () { return part(true); }); }
   function openMatches() { return memo('open', function () { return part(false); }); }

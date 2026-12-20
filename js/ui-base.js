@@ -177,10 +177,10 @@
   };
   // Endspiel in den Siegerlisten: Liga der Saison klein außen am Namen; im DFB-Pokal das Bundesland unter dem Namen
   // und die Liga in der Farbe des Topfs, im Landespokal ohne Bundesland
-  UI.finalPairing = function (w) {
+  UI.finalPairing = function (w, noPots) {
     var sc = UI.splitScore(FR.cupScoreFor(w.tie, w.id));
     if (!w.season || !w.cup) return UI.pairing(w.id, w.fin, sc[0], { extra: sc[1] });
-    var dfb = w.cup.key === 'dfb', pots = UI.potOf ? UI.potOf(w.season, w.cup) : null;
+    var dfb = w.cup.key === 'dfb', pots = UI.potOf && !noPots ? UI.potOf(w.season, w.cup) : null;
     var side = function (id, home) {
       var lg = UI.leagueLabel(w.season, id, pots);
       return '<span class="' + (home ? 'ph' : 'pa') + ' lgside">' + UI.clubLines(id, dfb ? [esc(FR.team(id).bl || ''), lg] : [lg]) + '</span>';
@@ -301,6 +301,7 @@
   function topButtons() {
     var cur = FR.current(FR.state), done = FR.progress(cur).done;
     return '<button class="top-btn" data-act="simAll"' + (done ? ' disabled title="Alle Spiele sind gespielt"' : '') + '>Alle Spiele simulieren</button>' +
+      '<button class="top-btn" data-act="simYear" title="Zum Testen: Saison auswürfeln, Aufsteiger automatisch wählen und direkt in die neue Saison">Jahr simulieren</button>' +
       '<button class="top-btn pri" data-act="toNext"' + (done ? '' : ' disabled title="Geht erst, wenn alle Spiele gespielt sind"') + '>In die neue Saison</button>';
   }
   // Was man angeklickt hat, bleibt: der Reiter beim Wechsel der Liga, des Pokals oder des Vereins, und in der Leiste oben
@@ -371,6 +372,24 @@
       FR.invalidate(); FR.save();
       UI.render();
       UI.toast('Alle Spiele der Saison ' + cur.name + ' simuliert');
+    });
+  };
+  // Jahr simulieren (zum Testen): offene Spiele auswürfeln, fehlende Aufsteiger aus den Amateurligen automatisch wählen
+  // (die mit dem meisten Ansehen, wie bei „In die neue Saison“), dann direkt die neue Saison; die Seite bleibt offen
+  UI.actions.simYear = function () {
+    var cur = FR.current(FR.state), next = FR.seasonName(cur.year + 1);
+    UI.confirm('Jahr simulieren?', 'Zum Testen: Alle offenen Spiele der Saison ' + cur.name + ' werden ausgewürfelt, fehlende Aufsteiger aus den Amateurligen automatisch gewählt (die mit dem meisten Ansehen) und dann beginnt die Saison ' + next + '. Der Stand davor wird im Browser gesichert (Einstellungen).', 'Jahr simulieren', function () {
+      FR.backup('Vor „Jahr simulieren“ ' + cur.name);
+      UI.backupList = null;
+      if (!FR.progress(cur).done) FR.simSeason(cur);
+      FR.fillPicks(cur);
+      var ns = null;
+      try { ns = FR.transitionPlan(cur).complete ? FR.nextSeason(FR.state) : null; } catch (e) { console.error(e); ns = null; }
+      if (!ns) { FR.invalidate(); FR.save(); UI.go('#/abschluss'); UI.toast('Simuliert, aber die neue Saison ging nicht: bitte im Saisonabschluss prüfen'); return; }
+      UI.viewIdx = null;
+      FR.saveNow();
+      UI.render();
+      UI.toast('Saison ' + cur.name + ' simuliert · jetzt ' + ns.name);
     });
   };
   UI.actions.toNext = function () {

@@ -276,7 +276,8 @@
     // Ansehen zu Beginn jeder Saison: real ab 2001/02 (aus den Vorjahren), dann im Rechner
     var hist = [];
     for (var y = 2001; y < FR.state.seasons[0].year; y++) hist.push({ name: FR.seasonName(y), short: String(y).slice(2), v: FR.ansehenOf(id, y), real: true });
-    FR.state.seasons.forEach(function (s) { hist.push({ name: s.name, short: String(s.year).slice(2), v: FR.ansehenOf(id, s.year) }); });
+    var series = FR.ansehenSeries(id, FR.state.seasons.map(function (s) { return s.year; }));
+    FR.state.seasons.forEach(function (s, i) { hist.push({ name: s.name, short: String(s.year).slice(2), v: series[i] }); });
     var max = Math.max.apply(null, hist.map(function (h) { return h.v; }).concat([1]));
     var bars = '<div class="rep-bars">' + hist.map(function (h) {
       return '<div title="' + h.name + ': ' + FR.fmt(h.v) + (h.real ? ' (real)' : '') + '"><i class="' + (h.real ? 'real' : '') + '" style="height:' + Math.max(2, 150 * h.v / max) + 'px"></i><span>' + h.short + '</span></div>';

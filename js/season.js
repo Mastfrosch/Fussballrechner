@@ -287,7 +287,7 @@
       if (plan.next[l.id].length !== l.size) throw new Error('Ligagröße ' + l.id + ' ' + plan.next[l.id].length);
     });
     cur.status = 'closed';
-    FR.invalidateAll();
+    FR.invalidateAll(true);
     var season = FR.createSeason(cur.year + 1, plan.next, cur);
     state.seasons.push(season);
     FR.invalidate();
