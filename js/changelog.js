@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-21', t: '13:19', punkte: [
+      'Standorte aller 2.291 Vereine geprüft (Bundesland, Ort, Spielstätte); 18 korrigiert',
+      'Ausweichstadien: VSG Altglienicke spielt in Fürstenwalde (Spree-Arena), RSV Eintracht im Preussenstadion in Berlin-Lankwitz',
+      'Falscher Ort korrigiert u. a. bei SSV Ehingen-Süd, TuSpo Petershütte, TSV Kirchdorf, Binningen, Oberg, Barchfeld, Rotenberg, Holtensen, Steinbach, Bösingen, SV Zimmern'
+    ] },
     { d: '2026-12-21', t: '00:33', punkte: [
       'Bundesliga-Tabelle: Platz 1 nur noch vorne golden markiert, die Zeile bleibt weiß'
     ] },
