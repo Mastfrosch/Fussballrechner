@@ -36,7 +36,7 @@ for (let k = 0; k < N; k++) {
     const bp = s.bp, lp = bp.st.LP;
     if (bp.order.length !== 64) fails.push(s.name + ' BP Teilnehmer ' + bp.order.length);
     const direct = bp.order.filter(id => bp.field[id].entry === 'LP').length;
-    if (direct !== 28) fails.push(s.name + ' BP direkt ' + direct);
+    if (direct !== FR.bpFlow().direct || direct + FR.bpFlow().quali !== 32) fails.push(s.name + ' BP direkt ' + direct);
     if (bp.holder && bp.field[bp.holder].entry !== 'LP') fails.push(s.name + ' BP Titelverteidiger nicht direkt');
     if (!lp || lp.teams.length !== 32) fails.push(s.name + ' BP Ligaphase ' + (lp && lp.teams.length));
     else {
@@ -57,7 +57,7 @@ for (let k = 0; k < N; k++) {
       });
     }
     if (!FR.bpChampion(bp)) fails.push(s.name + ' BP ohne Sieger');
-    ['Q1', 'Q2', 'Q3', 'PO', 'KP', 'AF', 'VF', 'HF'].forEach((k, i) => { const n = bp.st[k] ? bp.st[k].ties.length : 0; if (n !== [12, 10, 6, 4, 8, 8, 4, 2][i]) fails.push(s.name + ' BP ' + k + ' ' + n); });
+    ['Q1', 'Q2', 'Q3', 'PO', 'KP', 'AF', 'VF', 'HF'].forEach((k, i) => { const n = bp.st[k] ? bp.st[k].ties.length : 0; if (n !== [4, 8, 10, 10, 8, 8, 4, 2][i]) fails.push(s.name + ' BP ' + k + ' ' + n); });
     // nie zwei aus demselben Land: Qualifikation und K.-o.-Play-offs (Ligaphase oben)
     ['Q1', 'Q2', 'Q3', 'PO', 'KP'].forEach(k => bp.st[k].ties.forEach(t => { if (FR.team(t.legs[0][0]).bl === FR.team(t.legs[0][1]).bl) fails.push('BP ' + k + ' gleiches Land'); }));
     // K.-o.-Play-offs: Gesetzte (9–16) gegen 17–24, je Gruppe zwei Duelle

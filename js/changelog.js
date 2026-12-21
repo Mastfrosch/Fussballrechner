@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-21', t: '19:24', punkte: [
+      'Bundesland-Pokal: Rang 1–2 haben 3 direkte Plätze, Rang 3–6 zwei; jetzt 22 direkt und 10 aus der Qualifikation (1. Runde 8, 2. Runde 4 + 12, 3. Runde 8 + 12, Play-off 10 + 10)',
+      'Auslosung startet erst auf Knopfdruck und zieht Team für Team; „Nächstes Team“ zieht einzeln, Pause und Weiter gehen auch',
+      'Tempo der Auslosung im Hauptmenü unter Einstellungen: Langsam, Normal, Schnell, Sehr schnell, jeweils mit laufendem Beispiel'
+    ] },
     { d: '2026-12-21', t: '18:27', titel: 'Bundesland-Pokal überarbeitet', punkte: [
       'Neue Teilnehmer: Rang 1–2 je 6 Vereine (4 direkt), 3–6 je 5 (3 direkt), 7–10 je 4 (1 direkt), 11–14 je 3 (1 direkt), 15–16 je 2 (Play-off und 1. Runde); 28 direkt, 4 aus der Qualifikation',
       'Nie zwei aus demselben Land in Qualifikation, Ligaphase und K.-o.-Play-offs, ab dem Achtelfinale schon',

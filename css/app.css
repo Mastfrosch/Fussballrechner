@@ -1158,6 +1158,9 @@ a.bt-box:hover { box-shadow: 0 0 0 2px var(--accent); }
 .dr-t.pick { background: #fff3c4; border-color: var(--accent2); box-shadow: 0 0 0 2px var(--accent2); }
 .dr-list { display: flex; flex-direction: column; gap: 6px; padding: 12px; }
 .dr-i { display: grid; grid-template-columns: 26px minmax(0, 1fr) 18px minmax(0, 1fr); align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .35s, background .6s; }
+.dr-i .dr-p { opacity: 0; transition: opacity .35s; min-width: 0; }
+.dr-i .dr-p.on { opacity: 1; }
+.dr-i .dr-p:last-child { justify-self: start; }
 .dr-i.on { opacity: 1; transform: none; }
 .dr-i.cur { background: #fff7d6; border-color: var(--accent2); }
 .dr-n { font-weight: 800; color: var(--mute); text-align: right; }
@@ -1235,3 +1238,14 @@ a.bt-box:hover { box-shadow: 0 0 0 2px var(--accent); }
 .bp-ek.cf-k-lv::after { background: var(--accent); }
 .bp-coef-t td.cf-ctot b { display: inline-block; min-width: 54px; }
 @media (max-width: 1500px) { .cf-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cf-row { grid-template-columns: 36px 180px 300px minmax(160px, 1fr) 200px; gap: 10px; } }
+/* Einstellungen: Tempo der Auslosung */
+.sp-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.sp-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border-radius: 8px; border: 1px solid #333; background: #1b1b1b; color: #ddd; cursor: pointer; text-align: left; font: inherit; }
+.sp-opt:hover { border-color: #666; }
+.sp-opt.on { border-color: var(--club-hi, #f08a24); box-shadow: 0 0 0 1px var(--club-hi, #f08a24); }
+.sp-opt b { font-size: 14px; color: #fff; }
+.sp-opt small { font-size: 11.5px; color: #9a9a9a; }
+.sp-demo { display: flex; gap: 5px; margin-top: 6px; }
+.sp-demo i { width: 14px; height: 14px; border-radius: 50%; background: #333; transition: background .15s, transform .15s; }
+.sp-demo i.on { background: #e7709f; transform: scale(1.1); }
+@media (max-width: 900px) { .sp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

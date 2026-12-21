@@ -16,14 +16,15 @@
       LP: 'Ligaphase', KP: 'K.-o.-Play-offs', AF: 'Achtelfinale', VF: 'Viertelfinale', HF: 'Halbfinale', F: 'Finale' },
     shorts: { Q1: '1. Quali', Q2: '2. Quali', Q3: '3. Quali', PO: 'Play-off', LP: 'Ligaphase', KP: 'Play-offs', AF: 'Achtelfinale', VF: 'Viertelfinale', HF: 'Halbfinale', F: 'Finale' },
     // Startplätze nach Rang in der Landesrangliste: je Land so viele Vereine (nach Ansehen), wie die Liste lang ist, und
-    // wo jeder einsteigt. Zusammen 64, davon 28 direkt in der Ligaphase; die Qualifikation liefert 4:
-    // 1. Runde 24 → 12, 2. Runde 12 + 8 → 10, 3. Runde 10 + 2 → 6, Play-off 6 + 2 → 4.
+    // wo jeder einsteigt. Zusammen 64, davon 22 direkt in der Ligaphase; die Qualifikation liefert 10:
+    // 1. Runde 8 → 4, 2. Runde 4 + 12 → 8, 3. Runde 8 + 12 → 10, Play-off 10 + 10 → 10 (FR.bpFlow rechnet es aus).
     access: [
-      { from: 1, to: 2, entry: ['LP', 'LP', 'LP', 'LP', 'Q3', 'Q2'] },
-      { from: 3, to: 6, entry: ['LP', 'LP', 'LP', 'Q2', 'Q1'] },
-      { from: 7, to: 8, entry: ['LP', 'Q2', 'Q1', 'Q1'] },
-      { from: 9, to: 10, entry: ['LP', 'Q1', 'Q1', 'Q1'] },
-      { from: 11, to: 14, entry: ['LP', 'Q1', 'Q1'] },
+      { from: 1, to: 2, entry: ['LP', 'LP', 'LP', 'PO', 'PO', 'Q3'] },
+      { from: 3, to: 4, entry: ['LP', 'LP', 'PO', 'Q3', 'Q3'] },
+      { from: 5, to: 6, entry: ['LP', 'LP', 'PO', 'Q3', 'Q2'] },
+      { from: 7, to: 8, entry: ['LP', 'Q3', 'Q2', 'Q2'] },
+      { from: 9, to: 10, entry: ['LP', 'Q3', 'Q2', 'Q1'] },
+      { from: 11, to: 14, entry: ['LP', 'Q2', 'Q1'] },
       { from: 15, to: 16, entry: ['PO', 'Q1'] }
     ],
     // Nie zwei Vereine aus demselben Land: in der Qualifikation, in der Ligaphase und in den K.-o.-Play-offs; ab dem
@@ -195,6 +196,13 @@
   }
   FR.bpClubCoef = function (year, ids) { return clubCoef(year, ids, FR.bpStateCoef(year)); };
   FR.bpClubCoefLive = function (season, ids) { return clubCoef(season.year + 1, ids, FR.bpStateCoefLive(season), season); };
+  // Ablauf der Qualifikation aus der Startliste: [{k, fresh, carry, teams, out}] und direct (Plätze in der Ligaphase)
+  FR.bpFlow = function () {
+    var fresh = {}, direct = 0;
+    B.access.forEach(function (a) { var n = a.to - a.from + 1; a.entry.forEach(function (e) { if (e === 'LP') direct += n; else fresh[e] = (fresh[e] || 0) + n; }); });
+    var carry = 0, rounds = QK.map(function (k) { var f = fresh[k] || 0, t = f + carry, r = { k: k, fresh: f, carry: carry, teams: t, out: t / 2 }; carry = t / 2; return r; });
+    return { direct: direct, rounds: rounds, quali: carry };
+  };
   function accessOf(rank) { return B.access.filter(function (t) { return rank >= t.from && rank <= t.to; })[0].entry; }
   FR.bpAccessOf = accessOf;
 

@@ -117,16 +117,18 @@
     return '<a class="' + cls + '" href="#/verein/' + id + '" title="' + esc(tip) + '">' + UI.crest(id) + '<span class="bp-cn"><b>' + esc(FR.shortName(id)) + (bp.holder === id ? ' <i class="tv">TV</i>' : '') + '</b><small>' + esc(sub) + '</small></span></a>';
   }
   function rulesCard() {
+    var fl = FR.bpFlow();
     var acc = B.access.map(function (a) { return '<li><b>Rang ' + a.from + '–' + a.to + ':</b> ' + esc(accessText(a.entry)) + '</li>'; }).join('');
     return '<div class="card"><div class="card-head"><h2>Regeln</h2></div><div class="card-body bp-rules">' +
       '<p><b>Teilnehmer und Startplätze.</b> Wie bei der UEFA entscheidet die Rangliste der Länder (Koeffizient der letzten 5 Saisons), wie viele Vereine ein Land schickt und wo sie einsteigen. Es spielen die Vereine mit dem meisten Ansehen zu Saisonbeginn, egal in welcher Liga, die besten zuerst direkt.</p><ul class="bp-acc">' + acc + '</ul>' +
-      '<p>Zusammen 64 Vereine, 28 direkt in der Ligaphase, 4 über die Qualifikation: 1. Runde 24 → 12, 2. Runde 12 + 8 → 10, 3. Runde 10 + 2 → 6, Play-off-Runde 6 + 2 → 4. Der Titelverteidiger ist immer dabei und immer direkt (hat sein Land keinen direkten Platz, tauscht er mit dem direkten Verein des schwächsten Landes, das einen hat).</p>' +
+      '<p>Zusammen ' + (fl.direct + fl.rounds.reduce(function (a, r) { return a + r.fresh; }, 0)) + ' Vereine, ' + fl.direct + ' direkt in der Ligaphase, ' + fl.quali + ' über die Qualifikation: ' +
+        fl.rounds.map(function (r) { return ROUND_IN[r.k].replace('Runde', 'Runde') + ' ' + (r.carry ? r.carry + ' + ' + r.fresh : r.fresh) + ' → ' + r.out; }).join(', ') + '. Der Titelverteidiger ist immer dabei und immer direkt (hat sein Land keinen direkten Platz, tauscht er mit dem direkten Verein des schwächsten Landes, das einen hat).</p>' +
       '<p><b>Nie zwei aus demselben Land</b> in der Qualifikation, in der Ligaphase und in den K.-o.-Play-offs. Ab dem Achtelfinale ist alles möglich.</p>' +
       '<p><b>Qualifikation.</b> Hin- und Rückspiel, gesetzt gegen ungesetzt (nach Vereinskoeffizient).</p>' +
       '<p><b>Ligaphase.</b> 4 Töpfe zu je 8 nach Vereinskoeffizient (der Titelverteidiger in Topf 1). Jeder spielt gegen 2 Vereine aus jedem Topf, einmal zu Hause, einmal auswärts: 8 Spiele, 4 Heimspiele. Höchstens 2 Gegner aus demselben Land. Jeder spielt streng abwechselnd zu Hause und auswärts (H-A-H-A oder A-H-A-H).</p>' +
       '<p><b>Tabelle.</b> Punkte, Tordifferenz, Tore, Auswärtstore, Siege, Auswärtssiege, Punkte der Gegner, deren Tordifferenz und Tore, dann der Vereinskoeffizient. Platz 1–8 direkt ins Achtelfinale, 9–24 in die K.-o.-Play-offs (9/10 gegen 23/24, 11/12 gegen 21/22 …; ginge das nur mit zwei Vereinen aus demselben Land, wird mit der Nachbargruppe getauscht), 25–32 ausgeschieden.</p>' +
       '<p><b>K.-o.-Runde.</b> Fester Turnierbaum wie in der Champions League: Platz 1 und 2 treffen im Achtelfinale auf die Sieger der Play-offs 15/16 gegen 17/18 usw. und können sich erst im Finale begegnen. Hin- und Rückspiel, keine Auswärtstorregel, bei Gleichstand Verlängerung und Elfmeterschießen. Das Rückspiel hat der in der Ligaphase Bessere zu Hause. Finale: ein Spiel, neutraler Platz.</p>' +
-      '<p><b>Auslosung.</b> Ist eine Runde fertig gespielt, springt die Seite zur nächsten und die Auslosung läuft Los für Los zum Zuschauen (schneller oder alles auf einmal geht auch; später mit „Auslosung ansehen“ noch einmal).</p></div></div>';
+      '<p><b>Auslosung.</b> Ist eine Runde fertig gespielt, springt die Seite zur nächsten. Dort startet die Auslosung auf Knopfdruck und zieht Team für Team im eingestellten Tempo (Hauptmenü → Einstellungen); „Nächstes Team“ zieht einzeln, „Alles zeigen“ deckt alles auf, „Auslosung ansehen“ spielt sie später noch einmal ab.</p></div></div>';
   }
 
   // ---------- Duelle mit Hin- und Rückspiel ----------
@@ -214,20 +216,28 @@
       hint = 'Fester Turnierbaum: 1/2 gegen die Sieger aus 15/16–17/18, 3/4 gegen 13/14–19/20, 5/6 gegen 11/12–21/22, 7/8 gegen 9/10–23/24. Gelost wird nur, wer von beiden auf welchen trifft. Ab hier sind Duelle aus demselben Land möglich.';
       items = showOrder(season, k, st.ties.length).map(function (ti) { var t = st.ties[ti]; return [t.legs[0][0], t.legs[0][1], plLab]; });
     } else if (k === 'LP') return lpDrawCard(season, nav);
+    // Team für Team: erst der eine, dann sein Gegner
     var list = items.map(function (x, i) {
-      return '<div class="dr-i" data-ids="' + x[0] + ',' + x[1] + '"><span class="dr-n">' + (i + 1) + '</span>' + side(x[0], x[2](x[0])) + '<span class="dr-vs">–</span>' + side(x[1], x[2](x[1])) + '</div>';
+      return '<div class="dr-i"><span class="dr-n">' + (i + 1) + '</span><span class="dr-p" data-ids="' + x[0] + '">' + side(x[0], x[2](x[0])) + '</span><span class="dr-vs">–</span><span class="dr-p" data-ids="' + x[1] + '">' + side(x[1], x[2](x[1])) + '</span></div>';
     }).join('');
-    return drawFrame(season, k, nav, '<div class="dr-body"><div class="dr-pots two">' + pots + '</div><div class="dr-list">' + list + '</div></div>', hint, items.length);
+    return drawFrame(season, k, nav, '<div class="dr-body"><div class="dr-pots two">' + pots + '</div><div class="dr-list">' + list + '</div></div>', hint, items.length * 2);
   }
+  // Geschwindigkeit der Auslosung (Einstellungen im Hauptmenü): Sekunden je Los
+  UI.DRAW_SPEEDS = [['langsam', 2200, 'Langsam'], ['normal', 1300, 'Normal'], ['schnell', 650, 'Schnell'], ['blitz', 300, 'Sehr schnell']];
+  UI.drawMs = function () {
+    var v = FR.state.settings.drawSpeed, x = UI.DRAW_SPEEDS.filter(function (d) { return d[0] === v; })[0] || UI.DRAW_SPEEDS[1];
+    return x[1];
+  };
   function drawFrame(season, k, nav, body, hint, n) {
     var key = replayKey(season, k) + ':' + ((season.bp.reroll || {})[k] || 0);
     UI.after = UI.drawPlay;
     return '<div class="card round dr" data-dr="' + key + '" data-k="' + k + '" data-y="' + season.year + '">' +
       '<div class="card-head">' + (nav || '<h2>' + esc(B.names[k]) + '</h2>') + '<span class="dr-badge">Auslosung</span><span class="grow"></span><span class="dr-count">0 von ' + n + '</span>' +
-      '<button class="btn small" data-act="drFast">Schneller</button><button class="btn small pri" data-act="drAll">Alles zeigen</button></div>' +
-      '<div class="card-body note dr-hint">' + esc(hint) + '</div>' + body +
+      '<button class="btn small pri" data-act="drPlay">Auslosung starten</button><button class="btn small" data-act="drNext" title="Ein Los ziehen">Nächstes Team</button><button class="btn small" data-act="drAll">Alles zeigen</button></div>' +
+      '<div class="card-body note dr-hint">' + esc(hint) + ' Tempo: ' + esc(speedName()) + ' (einstellbar im Hauptmenü unter Einstellungen).</div>' + body +
       '<div class="dr-foot" hidden><span>Auslosung fertig.</span><button class="btn pri" data-act="drDone" data-k="' + k + '">Zu den Spielen</button></div></div>';
   }
+  function speedName() { var v = UI.drawMs(); var x = UI.DRAW_SPEEDS.filter(function (d) { return d[1] === v; })[0]; return x[2] + ', ' + UI.num1(v / 1000) + ' s je Team'; }
   // Ligaphase: Topf für Topf wird jeder Verein gezogen und bekommt seine 8 Gegner (je 2 aus jedem Topf, H und A)
   function lpDrawCard(season, nav) {
     var bp = season.bp, lp = bp.st.LP, potOf = {}, opp = {};
@@ -244,46 +254,61 @@
           return '<span class="dr-o ' + (o[1] ? 'h' : 'a') + '" title="' + esc((o[1] ? 'Zu Hause gegen ' : 'Auswärts bei ') + FR.nameOf(o[0]) + ' (' + FR.team(o[0]).bl + '), ' + (o[2] + 1) + '. Spieltag') + '">' + UI.crest(o[0], 'sm') + '<small>' + (o[1] ? 'H' : 'A') + '</small></span>';
         }).join('') + '</span>';
       }).join('');
-      return '<div class="dr-i dr-lp" data-ids="' + id + '"><span class="dr-n">' + (i + 1) + '</span><span class="dr-c">' + UI.crest(id) + '<span><b>' + esc(FR.nameOf(id)) + '</b><small>Topf ' + (potOf[id] + 1) + ' · ' + esc(bp.field[id].st) + '</small></span></span>' + cells + '</div>';
+      return '<div class="dr-i dr-lp dr-p" data-ids="' + id + '"><span class="dr-n">' + (i + 1) + '</span><span class="dr-c">' + UI.crest(id) + '<span><b>' + esc(FR.nameOf(id)) + '</b><small>Topf ' + (potOf[id] + 1) + ' · ' + esc(bp.field[id].st) + '</small></span></span>' + cells + '</div>';
     }).join('');
     return drawFrame(season, 'LP', nav, '<div class="dr-body"><div class="dr-pots four">' + pots + '</div><div class="dr-list">' + list + '</div></div>',
       'Topf für Topf wird jeder Verein gezogen und bekommt seine 8 Gegner: je 2 aus jedem Topf, einer zu Hause (H), einer auswärts (A). Nie aus dem eigenen Land, höchstens 2 aus einem Land, und jeder spielt streng abwechselnd zu Hause und auswärts.', order.length);
   }
-  // Abspielen: alle 1,1 s ein Los (schneller: 0,3 s), am Ende als gezeigt merken
+  // Abspielen: erst auf Knopfdruck. „Auslosung starten“ zieht Team für Team im eingestellten Tempo (Pause möglich),
+  // „Nächstes Team“ zieht genau eins, „Alles zeigen“ deckt alles auf. Am Ende gilt die Auslosung als gezeigt.
   UI.drawPlay = function () {
     var el = document.querySelector('.dr[data-dr]');
     clearInterval(UI.drawTimer);
     if (!el) return;
-    var key = el.getAttribute('data-dr'), k = el.getAttribute('data-k'), items = el.querySelectorAll('.dr-i'), n = items.length;
-    var pots = el.querySelectorAll('.dr-t'), st = UI.drawState[key] || (UI.drawState[key] = { i: 0, fast: false });
-    var show = function (upTo) {
+    var key = el.getAttribute('data-dr'), k = el.getAttribute('data-k'), units = el.querySelectorAll('.dr-p'), n = units.length;
+    var pots = el.querySelectorAll('.dr-t'), st = UI.drawState[key] || (UI.drawState[key] = { i: 0, run: false });
+    var playBtn = el.querySelector('[data-act="drPlay"]');
+    var show = function (upTo, scroll) {
       var gone = {}, cur = {};
       for (var j = 0; j < n; j++) {
-        items[j].classList.toggle('on', j < upTo);
-        items[j].classList.toggle('cur', j === upTo - 1);
-        if (j < upTo) items[j].getAttribute('data-ids').split(',').forEach(function (id) { gone[id] = 1; if (j === upTo - 1) cur[id] = 1; });
+        var on = j < upTo, item = units[j].closest('.dr-i');
+        units[j].classList.toggle('on', on);
+        if (on) units[j].getAttribute('data-ids').split(',').forEach(function (id) { gone[id] = 1; if (j === upTo - 1) cur[id] = 1; });
+        if (item !== units[j]) item.classList.toggle('on', on || item.querySelector('.dr-p.on') != null);
+        else item.classList.toggle('on', on);
+        item.classList.toggle('cur', j === upTo - 1 || (item !== units[j] && units[upTo - 1] && units[upTo - 1].closest('.dr-i') === item));
       }
       Array.prototype.forEach.call(pots, function (p) { var id = p.getAttribute('data-id'); p.classList.toggle('gone', !!gone[id] && !cur[id]); p.classList.toggle('pick', !!cur[id]); });
       var c = el.querySelector('.dr-count'); if (c) c.textContent = Math.min(upTo, n) + ' von ' + n;
-      if (upTo > 0 && upTo <= n && st.follow !== false) { var it = items[upTo - 1], r = it.getBoundingClientRect(); if (r.bottom > window.innerHeight || r.top < 0) it.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      if (scroll && upTo > 0 && upTo <= n) { var it = units[upTo - 1].closest('.dr-i'), r = it.getBoundingClientRect(); if (r.bottom > window.innerHeight || r.top < 0) it.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      if (playBtn) playBtn.textContent = upTo === 0 && !st.run ? 'Auslosung starten' : st.run ? 'Pause' : 'Weiter';
     };
     var finish = function () {
+      st.run = false;
       el.querySelector('.dr-foot').hidden = false;
-      Array.prototype.forEach.call(el.querySelectorAll('[data-act="drFast"],[data-act="drAll"]'), function (b) { b.hidden = true; });
+      Array.prototype.forEach.call(el.querySelectorAll('[data-act="drPlay"],[data-act="drNext"],[data-act="drAll"]'), function (b) { b.hidden = true; });
       var season = FR.current(FR.state);
       if (season.year === +el.getAttribute('data-y') && season.bp && FR.bpDrawPending(season.bp, k)) { FR.bpMarkShown(season.bp, k); FR.save(); }
     };
-    show(st.i);
+    show(st.i, false);
     if (st.i >= n) { finish(); return; }
+    if (!st.run) return;
     UI.drawTimer = setInterval(function () {
       if (!document.body.contains(el)) { clearInterval(UI.drawTimer); return; }
-      st.i++; show(st.i);
+      st.i++; show(st.i, true);
       if (st.i >= n) { clearInterval(UI.drawTimer); finish(); }
-    }, st.fast ? 300 : (k === 'LP' ? 1000 : 1100));
+    }, UI.drawMs());
   };
   function drawEl() { return document.querySelector('.dr[data-dr]'); }
-  UI.actions.drFast = function () { var el = drawEl(); if (!el) return; var st = UI.drawState[el.getAttribute('data-dr')]; if (st) st.fast = true; UI.drawPlay(); };
-  UI.actions.drAll = function () { var el = drawEl(); if (!el) return; var st = UI.drawState[el.getAttribute('data-dr')]; if (st) { st.i = 1e9; st.follow = false; } UI.drawPlay(); };
+  function drawSt() { var el = drawEl(); return el && UI.drawState[el.getAttribute('data-dr')]; }
+  UI.actions.drPlay = function () {
+    var st = drawSt(); if (!st) return;
+    // beim Start gleich das erste Los
+    if (!st.run && st.i === 0) st.i = 1;
+    st.run = !st.run; UI.drawPlay();
+  };
+  UI.actions.drNext = function () { var st = drawSt(); if (!st) return; st.run = false; st.i++; UI.drawPlay(); };
+  UI.actions.drAll = function () { var st = drawSt(); if (!st) return; st.run = false; st.i = 1e9; UI.drawPlay(); };
   UI.actions.drDone = function (b) {
     var season = UI.viewSeason(), k = b.getAttribute('data-k');
     if (season.bp) FR.bpMarkShown(season.bp, k);

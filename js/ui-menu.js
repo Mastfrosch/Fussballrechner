@@ -46,7 +46,7 @@
         item('<a class="menu-continue" href="' + esc(UI.lastPage()) + '">', '</a>', 'Fortsetzen', 'Saison ' + esc(cur.name) + ' · weiter, wo du warst', 'main ') +
         item('<a class="menu-item" href="#/menu/speichern">', '</a>', 'Speichern &amp; Laden', saves.length ? saves.length + ' gespeichert · zuletzt ' + esc(when(saves[0].at)) : 'Den Stand speichern und später wieder laden') +
         item('<button class="menu-item" data-act="newWorld">', '</button>', 'Neues Spiel', 'Neue Fußballwelt; der jetzige Stand wird vorher gespeichert') +
-        item('<a class="menu-item" href="#/menu/einstellungen">', '</a>', 'Einstellungen', 'Datei, Farben, Testwerkzeuge') +
+        item('<a class="menu-item" href="#/menu/einstellungen">', '</a>', 'Einstellungen', 'Datei, Farben, Auslosung, Testwerkzeuge') +
         (UI.installEvt ? item('<button class="menu-item" data-act="install">', '</button>', 'Als App installieren', 'Eigenes Fenster, Symbol in der Taskleiste') : '') +
       '</nav><div class="fm-foot">' + (appVersion() ? 'Windows-App ' + esc(appVersion()) + (appStand() ? ' · Stand ' + esc(appStand()) : '') : 'Fußballrechner · eigene Fußballwelt') + '</div></div>' +
       '<div class="fm-news">' + newsPanel() + '</div>' +
@@ -134,6 +134,7 @@
           (s.menuColor ? '<button class="btn small" data-act="menuColorAuto">Standard</button>' : '<span class="note">Hervorhebung im Menü; Standard ist Dunkelblau</span>') + '</div>' +
         '<div class="fm-color"><span>Leiste oben</span><input type="color" class="color-pick" data-act-change="barColor" value="' + esc(UI.barColorHex()) + '">' +
           (s.barColor ? '<button class="btn small" data-act="barColorAuto">Standard</button>' : '<span class="note">Die Leiste mit Start, Ligen, Pokale …; Standard ist Dunkelblau</span>') + '</div></div>' +
+      drawSpeedSec() +
       '<div class="fm-sec"><h3>Testwerkzeuge</h3><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Testwerkzeuge anzeigen</label>' +
         '<p class="note">Würfelt Ergebnisse zufällig aus, ohne Vereinsstärke, nur zum Ausprobieren. Mit dem Häkchen erscheinen:</p><ul class="fm-list">' +
         '<li><b>Start:</b> Karte „Testwerkzeuge“ mit „Ganze Saison auswürfeln“, „Nur Ligen auswürfeln“ und „Pokale auswürfeln“</li>' +
@@ -146,6 +147,34 @@
       '<div class="fm-sec"><p class="note">Gestartet am ' + esc((st.created || '').slice(0, 10).split('-').reverse().join('.')) + ' · ' + st.seasons.length + (st.seasons.length === 1 ? ' Saison' : ' Saisons') + ' · ' + FR.fmt(FR.allMatches().length) + ' Spiele' +
         (UI.persisted === false ? '<br>Der Browser darf den Speicher bei Platzmangel leeren. Eine Datei-Sicherung ab und zu schadet deshalb nicht.' : '') + '</p></div>');
   }
+
+  // Tempo der Auslosung im Bundesland-Pokal; je Stufe ein Beispiel, das im echten Tempo läuft
+  function drawSpeedSec() {
+    var cur = UI.drawMs ? UI.drawMs() : 1300;
+    UI.after = speedDemo;
+    return '<div class="fm-sec"><h3>Auslosung (Bundesland-Pokal)</h3><p class="note">Wie schnell nach „Auslosung starten“ ein Team nach dem anderen gezogen wird. „Nächstes Team“ und „Alles zeigen“ gehen immer.</p>' +
+      '<div class="sp-list">' + (UI.DRAW_SPEEDS || []).map(function (d) {
+        return '<button class="sp-opt' + (d[1] === cur ? ' on' : '') + '" data-act="drawSpeed" data-v="' + d[0] + '"><b>' + d[2] + '</b><small>' + UI.num1(d[1] / 1000) + ' s je Team</small>' +
+          '<span class="sp-demo" data-ms="' + d[1] + '">' + [0, 1, 2, 3, 4, 5].map(function () { return '<i></i>'; }).join('') + '</span></button>';
+      }).join('') + '</div></div>';
+  }
+  function speedDemo() {
+    clearInterval(UI.speedTimer);
+    var demos = Array.prototype.slice.call(document.querySelectorAll('.sp-demo[data-ms]'));
+    if (!demos.length) return;
+    var t0 = Date.now();
+    UI.speedTimer = setInterval(function () {
+      if (!document.body.contains(demos[0])) { clearInterval(UI.speedTimer); return; }
+      demos.forEach(function (d) {
+        var ms = +d.getAttribute('data-ms'), balls = d.children, c = Math.floor((Date.now() - t0) / ms) % (balls.length + 2);
+        for (var i = 0; i < balls.length; i++) balls[i].classList.toggle('on', i < c);
+      });
+    }, 50);
+  }
+  UI.actions.drawSpeed = function (b) {
+    FR.state.settings.drawSpeed = b.getAttribute('data-v'); FR.save(); UI.render();
+    UI.toast('Auslosung: ' + b.querySelector('b').textContent);
+  };
 
   // Farbe fürs Farbfeld in den Einstellungen (#rrggbb)
   UI.menuColorHex = function () {
