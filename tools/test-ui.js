@@ -1,7 +1,7 @@
 // Oberflächentest ohne Browser: jede Seite als HTML erzeugen und auf Fehler prüfen.
 global.window = { scrollY: 0, scrollTo() {} };
 ['../data.js', '../koordinaten.js', '../dfb-2026.js', '../js/historie.js', '../js/titel.js', '../js/start.js', '../js/config.js', '../js/core.js', '../js/schedule.js',
-  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/bp.js', '../js/store.js', '../js/ui-base.js', '../js/ui-sort.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/ui-bp.js', '../js/ui-start.js', '../js/changelog.js', '../js/ui-menu.js'].forEach(f => require(f));
+  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/store.js', '../js/ui-base.js', '../js/ui-sort.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/ui-start.js', '../js/changelog.js', '../js/ui-menu.js'].forEach(f => require(f));
 FR.save = function () {};
 FR.initTeams();
 const UI = FR.UI;
@@ -38,11 +38,6 @@ function allPages(tag) {
   ['dfb', 'Bayern', 'Bremen'].forEach(k => ['', '0', '3'].forEach(r => routes.push(['pokal', k, 'termine', r])));
   ids.forEach(id => ['uebersicht', 'spiele', 'bilanz', 'gegner', 'rekorde', 'ansehen'].forEach(t => routes.push(['verein', id, t])));
   routes.push(['verein', bay, 'gegner', s.leagues.BL.teams[3]]);
-  ['', 'uebersicht', 'quali', 'ligaphase', 'ko', 'koeffizient', 'sieger'].forEach(t => routes.push(t ? ['bp', t] : ['bp']));
-  ['Q1', 'Q2', 'Q3', 'PO'].forEach(k => routes.push(['bp', 'quali', k]));
-  ['KP', 'AF', 'VF', 'HF', 'F'].forEach(k => routes.push(['bp', 'ko', k]));
-  ['1', '5', '8'].forEach(d => routes.push(['bp', 'ligaphase', d]));
-  UI.opts.bpCoef = 'next'; check(['bp', 'koeffizient']); UI.opts.bpCoef = 'now';
   UI.opts.side = 'home'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'h2'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'all';
   routes.forEach(check);
   console.log(tag, 'ok,', pagesRendered, 'Seiten bisher');
@@ -93,26 +88,6 @@ const ab = check(['abschluss']);
 if (!/Neue Saison 2027\/28 starten<\/button>/.test(ab) || /starten<\/button>/.test(ab) && /data-act="startNext" disabled/.test(ab)) fails.push('Start-Knopf nicht frei');
 FR.nextSeason(st);
 allPages('Saison 2 leer');
-// Bundesland-Pokal: Ergebnis per Plus/Minus, Hin- und Rückspiel, Elfmeterschießen, Vorschau ohne Wettbewerb
-{
-  const s = FR.current(st), bp = s.bp, t = bp.st.Q1.ties[0];
-  UI.bumpGoal('B|Q1|0|0', '', 'h', 1);
-  if (t.legs[0][2] !== 1 || t.legs[0][3] !== 0) fails.push('BP Plus: ' + JSON.stringify(t.legs[0]));
-  UI.bumpGoal('B|Q1|0|1', '', 'h', 1);
-  if (!FR.tieNeedsExtra(t) || FR.tieWinner(t)) fails.push('BP Gleichstand erwartet');
-  FR.setBPPens(s, 'Q1', 0, 5, 3);
-  if (FR.tieWinner(t) !== t.legs[1][0]) fails.push('BP i.E. ' + JSON.stringify(t));
-  const h1 = check(['bp', 'quali', 'Q1']);
-  if (!/5:3 i\.E\./.test(h1)) fails.push('BP i.E. nicht angezeigt');
-  FR.simBP(s, 'Q1');
-  if (!FR.bpStageDone(bp, 'Q1') || !bp.st.Q2) fails.push('BP Q1 simuliert, Q2 fehlt');
-  FR.simBP(s);
-  if (!FR.bpChampion(bp)) fails.push('BP ohne Sieger nach simBP');
-  allPages('Saison 2 BP fertig');
-  const keep = s.bp; delete s.bp; FR.invalidate();
-  ['bp', 'koeffizient', 'sieger'].forEach(t => check(t === 'bp' ? ['bp'] : ['bp', t]));
-  s.bp = keep; FR.invalidate();
-}
 FR.simSeason(FR.current(st)); FR.autoPicks(FR.current(st)); FR.nextSeason(st);
 FR.simSeason(FR.current(st));
 allPages('Saison 3 fertig');

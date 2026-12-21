@@ -261,7 +261,7 @@
   };
   UI.go = function (hash) { if (location.hash === hash) UI.render(); else location.hash = hash; };
 
-  var MAIN = [['start', 'Start'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['bp', 'Bundesland-Pokal'], ['vereine', 'Vereine'],
+  var MAIN = [['start', 'Start'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['vereine', 'Vereine'],
     ['archiv', 'Archiv'], ['ansehen', 'Ansehen'], ['abschluss', 'Saisonabschluss']];
 
   function headerHTML(route) {
@@ -441,12 +441,6 @@
       var leg = season.relegation[p[1]].legs[+p[2]];
       return { v: [leg[2], leg[3], 0, 0], set: function (h, a) { FR.setRelegationResult(season, p[1], +p[2], h, a); } };
     }
-    // Bundesland-Pokal: 'B|Runde|Duell bzw. Spieltag|Spiel'
-    if (p[0] === 'B') {
-      if (p[1] === 'F') { var bf = season.bp.st.F.ties[0]; return { v: [bf.hg, bf.ag, 0, 0], set: function (h, a) { FR.setBPResult(season, 'F', 0, 0, h, a); } }; }
-      var bm = FR.bpMatch(season, p[1], +p[2], +p[3]);
-      return { v: [bm[2], bm[3], 0, 0], set: function (h, a) { FR.setBPResult(season, p[1], +p[2], +p[3], h, a); } };
-    }
     var t = FR.cupByKey(season, p[1]).rounds[+p[2]].ties[+p[3]];
     return { v: [t.hg, t.ag, 0, 0], set: function (h, a) { FR.setCupPair(season, p[1], +p[2], +p[3], '', h, a); } };
   }
@@ -467,74 +461,21 @@
     return true;
   };
   UI.actions.goal = function (b) {
-    var key = b.getAttribute('data-k'), before = roundDone(key);
-    var ok = UI.bumpGoal(key, b.getAttribute('data-p'), b.getAttribute('data-s'), +b.getAttribute('data-d'));
+    var ok = UI.bumpGoal(b.getAttribute('data-k'), b.getAttribute('data-p'), b.getAttribute('data-s'), +b.getAttribute('data-d'));
     if (!ok) return;
-    if (UI.afterResult(key, before)) return;
     var y = window.scrollY;
     UI.render();
     window.scrollTo(0, y);
   };
 
-  // ---------- Nach dem letzten Spiel weiter ----------
-  // Ist die Runde (Spieltag, Pokalrunde, Runde im Bundesland-Pokal) fertig, zu der dieses Ergebnis gehört?
-  function roundDone(key) {
-    var p = key.split('|'), s = FR.current(FR.state);
-    try {
-      if (p[0] === 'L') return s.leagues[p[1]].days[+p[2] - 1].every(FR.played);
-      if (p[0] === 'C') return FR.cupRoundDone(FR.cupByKey(s, p[1]).rounds[+p[2]]);
-      if (p[0] === 'B') return p[1] === 'LP' ? s.bp.st.LP.days[+p[2]].every(FR.played) : FR.bpStageDone(s.bp, p[1]);
-    } catch (e) { return null; }
-    return null;
-  }
-  UI.roundDone = roundDone;
-  // Wurde die Runde gerade fertig, geht es zur nächsten (Spieltag, Pokalrunde, Runde im Bundesland-Pokal).
-  // Liefert true, wenn schon neu gezeichnet wurde.
-  UI.afterResult = function (key, before) {
-    if (before !== false || roundDone(key) !== true) return false;
-    var p = key.split('|'), s = FR.current(FR.state), route = UI.route(), to = null, msg = '';
-    if (p[0] === 'L') {
-      var lid = p[1], md = +p[2], n = s.leagues[lid].days.length;
-      if (md >= n) return false;
-      UI.opts['md:' + lid + ':' + s.year] = md + 1;
-      msg = md + '. Spieltag komplett, weiter zum ' + (md + 1) + '.';
-      if (route[0] === 'liga' && route[1] === lid && route[3]) to = '#/liga/' + lid + '/' + (route[2] || 'tabelle') + '/' + (md + 1);
-    } else if (p[0] === 'C') {
-      var cup = FR.cupByKey(s, p[1]), ri = +p[2];
-      if (route[0] !== 'pokal' || route[1] !== cup.key) return false;
-      if (cup.rounds[ri + 1]) { to = '#/pokal/' + encodeURIComponent(cup.key) + '/runden/' + (ri + 1); msg = 'Weiter: ' + cup.rounds[ri + 1].name; }
-      else if (!FR.cupChampion(cup)) { UI.toast(cup.rounds[ri].name + ' komplett: jetzt die nächste Runde auslosen'); return false; }
-      else return false;
-    } else if (p[0] === 'B' && UI.bpAfter) {
-      if (route[0] !== 'bp') return false;
-      var x = UI.bpAfter(s, p[1], +p[2]);
-      if (!x) return false;
-      to = x.to; msg = x.msg;
-    } else return false;
-    if (to && location.hash !== to) location.hash = to;
-    else { var y = window.scrollY; UI.render(); window.scrollTo(0, y); }
-    if (msg) UI.toast(msg);
-    return true;
-  };
-
   // ---------- K.-o.-Spiele: n.V. und Elfmeterschießen ----------
-  // key: 'C|pokal|runde|spiel', 'R|liga|1' (Rückspiel der Relegation) oder 'B|Runde|Duell|1' (Bundesland-Pokal)
+  // key: 'C|pokal|runde|spiel' oder 'R|liga|1' (Rückspiel der Relegation)
   function koTarget(key) {
     var p = key.split('|'), season = FR.current(FR.state);
     if (p[0] === 'R') {
       var tie = season.relegation[p[1]], x = tie.ext || {}, l2 = tie.legs[1];
       return { h: l2[0], a: l2[1], nv: !!x.nv, ph: x.ph, pa: x.pa, level: FR.tieNeedsExtra(tie), played: FR.played(l2),
         flag: function (v) { FR.setRelegationFlag(season, p[1], v); }, pens: function (ph, pa) { FR.setRelegationPens(season, p[1], ph, pa); } };
-    }
-    if (p[0] === 'B') {
-      if (p[1] === 'F') {
-        var f = season.bp.st.F.ties[0];
-        return { h: f.h, a: f.a, nv: !!f.nv, ph: f.ph, pa: f.pa, level: f.hg != null && f.ag != null && f.hg === f.ag, played: f.hg != null && f.ag != null,
-          flag: function (v) { FR.setBPFlag(season, 'F', 0, v); }, pens: function (ph, pa) { FR.setBPPens(season, 'F', 0, ph, pa); } };
-      }
-      var bt = season.bp.st[p[1]].ties[+p[2]], bx = bt.ext || {}, b2 = bt.legs[1];
-      return { h: b2[0], a: b2[1], nv: !!bx.nv, ph: bx.ph, pa: bx.pa, level: FR.tieNeedsExtra(bt), played: FR.played(b2),
-        flag: function (v) { FR.setBPFlag(season, p[1], +p[2], v); }, pens: function (ph, pa) { FR.setBPPens(season, p[1], +p[2], ph, pa); } };
     }
     var t = FR.cupByKey(season, p[1]).rounds[+p[2]].ties[+p[3]];
     return { h: t.h, a: t.a, nv: !!t.nv, ph: t.ph, pa: t.pa, level: t.hg != null && t.ag != null && t.hg === t.ag, played: t.hg != null && t.ag != null,
@@ -552,7 +493,7 @@
       (act === 'nv' ? 'Nach Verlängerung an/aus' : 'Elfmeterschießen eintragen') + '">' + esc(label) + '</button>';
   };
   function rerender() { var y = window.scrollY; UI.render(); window.scrollTo(0, y); }
-  UI.actions.nv = function (b) { var key = b.getAttribute('data-k'), before = roundDone(key), k = koTarget(key); k.flag(!k.nv); if (!UI.afterResult(key, before)) rerender(); };
+  UI.actions.nv = function (b) { var k = koTarget(b.getAttribute('data-k')); k.flag(!k.nv); rerender(); };
   UI.actions.pens = function (b) { UI.penDialog(b.getAttribute('data-k')); };
   UI.penDialog = function (key) {
     var k = koTarget(key);
@@ -576,9 +517,7 @@
     var apply = function () {
       var h = val(inH), a = val(inA);
       if (h === a) { err.hidden = false; return; }
-      var before = roundDone(key);
-      close(); k.pens(h, a);
-      if (!UI.afterResult(key, before)) rerender();
+      close(); k.pens(h, a); rerender();
     };
     var onKey = function (e) { if (e.key === 'Escape') close(); else if (e.key === 'Enter') { e.preventDefault(); apply(); } };
     document.addEventListener('keydown', onKey);

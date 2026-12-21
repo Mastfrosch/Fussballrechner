@@ -3,25 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
-    { d: '2026-12-21', t: '19:24', punkte: [
-      'Bundesland-Pokal: Rang 1–2 haben 3 direkte Plätze, Rang 3–6 zwei; jetzt 22 direkt und 10 aus der Qualifikation (1. Runde 8, 2. Runde 4 + 12, 3. Runde 8 + 12, Play-off 10 + 10)',
-      'Auslosung startet erst auf Knopfdruck und zieht Team für Team; „Nächstes Team“ zieht einzeln, Pause und Weiter gehen auch',
-      'Tempo der Auslosung im Hauptmenü unter Einstellungen: Langsam, Normal, Schnell, Sehr schnell, jeweils mit laufendem Beispiel'
-    ] },
-    { d: '2026-12-21', t: '18:27', titel: 'Bundesland-Pokal überarbeitet', punkte: [
-      'Neue Teilnehmer: Rang 1–2 je 6 Vereine (4 direkt), 3–6 je 5 (3 direkt), 7–10 je 4 (1 direkt), 11–14 je 3 (1 direkt), 15–16 je 2 (Play-off und 1. Runde); 28 direkt, 4 aus der Qualifikation',
-      'Nie zwei aus demselben Land in Qualifikation, Ligaphase und K.-o.-Play-offs, ab dem Achtelfinale schon',
-      'Auslosung zum Zuschauen: Los für Los, schneller oder alles auf einmal, später noch einmal ansehen',
-      'Nach dem letzten Spiel springt die Seite zur nächsten Runde bzw. zum nächsten Spieltag, auch in den Ligen',
-      'Neue Grafik „Darum ist wer in welchem Topf“; Koeffizient übersichtlicher mit großen Zahlen'
-    ] },
-    { d: '2026-12-21', t: '16:49', titel: 'Neu: Bundesland-Pokal', punkte: [
-      'Neuer Wettbewerb nur für den Rechner, als Ersatz fürs internationale Geschäft: je Bundesland die 4 Vereine mit dem meisten Ansehen, 64 Teilnehmer',
-      'Wie die Champions League: Qualifikation (4 Runden), Ligaphase mit 32 Vereinen und 8 Spieltagen, K.-o.-Play-offs, Achtelfinale bis Finale mit festem Turnierbaum',
-      'Länder-Koeffizient wie bei der UEFA (5 Jahre): Rang 1–2 alle 4 direkt, 3–6 zwei, 7–16 einer direkt, der Rest über die Qualifikation; jedes Land ist in der Ligaphase',
-      'Ligaphase: jeder spielt streng abwechselnd zu Hause und auswärts, nie gegen das eigene Land',
-      'Eigene Seite mit Übersicht (Ablauf, Länder, alle 64 Vereine), Tabelle, Turnierbaum, Koeffizient und Siegerliste; zählt fürs Ansehen wie ein Pokal',
-      'Startet mit der nächsten neuen Saison, bis dahin eine Vorschau',
+    { d: '2026-12-21', t: '19:33', punkte: [
+      'Bundesland-Pokal wieder entfernt, mit allem, was dazugehörte (Seite, Auslosung, Koeffizient, Ansehen, Statistik, Kachel, Einstellung); Reste in Spielständen werden beim Laden gelöscht',
+      'Nach dem letzten Spiel springt die Seite nicht mehr von selbst zur nächsten Runde oder zum nächsten Spieltag',
       'Behoben: Die Chronik zeigte bei einem leeren Reiter einen Fehler'
     ] },
     { d: '2026-12-21', t: '14:08', punkte: [

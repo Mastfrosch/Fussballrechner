@@ -459,28 +459,6 @@
   }
   W.dfb = { title: 'DFB-Pokal', w: 8, levels: CUP_FIT, render: function (season, n, it, fit) { return cupTile(season, season.cups.dfb, fit, 'DFB-Pokal', '#/pokal/dfb'); } };
 
-  // Bundesland-Pokal: laufende Runde mit Fortschritt, darunter alle 64 Teilnehmer (Ausgeschiedene grau)
-  W.bp = { title: 'Bundesland-Pokal', w: 8, levels: CUP_FIT, render: function (season, n, it, fit) {
-    fit = fit || 0;
-    var bp = season.bp, open = '<a class="btn small" href="#/bp">Öffnen</a>', body;
-    if (!bp) return card('Bundesland-Pokal', '<div class="card-body"><div class="cup-round"><b>Startet mit der Saison ' + FR.seasonName(season.year + 1) + '</b><span class="muted">Vorschau unter Bundesland-Pokal</span></div></div>', open, 'cup-card cs' + fit);
-    var champ = FR.bpChampion(bp);
-    if (champ) body = '<div class="cup-champ">' + UI.crest(champ) + '<div><span>Sieger Bundesland-Pokal ' + esc(season.name) + '</span><a href="#/verein/' + champ + '">' + esc(FR.nameOf(champ)) + '</a></div></div>';
-    else {
-      var k = FR.bpCurrent(bp), st = bp.st[k], done = 0, total = 1;
-      if (st && k === 'LP') { total = 0; st.days.forEach(function (d) { d.forEach(function (m) { total++; if (FR.played(m)) done++; }); }); }
-      else if (st) { total = st.ties.length; done = st.ties.filter(function (t) { return FR.bpTieWinner(t); }).length; }
-      var oc = FR.bpOutcome(season);
-      var crests = function (ids) { return ids.map(function (id) { var o = oc[id]; return '<a href="#/verein/' + id + '"' + (o.out ? ' class="out"' : '') + ' title="' + esc(FR.nameOf(id) + ' – ' + (o.out ? 'raus: ' + FR.BP.names[o.k] : 'noch dabei (' + FR.BP.names[o.k] + ')')) + '">' + UI.crest(id) + '</a>'; }).join(''); };
-      var direct = bp.order.filter(function (id) { return bp.field[id].entry === 'LP'; }), quali = bp.order.filter(function (id) { return bp.field[id].entry !== 'LP'; });
-      var left = function (ids) { var l = ids.filter(function (id) { return !oc[id].out; }).length; return l ? 'noch ' + l : 'keiner mehr'; };
-      body = '<div class="cup-round"><div class="cup-line"><b>' + esc(FR.BP.names[k]) + '</b></div><div class="cup-prog"><div class="bar"><i style="width:' + (100 * done / total) + '%"></i></div><span>' + done + ' von ' + total + (k === 'LP' ? ' Spielen' : ' entschieden') + '</span></div></div>' +
-        '<div class="cup-still"><span class="cs-h">Direkt in der Ligaphase<b>' + left(direct) + '</b></span><div>' + crests(direct) + '</div></div>' +
-        '<div class="cup-still"><span class="cs-h">Über die Qualifikation<b>' + left(quali) + '</b></span><div>' + crests(quali) + '</div></div>';
-    }
-    return card('Bundesland-Pokal', '<div class="card-body">' + body + '</div>', open, 'cup-card cs' + fit);
-  } };
-
   W.land = { title: 'Landespokale', w: 6, render: function (season, n) {
     var cups = FR.STATES.map(function (st) { return season.cups.land && season.cups.land[st]; }).filter(Boolean);
     var rows = cups.map(function (cup) {

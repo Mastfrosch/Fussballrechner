@@ -15,6 +15,10 @@
   // Ältere Spielstände auffrischen. Die laufende Saison einmalig auf die Terminierung in Blöcken umstellen
   // (alle Ligatermine neu) und die Startaufstellung neu ordnen; abgeschlossene Saisons behalten ihre Termine.
   FR.migrate = function (st) {
+    // Den Bundesland-Pokal gibt es nicht mehr: seine Reste aus Saisons, die damit angelegt wurden, entfernen
+    // (die leeren Spielwochen im Kalender bleiben, sie stören nicht)
+    st.seasons.forEach(function (season) { if (season.bp) delete season.bp; });
+    if (st.settings) delete st.settings.drawSpeed;
     st.seasons.forEach(function (season, si) {
       var rep = null, prev = si > 0 ? st.seasons[si - 1] : null;
       // Startaufstellung (einmalig je Regelstand) neu ordnen
@@ -219,7 +223,6 @@
     FR.simLeagues(season);
     FR.simRelegation(season);
     FR.simCups(season);
-    if (FR.simBP) FR.simBP(season);
   };
   // Offene Plätze der Amateur-Aufsteiger nach Ansehen auffüllen, schon Gewähltes bleibt. Liefert die Zahl der neuen.
   FR.fillPicks = function (season) {

@@ -151,11 +151,10 @@
     var leagues = 0, leaguesTotal = 0;
     FR.LEAGUES.forEach(function (l) { var c = FR.leagueCount(season, l.id); leagues += c.played; leaguesTotal += c.total; });
     var cups = FR.cupProgress ? FR.cupProgress(season) : { played: 0, total: 0, done: true };
-    var bp = FR.bpProgress ? FR.bpProgress(season) : { played: 0, total: 0, done: true };
     var allLeagues = leagues === leaguesTotal;
     var rel = allLeagues && FR.relegationDone(season);
-    return { leagues: leagues, leaguesTotal: leaguesTotal, cups: cups, bp: bp, relegation: rel,
-      done: allLeagues && rel && cups.done && bp.done };
+    return { leagues: leagues, leaguesTotal: leaguesTotal, cups: cups, relegation: rel,
+      done: allLeagues && rel && cups.done };
   };
 
   // ---------- Auf- und Abstieg ----------
@@ -280,7 +279,6 @@
       season.leagues[l.id] = { teams: teams, weeks: cal.leagues[l.id], days: FR.buildLeagueSchedule(l.id, teams, y, season.salt, champ), fixed: 0 };
     });
     if (FR.setupCups) FR.setupCups(season, prev, rep, cal);
-    if (FR.setupBP) FR.setupBP(season, prev, rep, cal);
     return season;
   };
 
@@ -305,7 +303,6 @@
     var s = FR.current(state);
     if (FR.LEAGUES.some(function (l) { return s.leagues[l.id].days.some(function (d) { return d.some(FR.played); }); })) return false;
     if (FR.cupList(s).some(function (c) { return c.rounds.length > 1 || c.rounds.some(function (r) { return r.ties.some(function (t) { return t.hg != null; }); }); })) return false;
-    if (s.bp && FR.BP.stages.some(function (k) { return FR.bpStageHasResults(s.bp, k); })) return false;
     return !Object.keys(s.relegation || {}).length;
   };
   FR.undoSeason = function (state) {
