@@ -564,7 +564,7 @@
       ['liga', '4. Liga', [[levels[3].low, levels[3].top]]], ['liga', 'Regionalliga', [[levels[4].low, levels[4].top]]], ['liga', 'Amateurliga', [[0, 0]]],
       ['euro', 'Europapokal', [[A.euro.ecl, 0, 'ECL'], [A.euro.el, 0, 'EL'], [A.euro.cl, 0, 'CL']]],
       ['dfb', 'DFB-Pokal', R.map(function (r) { return [A.dfb[r], 0, r.replace('Viertelfinale', 'VF').replace('Achtelfinale', 'AF').replace('Halbfinale', 'HF').replace('1. Runde', '1. R').replace('2. Runde', '2. R').replace('Finale', 'F')]; })],
-      ['dfl', 'DFL-Pokal', [['Vorrunde', 'VR'], ['1. Runde', '1. R'], ['2. Runde', '2. R'], ['3. Runde', '3. R'], ['Achtelfinale', 'AF'], ['Viertelfinale', 'VF'], ['Halbfinale', 'HF'], ['Finale', 'F']].map(function (x) { return [A.dfl[x[0]], 0, x[1]]; })],
+      ['dfl', 'DFL-Pokal', [['Vorrunde', 'VR'], ['1. Runde', '1. R'], ['2. Runde', '2. R'], ['Achtelfinale', 'AF'], ['Viertelfinale', 'VF'], ['Halbfinale', 'HF'], ['Finale', 'F']].map(function (x) { return [A.dfl[x[0]], 0, x[1]]; })],
       ['land', 'Landespokal', [[2, 0, '2. R'], [4, 0, '3. R'], [6, 0, 'AF'], [8, 0, 'VF'], [A.land.Halbfinale, 0, 'HF'], [A.land.Finale, 0, 'F']]],
       ['titel', 'Titel', [[A.landTitle, 0, 'Landespokal'], [A.dflTitle, 0, 'DFL-Pokal'], [A.dfbTitle, 0, 'DFB-Pokal'], [A.meister, 0, 'Meister']]]
     ];
@@ -606,7 +606,7 @@
     var dflBars = DR.map(function (r, i) { var v = A.dfl[r] || 0; return '<div class="vbar' + (i < 3 ? ' soft' : '') + '"><b>' + v + '</b><i style="height:' + Math.round(v / maxD * 150) + 'px;background:' + C.dfl + '"></i><span>' + r.replace('Viertelfinale', 'Viertelf.').replace('Achtelfinale', 'Achtelf.').replace('Halbfinale', 'Halbf.') + '</span></div>'; }).join('') +
       '<div class="vbar win"><b>+' + A.dflTitle + '</b><i style="height:' + Math.round(A.dflTitle / maxD * 150) + 'px;background:' + C.titel + '"></i><span>Pokalsieg</span></div>';
     var cDfl = card('3 · DFL-Pokal',
-      '<p>Wie im DFB-Pokal zählt die erreichte Runde (nicht aufaddiert), nur weniger (Balken im gleichen Maßstab wie beim DFB-Pokal). Wer erst in der 1. oder 2. Runde einsteigt, hat damit schon ' + A.dfl['1. Runde'] + ' oder ' + A.dfl['2. Runde'] + '. Der Sieger bekommt zusätzlich den Titel.</p><div class="vbars tall">' + dflBars + '</div>' +
+      '<p>Wie im DFB-Pokal zählt die erreichte Runde (nicht aufaddiert), nur weniger (Balken im gleichen Maßstab wie beim DFB-Pokal). Die Gesetzten mit Freilos steigen in der 1. Runde ein und haben damit schon ' + A.dfl['1. Runde'] + '. Der Sieger bekommt zusätzlich den Titel.</p><div class="vbars tall">' + dflBars + '</div>' +
       '<p class="note">Sieger = ' + A.dfl.Finale + ' + ' + A.dflTitle + ' = ' + (A.dfl.Finale + A.dflTitle) + ' (DFB-Pokalsieger: ' + (A.dfb.Finale + A.dfbTitle) + '). Den DFL-Pokal spielen nur die Vereine der Bundesliga bis zu den 4. Ligen.</p>');
     var c4 = card('6 · Frische Saisons zählen mehr',
       '<p>Die letzten 5 Saisons zählen doppelt, die nächsten 5 anderthalbfach, bis 20 Jahre einfach. Danach wird es jedes Jahr etwas weniger. Nach 35 Jahren bleibt nur noch ein Viertel, und das nur für Saisons bis zur 3. Liga und DFB-Pokal-Endspiele aus dem Rechner. ' +

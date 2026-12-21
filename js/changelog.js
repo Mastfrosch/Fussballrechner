@@ -3,6 +3,12 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-21', t: '23:04', titel: 'DFL-Pokal: Vorrunde mit 64', punkte: [
+      'Vorrunde mit den letzten 64 der Rangfolge, die besten 32 haben Freilos',
+      '1. Runde: jeder der 32 Sieger wird einem der 32 Gesetzten zugelost (64 Vereine), danach frei weiter',
+      '7 Runden statt 8 (Vorrunde, 1. Runde, 2. Runde, Achtelfinale bis Finale); Ansehen: 1. Runde 12, 2. Runde 20',
+      'Ein DFL-Pokal ohne Ergebnis wird beim Laden einmal neu in dieser Form ausgelost'
+    ] },
     { d: '2026-12-21', t: '20:53', titel: 'DFL-Pokal: Vorrunde', punkte: [
       'Die Letzten steigen zuerst ein: Vorrunde nur mit den letzten 32 (4. Ligen), 1. Runde mit deren Siegern und den nächsten 16 (4. Liga, 3. Bundesliga), 2. Runde mit den besten 48, ab dort 64',
       'Teilnehmer sind immer die Vereine der laufenden Saison: wer in die 4. Liga aufsteigt, ist gleich dabei (steht jetzt auch unter Qualifikation)',

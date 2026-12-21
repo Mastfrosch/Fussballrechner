@@ -55,8 +55,8 @@
     cupWeekend: 4,
     start: { BL: 5, BL2: 2, BL3: 1, L4NO: 1, L4SW: 1, RGN: 1, RGNO: 1, RGW: 1, RGS: 1 },
     // Pokalwochen unter der Woche: [nach Wochenende, Wettbewerb]; Landespokal: Viertel- und Halbfinale;
-    // DFL-Pokal: alle 8 Runden (Vorrunde bis Finale)
-    midweeks: [[3, 'dfl'], [6, 'dfl'], [11, 'dfb'], [13, 'dfl'], [18, 'dfb'], [21, 'dfl'], [25, 'dfl'], [27, 'dfb'], [29, 'dfl'], [31, 'land'], [33, 'dfl'], [35, 'dfb'], [38, 'land'], [40, 'dfl']],
+    // DFL-Pokal: alle 7 Runden (Vorrunde bis Finale)
+    midweeks: [[6, 'dfl'], [11, 'dfb'], [13, 'dfl'], [18, 'dfb'], [21, 'dfl'], [25, 'dfl'], [27, 'dfb'], [29, 'dfl'], [31, 'land'], [33, 'dfl'], [35, 'dfb'], [38, 'land'], [40, 'dfl']],
     // Wochenenden nur für die Landespokale (Vorrunde bis Achtelfinale), jeweils nach diesem Liga-Wochenende
     landWeekends: [1, 8, 15, 23]
   };
