@@ -3,10 +3,39 @@
   'use strict';
 
   var DFB_ROUNDS = ['1. Runde', '2. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
-  // DFL-Pokal: alle Vereine der Bundesliga bis zu den beiden 4. Ligen (96). In der 1. Runde spielen die 64 nach der
-  // Platzierung schlechtesten, die besten 32 haben Freilos; ab der 2. Runde 64, dann wie im DFB-Pokal weiter.
-  var DFL_ROUNDS = ['1. Runde', '2. Runde', '3. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
+  // DFL-Pokal: alle Vereine der Bundesliga bis zu den beiden 4. Ligen der laufenden Saison (96), in Rangfolge nach der
+  // Platzierung. Ab der 2. Runde 64, dann wie im DFB-Pokal weiter.
+  // DFL-Pokal (ab cup.v = 2): Vorrunde nur mit den Letzten der Rangfolge (4. Ligen), in der 1. Runde kommen die nächsten
+  // dazu (4. Liga, 3. Bundesliga), in der 2. Runde die besten; ab dort 64 Vereine
+  var DFL_ROUNDS = FR.DFL_ROUNDS = ['Vorrunde', '1. Runde', '2. Runde', '3. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
   FR.DFL = { name: 'DFL-Pokal', maxLevel: 4, second: 64 };
+  // Aufteilung nach Rang: pre = Vereine in der Vorrunde (die letzten), r1 = Einsteiger in der 1. Runde, top = Einsteiger
+  // in der 2. Runde. Bei 96: 32 / 16 / 48 (Vorrunde 16 Spiele, 1. Runde 16 + 16 = 32 Vereine, 2. Runde 16 + 48 = 64).
+  FR.dflPlan = function (n) {
+    var E = Math.max(0, n - FR.DFL.second), g0 = Math.floor(E / 2), g1 = E - g0;
+    var pre = 2 * g0, r1 = Math.max(0, 2 * g1 - g0);
+    return { pre: pre, r1: r1, top: n - pre - r1 };
+  };
+  // Spiele je Runde (für Runden, die noch nicht ausgelost sind)
+  FR.dflGames = function (cup, i) {
+    var n = cup.teams.length, S = FR.DFL.second;
+    if (!(cup.v >= 2)) return i === 0 ? n - S : Math.max(1, S / Math.pow(2, i));
+    var p = FR.dflPlan(n);
+    return i === 0 ? p.pre / 2 : i === 1 ? (p.pre / 2 + p.r1) / 2 : Math.max(1, S / Math.pow(2, i - 1));
+  };
+  // Runde, in der ein Verein einsteigt (Index in cup.names), je Verein
+  FR.dflStart = function (cup) {
+    var out = {}, n = cup.teams.length;
+    if (cup.v >= 2) {
+      var p = FR.dflPlan(n);
+      cup.teams.forEach(function (id, i) { out[id] = i < p.top ? 2 : i < p.top + p.r1 ? 1 : 0; });
+    } else {
+      var bye = {};
+      ((cup.rounds[0] && cup.rounds[0].byes) || []).forEach(function (id) { bye[id] = 1; });
+      cup.teams.forEach(function (id) { out[id] = bye[id] ? 1 : 0; });
+    }
+    return out;
+  };
   // Landespokal? (alles außer DFB- und DFL-Pokal)
   FR.isLand = function (cup) { return !!cup && cup.key !== 'dfb' && cup.key !== 'dfl'; };
 
@@ -241,9 +270,24 @@
     var name = cup.names[roundIdx];
     var rnd = FR.rng(FR.seedOf(season.year + cup.key + roundIdx + ':' + (cup.reroll || 0) + (season.salt ? ':' + season.salt : '')));
     var ties = [], i;
-    if (cup.key === 'dfl' && roundIdx === 0) {
-      // 1. Runde: die 32 nach der Platzierung besten haben Freilos, die übrigen werden frei gelost; die niedrigere Liga
-      // wird zuerst gezogen und hat Heimrecht (gleiche Liga: wer zuerst gezogen wird)
+    if (cup.key === 'dfl' && cup.v >= 2 && roundIdx <= 1) {
+      // Vorrunde: nur die Letzten der Rangfolge; Freilos haben hier die Einsteiger der 1. Runde (die besten kommen erst in
+      // der 2. Runde, sie stehen als Freilos der 1. Runde). Gelost wird frei; die niedrigere Liga wird zuerst gezogen und hat
+      // Heimrecht (gleiche Liga: wer zuerst gezogen wird).
+      var plan = FR.dflPlan(cup.teams.length), play2, free2;
+      if (roundIdx === 0) { play2 = cup.teams.slice(plan.top + plan.r1); free2 = cup.teams.slice(plan.top, plan.top + plan.r1); }
+      else { play2 = teams.slice(); free2 = cup.teams.slice(0, plan.top); }
+      var pool2 = FR.shuffle(play2, rnd);
+      for (i = 0; i + 1 < pool2.length; i += 2) {
+        var eh = pool2[i], ea = pool2[i + 1];
+        if (FR.levelOf(season, ea) > FR.levelOf(season, eh)) { var ex = eh; eh = ea; ea = ex; }
+        ties.push({ h: eh, a: ea });
+      }
+      ties.forEach(function (t) { t.hg = null; t.ag = null; });
+      FR.timeCupRound(cup, name, ties, rep, roundIdx);
+      return { name: name, ties: ties, byes: free2 };
+    } else if (cup.key === 'dfl' && roundIdx === 0) {
+      // frühere Form (vor cup.v = 2): 1. Runde mit den 64 Letzten, die 32 besten haben Freilos
       var nPlay = 2 * (teams.length - FR.DFL.second), free = teams.slice(0, teams.length - nPlay), pool1 = FR.shuffle(teams.slice(teams.length - nPlay), rnd);
       for (i = 0; i + 1 < pool1.length; i += 2) {
         var dh = pool1[i], da = pool1[i + 1];
@@ -507,7 +551,7 @@
     season.cups.dfb.rounds.push(FR.drawRound(season, season.cups.dfb, dfbTeams, 0));
     if (cal.dfl && cal.dfl.length === DFL_ROUNDS.length) {
       var dflTeams = FR.dflField(season, prev, rep);
-      season.cups.dfl = { key: 'dfl', name: 'DFL-Pokal', teams: dflTeams, names: DFL_ROUNDS.slice(), weeks: cal.dfl.slice(), rounds: [] };
+      season.cups.dfl = { key: 'dfl', name: 'DFL-Pokal', v: 2, teams: dflTeams, names: DFL_ROUNDS.slice(), weeks: cal.dfl.slice(), rounds: [] };
       season.cups.dfl.rounds.push(FR.drawRound(season, season.cups.dfl, dflTeams, 0));
     }
     season.cups.land = {};

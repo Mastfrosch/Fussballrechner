@@ -190,7 +190,7 @@
     while (P * 2 <= cup.teams.length) P *= 2;
     var vor = cup.names[0] === 'Vorrunde' ? 1 : 0;
     var rows = cup.names.map(function (nm, i) {
-      var games = cup.rounds[i] ? cup.rounds[i].ties.length : dfl ? (i === 0 ? cup.teams.length - FR.DFL.second : Math.max(1, FR.DFL.second / Math.pow(2, i))) : land2 ? (nm === 'Vorrunde' ? cup.teams.length - P : Math.max(1, P / Math.pow(2, i - vor + 1))) : Math.max(1, Math.round(n0 / Math.pow(2, i)));
+      var games = cup.rounds[i] ? cup.rounds[i].ties.length : dfl ? FR.dflGames(cup, i) : land2 ? (nm === 'Vorrunde' ? cup.teams.length - P : Math.max(1, P / Math.pow(2, i - vor + 1))) : Math.max(1, Math.round(n0 / Math.pow(2, i)));
       var sl = FR.cupSlotsFor(cup, nm, i, games).slice().sort(function (x, y) { return FR.byKickoff({ wd: x[0], time: x[1] }, { wd: y[0], time: y[1] }); });
       return '<tr><td class="l"><b>' + esc(nm) + '</b></td><td>' + games + '</td><td class="l">' + sl.map(function (s) {
         if (s[2] === 'offen') return '<a class="tchip k-top" href="#/pokal/dfb/finaltag">Finaltag der Amateure</a>';
@@ -208,7 +208,7 @@
       ['Topspiele', 'Bei mehreren Topspielen abwechselnd die ausgeglichenste starke Paarung (Ansehen im Schnitt, abgewertet, je größer der Unterschied) und die Paarung mit dem meisten Ansehen: Bayern kann kommen, aber nicht immer. Bei nur einem Topspiel zählt beides je zur Hälfte. Ab dem Viertelfinale sind alle Spiele Topspiele.'],
       ['Regional', 'Die Paarungen mit der kürzesten Anreise, gleiches Bundesland bevorzugt.'],
       ['Konferenz', 'Alle übrigen Spiele, ohne besondere Regel.'],
-      dfl ? ['Termine', 'Alle Runden unter der Woche, dienstags und mittwochs, zwischen den Spieltagen; 1. und 2. Runde auch mit regionalen Spielen um 18:30, ab dem Viertelfinale nur Topspiele. Finale an einem Mittwoch um 20:45, neutral.']
+      dfl ? ['Termine', 'Alle Runden unter der Woche, dienstags und mittwochs, zwischen den Spieltagen; bis zur 2. Runde auch mit regionalen Spielen um 18:30, ab dem Viertelfinale nur Topspiele. Finale an einem Mittwoch um 20:45, neutral.']
         : dfb ? ['Termine', '1. Runde am Wochenende (Freitag bis Sonntag), 2. Runde bis Halbfinale dienstags und mittwochs, Finale am Samstag um 20:45 neutral in Berlin.']
         : ['Termine', '1. Runde am Wochenende (bei bis zu 8 Spielen alle gleichzeitig, nur das Topspiel extra), danach unter der Woche, Finale am Finaltag der Amateure. Muster wie im DFB-Pokal, auf die Zahl der Spiele umgerechnet.'],
       dfl ? ['Heimrecht', 'Frei gelost; der Verein aus der niedrigeren Liga wird zuerst gezogen und hat Heimrecht. Gleiche Liga: wer zuerst gezogen wird. Finale neutral.']
@@ -951,7 +951,7 @@
         return head + '<div class="grid pots">' + pot('Profitopf', pots.pro, 'Die besten ' + pots.pro.length + ' nach Liga, bei gleicher Liga nach Ansehen.') +
           pot('Amateurtopf', pots.am, 'Alle übrigen. In der 1. Runde trifft jeder auf einen Verein aus dem Profitopf und hat Heimrecht.') + '</div>';
       }
-      if (key === 'dfl') return head + '<p class="note">Alle ' + cup.teams.length + ' Vereine der Bundesliga bis zu den beiden 4. Ligen. Wer ein Freilos hat und wer in der 1. Runde spielt, steht unter Qualifikation.</p><div class="card"><div class="card-body pot-groups">' + groups(cup.teams) + '</div></div>';
+      if (key === 'dfl') return head + '<p class="note">Alle ' + cup.teams.length + ' Vereine, die in der Saison ' + esc(season.name) + ' in der Bundesliga bis zu den beiden 4. Ligen spielen. In welcher Runde jeder einsteigt, steht unter Qualifikation.</p><div class="card"><div class="card-body pot-groups">' + groups(cup.teams) + '</div></div>';
       var big = FR.LAND_BIG.indexOf(key) >= 0;
       var fieldNote = cup.v >= 2 ? '<p class="note">' + (big ? 'Die besten ' + FR.LAND_MAX + ': zuerst alle Vereine aus einer Liga (ab 3. Bundesliga abwärts), dann die Amateure nach Ansehen; ' + (cup.lucky || []).length + ' Amateure sind zufällig gelost („gelost“), damit nicht immer dieselben dabei sind.'
         : 'Alle Vereine aus ' + esc(key) + ' ab 3. Bundesliga abwärts sind dabei: zuerst die aus einer Liga, dann die Amateure nach Ansehen.') +
@@ -985,11 +985,15 @@
       var nav = '<a class="btn small" href="' + base + '/runden/' + Math.max(0, ri - 1) + '" aria-label="Vorherige Runde">‹</a><select class="field" data-nav>' + opts + '</select>' +
         '<a class="btn small" href="' + base + '/runden/' + Math.min(nR - 1, ri + 1) + '" aria-label="Nächste Runde">›</a>';
       var cls = r.ties.length > 4 ? 'games cols2' : 'games';
-      var byes = r.byes && r.byes.length ? '<div class="card-body byes"><b>Freilos</b> <span class="muted">' + r.byes.length + ' Vereine steigen in der ' + esc(cup.names[ri + 1] || 'nächsten Runde') + ' ein</span><div class="bye-list">' + r.byes.map(function (id) { return '<a href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id) + '</a>'; }).join('') + '</div></div>' : '';
+      var byes = r.byes && r.byes.length ? '<div class="card-body byes"><b>Freilos</b> <span class="muted">' + r.byes.length + ' Vereine steigen in der ' + esc(cup.names[ri + 1] || 'nächsten Runde') + ' ein' + (key === 'dfl' && cup.v >= 2 && ri === 0 ? ', die besten ' + FR.dflPlan(cup.teams.length).top + ' erst in der ' + esc(cup.names[2]) : '') + '</span><div class="bye-list">' + r.byes.map(function (id) { return '<a href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id) + '</a>'; }).join('') + '</div></div>' : '';
       rounds = '<div class="card round"><div class="card-head">' + nav + '<span class="tag">' + r.ties.filter(function (t) { return FR.cupWinner(t); }).length + ' von ' + r.ties.length + ' entschieden</span><span class="grow"></span>' + btns + '</div><div class="' + cls + '">' + UI.cupRoundGames(season, cup, ri) + '</div>' + byes + '</div>';
     }
     var upcoming = cup.rounds.length < cup.names.length ? '<p class="note">Noch auszulosen: ' + cup.names.slice(cup.rounds.length).map(esc).join(', ') + '</p>' : '';
-    var rule = key === 'dfl' ? '<p class="note">Alle Vereine der Bundesliga bis zu den beiden 4. Ligen. In der 1. Runde spielen die ' + (cup.teams.length - FR.DFL.second) * 2 + ' nach der Platzierung schlechtesten, die besten ' + (2 * FR.DFL.second - cup.teams.length) + ' haben Freilos (siehe Qualifikation), ab der 2. Runde sind es 64. Gelost wird frei; der Verein aus der niedrigeren Liga wird zuerst gezogen und hat Heimrecht, bei gleicher Liga wer zuerst gezogen wird. Ist das Halbfinale gespielt, steht das Finale fest. Finale neutral. Alle Runden unter der Woche.</p>' :
+    var rule = key === 'dfl' ? '<p class="note">' + (cup.v >= 2 ? (function () {
+        var pl = FR.dflPlan(cup.teams.length);
+        return 'Alle Vereine der Bundesliga bis zu den beiden 4. Ligen der laufenden Saison, in Rangfolge nach der Platzierung (siehe Qualifikation). Vorrunde: die letzten ' + pl.pre + ' (4. Ligen). 1. Runde: deren Sieger und die nächsten ' + pl.r1 + ' (4. Liga, 3. Bundesliga). 2. Runde: deren Sieger und die besten ' + pl.top + ', ab dort ' + FR.DFL.second + ' Vereine.';
+      })() : 'In der 1. Runde spielen die ' + (cup.teams.length - FR.DFL.second) * 2 + ' nach der Platzierung schlechtesten, die besten ' + (2 * FR.DFL.second - cup.teams.length) + ' haben Freilos, ab der 2. Runde sind es 64.') +
+      ' Gelost wird frei; der Verein aus der niedrigeren Liga wird zuerst gezogen und hat Heimrecht, bei gleicher Liga wer zuerst gezogen wird. Ist das Halbfinale gespielt, steht das Finale fest. Finale neutral. Alle Runden unter der Woche.</p>' :
       key === 'dfb' ? '<p class="note">1. Runde: Profitopf (die 32 stärksten, Liga, dann Ansehen) gegen Amateurtopf. Bis zum Halbfinale werden die Amateure (Amateurtopf) zuerst gelost, möglichst gegen einen Profi, und haben immer Heimrecht; Amateur gegen Amateur und Profi gegen Profi: Zufall. Ist das Halbfinale gespielt, steht das Finale fest. Finale neutral in Berlin (zählt weder als Heim- noch als Auswärtsspiel). Topspiele: die Paarungen mit dem meisten Ansehen; regional: kürzeste Anreise.</p>' :
       '<p class="note">Die niedrigere Liga hat immer Heimrecht (Amateure, dann Regionalliga, 4. Liga …), auch im Finale; bei gleicher Liga entscheidet das Los. ' +
       (cup.v >= 2 ? 'Bis zum Achtelfinale am Wochenende, Viertel- und Halbfinale unter der Woche, das Finale am Finaltag der Amateure (alle Endspiele am selben Samstag, siehe DFB-Pokal). ' : '1. Runde am Wochenende, danach unter der Woche, das Finale am Finaltag der Amateure. ') +
@@ -1000,18 +1004,21 @@
   // die übrigen spielen die 1. Runde
   UI.dflQuali = function (season, cup) {
     var idx = FR.state.seasons.indexOf(season), prev = idx > 0 ? FR.state.seasons[idx - 1] : null;
-    var r0 = cup.rounds[0], bye = {};
-    ((r0 && r0.byes) || []).forEach(function (id) { bye[id] = 1; });
-    var nBye = Object.keys(bye).length;
+    var start = FR.dflStart(cup), n = cup.teams.length, cuts = {}, cnt = {};
+    cup.teams.forEach(function (id, i) { cnt[start[id]] = (cnt[start[id]] || 0) + 1; if (i + 1 < n && start[cup.teams[i + 1]] !== start[id]) cuts[i] = 1; });
     var lvlName = function (l) { return l === 1 ? 'Bundesliga' : l === 2 ? '2. Bundesliga' : l === 3 ? '3. Bundesliga' : l === 4 ? '4. Liga' : l === 5 ? 'Regionalliga' : l <= 8 ? 'Ligahöhe ' + l : '–'; };
+    var prevName = prev ? prev.name : FR.seasonName(season.year - 1);
     var row = function (id, i) {
-      var p = FR.dflPlace(season, prev, id), lid = FR.leagueOf(season, id);
-      return '<tr' + (i === nBye - 1 ? ' class="cut"' : '') + '><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(id) + '</td><td><span class="comp-tag">' + esc(lid ? FR.L[lid].short : '') + '</span></td>' +
-        '<td>' + (p[1] < 99 ? p[1] + '.' : '–') + '</td><td class="l muted">' + (p[1] < 99 ? esc(lvlName(p[0])) : '') + '</td><td class="l">' + (bye[id] ? '<b>Freilos</b>' : '1. Runde') + '</td></tr>';
+      var p = FR.dflPlace(season, prev, id), lid = FR.leagueOf(season, id), st = start[id];
+      return '<tr' + (cuts[i] ? ' class="cut"' : '') + '><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(id) + '</td><td><span class="comp-tag">' + esc(lid ? FR.L[lid].short : '') + '</span></td>' +
+        '<td>' + (p[1] < 99 ? p[1] + '.' : '–') + '</td><td class="l muted">' + (p[1] < 99 ? esc(lvlName(p[0])) : '') + '</td><td class="l">' + (st === 0 ? '<b>' + esc(cup.names[0]) + '</b>' : esc(cup.names[st])) + '</td></tr>';
     };
-    var half = Math.ceil(cup.teams.length / 2);
-    var tbl = function (list, off) { return '<div class="card"><div class="card-body flush"><table class="t quali-t"><thead><tr><th>#</th><th class="l">Verein</th><th>Liga</th><th>Platz</th><th class="l">Liga ' + (prev ? prev.name : FR.seasonName(season.year - 1)) + '</th><th class="l">Start</th></tr></thead><tbody>' + list.map(function (id, i) { return row(id, i + off); }).join('') + '</tbody></table></div></div>'; };
-    return '<p class="note">Rangfolge nach Platzierung: zuerst die Liga der Saison ' + season.name + ', darin der Platz der Vorsaison (Absteiger aus der Liga darüber zuerst, Aufsteiger zuletzt' + (prev ? '' : '; in der ersten Saison die echte Vorsaison') + '), bei Gleichstand das Ansehen. Die besten ' + nBye + ' haben Freilos, die übrigen ' + (cup.teams.length - nBye) + ' spielen die 1. Runde.</p>' +
+    var half = Math.ceil(n / 2);
+    var tbl = function (list, off) { return '<div class="card"><div class="card-body flush"><table class="t quali-t"><thead><tr><th>#</th><th class="l">Verein</th><th>Liga ' + esc(season.name) + '</th><th>Platz</th><th class="l">Liga ' + esc(prevName) + '</th><th class="l">Einstieg</th></tr></thead><tbody>' + list.map(function (id, i) { return row(id, i + off); }).join('') + '</tbody></table></div></div>'; };
+    var parts = [0, 1, 2].filter(function (k) { return cnt[k]; }).map(function (k) { return cnt[k] + ' in der ' + cup.names[k]; });
+    return '<p class="note">Dabei sind alle Vereine, die in der Saison ' + esc(season.name) + ' in der Bundesliga bis zu den beiden 4. Ligen spielen (wer in die 4. Liga aufgestiegen ist, ist also gleich dabei). ' +
+      'Rangfolge nach Platzierung: zuerst die Liga dieser Saison, darin der Platz der Vorsaison (Absteiger aus der Liga darüber zuerst, Aufsteiger zuletzt' + (prev ? '' : '; in der ersten Saison die echte Vorsaison') + '), bei Gleichstand das Ansehen. ' +
+      'Die Letzten steigen zuerst ein: ' + parts.join(', ') + '.</p>' +
       '<div class="grid cols-2">' + tbl(cup.teams.slice(0, half), 0) + tbl(cup.teams.slice(half), half) + '</div>';
   };
   // Landespokal-Qualifikation: wer über die Liga, das Ansehen oder die Auslosung dabei ist, in Rangfolge.

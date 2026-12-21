@@ -21,6 +21,17 @@
     if (st.settings) delete st.settings.drawSpeed;
     st.seasons.forEach(function (season, si) {
       var rep = null, prev = si > 0 ? st.seasons[si - 1] : null;
+      // DFL-Pokal in der früheren Form (1. Runde mit 64 Vereinen): solange noch kein Ergebnis drinsteht, neu in der
+      // jetzigen Form (Vorrunde nur 4. Ligen, 1. Runde 4. Liga und 3. Bundesliga) auslosen; die zusätzliche Runde liegt
+      // zwischen den ersten beiden Wochen
+      var dc = season.cups && season.cups.dfl;
+      if (dc && !(dc.v >= 2) && season.status !== 'closed' && dc.weeks.length === FR.DFL_ROUNDS.length - 1 &&
+          dc.rounds.every(function (r) { return r.ties.every(function (t) { return t.hg == null && t.ag == null; }); })) {
+        var w = dc.weeks;
+        dc.v = 2; dc.names = FR.DFL_ROUNDS.slice(); dc.weeks = [w[0], Math.floor((w[0] + w[1]) / 2) + 0.5].concat(w.slice(1)); dc.rounds = [];
+        dc.rounds.push(FR.drawRound(season, dc, dc.teams, 0));
+        FR.invalidateAll();
+      }
       // Startaufstellung (einmalig je Regelstand) neu ordnen
       if (season.status !== 'closed' && season.startOrder !== FR.START_ORDER) {
         var r0 = FR.ansehenAt(season.year), tags = FR.seasonTags(season, prev);

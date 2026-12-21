@@ -68,10 +68,11 @@
     'Halbfinale': [['Di', '20:30', 'top', 1], ['Mi', '20:30', 'top', 1]],
     'Finale': [['Sa', '20:45', 'top', 1]]
   };
-  // DFL-Pokal (Bundesliga bis 4. Liga, 96 Vereine): alle Runden unter der Woche, Di und Mi. 1. und 2. Runde mit
+  // DFL-Pokal (Bundesliga bis 4. Liga, 96 Vereine): alle Runden unter der Woche, Di und Mi. Vorrunde bis 2. Runde mit
   // regionalen Spielen am frühen Abend (kürzeste Anreise), ab dem Viertelfinale nur noch Topspiele; Finale neutral.
   FR.DFL_SLOTS = {
-    '1. Runde': [['Di', '18:30', 'reg', 6], ['Di', '18:30', 'konf', 2], ['Di', '20:45', 'konf', 7], ['Di', '20:45', 'top', 1], ['Mi', '18:30', 'reg', 6], ['Mi', '18:30', 'konf', 2], ['Mi', '20:45', 'konf', 7], ['Mi', '20:45', 'top', 1]],
+    'Vorrunde': [['Di', '18:30', 'reg', 4], ['Di', '20:45', 'konf', 3], ['Di', '20:45', 'top', 1], ['Mi', '18:30', 'reg', 4], ['Mi', '20:45', 'konf', 3], ['Mi', '20:45', 'top', 1]],
+    '1. Runde': [['Di', '18:30', 'reg', 4], ['Di', '20:45', 'konf', 3], ['Di', '20:45', 'top', 1], ['Mi', '18:30', 'reg', 4], ['Mi', '20:45', 'konf', 3], ['Mi', '20:45', 'top', 1]],
     '2. Runde': [['Di', '18:30', 'reg', 6], ['Di', '18:30', 'konf', 2], ['Di', '20:45', 'konf', 7], ['Di', '20:45', 'top', 1], ['Mi', '18:30', 'reg', 6], ['Mi', '18:30', 'konf', 2], ['Mi', '20:45', 'konf', 7], ['Mi', '20:45', 'top', 1]],
     '3. Runde': [['Di', '18:30', 'konf', 4], ['Di', '20:45', 'konf', 3], ['Di', '20:45', 'top', 1], ['Mi', '18:30', 'konf', 4], ['Mi', '20:45', 'konf', 3], ['Mi', '20:45', 'top', 1]],
     'Achtelfinale': [['Di', '18:30', 'konf', 2], ['Di', '20:45', 'top', 2], ['Mi', '18:30', 'konf', 2], ['Mi', '20:45', 'top', 2]],
@@ -104,7 +105,7 @@
     dfb: { '1. Runde': 40, '2. Runde': 55, 'Achtelfinale': 70, 'Viertelfinale': 120, 'Halbfinale': 150, 'Finale': 200 },
     dfbTitle: 50,
     // DFL-Pokal: erreichte Runde (nicht aufaddiert), weniger als im DFB-Pokal; wer ein Freilos hat, beginnt in der 2. Runde
-    dfl: { '1. Runde': 10, '2. Runde': 18, '3. Runde': 28, 'Achtelfinale': 40, 'Viertelfinale': 60, 'Halbfinale': 80, 'Finale': 100 },
+    dfl: { 'Vorrunde': 6, '1. Runde': 10, '2. Runde': 18, '3. Runde': 28, 'Achtelfinale': 40, 'Viertelfinale': 60, 'Halbfinale': 80, 'Finale': 100 },
     dflTitle: 25,
     // Landespokal: Halbfinale, Finale und Titel überall gleich. Darunter je überstandener Runde perRound, gezählt ab der
     // 1. Runde (die Vorrunde zählt nicht): In Bayern (128) ist das Viertelfinale 4 Runden entfernt = 8, in Berlin (53) 2 = 4.
