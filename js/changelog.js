@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-21', t: '13:35', punkte: [
+      'Bundesländer mit den amtlichen Gemeindegrenzen (BKG VG250) abgeglichen: nur drei Vereine spielen außerhalb ihres eingetragenen Landes',
+      'Oststeinbeker SV liegt jetzt in Oststeinbek (Schleswig-Holstein) statt knapp auf der Hamburger Seite'
+    ] },
     { d: '2026-12-21', t: '13:19', punkte: [
       'Standorte aller 2.291 Vereine geprüft (Bundesland, Ort, Spielstätte); 18 korrigiert',
       'Ausweichstadien: VSG Altglienicke spielt in Fürstenwalde (Spree-Arena), RSV Eintracht im Preussenstadion in Berlin-Lankwitz',
