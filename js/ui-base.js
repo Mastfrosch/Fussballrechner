@@ -289,7 +289,10 @@
         }).join('');
     }
     var slot = UI.slots && UI.slots.length > 1 && UI.slotName ? '<span class="brand-slot">' + esc(UI.slotName()) + '</span>' : '';
-    return '<div class="top-row"><a class="brand" href="#/menu" title="Menü"><span class="brand-mark"></span>Fußballrechner' + slot + '</a>' +
+    var canB = UI.nav.pos > 0, canF = UI.nav.pos < UI.nav.list.length - 1;
+    return '<div class="top-row"><a class="brand" href="#/menu" title="Hauptmenü"><span class="brand-mark"></span></a>' +
+      '<span class="hist"><button class="hist-btn" data-act="navBack" title="Zurück (Alt + ←)"' + (canB ? '' : ' disabled') + '>‹</button>' +
+      '<button class="hist-btn" data-act="navFwd" title="Vor (Alt + →)"' + (canF ? '' : ' disabled') + '>›</button>' + slot + '</span>' +
       '<nav class="mainnav">' + nav + '</nav>' +
       '<div class="top-tools">' + topButtons() + '<select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' +
       '<span class="save-dot" id="saveDot">gespeichert</span></div></div>' +
@@ -317,6 +320,26 @@
     if (TAB_DEF[route[0]]) return route[0] + '/' + (route[1] || '') + '/' + (route[2] || TAB_DEF[route[0]]);
     return route.slice(0, 2).join('/');
   };
+  // Verlauf der Seiten für die Pfeile oben links: eine neue Seite hängt einen Eintrag an (und schneidet alles „vor“ ab),
+  // ändert sich nur die Feinheit (Spieltag, Runde), wird der aktuelle Eintrag ersetzt
+  UI.nav = { list: [], pos: -1, jump: null };
+  function navTrack(key) {
+    var h = globalThis.location ? location.hash : '', n = UI.nav;
+    if (n.jump != null) { n.pos = n.jump; n.jump = null; n.list[n.pos] = { key: key, hash: h }; return; }
+    var cur = n.list[n.pos];
+    if (cur && cur.key === key) { cur.hash = h; return; }
+    n.list = n.list.slice(0, n.pos + 1);
+    n.list.push({ key: key, hash: h });
+    if (n.list.length > 100) n.list.shift();
+    n.pos = n.list.length - 1;
+  }
+  function navStep(d) {
+    var n = UI.nav, to = n.pos + d;
+    if (to < 0 || to >= n.list.length) return;
+    n.jump = to;
+    UI.go(n.list[to].hash || '#/start');
+  }
+  UI.actions = UI.actions || {};
   UI.render = function () {
     var route = UI.route();
     // Einstellungen gibt es nur noch im Hauptmenü
@@ -330,6 +353,7 @@
     if (ok && route[1]) UI.lastTab[route[0]] = route[2] && ok(route[1], route[2]) ? route[2] : TAB_DEF[route[0]];
     if (route[0] !== 'menu' && globalThis.location && location.hash) UI.lastHash[route[0]] = location.hash;
     UI.curKey = UI.pageKey(route);
+    navTrack(UI.curKey);
     if (route[0] === 'liga' && route[1]) UI.lastLeague = route[1];
     if (route[0] === 'pokal' && route[1]) UI.lastCup = route[1];
     var page = UI.pages[route[0] === 'verein' ? 'verein' : route[0]] || UI.pages.start;
@@ -360,7 +384,8 @@
   };
 
   // ---------- Ergebnis-Eingabe ----------
-  UI.actions = {};
+  UI.actions.navBack = function () { navStep(-1); };
+  UI.actions.navFwd = function () { navStep(1); };
   UI.actions.simAll = function () {
     var cur = FR.current(FR.state);
     if (FR.progress(cur).done) return;
@@ -533,6 +558,16 @@
       if (a && UI.actions[a]) UI.actions[a](el, e);
       var nav = el.getAttribute('data-nav');
       if (nav != null) UI.go(el.value);
+    });
+    // Zurück/Vor auch mit Alt + Pfeil und den Seitentasten der Maus
+    document.addEventListener('keydown', function (e) {
+      if (!e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      var t = e.target && e.target.tagName;
+      if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;
+      e.preventDefault(); navStep(e.key === 'ArrowLeft' ? -1 : 1);
+    });
+    document.addEventListener('mouseup', function (e) {
+      if (e.button === 3 || e.button === 4) { e.preventDefault(); navStep(e.button === 3 ? -1 : 1); }
     });
     // Pfeile und Auswahl (Spieltag, Runde) ändern nur die Feinheit: dann bleibt die Seite, wo sie ist
     window.addEventListener('hashchange', function () {

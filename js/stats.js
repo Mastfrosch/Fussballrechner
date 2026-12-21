@@ -195,6 +195,31 @@
     });
   };
 
+  // Vereine, die schon einmal aus der echten Bundesliga abgestiegen sind (1963/64 bis 2025/26): seit 2000 aus der
+  // Ligahistorie, davor von Hand (Dortmund 1972, Münster, Saarbrücken, Tasmania, Neunkirchen, Essen, Offenbach,
+  // Oberhausen, Wuppertal, Fortuna Köln, TeBe, Uerdingen, Waldhof, Stuttgarter Kickers, Homburg, Blau-Weiß 90,
+  // Dresden, VfB Leipzig, Wattenscheid, Ulm 2000). Wer nie in der Bundesliga war, ist auch nie abgestiegen.
+  FR.REAL_BL_ABSTIEG = ['t002', 't004', 't005', 't006', 't007', 't008', 't009', 't010', 't011', 't012', 't013', 't014', 't015', 't017', 't018',
+    't021', 't022', 't023', 't024', 't025', 't026', 't027', 't028', 't029', 't030', 't031', 't032', 't034', 't035', 't036', 't037', 't039',
+    't043', 't044', 't045', 't047', 't048', 't054', 't057', 't060', 't063', 't066', 't067', 't072', 't078', 't084', 't101', 't109', 't137',
+    't181', 't220', 't226'];
+  // Noch nie aus der Bundesliga abgestiegen: weder in echt noch im Rechner (abgeschlossene Saison in der Bundesliga,
+  // in der nächsten nicht mehr). Ein Aufsteiger zählt also, solange er nicht wieder absteigt.
+  FR.blNeverDown = function () {
+    return memo('blNeverDown', function () {
+      var down = {}, ss = FR.state.seasons;
+      FR.REAL_BL_ABSTIEG.forEach(function (id) { down[id] = 1; });
+      ss.forEach(function (s, i) {
+        var nx = ss[i + 1];
+        if (s.status !== 'closed' || !nx) return;
+        s.leagues.BL.teams.forEach(function (id) { if (nx.leagues.BL.teams.indexOf(id) < 0) down[id] = 1; });
+      });
+      var out = {};
+      FR.eternalTable('BL').forEach(function (r) { if (!down[r.id]) out[r.id] = 1; });
+      return out;
+    });
+  };
+
   // Direkter Vergleich
   FR.h2h = function (a, b) {
     var list = FR.clubMatches(a).filter(function (m) { return m.h === b || m.a === b; });

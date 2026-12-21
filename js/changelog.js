@@ -3,6 +3,15 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-21', t: '14:08', punkte: [
+      'Oben links Pfeile zurück und vor zwischen den Seiten (auch Alt + Pfeil und Maustasten), der Schriftzug ist weg, das Logo bleibt',
+      'Spielplan möglichst H-A-H-A: höchstens einmal je Halbserie und einmal an der Wende zweimal dasselbe, nie dreimal; der Meister eröffnet immer zu Hause am Freitag (ab der nächsten neuen Saison)',
+      'Terminierung: neue Übersicht „Heim und Auswärts“ je Verein und Spieltag',
+      'Tabellenverlauf: zu Beginn alle Linien aus; Statistik: jede Kachel zeigt die ersten 10',
+      'Ewige Tabelle Bundesliga: noch nie abgestiegen = leicht golden',
+      'Meister & Historie: je Platz Wappen, Name und Punkte zusammen',
+      'Heimteam überall rechtsbündig, Gast linksbündig: Name, Bundesland und Liga stehen direkt am Wappen'
+    ] },
     { d: '2026-12-21', t: '13:35', punkte: [
       'Bundesländer mit den amtlichen Gemeindegrenzen (BKG VG250) abgeglichen: nur drei Vereine spielen außerhalb ihres eingetragenen Landes',
       'Oststeinbeker SV liegt jetzt in Oststeinbek (Schleswig-Holstein) statt knapp auf der Hamburger Seite'

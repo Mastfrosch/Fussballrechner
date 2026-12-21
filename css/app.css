@@ -26,6 +26,10 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .top-row { display: flex; align-items: center; gap: 18px; height: 52px; padding: 0 20px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: .2px; white-space: nowrap; }
 .brand-mark { width: 28px; height: 28px; flex: none; background: url("../logo.svg") center / contain no-repeat; }
+.hist { display: flex; align-items: center; gap: 4px; margin-left: -6px; white-space: nowrap; }
+.hist-btn { width: 30px; height: 30px; border-radius: var(--r); border: 1px solid var(--navy3); background: var(--navy2); color: #fff; font: 700 20px/1 inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0 0 2px; }
+.hist-btn:hover:not(:disabled) { border-color: #6f86a3; }
+.hist-btn:disabled { opacity: .35; cursor: default; }
 .mainnav { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; }
 .mainnav a { padding: 0 12px; height: 52px; display: flex; align-items: center; font-weight: 700; font-size: 13.5px; color: #c9d6e5; border-bottom: 3px solid transparent; white-space: nowrap; }
 .mainnav a:hover { color: #fff; }
@@ -334,6 +338,8 @@ span.koflag { cursor: default; }
 .t.hist tr.sec td { background: var(--navy2); color: #fff; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 5px 10px; text-align: left; }
 .t.hist tr.sec.real td { background: #8392a5; }
 .t.hist .plc { display: inline-block; min-width: 30px; padding: 1px 5px; border-radius: 4px; text-align: center; font-weight: 700; line-height: 18px; }
+.t tr.never-down td { background: color-mix(in srgb, #f2c200 16%, #fff); }
+.never-key { background: color-mix(in srgb, #f2c200 30%, #fff); padding: 0 5px; border-radius: 3px; }
 .t.hist .plc.z-up { background: var(--green); color: #fff; }
 .t.hist .plc.z-champ { background: #f2c200; color: #2b2100; }
 .t.hist .plc.z-cl { background: var(--z-cl); color: #fff; }
@@ -455,8 +461,8 @@ body.menu-mode #main { padding: 0; max-width: none; }
 .menu-item small { font-size: 12.5px; font-weight: 400; opacity: .7; }
 .slot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; background: var(--card); box-shadow: var(--shadow); }
 .slot.on { box-shadow: inset 4px 0 0 var(--accent), var(--shadow); }
-.brand-slot { font-weight: 400; font-size: 13px; opacity: .7; margin-left: 4px; }
-.brand-slot::before { content: '· '; }
+.brand-slot { font-weight: 400; font-size: 13px; opacity: .7; margin-left: 6px; }
+
 .dlg-field { display: flex; flex-direction: column; gap: 6px; }
 .dlg-field span { font-size: 13px; color: var(--mute); }
 .dlg-field .field { width: 100%; }
@@ -767,6 +773,12 @@ small.plan { color: var(--mute); font-size: 11px; margin-left: 2px; }
 .tchip.k-gleich { background: #fbd9b8; color: #8a4300; }
 .tchip.k-offen { background: transparent; color: #a9b4c2; }
 .tchip.plan { opacity: .45; }
+.ha { display: inline-block; width: 22px; padding: 2px 0; border-radius: 4px; font-size: 11px; font-weight: 800; line-height: 1.3; text-align: center; }
+.ha.h { background: #dcefe3; color: #17673a; }
+.ha.a { background: #eef1f5; color: #6a7686; font-weight: 700; }
+.ha.dbl { box-shadow: inset 0 0 0 2px #e06400; }
+.ha.tri { background: #fdd9c2; }
+.ha-grid td { padding-left: 2px; padding-right: 2px; }
 .tlegend { align-items: center; }
 .tlegend span::before { display: none; }
 .tlegend .tchip { padding: 2px 8px; }
@@ -804,7 +816,11 @@ dl.rules dd { margin: 0; color: #3d4a5c; }
 /* Siegerlisten: Liga klein außen, Bundesland unter dem Namen */
 .pairing .lgside { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pairing .ph.lgside { justify-content: flex-end; }
-.pairing .ph .club-2l .club-name { align-items: flex-end; }
+/* Heim rechtsbündig, Gast linksbündig: Name, Bundesland und Liga stehen immer direkt am Wappen, ohne Lücke */
+.pairing .ph, .pairing .ph .club-name, .game .home .club-name { text-align: right; }
+.pairing .pa, .pairing .pa .club-name, .game .away .club-name { text-align: left; }
+.pairing .ph .club-2l .club-name, .game .home .club-2l .club-name { align-items: flex-end; }
+.pairing .pa .club-2l .club-name, .game .away .club-2l .club-name { align-items: flex-start; }
 .pairing .club-2l .club-name small { font-size: 11px; font-weight: 600; color: var(--mute); }
 /* Titelsammler: alle Zahlen mittig */
 .titel-t th:not(.l):not(.g), .titel-t td:not(.l):not(.pos) { text-align: center; }
@@ -940,7 +956,14 @@ body.dash-dragging { cursor: grabbing; }
 .t.hist-top td.hc .club + .club { margin-left: 14px; }
 .t.hist-top td.hc.first .club { font-weight: 800; }
 .t.hist-top td.hc .crest { width: 22px; height: 22px; flex-basis: 22px; }
-.t.hist-top td.hp { color: var(--mute); padding-left: 2px; padding-right: 14px; }
+.t.hist-top { table-layout: fixed; }
+.t.hist-top col.hc-season { width: 92px; }
+.t.hist-top td.hc { overflow: hidden; }
+.hplace { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+.hplace .club { min-width: 0; }
+.hplace .club-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hpts { flex: none; font-size: 12px; font-weight: 700; color: var(--mute); background: #f1f4f8; border-radius: 10px; padding: 1px 7px; }
+.t.hist-top td.hc.first .hpts { background: color-mix(in srgb, #f2c200 28%, #fff); color: #6b4f00; }
 
 /* Landespokal: Freilose; Finaltag der Amateure */
 .byes { border-top: 1px solid var(--line); }

@@ -301,7 +301,41 @@
     var legend = '<div class="legend tlegend">' + kinds.map(function (k) { return '<span class="tchip k-' + k + '">' + (KIND_NAME[k === 'normal' ? '' : k]) + '</span>'; }).join('') +
       '<span class="muted">fett: Heimspiel · blass: angesetzt, noch nicht gespielt · Punkt: Termin noch offen</span></div>';
     var when = '<div class="card"><div class="card-head"><h2>Wann</h2></div><div class="card-body flush scroll-x"><table class="t termin-grid nosort"><thead><tr><th class="l">Verein</th>' + mds + '</tr></thead><tbody>' + grid + '</tbody></table></div>' + legend + '</div>';
-    return '<div class="stack">' + blocks + often + when + '</div>';
+    return '<div class="stack">' + blocks + often + when + UI.homeAwayCard(season, lid, order) + '</div>';
+  };
+
+  // Heim und Auswärts je Spieltag: möglichst H-A-H-A; zweimal dasselbe hintereinander ist markiert
+  UI.homeAwayCard = function (season, lid, order) {
+    var days = season.leagues[lid].days, nd = days.length, half = Math.ceil(nd / 2), seq = {};
+    order.forEach(function (r) { seq[r.id] = []; });
+    days.forEach(function (day, d) { day.forEach(function (m) { if (seq[m[0]]) seq[m[0]][d] = { h: 1, m: m }; if (seq[m[1]]) seq[m[1]][d] = { h: 0, m: m }; }); });
+    var head = '<tr><th class="l">Verein</th>';
+    for (var d = 1; d <= nd; d++) head += '<th class="' + (d === half + 1 ? 'rr' : '') + '">' + d + '</th>';
+    head += '<th title="Heimspiele">Heim</th><th title="Wie oft zweimal hintereinander Heim oder Auswärts">Doppelt</th></tr>';
+    var clean = 0, dblSum = 0, tri = 0;
+    var body = order.map(function (r) {
+      var x = seq[r.id], dbl = 0, run = 1, cells = '', homes = 0;
+      for (var d = 0; d < nd; d++) {
+        var c = x[d], prev = x[d - 1], same = !!(c && prev && c.h === prev.h);
+        run = same ? run + 1 : 1;
+        if (same) dbl++;
+        if (run >= 3) tri++;
+        if (c && c.h) homes++;
+        var cls = (d === half ? 'rr' : '');
+        if (!c) { cells += '<td class="' + cls + '"></td>'; continue; }
+        var opp = c.h ? c.m[1] : c.m[0];
+        var tip = (d + 1) + '. Spieltag: ' + (c.h ? 'Heimspiel gegen ' : 'Auswärts bei ') + FR.nameOf(opp) + (same ? ' · ' + (run >= 3 ? run + '× ' : 'zweimal ') + (c.h ? 'Heim' : 'Auswärts') + ' hintereinander' : '');
+        cells += '<td class="' + cls + '"><span class="ha ' + (c.h ? 'h' : 'a') + (same ? ' dbl' : '') + (run >= 3 ? ' tri' : '') + '" title="' + esc(tip) + '">' + (c.h ? 'H' : 'A') + '</span></td>';
+      }
+      if (!dbl) clean++;
+      dblSum += dbl;
+      return '<tr data-id="' + r.id + '"><td class="l team">' + UI.club(r.id, { cls: 'sm' }) + '</td>' + cells + '<td>' + homes + '</td><td data-sort="' + dbl + '">' + (dbl ? '<b>' + dbl + '</b>' : '<span class="muted">–</span>') + '</td></tr>';
+    }).join('');
+    var n = order.length;
+    var sum = clean + ' von ' + n + ' Vereinen wechseln immer ab, die anderen haben im Schnitt ' + (n > clean ? (dblSum / (n - clean)).toFixed(1).replace('.', ',') : '0') + '× zweimal dasselbe' + (tri ? ', ' + tri + '× dreimal' : ', nie dreimal') + ' hintereinander';
+    return '<div class="card"><div class="card-head"><h2>Heim und Auswärts</h2><span class="grow"></span><span class="muted">' + esc(sum) + '</span></div>' +
+      '<div class="card-body flush scroll-x"><table class="t termin-grid ha-grid"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+      '<div class="legend tlegend"><span class="ha h">H</span> Heimspiel <span class="ha a">A</span> Auswärts <span class="ha a dbl">A</span> zweimal dasselbe hintereinander <span class="muted">· Ziel wie in echt: H-A-H-A. Mit gespiegelter Rückrunde geht das nicht für alle: höchstens einmal doppelt je Halbserie und einmal an der Wende, nie dreimal. Der Meister beginnt zu Hause.</span></div></div>';
   };
 
   UI.actions.clearDay = function (b) {
@@ -558,7 +592,9 @@
     var teams = FR.table(season, lid).map(function (r) { return r.id; });
     var colors = UI.leagueColors(season, lid);
     var key = 'hide:' + lid + ':' + season.year;
-    var hidden = UI.opts[key] || {};
+    // Zu Beginn sind alle Linien aus; anklicken blendet sie ein
+    if (!UI.opts[key]) { UI.opts[key] = {}; teams.forEach(function (id) { UI.opts[key][id] = 1; }); }
+    var hidden = UI.opts[key];
     var n = teams.length, days = hist.days;
     var ROW = 27, CR = 22, W = 1800, pl = 44, pr = 84, pt = 18, pb = 34, H = pt + (n - 1) * ROW + pb;
     var x = function (d) { return pl + (days > 1 ? (d - 1) * (W - pl - pr) / (days - 1) : (W - pl - pr) / 2); };
@@ -586,7 +622,7 @@
       var off = !!hidden[id];
       return '<button class="pick' + (off ? ' off' : '') + '" data-act="trend" data-key="' + key + '" data-id="' + id + '" data-hl="' + id + '"><i class="swatch" style="background:' + colors[id] + '"></i>' + UI.crest(id) + '<span class="club-name">' + esc(FR.shortName(id)) + '</span></button>';
     }).join('');
-    return '<div class="card"><div class="card-head"><h2>Tabellenverlauf</h2><span class="note">Platz nach jedem Spieltag. Rechts stehen die Vereine nach ihrem aktuellen Platz. Mit der Maus über ein Wappen oder eine Linie fahren hebt den Verlauf hervor; anklicken blendet ihn ein oder aus.</span><span class="grow"></span>' +
+    return '<div class="card"><div class="card-head"><h2>Tabellenverlauf</h2><span class="note">Platz nach jedem Spieltag. Zu Beginn sind alle Linien aus: ein Wappen rechts oder einen Verein unten anklicken blendet seinen Verlauf ein oder aus. Mit der Maus darüber wird er hervorgehoben.</span><span class="grow"></span>' +
       '<button class="btn small" data-act="trendAll" data-key="' + key + '" data-v="0">Alle zeigen</button><button class="btn small" data-act="trendAll" data-key="' + key + '" data-v="1" data-lid="' + lid + '">Alle ausblenden</button></div>' +
       '<div class="card-body">' + svg + '</div><div class="pick-grid">' + chips + '</div></div>';
   };
@@ -696,12 +732,14 @@
     ];
   };
   // Eine Kachel (Ausschnitt) oder die komplette Liste (full)
+  // Kacheln zeigen immer die ersten 10; wer gleichauf mit dem 10. ist, steht als „… und n weitere“ darunter
+  UI.STAT_TOP = 10;
   UI.statCard = function (season, lid, d, full) {
-    var lim = full ? 9999 : (d.type === 'game' ? 15 : 5);
+    var lim = full ? 9999 : UI.STAT_TOP;
     var body = '', more = 0;
     if (d.type === 'game') {
-      var items = UI.topTies(d.list, d.val, true, full ? 9999 : 5);
-      if (!full && items.length > 15) { more = items.length - 15; items = items.slice(0, 15); }
+      var items = UI.topTies(d.list, d.val, true, lim);
+      if (!full && items.length > lim) { more = items.length - lim; items = items.slice(0, lim); }
       body = items.map(function (t) {
         var g = t.x;
         return '<tr' + (t.rank ? ' class="grp"' : '') + '><td class="pos">' + (t.rank ? t.rank + '.' : '') + '</td><td class="l muted small">' + g.md + '. Spieltag</td><td class="pair">' + UI.pairing(g.h, g.a, g.hg + ':' + g.ag) + '</td><td class="num muted">' + d.show(g) + '</td></tr>';
@@ -717,13 +755,15 @@
         fmt = function (v) { return v + ' ' + (v === 1 ? 'Spiel' : 'Spiele'); };
         note = function (x) { return x.s ? (x.s.from === x.s.to ? x.s.from + '. Sp.' : x.s.from + '.–' + x.s.to + '. Sp.') : ''; };
       }
-      body = UI.topTies(src, fn, d.type === 'team' ? d.desc : true, lim).map(function (t) {
+      var tops = UI.topTies(src, fn, d.type === 'team' ? d.desc : true, lim);
+      if (!full && tops.length > lim) { more = tops.length - lim; tops = tops.slice(0, lim); }
+      body = tops.map(function (t) {
         return '<tr' + (t.rank ? ' class="grp"' : '') + '><td class="pos">' + (t.rank ? t.rank + '.' : '') + '</td><td class="l team">' + UI.club(t.x.id) + '</td>' +
           (note ? '<td class="l muted small">' + (note(t.x) || '') + '</td>' : '') + '<td class="num"><b>' + fmt(t.v) + '</b></td></tr>';
       }).join('');
     }
     body = body || '<tr><td class="l muted" style="padding:10px 14px">Noch niemand</td></tr>';
-    var table = '<table class="t top"><tbody>' + body + '</tbody></table>' + (more ? '<p class="note" style="padding:0 14px">… und ' + more + ' weitere Spiele mit gleichem Wert.</p>' : '');
+    var table = '<table class="t top"><tbody>' + body + '</tbody></table>' + (more ? '<p class="note" style="padding:0 14px">… und ' + more + (d.type === 'game' ? ' weitere Spiele' : ' weitere') + ' mit gleichem Wert.</p>' : '');
     if (full) return table;
     return '<div class="card stat-card" data-act="statFull" data-lid="' + lid + '" data-k="' + d.k + '" title="Komplette Liste zeigen"><div class="card-head"><h3>' + d.title + '</h3><span class="grow"></span><span class="muted small">alle ›</span></div><div class="card-body flush">' + table + '</div></div>';
   };
@@ -750,10 +790,12 @@
   UI.leagueTabs.ewig = function (season, lid) {
     var rows = FR.eternalTable(lid);
     if (!rows.length) return '<div class="card"><div class="empty">Noch keine Daten.</div></div>';
+    // Bundesliga: wer noch nie abgestiegen ist (in echt und im Rechner), hat eine leicht goldene Zeile
+    var never = lid === 'BL' ? FR.blNeverDown() : {};
     var body = rows.map(function (r) {
-      return '<tr><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td>' + r.j + '</td><td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td>' + r.tg + ':' + r.gt + '</td><td>' + FR.signed(r.td) + '</td><td class="pts">' + r.pkt + '</td><td>' + (r.best ? r.best + '.' : '–') + '</td></tr>';
+      return '<tr' + (never[r.id] ? ' class="never-down" title="Noch nie aus der Bundesliga abgestiegen"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td>' + r.j + '</td><td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td>' + r.tg + ':' + r.gt + '</td><td>' + FR.signed(r.td) + '</td><td class="pts">' + r.pkt + '</td><td>' + (r.best ? r.best + '.' : '–') + '</td></tr>';
     }).join('');
-    return '<div class="card"><div class="card-head"><h2>Ewige Tabelle ' + esc(FR.L[lid].name) + '</h2><span class="note">Alle Spielzeiten seit Start, drei Punkte pro Sieg. Die laufende Saison zählt mit.</span></div><div class="card-body flush">' +
+    return '<div class="card"><div class="card-head"><h2>Ewige Tabelle ' + esc(FR.L[lid].name) + '</h2><span class="note">Alle Spielzeiten seit Start, drei Punkte pro Sieg. Die laufende Saison zählt mit.' + (lid === 'BL' ? ' <span class="never-key">Leicht golden</span>: noch nie aus der Bundesliga abgestiegen (seit 1963 in echt und im Rechner).' : '') + '</span></div><div class="card-body flush">' +
       '<table class="t"><thead><tr><th>#</th><th class="l">Verein</th><th>Jahre</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th><th>Beste</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
   };
 
@@ -767,29 +809,32 @@
     var many = function (ids) { return ids.length ? ids.map(sc).join('') : '<span class="muted">–</span>'; };
     // Relegation gibt es nur in den Regionalligen (Zweite gegen Zweite um die 4. Liga)
     var hasRel = Object.keys(FR.RELEGATION).some(function (t) { return FR.RELEGATION[t].indexOf(lid) >= 0; });
-    var cols = bl ? 9 : hasRel ? 5 : 4;
+    var cols = bl ? 5 : hasRel ? 4 : 3;
     var closed = FR.state.seasons.filter(function (x) { return x.status === 'closed'; }).reverse();
     var calcRows = closed.map(function (x) {
       var tab = FR.table(x, lid), link = '<td class="l"><a href="#/archiv/saison/' + x.year + '/' + lid + '">' + x.name + '</a></td>';
-      if (bl) return '<tr>' + link + tab.slice(0, 4).map(function (r, i) { return '<td class="l team hc' + (i ? '' : ' first') + '">' + sc(r.id) + '</td><td class="hp">' + r.pkt + '</td>'; }).join('') + '</tr>';
+      // je Platz eine Einheit: Wappen, Name und gleich dahinter die Punkte
+      var place = function (r, i) { return '<td class="l team hc' + (i ? '' : ' first') + '"><span class="hplace">' + sc(r.id) + '<span class="hpts">' + r.pkt + ' Pkt</span></span></td>'; };
+      if (bl) return '<tr>' + link + tab.slice(0, 4).map(place).join('') + '</tr>';
       var ups = FR.transitionPlan(x).moves.filter(function (m) { return m.from === lid && m.type === 'up'; }).sort(function (p, q) { return p.pl - q.pl; });
       var champ = tab[0].id;
       var direct = ups.filter(function (m) { return m.via !== 'Relegation' && m.id !== champ; }).map(function (m) { return m.id; });
       var rel = ups.filter(function (m) { return m.via === 'Relegation'; }).map(function (m) { return m.id; });
-      return '<tr>' + link + '<td class="l team hc first">' + sc(champ) + '</td><td class="hp">' + tab[0].pkt + '</td><td class="l team hc">' + many(direct) + '</td>' + (hasRel ? '<td class="l team hc">' + many(rel) + '</td>' : '') + '</tr>';
+      return '<tr>' + link + place(tab[0], 0) + '<td class="l team hc">' + many(direct) + '</td>' + (hasRel ? '<td class="l team hc">' + many(rel) + '</td>' : '') + '</tr>';
     }).join('');
     var sec = function (txt) { return '<tr class="sec"><td colspan="' + cols + '">' + txt + '</td></tr>'; };
     var body = '';
     if (realRows.length) {
       var blr = realRows.filter(function (m) { return m[4] === 'bl'; }), de = realRows.filter(function (m) { return m[4] === 'de'; });
-      var row = function (m) { return '<tr><td class="l">' + m[1] + '</td><td class="l team">' + UI.realClub(m[2], m[3]) + '</td><td colspan="' + (cols - 2) + '"></td></tr>'; };
+      var row = function (m) { return '<tr><td class="l">' + m[1] + '</td><td class="l team hc first">' + UI.realClub(m[2], m[3]) + '</td><td colspan="' + (cols - 2) + '"></td></tr>'; };
       body = sec('Im Rechner') + (calcRows || '<tr><td class="l muted" colspan="' + cols + '">Noch keine abgeschlossene Saison.</td></tr>') +
         sec('Bundesliga ' + blr[blr.length - 1][1] + '–' + blr[0][1]) + blr.map(row).join('') +
         sec('Deutsche Meisterschaft vor der Bundesliga ' + de[de.length - 1][1] + '–' + de[0][1]) + de.map(row).join('');
     } else body = calcRows;
-    var head = bl ? '<th class="l">Saison</th><th class="l">Meister</th><th>Pkt</th><th class="l">Zweiter</th><th>Pkt</th><th class="l">Dritter</th><th>Pkt</th><th class="l">Vierter</th><th>Pkt</th>'
-      : '<th class="l">Saison</th><th class="l">Meister</th><th>Pkt</th><th class="l">' + (hasRel ? 'Weitere Aufsteiger' : 'Aufsteiger') + '</th>' + (hasRel ? '<th class="l">Relegation</th>' : '') + '';
-    var list = body ? '<table class="t hist hist-top"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>' : '<div class="empty">Noch keine abgeschlossene Saison.</div>';
+    var head = bl ? '<th class="l">Saison</th><th class="l">Meister</th><th class="l">Zweiter</th><th class="l">Dritter</th><th class="l">Vierter</th>'
+      : '<th class="l">Saison</th><th class="l">Meister</th><th class="l">' + (hasRel ? 'Weitere Aufsteiger' : 'Aufsteiger') + '</th>' + (hasRel ? '<th class="l">Relegation</th>' : '') + '';
+    var colg = '<colgroup><col class="hc-season">' + new Array(cols).join('<col>') + '</colgroup>';
+    var list = body ? '<table class="t hist hist-top nosort">' + colg + '<thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>' : '<div class="empty">Noch keine abgeschlossene Saison.</div>';
     // Titel je Verein: Rechner und Realität
     var by = {};
     var get = function (key, name, id) { return by[key] || (by[key] = { name: name, id: id, calc: 0, real: 0 }); };

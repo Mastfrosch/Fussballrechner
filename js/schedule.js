@@ -3,25 +3,39 @@
 (function (FR) {
   'use strict';
 
-  // Spielplan nach dem Kreisverfahren. Liefert Runden als Listen von [heim, gast].
-  FR.roundRobin = function (teams, seed) {
+  // Spielplan nach dem Kreisverfahren (kanonische Paarungen), Rückrunde gespiegelt wie in der Bundesliga.
+  // Heimrecht so, dass jeder Verein möglichst H-A-H-A spielt: in der Hinrunde höchstens einmal zweimal hintereinander
+  // Heim oder Auswärts, dazu höchstens einmal an der Wende zur Rückrunde (mehr geht mit gespiegelter Rückrunde nicht),
+  // zwei Vereine wechseln die ganze Saison sauber, nie dreimal hintereinander dasselbe.
+  // homeFirst (z. B. der Meister) bekommt am 1. Spieltag ein Heimspiel. Liefert Runden als Listen von [heim, gast].
+  FR.roundRobin = function (teams, seed, homeFirst) {
     var rnd = FR.rng(seed);
     var arr = FR.shuffle(teams, rnd);
     if (arr.length % 2) arr.push(null);
-    var n = arr.length, rounds = [];
-    for (var r = 0; r < n - 1; r++) {
-      var games = [];
-      for (var i = 0; i < n / 2; i++) {
-        var a = arr[i], b = arr[n - 1 - i];
-        if (a == null || b == null) continue;
-        // Heimrecht wechselt mit jeder Runde. Wer die Seite wechselt, hat einmal zwei Heim- oder Auswärtsspiele hintereinander.
-        var homeA = r % 2 === 0;
-        games.push(homeA ? [a, b] : [b, a]);
+    var m = arr.length, N = m - 1, base = [], r, k;
+    for (r = 0; r < N; r++) {
+      var g = [r % 2 === 0 ? [N, r] : [r, N]];
+      for (k = 1; k < m / 2; k++) {
+        var x = (r + k) % N, y = (r - k + N) % N;
+        g.push(k % 2 === 1 ? [x, y] : [y, x]);
       }
-      rounds.push(games);
-      arr.splice(1, 0, arr.pop());
+      base.push(g);
     }
-    var back = rounds.map(function (g) { return g.map(function (p) { return [p[1], p[0]]; }); });
+    // um eine ungerade Zahl von Runden (3 … m-3) verschieben: dann hat niemand drei gleiche hintereinander
+    var nShift = m / 2 - 2, shift = nShift > 0 ? 3 + 2 * Math.floor(rnd() * nShift) : 0;
+    var lab = base.slice(shift).concat(base.slice(0, shift));
+    // Heimrecht am 1. Spieltag: homeFirst auf einen Platz setzen, der zum Auftakt zu Hause spielt
+    if (homeFirst != null) {
+      var at = arr.indexOf(homeFirst);
+      if (at >= 0 && !lab[0].some(function (p) { return p[0] === at && arr[p[1]] != null; })) {
+        var to = lab[0].filter(function (p) { return arr[p[1]] != null && arr[p[0]] != null; })[0];
+        if (to) { var t = arr[to[0]]; arr[to[0]] = homeFirst; arr[at] = t; }
+      }
+    }
+    var rounds = lab.map(function (gs) {
+      return gs.filter(function (p) { return arr[p[0]] != null && arr[p[1]] != null; }).map(function (p) { return [arr[p[0]], arr[p[1]]]; });
+    });
+    var back = rounds.map(function (gs) { return gs.map(function (p) { return [p[1], p[0]]; }); });
     return rounds.concat(back);
   };
 
@@ -129,8 +143,8 @@
 
   // Kompletter Ligaspielplan: Liste von Spieltagen, je Spiel [h, a, hg, ag, wochentag, zeit, art].
   // Termine setzt „Jetzt terminieren“; hier nur die letzten beiden Spieltage (alle gleichzeitig).
-  FR.buildLeagueSchedule = function (lid, teams, y, salt) {
-    var rounds = FR.roundRobin(teams, FR.seedOf(lid + y + (salt ? ':' + salt : ''))), fin = FR.slotsFor(lid).final;
+  FR.buildLeagueSchedule = function (lid, teams, y, salt, homeFirst) {
+    var rounds = FR.roundRobin(teams, FR.seedOf(lid + y + (salt ? ':' + salt : '')), homeFirst), fin = FR.slotsFor(lid).final;
     return rounds.map(function (games, md) {
       var last = md >= rounds.length - FR.FINAL_DAYS;
       return games.map(function (g) { return last ? [g[0], g[1], null, null, fin[0], fin[1], 'gleich'] : [g[0], g[1], null, null, null, null, 'offen']; });
