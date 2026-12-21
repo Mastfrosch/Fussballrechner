@@ -1,6 +1,6 @@
 // Kerntest ohne Browser: mehrere Saisons durchspielen und prüfen.
 global.window = {};
-['../data.js','../koordinaten.js','../dfb-2026.js','../js/historie.js', '../js/titel.js','../js/start.js','../js/config.js','../js/core.js','../js/schedule.js','../js/season.js','../js/cups.js','../js/reputation.js','../js/stats.js','../js/game.js'].forEach(f => require(f));
+['../data.js','../koordinaten.js','../dfb-2026.js','../js/historie.js', '../js/titel.js','../js/start.js','../js/config.js','../js/core.js','../js/schedule.js','../js/season.js','../js/cups.js','../js/reputation.js','../js/stats.js','../js/game.js','../js/bp.js'].forEach(f => require(f));
 FR.save = function () {};
 FR.initTeams();
 let t0 = Date.now();
@@ -31,6 +31,36 @@ for (let k = 0; k < N; k++) {
   });
   // Pokal
   FR.cupList(s).forEach(c => { if (!FR.cupChampion(c)) fails.push(s.name + ' ' + c.key + ' ohne Sieger'); if (c.key === 'dfb' && c.teams.length !== 64) fails.push('DFB ' + c.teams.length); });
+  // Bundesland-Pokal
+  if (s.bp) {
+    const bp = s.bp, lp = bp.st.LP;
+    if (bp.order.length !== 64) fails.push(s.name + ' BP Teilnehmer ' + bp.order.length);
+    const direct = bp.order.filter(id => bp.field[id].entry === 'LP').length;
+    if (direct !== 26) fails.push(s.name + ' BP direkt ' + direct);
+    if (!lp || lp.teams.length !== 32) fails.push(s.name + ' BP Ligaphase ' + (lp && lp.teams.length));
+    else {
+      const potOf = {}; lp.pots.forEach((p, i) => p.forEach(id => potOf[id] = i));
+      const games = {}, opp = {};
+      lp.days.forEach(d => { if (d.length !== 16) fails.push('BP Spieltag ' + d.length); const seen = {}; d.forEach(m => { [0, 1].forEach(k => { if (seen[m[k]]) fails.push('BP doppelt am Spieltag'); seen[m[k]] = 1; (games[m[k]] = games[m[k]] || []).push(k ? 'A' : 'H'); (opp[m[k]] = opp[m[k]] || []).push(m[1 - k]); }); }); });
+      lp.teams.forEach(id => {
+        const g = games[id] || [], o = opp[id] || [];
+        if (g.length !== 8 || g.filter(x => x === 'H').length !== 4) fails.push('BP Heim/Auswärts ' + id + ' ' + g.join(''));
+        const pc = [0, 0, 0, 0], sc = {};
+        o.forEach(x => { pc[potOf[x]]++; const b = FR.team(x).bl; sc[b] = (sc[b] || 0) + 1; if (b === FR.team(id).bl) fails.push('BP gleiches Land ' + id + ' ' + x); });
+        if (pc.some(c => c !== 2)) fails.push('BP Töpfe ' + id + ' ' + pc);
+        if (Object.values(sc).some(c => c > 2)) fails.push('BP mehr als 2 aus einem Land ' + id);
+        if (new Set(o).size !== 8) fails.push('BP Gegner doppelt ' + id);
+        // streng abwechselnd: H-A-H-A oder A-H-A-H
+        let dbl = 0, tri = 0; for (let i = 1; i < 8; i++) { if (g[i] === g[i - 1]) dbl++; if (i > 1 && g[i] === g[i - 1] && g[i] === g[i - 2]) tri++; }
+        if (dbl) fails.push('BP H/A-Folge ' + id + ' ' + g.join(''));
+      });
+    }
+    if (!FR.bpChampion(bp)) fails.push(s.name + ' BP ohne Sieger');
+    ['Q1', 'Q2', 'Q3', 'PO', 'KP', 'AF', 'VF', 'HF'].forEach((k, i) => { const n = bp.st[k] ? bp.st[k].ties.length : 0; if (n !== [6, 12, 8, 6, 8, 8, 4, 2][i]) fails.push(s.name + ' BP ' + k + ' ' + n); });
+    ['Q1', 'Q2', 'Q3', 'PO'].forEach(k => bp.st[k].ties.forEach(t => { if (FR.team(t.legs[0][0]).bl === FR.team(t.legs[0][1]).bl) fails.push('BP Quali gleiches Land'); }));
+    if (k === 0) console.log('BP Länder', bp.states.map(x => x.rank + '.' + x.st + ' ' + x.coef.toFixed(1)).join(', '));
+    console.log('BP-Sieger', FR.nameOf(FR.bpChampion(bp)), '· Finale', FR.cupScore(bp.st.F.ties[0]), FR.nameOf(FR.bpFinalist(bp)));
+  } else if (k > 0) fails.push(s.name + ' ohne BP');
   const plan = FR.transitionPlan(s);
   FR.autoPicks(s);
   const ns = FR.nextSeason(st);

@@ -219,6 +219,7 @@
     FR.simLeagues(season);
     FR.simRelegation(season);
     FR.simCups(season);
+    if (FR.simBP) FR.simBP(season);
   };
   // Offene Plätze der Amateur-Aufsteiger nach Ansehen auffüllen, schon Gewähltes bleibt. Liefert die Zahl der neuen.
   FR.fillPicks = function (season) {

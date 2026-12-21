@@ -57,13 +57,16 @@
     // Pokalwochen unter der Woche: [nach Wochenende, Wettbewerb]; Landespokal: Viertel- und Halbfinale
     midweeks: [[11, 'dfb'], [18, 'dfb'], [27, 'dfb'], [31, 'land'], [35, 'dfb'], [38, 'land']],
     // Wochenenden nur für die Landespokale (Vorrunde bis Achtelfinale), jeweils nach diesem Liga-Wochenende
-    landWeekends: [1, 8, 15, 23]
+    landWeekends: [1, 8, 15, 23],
+    // Bundesland-Pokal unter der Woche (Di/Mi), jeweils nach diesem Wochenende: Qualifikation im Sommer, Ligaphase bis
+    // zur Winterpause, K.-o.-Runde im Frühjahr; das Finale an einem eigenen Samstag nach den Pokalfinals
+    bp: { Q1: [1, 2], Q2: [3, 4], Q3: [5, 6], PO: [7, 8], LP: [9, 10, 12, 13, 15, 16, 19, 20], KP: [22, 23], AF: [25, 26], VF: [29, 30], HF: [33, 34] }
   };
 
   // Liefert {weeks:[{type,label}], leagues:{lid:[Woche je Spieltag]}, dfb:[Woche je Runde], land:[alle Landespokal-Wochen],
-  // landWE:[4 Wochenenden], landMW:[Viertel-, Halbfinale], landFin, rel:[Hin, Rück]}
+  // landWE:[4 Wochenenden], landMW:[Viertel-, Halbfinale], landFin, rel:[Hin, Rück], bp:{Runde:[Hin, Rück] bzw. Spieltage, F}}
   FR.buildCalendar = function () {
-    var C = FR.CAL, weeks = [], weIdx = {}, dfb = [], land = [], landWE = [], landMW = [];
+    var C = FR.CAL, weeks = [], weIdx = {}, dfb = [], land = [], landWE = [], landMW = [], bp = {};
     for (var w = 1; w <= C.weekends; w++) {
       weIdx[w] = weeks.length;
       if (w === C.cupWeekend) { dfb.push(weeks.length); weeks.push({ type: 'WE', label: 'Pokalwochenende' }); }
@@ -73,6 +76,13 @@
         if (m[1] === 'dfb') dfb.push(weeks.length); else { land.push(weeks.length); landMW.push(weeks.length); }
         weeks.push({ type: 'MW', label: m[1] === 'dfb' ? 'DFB-Pokal' : 'Landespokale' });
       });
+      Object.keys(C.bp || {}).forEach(function (k) {
+        C.bp[k].forEach(function (x, i) {
+          if (x !== w) return;
+          (bp[k] || (bp[k] = []))[i] = weeks.length;
+          weeks.push({ type: 'MW', label: 'Bundesland-Pokal' });
+        });
+      });
       if (C.landWeekends.indexOf(w) >= 0) { land.push(weeks.length); landWE.push(weeks.length); weeks.push({ type: 'WE', label: 'Landespokale' }); }
     }
     var rel = [weeks.length, weeks.length + 1];
@@ -81,6 +91,7 @@
     var fin = weeks.length;
     weeks.push({ type: 'WE', label: 'Pokalfinals' });
     dfb.push(fin); land.push(fin);
+    if (C.bp) { bp.F = weeks.length; weeks.push({ type: 'WE', label: 'Finale Bundesland-Pokal' }); }
 
     var leagues = {};
     FR.LEAGUES.forEach(function (l) {
@@ -96,7 +107,7 @@
       var list = avail.filter(function (w) { return !skip[w]; }).slice(-days);
       leagues[l.id] = list.map(function (w) { return weIdx[w]; });
     });
-    return { weeks: weeks, leagues: leagues, dfb: dfb, land: land, landWE: landWE, landMW: landMW, landFin: fin, rel: rel };
+    return { weeks: weeks, leagues: leagues, dfb: dfb, land: land, landWE: landWE, landMW: landMW, landFin: fin, rel: rel, bp: bp };
   };
 
   // Entfernung in km (Luftlinie) zwischen den Sitzen zweier Vereine, null wenn unbekannt

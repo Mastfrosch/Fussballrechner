@@ -91,15 +91,15 @@
   // Chronik mit Reitern: Alle, jede Liga, DFB-Pokal, Landespokale, Relegation; dazu „Nur Wichtiges“.
   // Gruppiert nach Spieltag bzw. Runde; ein Klick auf ein Ereignis führt zum Spieltag oder zur Pokalrunde.
   var CHRON_ICON = { meister: '🏆', pokalsieg: '🏆', herbst: '🍂', fuehrung: '★', aufstieg: '▲', abstieg: '▼', sensation: '⚡', ueberraschung: '❗', kantersieg: '💥', serie: '🔥', sieglos: '❄',
-    finale: '🎟', laterne: '🏮', abstiegszone: '↓', rettung: '↑', cl: '⭐', ungeschlagen: '🛡', erstersieg: '✔', auswaerts: '✈', rekord: '📈', titelverteidiger: '✖', amateur: '⚽', finaltag: '🎉' };
+    finale: '🎟', laterne: '🏮', abstiegszone: '↓', rettung: '↑', cl: '⭐', ungeschlagen: '🛡', erstersieg: '✔', auswaerts: '✈', rekord: '📈', titelverteidiger: '✖', amateur: '⚽', finaltag: '🎉', bpquali: '🎫', bpliga: '★', bpweiter: '➜' };
   UI.chronComps = function () {
-    return [['all', 'Alle']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.short]; })).concat([['dfb', 'DFB-Pokal'], ['land', 'Landespokale'], ['rel', 'Relegation']]);
+    return [['all', 'Alle']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.short]; })).concat([['bp', 'BL-Pokal'], ['dfb', 'DFB-Pokal'], ['land', 'Landespokale'], ['rel', 'Relegation']]);
   };
   // Text der Chronik: {{id}} wird zu Wappen und Vereinsname
   UI.chronText = function (text) {
     return esc(text).replace(/\{\{([^}]+)\}\}/g, function (m, id) { return FR.TEAMS[id] ? UI.club(id, { cls: 'sm' }) : esc(id); });
   };
-  var compName = function (c) { return c === 'dfb' ? 'DFB-Pokal' : c === 'land' ? 'Landespokale' : c === 'rel' ? 'Relegation' : FR.L[c].name; };
+  var compName = function (c) { return c === 'dfb' ? 'DFB-Pokal' : c === 'land' ? 'Landespokale' : c === 'rel' ? 'Relegation' : c === 'bp' ? 'Bundesland-Pokal' : FR.L[c].name; };
   UI.chronicleCard = function (season, limit) {
     var all = FR.chronicle(season);
     var cur = UI.opts.chron || 'all', imp = UI.opts.chronImp === '1';
@@ -117,9 +117,9 @@
     list.forEach(function (c) {
       var key = c.comp + '|' + c.at;
       if (key !== lastKey) { rows.push('<li class="chron-h">' + (cur === 'all' ? '<b>' + esc(compName(c.comp)) + '</b> · ' : '') + esc(c.at || '') + '</li>'); lastKey = key; }
-      rows.push('<li class="k-' + c.kind + (c.big ? ' big' : '') + (c.go ? ' go' : '') + '"' + (c.go ? ' data-act="chronGo" data-go="' + esc(c.go) + '" title="Zum ' + (c.comp === 'dfb' || c.comp === 'land' ? 'Pokal' : 'Spieltag') + '"' : '') + '><span class="ic">' + (CHRON_ICON[c.kind] || '•') + '</span><span class="grow">' + UI.chronText(c.text) + '</span></li>');
+      rows.push('<li class="k-' + c.kind + (c.big ? ' big' : '') + (c.go ? ' go' : '') + '"' + (c.go ? ' data-act="chronGo" data-go="' + esc(c.go) + '" title="Zum ' + (c.comp === 'dfb' || c.comp === 'land' || c.comp === 'bp' ? 'Pokal' : 'Spieltag') + '"' : '') + '><span class="ic">' + (CHRON_ICON[c.kind] || '•') + '</span><span class="grow">' + UI.chronText(c.text) + '</span></li>');
     });
-    var body = list.length ? '<ul class="feed chron">' + rows.join('') + '</ul>' : '<div class="empty">' + (imp || mine ? 'Dazu gibt es noch nichts.' : 'Hier ist noch nichts passiert.') + '</div>';
+    var body = list.length ? '<ul class="feed chron">' + rows.join('') + '</ul>' : '<div class="empty">' + (imp || cur !== 'all' ? 'Dazu gibt es noch nichts.' : 'Hier ist noch nichts passiert.') + '</div>';
     return '<div class="card"><div class="card-head"><h3>Chronik der Saison</h3><span class="grow"></span><span class="muted">' + list.length + ' Ereignisse</span></div>' + tabs + body + '</div>';
   };
   // Klick auf ein Ereignis: zum Spieltag bzw. zur Pokalrunde; ein Klick auf einen Verein im Text führt zum Verein

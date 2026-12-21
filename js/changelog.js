@@ -3,6 +3,15 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-21', t: '16:49', titel: 'Neu: Bundesland-Pokal', punkte: [
+      'Neuer Wettbewerb nur für den Rechner, als Ersatz fürs internationale Geschäft: je Bundesland die 4 Vereine mit dem meisten Ansehen, 64 Teilnehmer',
+      'Wie die Champions League: Qualifikation (4 Runden), Ligaphase mit 32 Vereinen und 8 Spieltagen, K.-o.-Play-offs, Achtelfinale bis Finale mit festem Turnierbaum',
+      'Länder-Koeffizient wie bei der UEFA (5 Jahre): Rang 1–2 alle 4 direkt, 3–6 zwei, 7–16 einer direkt, der Rest über die Qualifikation; jedes Land ist in der Ligaphase',
+      'Ligaphase: jeder spielt streng abwechselnd zu Hause und auswärts, nie gegen das eigene Land',
+      'Eigene Seite mit Übersicht (Ablauf, Länder, alle 64 Vereine), Tabelle, Turnierbaum, Koeffizient und Siegerliste; zählt fürs Ansehen wie ein Pokal',
+      'Startet mit der nächsten neuen Saison, bis dahin eine Vorschau',
+      'Behoben: Die Chronik zeigte bei einem leeren Reiter einen Fehler'
+    ] },
     { d: '2026-12-21', t: '14:08', punkte: [
       'Oben links Pfeile zurück und vor zwischen den Seiten (auch Alt + Pfeil und Maustasten), der Schriftzug ist weg, das Logo bleibt',
       'Spielplan möglichst H-A-H-A: höchstens einmal je Halbserie und einmal an der Wende zweimal dasselbe, nie dreimal; der Meister eröffnet immer zu Hause am Freitag (ab der nächsten neuen Saison)',

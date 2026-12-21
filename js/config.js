@@ -96,6 +96,9 @@
     // 1. Runde (die Vorrunde zählt nicht): In Bayern (128) ist das Viertelfinale 4 Runden entfernt = 8, in Berlin (53) 2 = 4.
     land: { perRound: 2, 'Halbfinale': 12, 'Finale': 18 },
     landTitle: 12,
+    // Bundesland-Pokal: erreichte Runde (nicht aufaddiert), wie ein Pokal; Sieger dazu einen Titel
+    bp: { Q1: 8, Q2: 12, Q3: 16, PO: 22, LP: 50, KP: 65, AF: 85, VF: 115, HF: 145, F: 180 },
+    bpTitle: 60,
     // Gewicht nach Alter: 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten nur
     // Saisons bis zur 3. Liga (Ligahöhe 1–3) und DFB-Pokal-Endspiele den Grundwert 0,25, alles andere zählt 0.
     weights: [[5, 2], [10, 1.5], [20, 1]], fade: 0.05, floor: 0.25, floorFrom: 35, keepLevel: 3,

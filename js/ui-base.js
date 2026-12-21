@@ -261,7 +261,7 @@
   };
   UI.go = function (hash) { if (location.hash === hash) UI.render(); else location.hash = hash; };
 
-  var MAIN = [['start', 'Start'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['vereine', 'Vereine'],
+  var MAIN = [['start', 'Start'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['bp', 'Bundesland-Pokal'], ['vereine', 'Vereine'],
     ['archiv', 'Archiv'], ['ansehen', 'Ansehen'], ['abschluss', 'Saisonabschluss']];
 
   function headerHTML(route) {
@@ -441,6 +441,12 @@
       var leg = season.relegation[p[1]].legs[+p[2]];
       return { v: [leg[2], leg[3], 0, 0], set: function (h, a) { FR.setRelegationResult(season, p[1], +p[2], h, a); } };
     }
+    // Bundesland-Pokal: 'B|Runde|Duell bzw. Spieltag|Spiel'
+    if (p[0] === 'B') {
+      if (p[1] === 'F') { var bf = season.bp.st.F.ties[0]; return { v: [bf.hg, bf.ag, 0, 0], set: function (h, a) { FR.setBPResult(season, 'F', 0, 0, h, a); } }; }
+      var bm = FR.bpMatch(season, p[1], +p[2], +p[3]);
+      return { v: [bm[2], bm[3], 0, 0], set: function (h, a) { FR.setBPResult(season, p[1], +p[2], +p[3], h, a); } };
+    }
     var t = FR.cupByKey(season, p[1]).rounds[+p[2]].ties[+p[3]];
     return { v: [t.hg, t.ag, 0, 0], set: function (h, a) { FR.setCupPair(season, p[1], +p[2], +p[3], '', h, a); } };
   }
@@ -469,13 +475,23 @@
   };
 
   // ---------- K.-o.-Spiele: n.V. und Elfmeterschießen ----------
-  // key: 'C|pokal|runde|spiel' oder 'R|liga|1' (Rückspiel der Relegation)
+  // key: 'C|pokal|runde|spiel', 'R|liga|1' (Rückspiel der Relegation) oder 'B|Runde|Duell|1' (Bundesland-Pokal)
   function koTarget(key) {
     var p = key.split('|'), season = FR.current(FR.state);
     if (p[0] === 'R') {
       var tie = season.relegation[p[1]], x = tie.ext || {}, l2 = tie.legs[1];
       return { h: l2[0], a: l2[1], nv: !!x.nv, ph: x.ph, pa: x.pa, level: FR.tieNeedsExtra(tie), played: FR.played(l2),
         flag: function (v) { FR.setRelegationFlag(season, p[1], v); }, pens: function (ph, pa) { FR.setRelegationPens(season, p[1], ph, pa); } };
+    }
+    if (p[0] === 'B') {
+      if (p[1] === 'F') {
+        var f = season.bp.st.F.ties[0];
+        return { h: f.h, a: f.a, nv: !!f.nv, ph: f.ph, pa: f.pa, level: f.hg != null && f.ag != null && f.hg === f.ag, played: f.hg != null && f.ag != null,
+          flag: function (v) { FR.setBPFlag(season, 'F', 0, v); }, pens: function (ph, pa) { FR.setBPPens(season, 'F', 0, ph, pa); } };
+      }
+      var bt = season.bp.st[p[1]].ties[+p[2]], bx = bt.ext || {}, b2 = bt.legs[1];
+      return { h: b2[0], a: b2[1], nv: !!bx.nv, ph: bx.ph, pa: bx.pa, level: FR.tieNeedsExtra(bt), played: FR.played(b2),
+        flag: function (v) { FR.setBPFlag(season, p[1], +p[2], v); }, pens: function (ph, pa) { FR.setBPPens(season, p[1], +p[2], ph, pa); } };
     }
     var t = FR.cupByKey(season, p[1]).rounds[+p[2]].ties[+p[3]];
     return { h: t.h, a: t.a, nv: !!t.nv, ph: t.ph, pa: t.pa, level: t.hg != null && t.ag != null && t.hg === t.ag, played: t.hg != null && t.ag != null,
