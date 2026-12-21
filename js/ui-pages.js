@@ -551,8 +551,10 @@
     UI.toast(FR.L[lid].name + ': ' + ts.from + '.–' + ts.to + '. Spieltag terminiert');
   };
   UI.actions.simDay = function (b) {
-    var lid = b.getAttribute('data-lid'), md = +b.getAttribute('data-md');
-    FR.simLeagues(FR.current(FR.state), lid, md); UI.render();
+    var lid = b.getAttribute('data-lid'), md = +b.getAttribute('data-md'), key = 'L|' + lid + '|' + md + '|0', before = UI.roundDone(key);
+    FR.simLeagues(FR.current(FR.state), lid, md);
+    if (UI.afterResult(key, before)) return;
+    UI.render();
     UI.toast(FR.L[lid].name + ': ' + md + '. Spieltag simuliert');
   };
   UI.actions.simBlock = function (b) {

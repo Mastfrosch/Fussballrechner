@@ -3,6 +3,13 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-21', t: '18:27', titel: 'Bundesland-Pokal überarbeitet', punkte: [
+      'Neue Teilnehmer: Rang 1–2 je 6 Vereine (4 direkt), 3–6 je 5 (3 direkt), 7–10 je 4 (1 direkt), 11–14 je 3 (1 direkt), 15–16 je 2 (Play-off und 1. Runde); 28 direkt, 4 aus der Qualifikation',
+      'Nie zwei aus demselben Land in Qualifikation, Ligaphase und K.-o.-Play-offs, ab dem Achtelfinale schon',
+      'Auslosung zum Zuschauen: Los für Los, schneller oder alles auf einmal, später noch einmal ansehen',
+      'Nach dem letzten Spiel springt die Seite zur nächsten Runde bzw. zum nächsten Spieltag, auch in den Ligen',
+      'Neue Grafik „Darum ist wer in welchem Topf“; Koeffizient übersichtlicher mit großen Zahlen'
+    ] },
     { d: '2026-12-21', t: '16:49', titel: 'Neu: Bundesland-Pokal', punkte: [
       'Neuer Wettbewerb nur für den Rechner, als Ersatz fürs internationale Geschäft: je Bundesland die 4 Vereine mit dem meisten Ansehen, 64 Teilnehmer',
       'Wie die Champions League: Qualifikation (4 Runden), Ligaphase mit 32 Vereinen und 8 Spieltagen, K.-o.-Play-offs, Achtelfinale bis Finale mit festem Turnierbaum',

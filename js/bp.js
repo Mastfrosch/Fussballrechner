@@ -10,19 +10,24 @@
   var QK = ['Q1', 'Q2', 'Q3', 'PO'];
   var KOK = ['KP', 'AF', 'VF', 'HF'];
   FR.BP = {
-    name: 'Bundesland-Pokal', short: 'BP', perState: 4, size: 32, pots: 4, days: 8,
+    name: 'Bundesland-Pokal', short: 'BP', baseTop: 4, size: 32, pots: 4, days: 8,
     stages: ['Q1', 'Q2', 'Q3', 'PO', 'LP', 'KP', 'AF', 'VF', 'HF', 'F'],
     names: { Q1: '1. Qualifikationsrunde', Q2: '2. Qualifikationsrunde', Q3: '3. Qualifikationsrunde', PO: 'Play-off-Runde',
       LP: 'Ligaphase', KP: 'K.-o.-Play-offs', AF: 'Achtelfinale', VF: 'Viertelfinale', HF: 'Halbfinale', F: 'Finale' },
     shorts: { Q1: '1. Quali', Q2: '2. Quali', Q3: '3. Quali', PO: 'Play-off', LP: 'Ligaphase', KP: 'Play-offs', AF: 'Achtelfinale', VF: 'Viertelfinale', HF: 'Halbfinale', F: 'Finale' },
-    // Startplätze nach Rang in der Landesrangliste: so viele direkt in die Ligaphase, die übrigen (nach Ansehen im Land)
-    // steigen in dieser Runde ein. Zusammen 26 direkt; die Quali liefert 6: 12 → 6, 6 + 18 → 12, 12 + 4 → 8, 8 + 4 → 6.
-    tiers: [
-      { from: 1, to: 2, direct: 4, entry: [] },
-      { from: 3, to: 6, direct: 2, entry: ['PO', 'Q3'] },
-      { from: 7, to: 12, direct: 1, entry: ['Q2', 'Q2', 'Q2'] },
-      { from: 13, to: 16, direct: 1, entry: ['Q1', 'Q1', 'Q1'] }
+    // Startplätze nach Rang in der Landesrangliste: je Land so viele Vereine (nach Ansehen), wie die Liste lang ist, und
+    // wo jeder einsteigt. Zusammen 64, davon 28 direkt in der Ligaphase; die Qualifikation liefert 4:
+    // 1. Runde 24 → 12, 2. Runde 12 + 8 → 10, 3. Runde 10 + 2 → 6, Play-off 6 + 2 → 4.
+    access: [
+      { from: 1, to: 2, entry: ['LP', 'LP', 'LP', 'LP', 'Q3', 'Q2'] },
+      { from: 3, to: 6, entry: ['LP', 'LP', 'LP', 'Q2', 'Q1'] },
+      { from: 7, to: 8, entry: ['LP', 'Q2', 'Q1', 'Q1'] },
+      { from: 9, to: 10, entry: ['LP', 'Q1', 'Q1', 'Q1'] },
+      { from: 11, to: 14, entry: ['LP', 'Q1', 'Q1'] },
+      { from: 15, to: 16, entry: ['PO', 'Q1'] }
     ],
+    // Nie zwei Vereine aus demselben Land: in der Qualifikation, in der Ligaphase und in den K.-o.-Play-offs; ab dem
+    // Achtelfinale ist alles möglich
     // Koeffizient wie bei der UEFA: Sieg 2, Remis 1, in der Qualifikation die Hälfte. Bonus: Ligaphase 4, Platz 1–8
     // noch 2, Platz 9–16 noch 1, jede erreichte Runde ab dem Achtelfinale 1. Landeswert einer Saison = Punkte aller
     // Vereine des Landes geteilt durch ihre Zahl (4). Landeskoeffizient = Summe der letzten 5 Saisons.
@@ -116,7 +121,7 @@
   FR.bpBase = function (rep) {
     var avg = {};
     FR.STATES.forEach(function (st) {
-      var top = FR.TEAM_LIST.filter(function (t) { return t.bl === st; }).map(function (t) { return rep[t.id] || 0; }).sort(function (a, b) { return b - a; }).slice(0, B.perState);
+      var top = FR.TEAM_LIST.filter(function (t) { return t.bl === st; }).map(function (t) { return rep[t.id] || 0; }).sort(function (a, b) { return b - a; }).slice(0, B.baseTop);
       avg[st] = top.reduce(function (s, v) { return s + v; }, 0) / Math.max(1, top.length);
     });
     var max = Math.max.apply(null, FR.STATES.map(function (st) { return avg[st]; }).concat([1]));
@@ -190,8 +195,8 @@
   }
   FR.bpClubCoef = function (year, ids) { return clubCoef(year, ids, FR.bpStateCoef(year)); };
   FR.bpClubCoefLive = function (season, ids) { return clubCoef(season.year + 1, ids, FR.bpStateCoefLive(season), season); };
-  function tierOf(rank) { return B.tiers.filter(function (t) { return rank >= t.from && rank <= t.to; })[0]; }
-  FR.bpTierOf = tierOf;
+  function accessOf(rank) { return B.access.filter(function (t) { return rank >= t.from && rank <= t.to; })[0].entry; }
+  FR.bpAccessOf = accessOf;
 
   // ---------- Saison anlegen ----------
   FR.bpChampion = function (bp) {
@@ -204,22 +209,29 @@
     var t = stageObj(bp, 'F').ties[0];
     return w === t.h ? t.a : t.h;
   };
-  // Teilnehmer und Startplätze einer Saison: je Land die 4 Vereine mit dem meisten Ansehen, der Titelverteidiger als
-  // Erster seines Landes (damit immer direkt in der Ligaphase). Liefert {base, states, field, order}
+  // Teilnehmer und Startplätze einer Saison: je Land so viele Vereine mit dem meisten Ansehen, wie die Startliste seines
+  // Rangs vorsieht. Der Titelverteidiger ist immer dabei, als Erster seines Landes und immer direkt in der Ligaphase
+  // (hat sein Land keinen direkten Platz, tauscht er mit dem direkten Verein des schwächsten Landes, das einen hat).
+  // Liefert {base, states, field, order}
   FR.bpPlan = function (year, rep, holder, base) {
     base = base || baseOf(year) || FR.bpBase(rep);
     var ranking = FR.bpStateRanking(year, base);
     var field = {}, order = [];
     ranking.forEach(function (r) {
+      var entry = accessOf(r.rank);
       var list = FR.TEAM_LIST.filter(function (t) { return t.bl === r.st; }).map(function (t) { return t.id; })
-        .sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0) || FR.nameOf(a).localeCompare(FR.nameOf(b), 'de'); }).slice(0, B.perState);
-      if (holder && bl(holder) === r.st) { list = list.filter(function (id) { return id !== holder; }); list.unshift(holder); list = list.slice(0, B.perState); }
-      var tier = tierOf(r.rank);
+        .sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0) || FR.nameOf(a).localeCompare(FR.nameOf(b), 'de'); }).slice(0, entry.length);
+      if (holder && bl(holder) === r.st) { list = list.filter(function (id) { return id !== holder; }); list.unshift(holder); list = list.slice(0, entry.length); }
       list.forEach(function (id, i) {
-        field[id] = { st: r.st, sr: r.rank, cr: i + 1, entry: i < tier.direct ? 'LP' : tier.entry[i - tier.direct] };
+        field[id] = { st: r.st, sr: r.rank, cr: i + 1, entry: entry[i] };
         order.push(id);
       });
     });
+    if (holder && field[holder] && field[holder].entry !== 'LP') {
+      var swap = order.filter(function (id) { return field[id].entry === 'LP' && bl(id) !== bl(holder); }).pop();
+      if (swap) { field[swap].entry = field[holder].entry; field[swap].moved = true; }
+      field[holder].entry = 'LP'; field[holder].moved = true;
+    }
     var coef = FR.bpClubCoef(year, order);
     order.forEach(function (id) { field[id].coef = coef[id].total; field[id].rep = Math.round(rep[id] || 0); });
     return { base: base, states: ranking.map(function (r) { return { st: r.st, rank: r.rank, coef: r.coef }; }), field: field, order: order, holder: holder || null };
@@ -229,7 +241,7 @@
     rep = rep || FR.ansehenAt(season.year);
     var holder = prev && prev.bp ? FR.bpChampion(prev.bp) : null;
     var plan = FR.bpPlan(season.year, rep, holder, prev && prev.bp && prev.bp.base);
-    season.bp = { v: 1, base: plan.base, states: plan.states, field: plan.field, order: plan.order, holder: plan.holder, weeks: cal.bp, st: {}, reroll: {} };
+    season.bp = { v: 2, base: plan.base, states: plan.states, field: plan.field, order: plan.order, holder: plan.holder, weeks: cal.bp, st: {}, reroll: {}, shown: {} };
     FR.bpSync(season);
   };
 
@@ -441,15 +453,30 @@
   var KP_GROUPS = [[9, 10, 23, 24], [11, 12, 21, 22], [13, 14, 19, 20], [15, 16, 17, 18]];
   function kpSig(season) { return FR.bpTable(season).slice(0, 24).map(function (r) { return r.id; }).join(','); }
   function koTie(hi, lo) { return twoLegs(lo, hi); } // Hinspiel beim Schlechterplatzierten, Rückspiel beim Besseren
+  // Ohne Vereine aus demselben Land: Passt eine Gruppe nicht, wird mit der Nachbargruppe getauscht (so wenig wie möglich)
   function drawKP(season) {
     var rnd = rndFor(season, 'KP'), tab = FR.bpTable(season), by = {};
     tab.forEach(function (r) { by[r.pl] = r.id; });
-    var ties = [];
-    KP_GROUPS.forEach(function (g, gi) {
-      var flip = rnd() < 0.5;
-      var pair = [[g[0], flip ? g[3] : g[2]], [g[1], flip ? g[2] : g[3]]];
-      pair.forEach(function (p) { var t = koTie(by[p[0]], by[p[1]]); t.g = gi; t.seed = [p[0], p[1]]; ties.push(t); });
-    });
+    var seeds = [9, 10, 11, 12, 13, 14, 15, 16], low = [23, 24, 21, 22, 19, 20, 17, 18];
+    var grp = function (pl) { return pl <= 16 ? Math.floor((pl - 9) / 2) : Math.floor((24 - pl) / 2); };
+    var best = null, cands = [];
+    (function perm(i, used, cur, cost) {
+      if (best != null && cost > best) return;
+      if (i === seeds.length) {
+        if (best == null || cost < best) { best = cost; cands = []; }
+        cands.push(cur.slice());
+        return;
+      }
+      for (var j = 0; j < low.length; j++) {
+        if (used[j] || bl(by[seeds[i]]) === bl(by[low[j]])) continue;
+        used[j] = 1; cur.push(low[j]);
+        perm(i + 1, used, cur, cost + Math.abs(grp(seeds[i]) - grp(low[j])) * 10);
+        cur.pop(); used[j] = 0;
+      }
+    })(0, [], [], 0);
+    // notfalls (kommt praktisch nicht vor) ohne Länderschutz wie gewohnt
+    var pick = cands.length ? cands[Math.floor(rnd() * cands.length)] : KP_GROUPS.reduce(function (a, g) { return a.concat(rnd() < 0.5 ? [g[2], g[3]] : [g[3], g[2]]); }, []);
+    var ties = seeds.map(function (p, i) { var t = koTie(by[p], by[pick[i]]); t.g = grp(p); t.seed = [p, pick[i]]; return t; });
     timeTies(season, ties, 'KO', rnd);
     return { sig: kpSig(season), ties: ties };
   }
@@ -521,18 +548,26 @@
         if (!cur || !stageHasResults(bp, k)) { for (var j = i + 1; j < B.stages.length; j++) if (bp.st[B.stages[j]] && !stageHasResults(bp, B.stages[j])) { delete bp.st[B.stages[j]]; any = true; } }
         break;
       }
-      if (!cur || (cur.sig !== sig && !stageHasResults(bp, k))) { bp.st[k] = build(season, k); any = true; }
+      if (!cur || (cur.sig !== sig && !stageHasResults(bp, k))) { bp.st[k] = build(season, k); fresh(bp, k); any = true; }
       else if (cur.sig !== sig) cur.stale = true;
       else delete cur.stale;
     }
     return any;
   };
+  // Auslosung zum Zuschauen: eine frisch ausgeloste Runde ist noch nicht „gezeigt“. Viertel-, Halbfinale und Finale
+  // stehen durch den Turnierbaum fest, da gibt es nichts zu losen.
+  var NO_DRAW = { VF: 1, HF: 1, F: 1 };
+  function fresh(bp, k) { if (!bp.shown) return; if (NO_DRAW[k]) bp.shown[k] = 1; else delete bp.shown[k]; }
+  FR.bpDrawPending = function (bp, k) { return !!(bp && bp.shown && bp.st[k] && !NO_DRAW[k] && !bp.shown[k] && !stageHasResults(bp, k)); };
+  FR.bpMarkShown = function (bp, k) { if (bp && bp.shown) bp.shown[k] = 1; };
+  FR.bpHasDraw = function (k) { return B.stages.indexOf(k) >= 0 && !NO_DRAW[k]; };
   // Neu auslosen (solange in der Runde nichts eingetragen ist)
   FR.bpRedraw = function (season, k) {
     var bp = season.bp;
     if (!bp || !stageObj(bp, k) || stageHasResults(bp, k)) return false;
     bp.reroll[k] = (bp.reroll[k] || 0) + 1;
     bp.st[k] = build(season, k);
+    fresh(bp, k);
     for (var j = B.stages.indexOf(k) + 1; j < B.stages.length; j++) delete bp.st[B.stages[j]];
     FR.bpSync(season);
     return true;
@@ -694,6 +729,8 @@
       FR.bpSync(season);
       if (onlyStage) break;
     }
+    // ausgewürfelte Runden muss niemand mehr auslosen sehen
+    if (!onlyStage && bp.shown) B.stages.forEach(function (k) { if (bp.st[k]) bp.shown[k] = 1; });
     season.status = FR.progress(season).done ? 'done' : 'running';
     FR.invalidate();
     FR.save();
