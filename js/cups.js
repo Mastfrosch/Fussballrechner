@@ -1,8 +1,14 @@
-/* Fußballrechner – DFB-Pokal und Landespokale: Teilnehmer, Auslosung, Runden, Sieger. */
+/* Fußballrechner – DFB-Pokal, DFL-Pokal und Landespokale: Teilnehmer, Auslosung, Runden, Sieger. */
 (function (FR) {
   'use strict';
 
   var DFB_ROUNDS = ['1. Runde', '2. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
+  // DFL-Pokal: alle Vereine der Bundesliga bis zu den beiden 4. Ligen (96). In der 1. Runde spielen die 64 nach der
+  // Platzierung schlechtesten, die besten 32 haben Freilos; ab der 2. Runde 64, dann wie im DFB-Pokal weiter.
+  var DFL_ROUNDS = ['1. Runde', '2. Runde', '3. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
+  FR.DFL = { name: 'DFL-Pokal', maxLevel: 4, second: 64 };
+  // Landespokal? (alles außer DFB- und DFL-Pokal)
+  FR.isLand = function (cup) { return !!cup && cup.key !== 'dfb' && cup.key !== 'dfl'; };
 
 
   // Landespokal (ab Saison mit cup.v = 2): n Teilnehmer. Ist n keine Zweierpotenz, gibt es eine Vorrunde bis auf die
@@ -53,10 +59,11 @@
   FR.cupList = function (season) {
     var out = [];
     if (season.cups.dfb) out.push(season.cups.dfb);
+    if (season.cups.dfl) out.push(season.cups.dfl);
     FR.STATES.forEach(function (st) { if (season.cups.land && season.cups.land[st]) out.push(season.cups.land[st]); });
     return out;
   };
-  FR.cupByKey = function (season, key) { return key === 'dfb' ? season.cups.dfb : (season.cups.land || {})[key]; };
+  FR.cupByKey = function (season, key) { return key === 'dfb' ? season.cups.dfb : key === 'dfl' ? season.cups.dfl : (season.cups.land || {})[key]; };
 
   FR.cupRoundDone = function (round) { return round.ties.every(function (t) { return FR.cupWinner(t); }); };
   // Eintragen geht in der laufenden Runde; das Halbfinale bleibt änderbar, solange im (automatisch gelosten) Finale nichts steht
@@ -147,6 +154,7 @@
     return [[L.sat[0], L.sat[1], 'konf', sat], [L.top[0][0], L.top[0][1], 'top', Math.min(1, tops)], [L.top[1][0], L.top[1][1], 'top', tops - 1], [L.sun[0], L.sun[1], 'konf', rest - sat]].filter(function (x) { return x[3] > 0; });
   }
   FR.cupSlotsFor = function (cup, name, ri, n) {
+    if (cup.key === 'dfl') return scaleSlots(FR.DFL_SLOTS[name] || FR.DFL_SLOTS['3. Runde'], n);
     if (cup.key !== 'dfb' && cup.v >= 2) return landSlots(name, n);
     if (cup.key !== 'dfb' && name === 'Finale') return [[null, null, 'offen', 1]];
     if (name === 'Finale') return cup.key === 'dfb' ? FR.CUP_SLOTS.Finale : [['Sa', ['12:15', '13:30', '14:45', '16:00'][FR.seedOf(cup.key) % 4], 'top', 1]];
@@ -155,7 +163,8 @@
     return scaleSlots(base, n);
   };
   // Je Runde die beste Zuordnung Spiele -> Termine (ungarische Methode): Topspiele an die Paarungen mit dem meisten
-  // Ansehen (beide Vereine zusammen), regional an die kürzeste Anreise, Konferenz ohne Regel. Das DFB-Pokalfinale ist neutral.
+  // Ansehen (beide Vereine zusammen), regional an die kürzeste Anreise, Konferenz ohne Regel. Das DFB- und das
+  // DFL-Pokalfinale sind neutral.
   FR.timeCupRound = function (cup, name, ties, rep, ri) {
     if (ri == null) ri = cup.names.indexOf(name);
     var cols = [];
@@ -181,7 +190,7 @@
     ties.forEach(function (t, i) {
       var s = cols[asg[i]];
       t.d = s[0]; t.t = s[1]; t.k = s[2];
-      if (name === 'Finale' && cup.key === 'dfb') t.n = true; else delete t.n;
+      if (name === 'Finale' && (cup.key === 'dfb' || cup.key === 'dfl')) t.n = true; else delete t.n;
     });
   };
 
@@ -226,12 +235,25 @@
   // Heimrecht. DFB-Pokal bis zum Halbfinale: Amateure (Amateurtopf) werden zuerst gelost, möglichst gegen Profis, und
   // haben Heimrecht; Amateur gegen Amateur und Profi gegen Profi: Zufall. Finale neutral.
   // Landespokale: immer die niedrigere Liga zu Hause (Amateure, dann Regionalliga, 4. Liga …), auch im Finale.
+  // DFL-Pokal: frei gelost, die niedrigere Liga zu Hause; Finale neutral.
   FR.drawRound = function (season, cup, teams, roundIdx) {
     var rep = FR.ansehenAt(season.year);
     var name = cup.names[roundIdx];
     var rnd = FR.rng(FR.seedOf(season.year + cup.key + roundIdx + ':' + (cup.reroll || 0) + (season.salt ? ':' + season.salt : '')));
     var ties = [], i;
-    if (cup.key === 'dfb' && roundIdx === 0) {
+    if (cup.key === 'dfl' && roundIdx === 0) {
+      // 1. Runde: die 32 nach der Platzierung besten haben Freilos, die übrigen werden frei gelost; die niedrigere Liga
+      // wird zuerst gezogen und hat Heimrecht (gleiche Liga: wer zuerst gezogen wird)
+      var nPlay = 2 * (teams.length - FR.DFL.second), free = teams.slice(0, teams.length - nPlay), pool1 = FR.shuffle(teams.slice(teams.length - nPlay), rnd);
+      for (i = 0; i + 1 < pool1.length; i += 2) {
+        var dh = pool1[i], da = pool1[i + 1];
+        if (FR.levelOf(season, da) > FR.levelOf(season, dh)) { var dx = dh; dh = da; da = dx; }
+        ties.push({ h: dh, a: da });
+      }
+      ties.forEach(function (t) { t.hg = null; t.ag = null; });
+      FR.timeCupRound(cup, name, ties, rep, roundIdx);
+      return { name: name, ties: ties, byes: free };
+    } else if (cup.key === 'dfb' && roundIdx === 0) {
       var sorted = FR.dfbSort(season, teams, rep);
       var potA = FR.shuffle(sorted.slice(0, teams.length / 2), rnd);
       var potB = FR.shuffle(sorted.slice(teams.length / 2), rnd);
@@ -287,7 +309,7 @@
       cup.rounds.forEach(function (r) {
         r.ties.forEach(function (t) {
           if (t.hg != null || t.ag != null) return;
-          var swap = cup.key === 'dfb' ? r.name !== 'Finale' && am[t.a] && !am[t.h] : FR.levelOf(season, t.a) > FR.levelOf(season, t.h);
+          var swap = cup.key === 'dfb' ? r.name !== 'Finale' && am[t.a] && !am[t.h] : (cup.key !== 'dfl' || r.name !== 'Finale') && FR.levelOf(season, t.a) > FR.levelOf(season, t.h);
           if (swap) { var x = t.h; t.h = t.a; t.a = x; n++; }
         });
       });
@@ -316,7 +338,7 @@
   // attraktivsten, abwechselnd ausgeglichen und nach Ansehen), die ersten zwei um 18:00, die nächsten zwei um 14:00;
   // 4 regional um 12:30 (kürzeste Anreise), der Rest in der Konferenz um 16:30. Bis dahin steht bei den schon bekannten Endspielen „Termin noch offen“.
   FR.finaltagList = function (season) {
-    return FR.cupList(season).filter(function (c) { return c.key !== 'dfb'; }).map(function (c) {
+    return FR.cupList(season).filter(FR.isLand).map(function (c) {
       var ri = c.rounds.length - 1, r = c.rounds[ri];
       return { cup: c, ri: ri, t: r && r.name === 'Finale' ? r.ties[0] : null };
     });
@@ -407,6 +429,33 @@
     return field;
   };
 
+  // DFL-Pokal: alle Vereine der Bundesliga bis zu den 4. Ligen, nach Platzierung: erst die Liga der laufenden Saison,
+  // darin die Platzierung der Vorsaison (Absteiger aus der Liga darüber zuerst, Aufsteiger zuletzt; erste Saison: die
+  // echte Vorsaison), bei Gleichstand das Ansehen. Die beiden 4. Ligen stehen so ineinander (1. NO, 1. SW, 2. …).
+  FR.dflPlace = function (season, prev, id) {
+    if (prev) {
+      for (var i = 0; i < FR.LEAGUES.length; i++) {
+        var l = FR.LEAGUES[i], pl = placeIn(prev, l.id)[id];
+        if (pl) return [l.level, pl];
+      }
+      return [9, 99];
+    }
+    var H = (globalThis.window || globalThis).FR_HIST, r = H && (H.rows[id] || []).filter(function (x) { return x[0] === season.year - 1; })[0];
+    return r ? [r[1], r[2]] : [9, 99];
+  };
+  function placeIn(prev, lid) {
+    var key = 'dflpl:' + prev.year + ':' + lid;
+    return FR.perm(key, function () { var o = {}; FR.table(prev, lid).forEach(function (r) { o[r.id] = r.pl; }); return o; });
+  }
+  FR.dflField = function (season, prev, rep) {
+    var ids = [], pl = {};
+    FR.LEAGUES.forEach(function (l) { if (l.level <= FR.DFL.maxLevel) ids = ids.concat(season.leagues[l.id].teams); });
+    ids.forEach(function (id) { pl[id] = FR.dflPlace(season, prev, id); });
+    return ids.sort(function (a, b) {
+      return FR.levelOf(season, a) - FR.levelOf(season, b) || pl[a][0] - pl[b][0] || pl[a][1] - pl[b][1] || (rep[b] || 0) - (rep[a] || 0) || (a < b ? -1 : 1);
+    });
+  };
+
   // Weg in den DFB-Pokal je Verein: {t: liga|sieger|finale|nach, d: Text}. Folgt der Reihenfolge von FR.dfbField.
   FR.dfbVia = function (season) {
     var cup = season.cups.dfb, out = {};
@@ -456,6 +505,11 @@
     season.cups.dfb = { key: 'dfb', name: 'DFB-Pokal', teams: dfbTeams, names: DFB_ROUNDS.slice(),
       weeks: cal.dfb.slice(), rounds: [] };
     season.cups.dfb.rounds.push(FR.drawRound(season, season.cups.dfb, dfbTeams, 0));
+    if (cal.dfl && cal.dfl.length === DFL_ROUNDS.length) {
+      var dflTeams = FR.dflField(season, prev, rep);
+      season.cups.dfl = { key: 'dfl', name: 'DFL-Pokal', teams: dflTeams, names: DFL_ROUNDS.slice(), weeks: cal.dfl.slice(), rounds: [] };
+      season.cups.dfl.rounds.push(FR.drawRound(season, season.cups.dfl, dflTeams, 0));
+    }
     season.cups.land = {};
     FR.STATES.forEach(function (st) {
       var teams = FR.landField(season, st, rep);

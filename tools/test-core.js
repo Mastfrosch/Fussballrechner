@@ -31,6 +31,24 @@ for (let k = 0; k < N; k++) {
   });
   // Pokal
   FR.cupList(s).forEach(c => { if (!FR.cupChampion(c)) fails.push(s.name + ' ' + c.key + ' ohne Sieger'); if (c.key === 'dfb' && c.teams.length !== 64) fails.push('DFB ' + c.teams.length); });
+  // DFL-Pokal: Bundesliga bis 4. Ligen (96), 1. Runde die 64 schlechtesten, 32 Freilose, danach 64; niedrigere Liga zu Hause
+  const dfl = s.cups.dfl;
+  if (!dfl) fails.push(s.name + ' ohne DFL-Pokal');
+  else {
+    const want = FR.LEAGUES.filter(l => l.level <= 4).reduce((a, l) => a + l.size, 0);
+    if (dfl.teams.length !== want) fails.push(s.name + ' DFL Teilnehmer ' + dfl.teams.length);
+    const r0 = dfl.rounds[0], r1 = dfl.rounds[1];
+    if (r0.ties.length !== 32 || (r0.byes || []).length !== 32) fails.push(s.name + ' DFL 1. Runde ' + r0.ties.length + '/' + (r0.byes || []).length);
+    if (r0.byes.join() !== dfl.teams.slice(0, 32).join()) fails.push(s.name + ' DFL Freilose nicht die besten 32');
+    if (!r1 || r1.ties.length !== 32) fails.push(s.name + ' DFL 2. Runde ' + (r1 && r1.ties.length));
+    if (dfl.rounds.length !== 7 || !FR.cupChampion(dfl)) fails.push(s.name + ' DFL Runden ' + dfl.rounds.length);
+    dfl.rounds.forEach(r => r.ties.forEach(t => {
+      if (r.name === 'Finale') { if (!t.n) fails.push('DFL Finale nicht neutral'); return; }
+      if (FR.levelOf(s, t.a) > FR.levelOf(s, t.h)) fails.push('DFL Heimrecht ' + r.name + ' ' + t.h + '-' + t.a);
+      if (!t.d || !t.t) fails.push('DFL ohne Termin ' + r.name);
+    }));
+    if (k === 0) console.log('DFL Freilose: BL', dfl.rounds[0].byes.filter(id => FR.leagueOf(s, id) === 'BL').length, 'BL2', dfl.rounds[0].byes.filter(id => FR.leagueOf(s, id) === 'BL2').length, '· Sieger', FR.nameOf(FR.cupChampion(dfl)));
+  }
   const plan = FR.transitionPlan(s);
   FR.autoPicks(s);
   const ns = FR.nextSeason(st);

@@ -143,9 +143,11 @@
   // Spiele nach Anstoßzeit gruppieren; die Zeit steht mittig als Kopf über dem ersten Spiel, die Farbe zeigt die Art
   // (golden Topspiel, blau regional, orange alle gleichzeitig). items: [{wd, time, kind, html}]
   var KIND = { top: 'Topspiel', reg: 'Regional', konf: 'Konferenz', gleich: 'alle gleichzeitig', offen: 'noch nicht angesetzt' };
+  // zur selben Zeit: erst regional, dann Konferenz, zuletzt das Topspiel
+  UI.KIND_ORDER = { reg: 0, konf: 1, gleich: 1, top: 2 };
   UI.slotList = function (items) {
-    var out = '', last = null;
-    items.slice().sort(function (a, b) { return FR.byKickoff(a, b) || a.n - b.n; }).forEach(function (it) {
+    var out = '', last = null, KO = UI.KIND_ORDER;
+    items.slice().sort(function (a, b) { return FR.byKickoff(a, b) || (KO[a.kind] || 0) - (KO[b.kind] || 0) || a.n - b.n; }).forEach(function (it) {
       var key = it.wd + '|' + it.time + '|' + (it.kind || '');
       if (key !== last) {
         out += it.kind === 'offen' ? '<div class="slot-head k-offen"><b>Termin noch offen</b></div>' :
@@ -179,7 +181,7 @@
   UI.finalPairing = function (w, noPots) {
     var sc = UI.splitScore(FR.cupScoreFor(w.tie, w.id));
     if (!w.season || !w.cup) return UI.pairing(w.id, w.fin, sc[0], { extra: sc[1] });
-    var dfb = w.cup.key === 'dfb', pots = UI.potOf && !noPots ? UI.potOf(w.season, w.cup) : null;
+    var dfb = !FR.isLand(w.cup), pots = UI.potOf && !noPots ? UI.potOf(w.season, w.cup) : null;
     var side = function (id, home) {
       var lg = UI.leagueLabel(w.season, id, pots);
       return '<span class="' + (home ? 'ph' : 'pa') + ' lgside">' + UI.clubLines(id, dfb ? [esc(FR.team(id).bl || ''), lg] : [lg]) + '</span>';
@@ -283,7 +285,8 @@
     } else if (route[0] === 'pokal') {
       var s = UI.viewSeason();
       var ct = function (key) { var t = route[2]; return t && TAB_OK.pokal(key, t) ? '/' + t : ''; };
-      sub = '<a href="#/pokal/dfb' + ct('dfb') + '" class="' + (route[1] === 'dfb' || !route[1] ? 'on' : '') + '">DFB-Pokal</a><span class="sep"></span>' +
+      sub = '<a href="#/pokal/dfb' + ct('dfb') + '" class="' + (route[1] === 'dfb' || !route[1] ? 'on' : '') + '">DFB-Pokal</a>' +
+        '<a href="#/pokal/dfl' + ct('dfl') + '" class="' + (route[1] === 'dfl' ? 'on' : '') + (s.cups.dfl ? '' : ' soon') + '"' + (s.cups.dfl ? '' : ' title="Ab der nächsten neuen Saison"') + '>DFL-Pokal</a><span class="sep"></span>' +
         FR.STATES.filter(function (st) { return s.cups.land && s.cups.land[st]; }).map(function (st) {
           return '<a href="#/pokal/' + encodeURIComponent(st) + ct(st) + '" class="' + (route[1] === st ? 'on' : '') + '">' + esc(st) + '</a>';
         }).join('');

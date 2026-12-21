@@ -323,7 +323,7 @@
         optList(W[it.t].opt, function (v, name) { return '<button class="' + (v === it.o ? 'on' : '') + '" data-act="dashOpt" data-id="' + esc(it.id) + '" data-o="' + esc(v) + '">' + esc(name) + '</button>'; }) + '</div></div>';
       h += '<button class="danger" data-act="dashDel" data-id="' + esc(it.id) + '">Entfernen</button><hr>';
     }
-    var plain = ['kpi', 'ligen', 'chronik', 'dfb', 'land', 'ansehen', 'ruhm', 'notiz'];
+    var plain = ['kpi', 'ligen', 'chronik', 'dfb', 'dfl', 'land', 'ansehen', 'ruhm', 'notiz'];
     h += '<div class="ctx-sub"><button>Hinzufügen<i>›</i></button><div class="ctx-m">' +
       plain.map(function (t) { return addBtn(t, null, W[t].title); }).join('') +
       ['tabelle', 'spieltag', 'lp'].map(function (t) {
@@ -458,6 +458,11 @@
     return card(title, '<div class="card-body">' + body + '</div>', '<a class="btn small" href="' + href + '">Öffnen</a>', 'cup-card cs' + fit);
   }
   W.dfb = { title: 'DFB-Pokal', w: 8, levels: CUP_FIT, render: function (season, n, it, fit) { return cupTile(season, season.cups.dfb, fit, 'DFB-Pokal', '#/pokal/dfb'); } };
+
+  W.dfl = { title: 'DFL-Pokal', w: 8, levels: CUP_FIT, render: function (season, n, it, fit) {
+    if (!season.cups.dfl) return card('DFL-Pokal', '<div class="card-body"><div class="cup-round"><b>Startet mit der nächsten neuen Saison</b><span class="muted">Bundesliga bis 4. Liga, ' + FR.LEAGUES.filter(function (l) { return l.level <= FR.DFL.maxLevel; }).reduce(function (n, l) { return n + season.leagues[l.id].teams.length; }, 0) + ' Vereine</span></div></div>', '<a class="btn small" href="#/pokal/dfl">Öffnen</a>', 'cup-card');
+    return cupTile(season, season.cups.dfl, fit, 'DFL-Pokal', '#/pokal/dfl');
+  } };
 
   W.land = { title: 'Landespokale', w: 6, render: function (season, n) {
     var cups = FR.STATES.map(function (st) { return season.cups.land && season.cups.land[st]; }).filter(Boolean);

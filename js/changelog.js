@@ -3,6 +3,13 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-21', t: '19:49', titel: 'DFL-Pokal', punkte: [
+      'Neuer Pokal: alle 96 Vereine von der Bundesliga bis zu den beiden 4. Ligen, ab der nächsten neu angelegten Saison',
+      'Die besten 32 nach Platzierung (Liga, dann Platz der Vorsaison) haben Freilos, die schlechtesten 64 spielen die 1. Runde; ab der 2. Runde 64 Vereine',
+      'Freie Auslosung: der Verein aus der niedrigeren Liga wird zuerst gezogen und hat Heimrecht; Finale neutral',
+      'Alle Runden unter der Woche (Di/Mi), eigene Wochen; Reiter Qualifikation mit der Rangfolge',
+      'Eigene Spalten in Chronik, Vereinsseite, Titelsammler, Rekorden und Ansehen (kleiner als im DFB-Pokal); Startseiten-Kachel per Rechtsklick'
+    ] },
     { d: '2026-12-21', t: '19:33', punkte: [
       'Bundesland-Pokal wieder entfernt, mit allem, was dazugehörte (Seite, Auslosung, Koeffizient, Ansehen, Statistik, Kachel, Einstellung); Reste in Spielständen werden beim Laden gelöscht',
       'Nach dem letzten Spiel springt die Seite nicht mehr von selbst zur nächsten Runde oder zum nächsten Spieltag',

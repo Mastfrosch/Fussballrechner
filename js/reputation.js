@@ -130,12 +130,12 @@
     var eu = FR.euroSpots(blPlaces, dfbChamp);
     Object.keys(eu).forEach(function (id) { push(id, { kind: 'euro', label: 'Europapokal: ' + EURO_NAME[eu[id]], pts: A.euro[eu[id]] }); });
     FR.cupList(season).forEach(function (cup) {
-      var reach = FR.cupReach(cup), dfb = cup.key === 'dfb';
+      var reach = FR.cupReach(cup), dfb = cup.key === 'dfb', dfl = cup.key === 'dfl';
       Object.keys(reach).forEach(function (id) {
         var r = reach[id], won = r === 'Sieger', round = won ? 'Finale' : r;
-        var pts = dfb ? A.dfb[round] : FR.landRoundPoints(cup, round);
-        if (pts) push(id, { kind: dfb ? 'dfb' : 'land', keep: dfb && round === 'Finale', label: cup.name + ': ' + r, pts: pts });
-        if (won) push(id, { kind: 'titel', title: true, label: dfb ? 'DFB-Pokal-Titel' : 'Titel ' + cup.name, pts: dfb ? A.dfbTitle : A.landTitle });
+        var pts = dfb ? A.dfb[round] : dfl ? A.dfl[round] : FR.landRoundPoints(cup, round);
+        if (pts) push(id, { kind: dfb ? 'dfb' : dfl ? 'dfl' : 'land', keep: dfb && round === 'Finale', label: cup.name + ': ' + r, pts: pts });
+        if (won) push(id, { kind: 'titel', title: true, label: dfb ? 'DFB-Pokal-Titel' : dfl ? 'DFL-Pokal-Titel' : 'Titel ' + cup.name, pts: dfb ? A.dfbTitle : dfl ? A.dflTitle : A.landTitle });
       });
     });
     return out;
@@ -341,15 +341,15 @@
     })();
   }
 
-  // Ansehen nach Bereichen: Liga(plätze), Europapokal, DFB-Pokal, Landespokal, Titel
-  FR.ANSEHEN_PARTS = [['liga', 'Ligaplätze'], ['euro', 'Europapokal'], ['dfb', 'DFB-Pokal'], ['land', 'Landespokal'], ['titel', 'Titel']];
+  // Ansehen nach Bereichen: Liga(plätze), Europapokal, DFB-Pokal, DFL-Pokal, Landespokal, Titel
+  FR.ANSEHEN_PARTS = [['liga', 'Ligaplätze'], ['euro', 'Europapokal'], ['dfb', 'DFB-Pokal'], ['dfl', 'DFL-Pokal'], ['land', 'Landespokal'], ['titel', 'Titel']];
   FR.ansehenParts = function (refYear) {
     return FR.perm('repParts:' + refYear, function () {
       var out = {}, real = realLines();
       var closed = closedSeasons(refYear), seasons = closed.map(seasonLines);
       var add = function (p, l, age) { p[l.kind] = (p[l.kind] || 0) + l.pts * weightOf(l, age); };
       FR.TEAM_LIST.forEach(function (t) {
-        var p = { liga: 0, euro: 0, dfb: 0, land: 0, titel: 0 };
+        var p = { liga: 0, euro: 0, dfb: 0, dfl: 0, land: 0, titel: 0 };
         (real[t.id] || []).forEach(function (l) { if (l.year < refYear) add(p, l, refYear - l.year); });
         seasons.forEach(function (map, i) { (map[t.id] || []).forEach(function (l) { add(p, l, refYear - closed[i].year); }); });
         out[t.id] = p;

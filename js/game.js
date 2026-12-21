@@ -48,7 +48,7 @@
           rep = rep || FR.ansehenAt(season.year);
           if (cupV) r.ties.forEach(function (t) {
             if (t.hg != null || t.ag != null) return;
-            var swap = cup.key === 'dfb' ? r.name !== 'Finale' && am[t.a] && !am[t.h] : FR.levelOf(season, t.a) > FR.levelOf(season, t.h);
+            var swap = cup.key === 'dfb' ? r.name !== 'Finale' && am[t.a] && !am[t.h] : (cup.key !== 'dfl' || r.name !== 'Finale') && FR.levelOf(season, t.a) > FR.levelOf(season, t.h);
             if (swap) { var x = t.h; t.h = t.a; t.a = x; }
           });
           FR.timeCupRound(cup, r.name, r.ties, rep, ri);

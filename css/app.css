@@ -1011,3 +1011,6 @@ body.dash-dragging { cursor: grabbing; }
 .hbar .hb-t { height: 18px; background: var(--soft); border-radius: 4px; overflow: hidden; }
 .hbar .hb-t i { display: block; height: 100%; border-radius: 4px; }
 .hbar > b { text-align: right; font-variant-numeric: tabular-nums; }
+/* DFL-Pokal */
+.subnav a.soon { opacity: .55; }
+.t tr.cut td { border-bottom: 2px solid #c9d2dd; }
