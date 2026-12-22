@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-22', t: '13:37', titel: 'Pokalsieger und Ansehen + / − auf der Startseite', punkte: [
+      'Neue Kacheln: Pokalsieger (alle Pokale auf einen Blick) und Ansehen + / − (größte Gewinner und Verlierer); beides steht nicht mehr im Saisonabschluss',
+      'Größen angepasst: je drei Kacheln in einer Reihe, Kacheln nebeneinander sind gleich hoch'
+    ] },
     { d: '2026-12-22', t: '13:15', titel: 'Startseite verkleinerbar, Aufsteiger je Bundesland, Spiele ausgerichtet', punkte: [
       'Start: „− / +“ und „Auf eine Seite“; Kacheln lassen sich kleiner ziehen, ohne dass sich der Inhalt verschiebt',
       'Start: DFB- und DFL-Pokal gleich groß (auch die Wappen), DFL-Pokal nach Ligen',

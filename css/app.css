@@ -1116,3 +1116,18 @@ body.dash-dragging { cursor: grabbing; }
 /* lange Namen mit Zeilen darunter: mit … kürzen statt abschneiden */
 .pairing .club-2l .club-name, .game .club-2l .club-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pairing .club-2l .club-name small, .game .club-2l .club-name small { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* Start: Pokalsieger aller Pokale, Ansehen + / − */
+.sieger-card { display: flex; flex-direction: column; }
+.land-grid.sieger { flex: 1 1 auto; grid-auto-rows: minmax(27px, 1fr); }
+.land-grid.sieger .land-row { height: auto; min-width: 0; }
+.land-grid.sieger .land-row > span:first-child { flex: 1 0 auto; max-width: 62%; font-weight: 600; color: #3d4a5c; }
+.land-grid.sieger .land-row.big > span:first-child { font-weight: 800; color: var(--ink); }
+.land-grid.sieger .land-row b { flex: 0 1 auto; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.land-grid.sieger .land-row:hover b { color: var(--blue); }
+.rep-cols.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rep-row .rd { width: 62px; flex: none; text-align: right; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rep-row.head .rd { font-size: 10.5px; }
+.sieger-card > .card-body.land-grid.sieger { padding: 4px 14px 8px; }
+.land-grid.sieger .land-row > span:first-child { flex: 1 1 auto; max-width: none; }
+.land-grid.sieger .land-row > .muted { flex: none; }
+.land-grid.sieger .land-row b { flex: 0 1 auto; max-width: 60%; }

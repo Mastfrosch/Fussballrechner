@@ -787,27 +787,13 @@
       row(2, [tile('L4NO'), tile('L4SW')]) + link([25, 75], [12.5, 37.5, 62.5, 87.5]).replace('H87.5', 'H37.5M62.5 50H87.5') +
       row(4, [tile('RGN'), tile('RGNO'), tile('RGW'), tile('RGS')]) + link([12.5, 37.5, 62.5, 87.5], [50]) +
       row(1, [amTile()]) + '</div>';
-    var cups = '<table class="t hist cuphist ab-cups nosort"><tbody>' + FR.cupList(season).map(function (c) {
-      var f = c.rounds[c.rounds.length - 1].ties[0];
-      return '<tr><td class="l">' + esc(c.name) + '</td><td class="pair">' + UI.finalPairing({ id: FR.cupChampion(c), fin: FR.cupFinalist(c), tie: f, season: season, cup: c }) + '</td></tr>';
-    }).join('') + '</tbody></table>';
-    // Ansehen-Vorschau
-    var before = FR.ansehenAt(season.year), after = FR.ansehenPreview(season);
-    var diffs = FR.TEAM_LIST.map(function (t) { return { id: t.id, b: before[t.id] || 0, a: after[t.id] || 0 }; }).map(function (x) { x.d = x.a - x.b; return x; });
-    var up = diffs.slice().sort(function (x, y) { return y.d - x.d; }).slice(0, 30), down = diffs.slice().sort(function (x, y) { return x.d - y.d; }).slice(0, 30);
-    var repTable = function (title, list) {
-      return '<div class="card"><div class="card-head"><h3>' + title + '</h3></div><div class="card-body flush"><table class="t"><thead><tr><th>#</th><th class="l">Verein</th><th>Vorher</th><th>Nachher</th><th>Änderung</th></tr></thead><tbody>' + list.map(function (x, i) {
-        return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(x.id) + '</td><td>' + FR.fmt(x.b) + '</td><td>' + FR.fmt(x.a) + '</td><td class="' + (x.d >= 0 ? 'trend-up' : 'trend-down') + '">' + FR.signed(Math.round(x.d)) + '</td></tr>';
-      }).join('') + '</tbody></table></div></div>';
-    };
     var picks = UI.pickSection(season, plan);
     var ready = plan.complete;
     return head + '<div class="banner"><div class="grow"><strong>Alle Spiele sind gespielt.</strong><br>Wähle die Aufsteiger aus den Amateurligen und starte dann die neue Saison. Erst dann werden Auf- und Abstieg und das Ansehen übernommen.</div>' +
       '<button class="btn pri" data-act="startNext"' + (ready ? '' : ' disabled') + '>Neue Saison ' + FR.seasonName(season.year + 1) + ' starten</button></div>' +
       picks +
       '<h2 style="margin:22px 0 10px">Meister, Auf- und Absteiger</h2>' + cards +
-      '<h2 style="margin:18px 0 10px">Pokalsieger</h2><div class="card"><div class="card-body flush">' + cups + '</div></div>' +
-      '<h2 style="margin:18px 0 10px">Ansehen</h2><p class="note">So ändert sich das Ansehen, wenn die neue Saison startet.</p><div class="grid cols-2">' + repTable('Top 30 Gewinner', up) + repTable('Top 30 Verlierer', down) + '</div>';
+      '<p class="note" style="margin-top:14px">Die Pokalsieger und die Änderung beim Ansehen stehen auf der <a href="#/start"><b>Startseite</b></a>.</p>';
   };
   UI.actions.toPicks = function () { var el = document.getElementById('picks'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   // ---------- Aufsteiger aus den Amateurligen ----------

@@ -44,6 +44,26 @@
       var tb = tileOf('dfb'), tl = tileOf('dfl');
       if (tb && tl) { tb.x = 0; tl.x = 6; tl.y = tb.y; tb.w = tl.w = 6; delete tb.h; delete tl.h; }
     }
+    // Pokalsieger und Ansehen + / − (früher im Saisonabschluss) einmal auf die Startseite legen: je drei Kacheln in einer Reihe
+    if (st.settings && !st.settings.startSieger) {
+      st.settings.startSieger = true;
+      if (ss && Array.isArray(ss.items)) {
+        var row3 = function (keys, fresh) {
+          var have = keys.map(function (t) { return ss.items.filter(function (it) { return it.t === t; })[0]; }).filter(Boolean);
+          var y = have.length ? Math.min.apply(null, have.map(function (it) { return it.y; })) : 999;
+          if (!ss.items.some(function (it) { return it.t === fresh; })) ss.items.push({ id: fresh, t: fresh });
+          keys.forEach(function (t, i) {
+            var it = ss.items.filter(function (o) { return o.t === t; })[0];
+            if (it) { it.x = i * 4; it.y = y; it.w = 4; delete it.h; }
+          });
+        };
+        row3(['dfb', 'dfl', 'sieger'], 'sieger');
+        row3(['ansehen', 'repdiff', 'ruhm'], 'repdiff');
+        // die Kacheln sind niedriger als früher: Lücken schließen, die Reihenfolge bleibt
+        var ys = ss.items.map(function (it) { return it.y; }).filter(function (y, i, a) { return a.indexOf(y) === i; }).sort(function (a, b) { return a - b; });
+        ss.items.forEach(function (it) { it.y = ys.indexOf(it.y); });
+      }
+    }
     // DFL-Pokalfinale: immer auf neutralem Platz
     st.seasons.forEach(function (x) {
       var d = x.cups && x.cups.dfl;
