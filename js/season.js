@@ -180,7 +180,9 @@
   // Plan für den Wechsel in die nächste Saison. Setzt fertige Tabellen voraus.
   FR.transitionPlan = function (season) {
     if (season.status === 'closed' && FR.perm) return FR.perm('plan:' + season.year, function () { return buildPlan(season); });
-    return buildPlan(season);
+    var plan = buildPlan(season);
+    if (plan.complete && !FR.picksBalanced(season, plan)) { plan.complete = false; plan.unbalanced = true; }
+    return plan;
   };
   function buildPlan(season) {
     var t = {};
@@ -251,13 +253,39 @@
   }
 
   // Amateur-Kandidaten für eine Regionalliga: Sammelbecken der Bundesländer dieser Region
-  FR.amateurCandidates = function (season, rg) {
-    var plan = FR.transitionPlan(season);
+  FR.amateurCandidates = function (season, rg, plan) {
+    plan = plan || FR.transitionPlan(season);
     var relegated = plan.moves.filter(function (m) { return m.to === 'AM'; }).map(function (m) { return m.id; });
     var states = FR.L[rg].states;
     return FR.poolOf(season).filter(function (id) {
       return states.indexOf(FR.team(id).bl) >= 0 && relegated.indexOf(id) < 0;
     });
+  };
+
+  // Verteilung der Aufsteiger auf die Bundesländer einer Regionalliga, so gleichmäßig wie möglich: 3 Plätze bei 5 Ländern
+  // = je Land höchstens 1; 5 Plätze bei 2 Ländern = 3 und 2. max: höchstens so viele je Land; extra: so viele Länder
+  // dürfen auf max kommen, die übrigen einen weniger. Hat ein Land zu wenige Kandidaten, geht sein Platz an die anderen.
+  FR.pickRule = function (season, rg, plan) {
+    plan = plan || FR.transitionPlan(season);
+    var need = plan.need[rg], states = FR.L[rg].states, cap = {}, max = 0, sum;
+    states.forEach(function (st) { cap[st] = 0; });
+    FR.amateurCandidates(season, rg, plan).forEach(function (id) { cap[FR.team(id).bl]++; });
+    var filled = function (n) { return states.reduce(function (x, st) { return x + Math.min(cap[st], n); }, 0); };
+    do { max++; sum = filled(max); } while (sum < need && filled(max + 1) > sum);
+    var rule = { need: need, max: max, extra: need - filled(max - 1), cap: cap, states: states };
+    // Ist diese Auswahl (auch eine unvollständige) erlaubt?
+    rule.ok = function (list) {
+      var n = {}, full = 0;
+      list.forEach(function (id) { var st = FR.team(id).bl; n[st] = (n[st] || 0) + 1; });
+      return list.length <= need && Object.keys(n).every(function (st) {
+        if (n[st] === max) full++;
+        return n[st] <= max;
+      }) && full <= rule.extra;
+    };
+    return rule;
+  };
+  FR.picksBalanced = function (season, plan) {
+    return Object.keys(plan.need).every(function (rg) { return FR.pickRule(season, rg, plan).ok((season.picks || {})[rg] || []); });
   };
 
   // ---------- Saison anlegen ----------

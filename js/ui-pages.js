@@ -158,7 +158,7 @@
       var games = cup.rounds[i] ? cup.rounds[i].ties.length : dfl ? FR.dflGames(cup, i) : land2 ? (nm === 'Vorrunde' ? cup.teams.length - P : Math.max(1, P / Math.pow(2, i - vor + 1))) : Math.max(1, Math.round(n0 / Math.pow(2, i)));
       var sl = FR.cupSlotsFor(cup, nm, i, games).slice().sort(function (x, y) { return FR.byKickoff({ wd: x[0], time: x[1] }, { wd: y[0], time: y[1] }); });
       return '<tr><td class="l"><b>' + esc(nm) + '</b></td><td>' + games + '</td><td class="l">' + sl.map(function (s) {
-        if (s[2] === 'offen') return '<a class="tchip k-top" href="#/pokal/dfb/finaltag">Finaltag der Amateure</a>';
+        if (s[2] === 'offen') return '<a class="tchip k-top" href="#/pokal/fda">Finaltag der Amateure</a>';
         return '<span class="tchip k-' + s[2] + '" title="' + esc(KN[s[2]]) + '">' + esc(s[0] + ' ' + s[1]) + ' · ' + s[3] + '×</span>';
       }).join(' ') + (nm === 'Finale' && (dfb || dfl) ? ' <span class="muted">neutral</span>' : '') + '</td><td class="l muted">' + (cup.rounds[i] ? 'ausgelost' : 'noch offen') + '</td></tr>';
     }).join('');
@@ -873,12 +873,12 @@
       list.sort(function (a, b) { return b.y - a.y || a.v.localeCompare(b.v, 'de'); });
       if (list.length) {
         real = sec('Real: Sieger ' + (vb.length > 1 ? 'der Verbandspokale ' + vb.join(', ') : 'des Landespokals') + ' ' + FR.seasonName(list[list.length - 1].y - 1) + '–' + FR.seasonName(list[0].y - 1)) +
-          list.map(function (x) { return full(FR.seasonName(x.y - 1), '<span class="real-win">' + (FR.TEAMS[x.id] ? UI.club(x.id) : esc(x.id)) + (vb.length > 1 ? ' <span class="muted small">' + esc(x.v) + '</span>' : '') + '</span>'); }).join('');
+          list.map(function (x) { return full(FR.seasonName(x.y - 1), '<span class="pairing"><span class="ph">' + (FR.TEAMS[x.id] ? UI.club(x.id) : esc(x.id)) + '</span><span class="pc"><b>–</b></span><span class="pa muted small">Finalgegner nicht erfasst</span></span>'); }).join('');
         note = 'Real nur die Sieger, ohne Endspiel.';
         realNote = 'Real: Landespokalsieger';
       }
     }
-    var table = '<table class="t hist cuphist"><thead><tr><th class="l">Saison</th><th class="c" colspan="3">Sieger – Finalgegner</th></tr></thead><tbody>' +
+    var table = '<table class="t hist cuphist nosort"><colgroup><col class="ch-s"><col><col class="ch-s"><col></colgroup><thead><tr><th class="l">Saison</th><th class="c" colspan="3">Sieger – Finalgegner</th></tr></thead><tbody>' +
       sec('Im Rechner') + (calc || '<tr><td class="l muted" colspan="4">Noch kein Pokalsieger im Rechner.</td></tr>') + real + '</tbody></table>';
     var rows = UI.cupCounts(key, wins).filter(function (r) { return r.calc + r.real > 0; }).sort(function (a, b) {
       return (b.calc + b.real) - (a.calc + a.real) || b.calc - a.calc || a.name.localeCompare(b.name, 'de');
@@ -894,6 +894,8 @@
   UI.pages.pokal = function (route) {
     var season = UI.viewSeason();
     var key = route[1] || 'dfb';
+    // Finaltag der Amateure: eigene Seite neben den Pokalen (alte Links über den DFB-Pokal gehen weiter)
+    if (key === 'fda' || route[2] === 'finaltag') return '<div class="page-head"><h1>Finaltag der Amateure</h1><span class="sub">' + season.name + '</span></div>' + UI.finaltag(season);
     var cup = FR.cupByKey(season, key);
     if (!cup) return '<div class="card"><div class="empty">' + (key === 'dfl' ? 'Den DFL-Pokal gibt es ab der Saison, die nach diesem Stand neu angelegt wird' + (season === FR.current(FR.state) ? ' (' + FR.seasonName(season.year + 1) + ')' : '') + '. In der Saison ' + season.name + ' wird er noch nicht gespielt.' : 'Diesen Pokal gibt es in der Saison ' + season.name + ' nicht.') + '</div></div>';
     var tab = route[2] || 'runden';
@@ -901,9 +903,8 @@
     var champ = FR.cupChampion(cup);
     var head = '<div class="page-head"><h1>' + esc(cup.name) + '</h1><span class="sub">' + season.name + ' · ' + cup.teams.length + ' Teilnehmer</span><span class="grow"></span>' +
       (champ ? '<span class="badge gold" style="background:var(--accent2);padding:6px 12px;border-radius:14px;font-weight:700">Pokalsieger: ' + esc(FR.nameOf(champ)) + '</span>' : '') + '</div>' +
-      '<div class="tabs"><a href="' + base + '/runden" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a>' + (key === 'dfb' ? '<a href="' + base + '/finaltag" class="' + (tab === 'finaltag' ? 'on' : '') + '">Finaltag der Amateure</a>' : '') + '<a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
+      '<div class="tabs"><a href="' + base + '/runden" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a><a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
     if (tab === 'termine') return head + UI.cupTermine(season, cup, route[3]);
-    if (tab === 'finaltag' && key === 'dfb') return head + UI.finaltag(season);
     if (tab === 'quali' && key === 'dfl') return head + UI.dflQuali(season, cup);
     if (tab === 'quali' && key !== 'dfb') return head + UI.landQuali(season, cup);
     if (tab === 'quali' && key === 'dfb') {
@@ -992,7 +993,7 @@
       ' Ist das Halbfinale gespielt, steht das Finale fest. Finale neutral. ' + (cup.v >= 4 ? 'Termine wie im DFB-Pokal: 1. Runde am Wochenende, dann unter der Woche, Finale am Samstag.' : 'Alle Runden unter der Woche.') + '</p>' :
       key === 'dfb' ? '<p class="note">1. Runde: Profitopf (die 32 stärksten, Liga, dann Ansehen) gegen Amateurtopf. Bis zum Halbfinale werden die Amateure (Amateurtopf) zuerst gelost, möglichst gegen einen Profi, und haben immer Heimrecht; Amateur gegen Amateur und Profi gegen Profi: Zufall. Ist das Halbfinale gespielt, steht das Finale fest. Finale neutral in Berlin (zählt weder als Heim- noch als Auswärtsspiel). Topspiele: die Paarungen mit dem meisten Ansehen; regional: kürzeste Anreise.</p>' :
       '<p class="note">Die niedrigere Liga hat immer Heimrecht (Amateure, dann Regionalliga, 4. Liga …), auch im Finale; bei gleicher Liga entscheidet das Los. ' +
-      (cup.v >= 2 ? 'Bis zum Achtelfinale am Wochenende, Viertel- und Halbfinale unter der Woche, das Finale am Finaltag der Amateure (alle Endspiele am selben Samstag, siehe DFB-Pokal). ' : '1. Runde am Wochenende, danach unter der Woche, das Finale am Finaltag der Amateure. ') +
+      (cup.v >= 2 ? 'Bis zum Achtelfinale am Wochenende, Viertel- und Halbfinale unter der Woche, das Finale am Finaltag der Amateure (alle Endspiele am selben Samstag, siehe FdA). ' : '1. Runde am Wochenende, danach unter der Woche, das Finale am Finaltag der Amateure. ') +
       'Ist das Halbfinale gespielt, steht das Finale fest. Der Sieger spielt in der nächsten Saison im DFB-Pokal.</p>';
     return head + upcoming + rounds + rule;
   };

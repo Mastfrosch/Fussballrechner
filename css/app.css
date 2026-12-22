@@ -207,13 +207,6 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .round .card-head .tag { font-size: 12px; color: var(--mute); font-weight: 700; }
 
 /* Auswahl (Saisonabschluss) */
-.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 10px; padding: 6px 14px 12px; }
-.pick { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: 5px; background: transparent; text-align: left; font-weight: 700; min-width: 0; }
-.pick:hover:not(:disabled) { background: var(--soft); }
-.pick.on { background: #fff3e4; border-color: var(--accent); }
-.pick:disabled { opacity: .45; cursor: default; }
-.pick .club-name { flex: 1; }
-.pick small { color: var(--mute); font-weight: 400; }
 details.state { border-top: 1px solid var(--line); }
 details.state summary { padding: 8px 14px; cursor: pointer; font-weight: 700; display: flex; gap: 10px; }
 details.state summary small { color: var(--mute); font-weight: 400; }
@@ -561,8 +554,6 @@ html.wco .fm-top { -webkit-app-region: drag; }
 .dash-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .dash-bar .grow { flex: 1; }
 .w2 .kpi { margin-bottom: 0; }
-.w2 .league-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 900px) { .w2 .league-cards { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); } }
 .kpi.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kpi-list > div { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .kpi-list > div:last-child { border-bottom: 0; }
@@ -596,12 +587,6 @@ html.wco .fm-top { -webkit-app-region: drag; }
 .cup-still + .cup-still { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .cup-still > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .cup-still .crest { width: 26px; height: 26px; flex-basis: 26px; }
-.cup-card.cs1 .cup-still .crest { width: 22px; height: 22px; flex-basis: 22px; }
-.cup-card.cs2 .cup-still .crest { width: 18px; height: 18px; flex-basis: 18px; }
-.cup-card.cs2 .cup-still > div, .cup-card.cs3 .cup-still > div, .cup-card.cs4 .cup-still > div { gap: 4px; margin-top: 4px; }
-.cup-card.cs3 .cup-still .crest { width: 15px; height: 15px; flex-basis: 15px; }
-.cup-card.cs4 .cup-still .crest { width: 12px; height: 12px; flex-basis: 12px; }
-.cup-card.cs3 .cup-still, .cup-card.cs4 .cup-still { margin-top: 8px; }
 .land-grid { display: grid; gap: 0 18px; padding: 4px 14px 10px; }
 .land-grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .land-grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .land-grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .land-row { display: flex; align-items: center; gap: 8px; height: 34px; border-bottom: 1px solid var(--line); color: var(--ink); font-size: 13px; }
@@ -1036,24 +1021,10 @@ body.dash-dragging { cursor: grabbing; }
 .comp-tag.live { background: color-mix(in srgb, var(--green) 16%, #fff); color: #16643f; }
 .t.cuphist td.pair > .real-win { display: flex; justify-content: center; align-items: center; gap: 8px; }
 /* Pokal-Kacheln mit fester Höhe: ist Platz übrig, werden die Wappen größer */
-.cup-card.csg1 .cup-still .crest { width: 32px; height: 32px; flex-basis: 32px; }
-.cup-card.csg2 .cup-still .crest { width: 38px; height: 38px; flex-basis: 38px; }
-.cup-card.csg3 .cup-still .crest { width: 46px; height: 46px; flex-basis: 46px; }
-.cup-card.csg2 .cup-still > div, .cup-card.csg3 .cup-still > div { gap: 8px; }
 /* Start, Ligen: Tordifferenz vor den Punkten; kleinere Kachel: engere Zeilen, 4 + 4 bleiben */
 .lc .row .dif { margin-left: auto; min-width: 34px; text-align: right; font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; }
 .lc .row .dif + .num { margin-left: 0; min-width: 26px; text-align: right; }
 .lc .row .club-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.league-cards.lg-fit1 .lc { padding: 8px 12px; }
-.league-cards.lg-fit1 .lc .row { padding-top: 1px; padding-bottom: 1px; }
-.league-cards.lg-fit1 .lc h3 { margin-bottom: 4px; }
-.league-cards.lg-fit2 .lc { padding: 6px 10px; }
-.league-cards.lg-fit2 .lc .row { padding-top: 0; padding-bottom: 0; font-size: 12px; gap: 6px; }
-.league-cards.lg-fit2 .lc .row .crest { width: 16px; height: 16px; flex-basis: 16px; }
-.league-cards.lg-fit2 .lc h3 { margin-bottom: 2px; font-size: 13px; }
-.league-cards.lg-fit2 .lc .row.cut { margin-top: 5px; }
-.league-cards.lg-fit2 .lc .row.cut::before { top: -3px; }
-.w2 .league-cards.lg-narrow { grid-template-columns: minmax(0, 1fr); }
 /* Rekorde: nur der Rekord, ein Klick zeigt die Top 10 */
 .rec-card { cursor: pointer; }
 .rec-card:not(.open) .rec-t tbody tr:nth-child(n+2) { display: none; }
@@ -1071,3 +1042,77 @@ body.dash-dragging { cursor: grabbing; }
 .legend .nt .muted { white-space: nowrap; }
 .game .home, .game .away { min-width: 0; max-width: 100%; overflow: hidden; }
 .pairing .ph, .pairing .pa { overflow: hidden; }
+
+/* Startseite: Größe der ganzen Seite; Ligen als Pyramide (5 oben, 4 Regionalligen darunter), kompakte Zeilen */
+.dash-size { display: inline-flex; align-items: center; gap: 6px; }
+.dash-size b { min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+.league-cards.pyr { grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 10px; }
+.league-cards.pyr .lc { grid-column: span 4; padding: 8px 12px; min-width: 0; }
+.league-cards.pyr .lc:nth-child(n+6) { grid-column: span 5; }
+.league-cards.pyr .lc h3 { margin-bottom: 4px; }
+.league-cards.pyr .lc .row { padding: 1px 8px; gap: 7px; }
+.league-cards.pyr .lc .row .crest { width: 20px; height: 20px; flex-basis: 20px; }
+.league-cards.pyr .lc .row.cut { margin-top: 7px; }
+.league-cards.pyr .lc .row.cut::before { top: -4px; }
+/* Pokal-Kacheln: Topf oder Liga links, die Wappen rechts daneben */
+.cup-card .cup-still { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 10px; margin-top: 8px; padding-top: 0; border-top: 0; }
+.cup-card .cup-still + .cup-still { margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--line); }
+.cup-card .cup-still > div { margin-top: 0; gap: 5px; }
+.cup-card .cup-still .cs-h { display: flex; flex-direction: column; line-height: 1.25; }
+.cup-card .cup-still .cs-h b { margin-left: 0; }
+.cup-card .card-body { padding-top: 8px; padding-bottom: 10px; }
+.rep-row .tn.d { color: #b02a58; }
+/* Paarungen: das Ergebnis ist überall gleich breit, so stehen die Wappen immer untereinander; n.V. / i.E. klein darunter */
+.pairing .pc { width: 72px; min-width: 72px; }
+.cuphist .pairing .pc { width: 104px; }
+.pairing .pc b { line-height: 1.2; } .pairing .pc small { line-height: 1.2; }
+.t.cuphist { table-layout: fixed; min-width: 760px; }
+.t.cuphist col.ch-s { width: 92px; }
+.t.cuphist td.pair, .t.cuphist td.pair.half { width: auto; }
+.t.cuphist .pa.muted { font-weight: 400; }
+.t.ab-cups td:first-child { width: 270px; }
+/* Verein, Spiele: nicht über die ganze Breite, das Ergebnis genau in der Mitte */
+.club-games-wrap { max-width: 1180px; margin: 0 auto; }
+.club-games-t .c-when { width: 150px; } .club-games-t .c-rd { width: 130px; } .club-games-t .c-res { width: 280px; }
+@media (max-width: 1150px) { .club-games-t .c-when { width: 120px; } .club-games-t .c-rd { width: 100px; } .club-games-t .c-res { width: 60px; } }
+/* Saisonabschluss: Aufsteiger aus den Amateurligen */
+.pk-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.pk-tab { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 2px solid transparent; border-radius: var(--r); background: #fff; box-shadow: var(--shadow); text-align: left; }
+.pk-tab:hover { border-color: #ffd0a3; } .pk-tab.on { border-color: var(--accent); }
+.pk-tab-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pk-cnt { padding: 1px 9px; border-radius: 10px; font-size: 12px; font-weight: 800; background: #fff1e0; color: #a34e00; white-space: nowrap; }
+.pk-tab.done .pk-cnt { background: color-mix(in srgb, var(--green) 16%, #fff); color: #16643f; }
+.pk-tab.bad .pk-cnt { background: color-mix(in srgb, var(--red) 14%, #fff); color: #9b1c1c; }
+.pk-dots { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; }
+.pk-dots i { width: 26px; height: 26px; border: 2px dashed #c9d2dd; border-radius: 50%; }
+.pk-warn { margin: 10px 14px 0; padding: 8px 12px; border-radius: 6px; background: color-mix(in srgb, var(--red) 10%, #fff); color: #9b1c1c; font-weight: 700; }
+.pk-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; padding: 14px; background: var(--soft); border-bottom: 1px solid var(--line); }
+.pk-slot { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 8px; background: #fff; min-width: 0; }
+.pk-slot.free { border: 2px dashed #c9d2dd; background: transparent; color: var(--mute); font-weight: 700; }
+.pk-slot.free span { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #e3e9f0; }
+.pk-slot button { border: 0; background: transparent; font-size: 20px; line-height: 1; color: var(--mute); padding: 4px 6px; border-radius: 5px; } .pk-slot button:hover { background: #fdecea; color: var(--red); }
+.pk-n { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.pk-n b, .pk-n small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pk-n small { color: var(--mute); font-size: 12px; }
+.pk-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 14px; } .pk-tools .field { width: 260px; }
+.pk-cols { display: grid; gap: 12px; padding: 0 14px 14px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pk-cols.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pk-cols.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1400px) { .pk-cols, .pk-cols.n4 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .pk-cols, .pk-cols.n2, .pk-cols.n4, .pk-tabs { grid-template-columns: minmax(0, 1fr); } }
+.pk-col { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; min-width: 0; } .pk-col.has { border-color: var(--accent); } .pk-col.bad { border-color: var(--red); }
+.pk-col-h { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 9px 12px; background: var(--soft); border-bottom: 1px solid var(--line); }
+.pk-col-h b { flex: 1; min-width: 0; } .pk-col-h small { color: var(--mute); white-space: nowrap; }
+.pk-pips { display: inline-flex; gap: 4px; } .pk-pips i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #b9c3cf; } .pk-pips i.on { background: var(--accent); border-color: var(--accent); }
+.pk-list { max-height: 460px; overflow-y: auto; }
+.pk { display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 12px; border: 0; border-bottom: 1px solid var(--line); background: #fff; text-align: left; }
+.pk:hover { background: #f6f8fb; } .pk.on { background: #fff3e4; } .pk.swap .pk-n, .pk.swap .crest, .pk.swap .pk-v { opacity: .55; } .pk.swap:hover > * { opacity: 1 !important; }
+.pk-v { color: var(--mute); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.pk-m { width: 22px; height: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #e8edf3; font-weight: 800; font-size: 13px; }
+.pk:hover .pk-m { background: var(--accent); color: #fff; } .pk.on .pk-m { background: var(--accent); color: #fff; }
+/* DFB-Pokal: je Topf zwei Reihen zu 16; die Reihen verteilen sich auf die Höhe des Fensters */
+.cup-dfb .cup-still > div { max-width: 491px; }
+.cup-card .card-body { display: flex; flex-direction: column; }
+.cup-card .cup-still { flex: 1 1 auto; }
+.cup-card { display: flex; flex-direction: column; } .cup-card > .card-body { flex: 1 1 auto; }
+/* lange Namen mit Zeilen darunter: mit … kürzen statt abschneiden */
+.pairing .club-2l .club-name, .game .club-2l .club-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pairing .club-2l .club-name small, .game .club-2l .club-name small { display: block; overflow: hidden; text-overflow: ellipsis; }

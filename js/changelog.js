@@ -3,6 +3,15 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-22', t: '13:15', titel: 'Startseite verkleinerbar, Aufsteiger je Bundesland, Spiele ausgerichtet', punkte: [
+      'Start: „− / +“ und „Auf eine Seite“; Kacheln lassen sich kleiner ziehen, ohne dass sich der Inhalt verschiebt',
+      'Start: DFB- und DFL-Pokal gleich groß (auch die Wappen), DFL-Pokal nach Ligen',
+      'Saisonabschluss: neue Auswahl der Aufsteiger, gleichmäßig auf die Bundesländer verteilt; Klick tauscht, wenn alles voll ist',
+      'FdA (Finaltag der Amateure) oben neben dem DFL-Pokal',
+      'Siegerlisten aller Pokale im selben Aufbau wie im DFB-Pokal; Wappen und Ergebnis stehen überall untereinander',
+      'Vereinsseite, Spiele: mittig, im Pokal mit Bundesland und Liga, n.V. und i.E. unter dem Ergebnis',
+      'Statistik nachgerechnet: Titel zählen jetzt sofort, wenn sie feststehen; DFL-Pokal auch in der Ruhmeshalle'
+    ] },
     { d: '2026-12-22', t: '03:24', titel: 'DFL-Pokal zufällig, Start, Relegation, Rekorde, schneller', punkte: [
       'DFL-Pokal: Auslosung komplett zufällig (jeder gegen jeden, Heimrecht per Los); Ansehen 20 / 30 / 45 / 65 / 80 / 100 / 140, Sieg +25; „Wer steigt wo ein?“ unter den Tabellen',
       'Start: DFL-Pokal-Kachel dabei; Pokal-Kacheln mit fester Höhe füllen den Platz mit größeren Wappen; Ligen immer erste und letzte vier, mit Tordifferenz',

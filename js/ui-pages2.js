@@ -179,7 +179,7 @@
       FR.leagueGames(season, l.id).forEach(function (g) { if (g.h === id || g.a === id) league.push({ wk: g.wk, d: g.wd, t: g.time, rd: g.md + '. Spieltag', h: g.h, a: g.a, hg: g.hg, ag: g.ag }); });
     });
     Object.keys(season.relegation || {}).forEach(function (k) {
-      season.relegation[k].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) league.push({ wk: season.relWeeks[i], d: m[4], t: m[5], tag: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3] }); });
+      season.relegation[k].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) league.push({ wk: season.relWeeks[i], d: m[4], t: m[5], tag: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3], extra: i && season.relegation[k].ext ? (season.relegation[k].ext.ph != null ? season.relegation[k].ext.ph + ':' + season.relegation[k].ext.pa + ' i.E.' : 'n.V.') : '' }); });
     });
     var cups = [];
     FR.cupList(season).forEach(function (cup) {
@@ -188,13 +188,15 @@
         r.ties.forEach(function (t) {
           if (t.h !== id && t.a !== id) return;
           last = { t: t, name: r.name, final: ri === cup.names.length - 1 };
-          games.push({ wk: cup.weeks[ri], d: t.d, t: t.t, rd: r.name, h: t.h, a: t.a, hg: t.hg, ag: t.ag, score: FR.cupScore(t), w: FR.cupWinner(t) });
+          var lines = {}, pots = UI.potOf(season, cup);
+          [t.h, t.a].forEach(function (x) { lines[x] = [esc(FR.team(x).bl || ''), UI.leagueLabel(season, x, pots)]; });
+          games.push({ wk: cup.weeks[ri], d: t.d, t: t.t, rd: r.name, h: t.h, a: t.a, hg: t.hg, ag: t.ag, w: FR.cupWinner(t), n: !!t.n, lines: lines, extra: t.ph != null ? t.ph + ':' + t.pa + ' i.E.' : t.nv ? 'n.V.' : '' });
         });
       });
       if (!games.length) return;
       var w = FR.cupWinner(last.t);
       var state = !w ? 'noch dabei' : w !== id ? 'Aus ' + (/Runde/.test(last.name) ? 'in der ' : 'im ') + last.name : last.final ? 'Pokalsieger' : 'noch dabei';
-      cups.push({ title: cup.name, state: state, won: w === id && last.final, games: games, ord: cup.key === 'dfb' ? 0 : cup.key === 'dfl' ? 1 : 2 });
+      cups.push({ title: cup.name,  state: state, won: w === id && last.final, games: games, ord: cup.key === 'dfb' ? 0 : cup.key === 'dfl' ? 1 : 2 });
     });
     cups.sort(function (a, b) { return a.ord - b.ord; });
     var rows = function (list) {
@@ -207,7 +209,7 @@
           var r = g.w ? (g.w === id ? 'S' : 'N') : gf > ga ? 'S' : gf < ga ? 'N' : 'U';
           res = '<span class="form"><i class="' + r + '">' + r + '</i></span>';
         }
-        return '<tr><td class="l nowrap muted">' + esc(g.d ? (FR.WD_LONG[g.d] || g.d) + ' ' + (g.t || '') + (g.n ? ' · neutral' : '') : 'Termin offen') + '</td><td class="l">' + (g.tag ? '<span class="comp-tag">' + esc(g.tag) + '</span> ' : '') + esc(g.rd) + '</td><td class="pair">' + UI.pairing(g.h, g.a, g.score || (g.hg == null ? '–:–' : g.hg + ':' + g.ag)) + '</td><td>' + res + '</td></tr>';
+        return '<tr><td class="l nowrap muted">' + esc(g.d ? (FR.WD_LONG[g.d] || g.d) + ' ' + (g.t || '') + (g.n ? ' · neutral' : '') : 'Termin offen') + '</td><td class="l">' + (g.tag ? '<span class="comp-tag">' + esc(g.tag) + '</span> ' : '') + esc(g.rd) + '</td><td class="pair">' + UI.pairing(g.h, g.a, g.hg == null ? '–:–' : g.hg + ':' + g.ag, { lines: g.lines, extra: g.extra }) + '</td><td>' + res + '</td></tr>';
       }).join('');
     };
     var opts = FR.state.seasons.map(function (s) { return '<option value="#/verein/' + id + '/spiele/' + s.year + '"' + (s.year === y ? ' selected' : '') + '>' + s.name + '</option>'; }).reverse().join('');
@@ -220,7 +222,7 @@
     cups.forEach(function (c) {
       html += card(esc(c.title) + ' ' + season.name, '<span class="' + (c.won ? 'badge gold' : 'muted') + '">' + esc(c.state) + '</span>', rows(c.games), '');
     });
-    return html;
+    return '<div class="club-games-wrap">' + html + '</div>';
   };
   UI.clubTabs.bilanz = function (id) {
     var sum = FR.clubSummary(id);
@@ -236,7 +238,7 @@
       b.sp++; b.tg += r.gf; b.gt += r.ga; if (r.res === 'S') b.s++; else if (r.res === 'U') b.u++; else b.n++;
     });
     return '<div class="card"><div class="card-head"><h2>Bilanz nach Wettbewerb</h2><span class="note">Im Pokal zählt ein Elfmeterschießen als Sieg bzw. Niederlage.</span></div><div class="card-body flush"><table class="t"><thead><tr><th class="l">Wettbewerb</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Siegquote</th></tr></thead><tbody>' +
-      sum.map(function (r) { return row(r.name, r); }).join('') + row('Gesamt', tot, true) + row('davon Heim', home, true) + row('davon Auswärts', away) + (neutral.sp ? row('davon neutral (Finale)', neutral) : '') + '</tbody></table></div></div>';
+      sum.map(function (r) { return row(r.name, r); }).join('') + row('Gesamt', tot, true) + row('davon Heim', home, true) + row('davon Auswärts', away) + (neutral.sp ? row('davon neutral (DFB- und DFL-Pokalfinale)', neutral) : '') + '</tbody></table></div></div>';
   };
   // Bilanz als kleiner Balken: Siege grün, Unentschieden grau, Niederlagen rot; dazu die Siegquote
   UI.wdlBar = function (s, u, n, big) {
@@ -785,7 +787,10 @@
       row(2, [tile('L4NO'), tile('L4SW')]) + link([25, 75], [12.5, 37.5, 62.5, 87.5]).replace('H87.5', 'H37.5M62.5 50H87.5') +
       row(4, [tile('RGN'), tile('RGNO'), tile('RGW'), tile('RGS')]) + link([12.5, 37.5, 62.5, 87.5], [50]) +
       row(1, [amTile()]) + '</div>';
-    var cups = FR.cupList(season).map(function (c) { return '<div class="inline" style="padding:3px 0"><span class="muted" style="width:230px">' + esc(c.name) + '</span>' + UI.club(FR.cupChampion(c)) + '<span class="muted">gegen ' + esc(FR.shortName(FR.cupFinalist(c))) + ', ' + esc(FR.cupScoreFor(c.rounds[c.rounds.length - 1].ties[0], FR.cupChampion(c))) + '</span></div>'; }).join('');
+    var cups = '<table class="t hist cuphist ab-cups nosort"><tbody>' + FR.cupList(season).map(function (c) {
+      var f = c.rounds[c.rounds.length - 1].ties[0];
+      return '<tr><td class="l">' + esc(c.name) + '</td><td class="pair">' + UI.finalPairing({ id: FR.cupChampion(c), fin: FR.cupFinalist(c), tie: f, season: season, cup: c }) + '</td></tr>';
+    }).join('') + '</tbody></table>';
     // Ansehen-Vorschau
     var before = FR.ansehenAt(season.year), after = FR.ansehenPreview(season);
     var diffs = FR.TEAM_LIST.map(function (t) { return { id: t.id, b: before[t.id] || 0, a: after[t.id] || 0 }; }).map(function (x) { x.d = x.a - x.b; return x; });
@@ -795,64 +800,103 @@
         return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(x.id) + '</td><td>' + FR.fmt(x.b) + '</td><td>' + FR.fmt(x.a) + '</td><td class="' + (x.d >= 0 ? 'trend-up' : 'trend-down') + '">' + FR.signed(Math.round(x.d)) + '</td></tr>';
       }).join('') + '</tbody></table></div></div>';
     };
-    // Amateur-Aufsteiger
-    season.picks = season.picks || {};
-    var q = (UI.opts.pickQuery || '').toLowerCase();
-    var rep = FR.ansehenAt(season.year);
-    var picks = Object.keys(plan.need).map(function (rg) {
-      var need = plan.need[rg];
-      var chosen = (season.picks[rg] || []).slice();
-      var cand = FR.amateurCandidates(season, rg);
-      var full = chosen.length >= need;
-      var states = FR.L[rg].states.map(function (st) {
-        var ids = cand.filter(function (id) { return FR.team(id).bl === st && (!q || FR.nameOf(id).toLowerCase().indexOf(q) >= 0); })
-          .sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); });
-        if (!ids.length) return '';
-        var nChosen = ids.filter(function (id) { return chosen.indexOf(id) >= 0; }).length;
-        var isOpen = q || UI.opts['open:' + rg + ':' + st];
-        var sum = '<summary data-act="openState" data-state="' + esc(rg + ':' + st) + '">' + esc(st) + ' <small>' + ids.length + ' Vereine' + (nChosen ? ' · ' + nChosen + ' gewählt' : '') + '</small></summary>';
-        if (!isOpen) return '<details class="state">' + sum + '</details>';
-        return '<details class="state" open>' + sum + '<div class="pick-grid">' + ids.map(function (id) {
-          var on = chosen.indexOf(id) >= 0;
-          return '<button class="pick' + (on ? ' on' : '') + '" data-act="pick" data-rg="' + rg + '" data-id="' + id + '"' + (!on && full ? ' disabled' : '') + '>' + UI.crest(id) + '<span class="club-name">' + esc(FR.nameOf(id)) + '</span><small>' + FR.fmt(rep[id]) + '</small></button>';
-        }).join('') + '</div></details>';
-      }).join('');
-      var chips = chosen.map(function (id) { return '<span class="chip">' + UI.crest(id) + esc(FR.nameOf(id)) + '<button data-act="pick" data-rg="' + rg + '" data-id="' + id + '" aria-label="abwählen">×</button></span>'; }).join('');
-      return '<div class="card" style="margin-bottom:12px' + (chosen.length !== need ? ';box-shadow:0 0 0 2px var(--accent) inset' : '') + '"><div class="card-head"><h3>' + esc(FR.L[rg].name) + '</h3><span class="' + (chosen.length === need ? 'trend-up' : 'muted') + '">Gewählt ' + chosen.length + ' von ' + need + '</span>' + (full ? '<span class="note">Zum Tauschen erst einen abwählen.</span>' : '') + '<span class="grow"></span>' +
-        (FR.state.settings.tools ? '<button class="btn small" data-act="autoPick">Automatisch (Test)</button>' : '') + '</div>' + (chips ? '<div class="chips">' + chips + '</div>' : '') + states + '</div>';
-    }).join('');
+    var picks = UI.pickSection(season, plan);
     var ready = plan.complete;
-    return head + '<div class="banner"><div class="grow"><strong>Alle Spiele sind gespielt.</strong><br>Wähle unten die Aufsteiger aus den Amateurligen und starte dann die neue Saison. Erst dann werden Auf- und Abstieg und das Ansehen übernommen.</div>' +
+    return head + '<div class="banner"><div class="grow"><strong>Alle Spiele sind gespielt.</strong><br>Wähle die Aufsteiger aus den Amateurligen und starte dann die neue Saison. Erst dann werden Auf- und Abstieg und das Ansehen übernommen.</div>' +
       '<button class="btn pri" data-act="startNext"' + (ready ? '' : ' disabled') + '>Neue Saison ' + FR.seasonName(season.year + 1) + ' starten</button></div>' +
-      '<h2 style="margin:6px 0 10px">Meister, Auf- und Absteiger</h2>' + cards +
-      '<h2 style="margin:18px 0 10px">Pokalsieger</h2><div class="card"><div class="card-body">' + cups + '</div></div>' +
-      '<h2 style="margin:18px 0 10px">Ansehen</h2><p class="note">So ändert sich das Ansehen, wenn die neue Saison startet.</p><div class="grid cols-2">' + repTable('Top 30 Gewinner', up) + repTable('Top 30 Verlierer', down) + '</div>' +
-      '<h2 id="picks" style="margin:18px 0 10px">Aufsteiger aus den Amateurligen</h2><p class="note">Die Amateurligen (je Bundesland eine) sind das Sammelbecken unter den Regionalligen. Wähle je Regionalliga so viele Vereine aus ihren Bundesländern, wie Plätze frei sind.</p>' +
-      '<div class="inline" style="margin-bottom:12px"><input class="field" placeholder="Verein suchen" data-filter="picks" value="' + esc(UI.opts.pickQuery || '') + '" style="width:280px">' +
-      (FR.openPicks(season) ? '<button class="btn" data-act="fillPicks">Freie Plätze nach Ansehen auffüllen</button><span class="note">Nimmt je Regionalliga die Vereine mit dem meisten Ansehen, deine Auswahl bleibt.</span>' : '') + '</div>' + picks;
+      picks +
+      '<h2 style="margin:22px 0 10px">Meister, Auf- und Absteiger</h2>' + cards +
+      '<h2 style="margin:18px 0 10px">Pokalsieger</h2><div class="card"><div class="card-body flush">' + cups + '</div></div>' +
+      '<h2 style="margin:18px 0 10px">Ansehen</h2><p class="note">So ändert sich das Ansehen, wenn die neue Saison startet.</p><div class="grid cols-2">' + repTable('Top 30 Gewinner', up) + repTable('Top 30 Verlierer', down) + '</div>';
   };
   UI.actions.toPicks = function () { var el = document.getElementById('picks'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  UI.actions.pick = function (b) {
-    var season = FR.current(FR.state);
-    var rg = b.getAttribute('data-rg'), id = b.getAttribute('data-id');
-    var plan = FR.transitionPlan(season);
-    var list = (season.picks[rg] || []).slice();
-    var i = list.indexOf(id);
-    if (i >= 0) list.splice(i, 1); else if (list.length < plan.need[rg]) list.push(id); else return;
-    season.picks[rg] = list;
-    var y = window.scrollY;
-    FR.invalidate(); FR.save(); UI.render(); window.scrollTo(0, y);
+  // ---------- Aufsteiger aus den Amateurligen ----------
+  // Oben die vier Regionalligen mit ihrem Stand, darunter die gewählte: Plätze, dann je Bundesland eine Spalte
+  var PICK_RG = ['RGN', 'RGNO', 'RGW', 'RGS'];
+  UI.pickSection = function (season, plan) {
+    season.picks = season.picks || {};
+    var rep = FR.ansehenAt(season.year), q = (UI.opts.pickQuery || '').trim().toLowerCase();
+    var rules = {}, state = {}, open = 0;
+    PICK_RG.forEach(function (rg) {
+      var list = season.picks[rg] || [], r = rules[rg] = FR.pickRule(season, rg, plan);
+      state[rg] = !r.ok(list) ? 'bad' : list.length === r.need ? 'done' : 'open';
+      open += Math.max(0, r.need - list.length);
+    });
+    var cur = PICK_RG.indexOf(UI.opts.pickRg) >= 0 ? UI.opts.pickRg : PICK_RG.filter(function (rg) { return state[rg] !== 'done'; })[0] || 'RGN';
+    UI.opts.pickRg = cur;
+    var tabs = PICK_RG.map(function (rg) {
+      var list = season.picks[rg] || [], dots = '';
+      for (var i = 0; i < rules[rg].need; i++) dots += list[i] ? UI.crest(list[i]) : '<i></i>';
+      return '<button class="pk-tab ' + state[rg] + (rg === cur ? ' on' : '') + '" data-act="pickRg" data-rg="' + rg + '"><span class="pk-tab-h"><b>' + esc(FR.L[rg].name) + '</b><span class="pk-cnt">' + (state[rg] === 'done' ? '✓ ' : '') + list.length + ' von ' + rules[rg].need + '</span></span><span class="pk-dots">' + dots + '</span></button>';
+    }).join('');
+    var R = rules[cur], chosen = season.picks[cur] || [], per = {};
+    chosen.forEach(function (id) { var st = FR.team(id).bl; per[st] = (per[st] || 0) + 1; });
+    var slots = '';
+    for (var i = 0; i < Math.max(R.need, chosen.length); i++) {
+      var id = chosen[i];
+      slots += id ? '<div class="pk-slot">' + UI.crest(id, 'lg') + '<span class="pk-n"><b>' + esc(FR.nameOf(id)) + '</b><small>' + esc(FR.team(id).bl) + ' · Ansehen ' + FR.fmt(rep[id] || 0) + '</small></span><button data-act="pick" data-rg="' + cur + '" data-id="' + id + '" title="Abwählen" aria-label="' + esc(FR.nameOf(id)) + ' abwählen">×</button></div>'
+        : '<div class="pk-slot free"><span>' + (i + 1) + '</span>Platz frei</div>';
+    }
+    // Regel in einem Satz
+    var nSt = R.states.length, rule = R.need + (R.need === 1 ? ' Platz' : ' Plätze') + ' für ' + nSt + ' Bundesländer: ' +
+      (R.max === 1 ? 'aus jedem höchstens 1 Verein.' : R.extra >= nSt ? 'aus jedem ' + R.max + ' Vereine.' : R.extra === 1 ? 'aus einem ' + R.max + ', aus den anderen je ' + (R.max - 1) + '.' : 'aus ' + R.extra + ' je ' + R.max + ', aus den anderen je ' + (R.max - 1) + '.');
+    if (nSt === 2 && R.extra === 1 && R.max > 1) rule = R.need + ' Plätze für 2 Bundesländer: aus einem ' + R.max + ', aus dem anderen ' + (R.max - 1) + '.';
+    var sort = UI.opts.pickSort || 'rep';
+    var cand = FR.amateurCandidates(season, cur, plan);
+    var cols = R.states.map(function (st) {
+      var cup = season.cups.land && season.cups.land[st], reach = cup ? FR.cupReach(cup) : {};
+      var rank = function (id) { var x = reach[id]; return !x ? -1 : x === 'Sieger' ? 99 : cup.names.indexOf(x); };
+      var ids = cand.filter(function (id) { return FR.team(id).bl === st && (!q || FR.nameOf(id).toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) {
+        var byRep = (rep[b] || 0) - (rep[a] || 0) || FR.nameOf(a).localeCompare(FR.nameOf(b), 'de');
+        return sort === 'name' ? FR.nameOf(a).localeCompare(FR.nameOf(b), 'de') : sort === 'cup' ? rank(b) - rank(a) || byRep : byRep;
+      });
+      var n = per[st] || 0, pips = '';
+      for (var i = 0; i < Math.max(R.max, n); i++) pips += '<i class="' + (i < n ? 'on' : '') + '"></i>';
+      return '<div class="pk-col' + (n ? ' has' : '') + (n > R.max ? ' bad' : '') + '"><div class="pk-col-h"><b>' + esc(st) + '</b><span class="pk-pips" title="' + n + ' gewählt, höchstens ' + R.max + '">' + pips + '</span><small>' + n + ' von max. ' + R.max + '</small></div>' +
+        '<div class="pk-list" data-st="' + esc(st) + '">' + (ids.map(function (id) {
+          var on = chosen.indexOf(id) >= 0, can = on || R.ok(chosen.concat(id));
+          var info = reach[id] ? 'Landespokal: ' + reach[id] : 'nicht im Landespokal';
+          return '<button class="pk' + (on ? ' on' : can ? '' : ' swap') + '" data-act="pick" data-rg="' + cur + '" data-id="' + id + '" title="' + (on ? 'Abwählen' : can ? 'Wählen' : 'Tauschen: ersetzt einen gewählten Verein') + '">' + UI.crest(id) + '<span class="pk-n"><b>' + esc(FR.nameOf(id)) + '</b><small>' + esc(info) + '</small></span><span class="pk-v">' + FR.fmt(rep[id] || 0) + '</span><span class="pk-m">' + (on ? '✓' : can ? '+' : '⇄') + '</span></button>';
+        }).join('') || '<div class="empty">' + (q ? 'Kein Treffer.' : 'Kein Verein.') + '</div>') + '</div></div>';
+    }).join('');
+    var msg = state[cur] === 'bad' ? '<div class="pk-warn">Die Auswahl passt nicht zur Verteilung. Wähle einen Verein ab oder lass sie neu verteilen („Rest auffüllen“).</div>' : '';
+    return '<h2 id="picks" style="margin:6px 0 10px">Aufsteiger aus den Amateurligen' + (open ? ' <span class="muted">noch ' + open + ' offen</span>' : '') + '</h2>' +
+      '<div class="pk-tabs">' + tabs + '</div>' +
+      '<div class="card pk-card"><div class="card-head"><h3>' + esc(FR.L[cur].name) + '</h3><span class="note">' + esc(rule) + '</span><span class="grow"></span>' +
+      '<button class="btn small" data-act="fillPicks" title="Freie Plätze in allen Regionalligen mit den Vereinen mit dem meisten Ansehen füllen">Rest auffüllen (alle Ligen)</button>' + (chosen.length ? '<button class="btn small" data-act="clearPicks" data-rg="' + cur + '">Auswahl leeren</button>' : '') + '</div>' + msg +
+      '<div class="pk-slots">' + slots + '</div>' +
+      '<div class="pk-tools"><input class="field" placeholder="Verein suchen" data-filter="picks" value="' + esc(UI.opts.pickQuery || '') + '"><span class="muted">Sortieren</span>' + UI.seg('pickSort', [['rep', 'Ansehen'], ['cup', 'Landespokal'], ['name', 'Name']], sort) +
+      '<span class="note">+ wählen · ✓ abwählen · ⇄ tauschen</span></div>' +
+      '<div class="pk-cols n' + nSt + '">' + cols + '</div></div>';
   };
-  UI.actions.openState = function (b) {
-    var k = 'open:' + b.getAttribute('data-state');
-    UI.opts[k] = !UI.opts[k];
-    var y = window.scrollY;
+  // Neu zeichnen, ohne dass Seite oder Listen springen
+  function pickRender() {
+    var y = window.scrollY, pos = {}, rg = UI.opts.pickRg;
+    document.querySelectorAll('.pk-list').forEach(function (e) { pos[e.getAttribute('data-st')] = e.scrollTop; });
     UI.render(); window.scrollTo(0, y);
+    if (rg === UI.opts.pickRg) document.querySelectorAll('.pk-list').forEach(function (e) { e.scrollTop = pos[e.getAttribute('data-st')] || 0; });
+  }
+  UI.actions.pickRg = function (b) { UI.opts.pickRg = b.getAttribute('data-rg'); pickRender(); };
+  UI.actions.clearPicks = function (b) { FR.current(FR.state).picks[b.getAttribute('data-rg')] = []; FR.invalidate(); FR.save(); pickRender(); };
+  UI.actions.pick = function (b) {
+    var season = FR.current(FR.state), rg = b.getAttribute('data-rg'), id = b.getAttribute('data-id');
+    var rule = FR.pickRule(season, rg), list = ((season.picks = season.picks || {})[rg] || []).slice(), i = list.indexOf(id);
+    if (i >= 0) list.splice(i, 1);
+    else if (rule.ok(list.concat(id))) list.push(id);
+    else {
+      // voll: der zuletzt gewählte Verein macht Platz, möglichst einer aus demselben Bundesland
+      var st = FR.team(id).bl, fits = list.filter(function (x) { return rule.ok(list.filter(function (y) { return y !== x; }).concat(id)); }).reverse();
+      var out = fits.filter(function (x) { return FR.team(x).bl === st; })[0] || fits[0];
+      if (!out) { UI.toast('Das passt nicht zur Verteilung auf die Bundesländer. Wähle zuerst einen Verein ab.'); return; }
+      list[list.indexOf(out)] = id;
+      UI.toast(FR.nameOf(id) + ' ersetzt ' + FR.nameOf(out));
+    }
+    season.picks[rg] = list;
+    FR.invalidate(); FR.save(); pickRender();
   };
-  UI.actions.autoPick = function () { FR.autoPicks(FR.current(FR.state)); UI.render(); };
   UI.actions.fillPicks = function () {
     var n = FR.fillPicks(FR.current(FR.state));
-    var y = window.scrollY; UI.render(); window.scrollTo(0, y);
+    pickRender();
     UI.toast(n === 1 ? '1 Aufsteiger ergänzt' : n + ' Aufsteiger ergänzt');
   };
   var pickTimer = null;
@@ -860,8 +904,7 @@
     clearTimeout(pickTimer);
     pickTimer = setTimeout(function () {
       UI.opts.pickQuery = el.value;
-      var y = window.scrollY;
-      UI.render(); window.scrollTo(0, y);
+      pickRender();
       var inp = document.querySelector('[data-filter="picks"]');
       if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
     }, 250);

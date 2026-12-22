@@ -37,6 +37,18 @@
         ss.items.push(db ? { id: 'dfl', t: 'dfl', x: db.x, y: db.y + (db.h || 1), w: db.w } : { id: 'dfl', t: 'dfl', x: 0, y: 99, w: 12 });
       }
     }
+    // DFB- und DFL-Pokal einmal gleich groß nebeneinander legen (danach frei verschiebbar, die Größe bleibt gekoppelt)
+    if (st.settings && !st.settings.startCups) {
+      st.settings.startCups = true;
+      var tileOf = function (t) { return ss && Array.isArray(ss.items) ? ss.items.filter(function (it) { return it.t === t; })[0] : null; };
+      var tb = tileOf('dfb'), tl = tileOf('dfl');
+      if (tb && tl) { tb.x = 0; tl.x = 6; tl.y = tb.y; tb.w = tl.w = 6; delete tb.h; delete tl.h; }
+    }
+    // DFL-Pokalfinale: immer auf neutralem Platz
+    st.seasons.forEach(function (x) {
+      var d = x.cups && x.cups.dfl;
+      if (d) d.rounds.forEach(function (r) { if (r.name === 'Finale') r.ties.forEach(function (t) { t.n = true; }); });
+    });
     st.seasons.forEach(function (season, si) {
       var rep = null, prev = si > 0 ? st.seasons[si - 1] : null;
       // DFL-Pokal: in der Form mit Vorrunde (v = 3) heißen die Runden jetzt 1., 2., 3. Runde (gleicher Ablauf)
@@ -268,14 +280,16 @@
     FR.simRelegation(season);
     FR.simCups(season);
   };
-  // Offene Plätze der Amateur-Aufsteiger nach Ansehen auffüllen, schon Gewähltes bleibt. Liefert die Zahl der neuen.
+  // Offene Plätze der Amateur-Aufsteiger nach Ansehen auffüllen, gleichmäßig auf die Bundesländer verteilt. Schon Gewähltes
+  // bleibt, soweit es zur Verteilung passt. Liefert die Zahl der neuen.
   FR.fillPicks = function (season) {
     var plan = FR.transitionPlan(season), rep = FR.ansehenAt(season.year), n = 0;
     season.picks = season.picks || {};
     Object.keys(plan.need).forEach(function (rg) {
-      var list = (season.picks[rg] || []).filter(function (id) { return FR.TEAMS[id]; }).slice(0, plan.need[rg]);
-      FR.amateurCandidates(season, rg).sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); }).forEach(function (id) {
-        if (list.length < plan.need[rg] && list.indexOf(id) < 0) { list.push(id); n++; }
+      var rule = FR.pickRule(season, rg, plan), list = [];
+      (season.picks[rg] || []).forEach(function (id) { if (FR.TEAMS[id] && rule.ok(list.concat(id))) list.push(id); });
+      FR.amateurCandidates(season, rg, plan).sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); }).forEach(function (id) {
+        if (list.length < rule.need && list.indexOf(id) < 0 && rule.ok(list.concat(id))) { list.push(id); n++; }
       });
       season.picks[rg] = list;
     });
@@ -289,13 +303,5 @@
     return n;
   };
   // Test: Amateur-Aufsteiger automatisch nach Ansehen wählen
-  FR.autoPicks = function (season) {
-    var plan = FR.transitionPlan(season), rep = FR.ansehenAt(season.year);
-    season.picks = season.picks || {};
-    Object.keys(plan.need).forEach(function (rg) {
-      season.picks[rg] = FR.amateurCandidates(season, rg).sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); }).slice(0, plan.need[rg]);
-    });
-    FR.invalidate();
-    FR.save();
-  };
+  FR.autoPicks = function (season) { season.picks = {}; FR.fillPicks(season); };
 })(globalThis.FR = globalThis.FR || {});

@@ -160,9 +160,11 @@
   };
 
   // Spielpaarung in Tabellen: Name Wappen 2:1 Wappen Name, das Ergebnis immer in der Mitte
+  // o.lines: { Verein: [Zeilen unter dem Namen] }, o.extra: klein unter dem Ergebnis (n.V., 4:3 i.E.)
   UI.pairing = function (h, a, score, o) {
     o = o || {};
-    return '<span class="pairing"><span class="ph">' + UI.club(h, o) + '</span><span class="pc"><b>' + esc(score) + '</b>' + (o.extra ? '<small>' + esc(o.extra) + '</small>' : '') + '</span><span class="pa">' + UI.club(a, o) + '</span></span>';
+    var side = function (id) { return o.lines && o.lines[id] ? UI.clubLines(id, o.lines[id]) : UI.club(id, o); };
+    return '<span class="pairing"><span class="ph">' + side(h) + '</span><span class="pc"><b>' + esc(score) + '</b>' + (o.extra ? '<small>' + esc(o.extra) + '</small>' : '') + '</span><span class="pa">' + side(a) + '</span></span>';
   };
 
   // Ergebnis teilen: "1:1, 4:3 i.E." -> groß "1:1", klein "4:3 i.E."
@@ -176,15 +178,15 @@
     var sc = UI.splitScore(score);
     return '<span class="pairing"><span class="ph">' + UI.realClub(hName, hId) + '</span><span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span><span class="pa">' + UI.realClub(aName, aId) + '</span></span>';
   };
-  // Endspiel in den Siegerlisten: Liga der Saison klein außen am Namen; im DFB-Pokal das Bundesland unter dem Namen
-  // und die Liga in der Farbe des Topfs, im Landespokal ohne Bundesland
+  // Endspiel in den Siegerlisten, in allen Pokalen gleich: unter dem Namen Bundesland und Liga der Saison (im DFB-Pokal
+  // in der Farbe des Topfs)
   UI.finalPairing = function (w, noPots) {
     var sc = UI.splitScore(FR.cupScoreFor(w.tie, w.id));
     if (!w.season || !w.cup) return UI.pairing(w.id, w.fin, sc[0], { extra: sc[1] });
-    var dfb = !FR.isLand(w.cup), pots = UI.potOf && !noPots ? UI.potOf(w.season, w.cup) : null;
+    var pots = UI.potOf && !noPots ? UI.potOf(w.season, w.cup) : null;
     var side = function (id, home) {
       var lg = UI.leagueLabel(w.season, id, pots);
-      return '<span class="' + (home ? 'ph' : 'pa') + ' lgside">' + UI.clubLines(id, dfb ? [esc(FR.team(id).bl || ''), lg] : [lg]) + '</span>';
+      return '<span class="' + (home ? 'ph' : 'pa') + ' lgside">' + UI.clubLines(id, [esc(FR.team(id).bl || ''), lg]) + '</span>';
     };
     return '<span class="pairing">' + side(w.id, true) + '<span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span>' + side(w.fin, false) + '</span>';
   };
@@ -286,7 +288,8 @@
       var s = UI.viewSeason();
       var ct = function (key) { var t = route[2]; return t && TAB_OK.pokal(key, t) ? '/' + t : ''; };
       sub = '<a href="#/pokal/dfb' + ct('dfb') + '" class="' + (route[1] === 'dfb' || !route[1] ? 'on' : '') + '">DFB-Pokal</a>' +
-        '<a href="#/pokal/dfl' + ct('dfl') + '" class="' + (route[1] === 'dfl' ? 'on' : '') + (s.cups.dfl ? '' : ' soon') + '"' + (s.cups.dfl ? '' : ' title="Ab der nächsten neuen Saison"') + '>DFL-Pokal</a><span class="sep"></span>' +
+        '<a href="#/pokal/dfl' + ct('dfl') + '" class="' + (route[1] === 'dfl' ? 'on' : '') + (s.cups.dfl ? '' : ' soon') + '"' + (s.cups.dfl ? '' : ' title="Ab der nächsten neuen Saison"') + '>DFL-Pokal</a>' +
+        '<a href="#/pokal/fda" class="' + (route[1] === 'fda' ? 'on' : '') + '" title="Finaltag der Amateure: alle Landespokal-Endspiele">FdA</a><span class="sep"></span>' +
         FR.STATES.filter(function (st) { return s.cups.land && s.cups.land[st]; }).map(function (st) {
           return '<a href="#/pokal/' + encodeURIComponent(st) + ct(st) + '" class="' + (route[1] === st ? 'on' : '') + '">' + esc(st) + '</a>';
         }).join('');
@@ -314,7 +317,7 @@
   UI.lastTab = {}; UI.lastHash = {};
   var TAB_OK = {
     liga: function (id, t) { return (UI.LEAGUE_TAB_KEYS || []).indexOf(t) >= 0; },
-    pokal: function (key, t) { return ['runden', 'termine', 'teilnehmer', 'quali', 'sieger'].indexOf(t) >= 0 || (t === 'finaltag' && key === 'dfb'); },
+    pokal: function (key, t) { return ['runden', 'termine', 'teilnehmer', 'quali', 'sieger'].indexOf(t) >= 0; },
     verein: function (id, t) { return (UI.CLUB_TAB_KEYS || []).indexOf(t) >= 0; }
   };
   var TAB_DEF = { liga: 'tabelle', pokal: 'runden', verein: 'uebersicht' };
@@ -424,7 +427,7 @@
     if (!FR.progress(cur).done) { UI.toast('Erst wenn alle Spiele gespielt sind'); return; }
     if (!FR.transitionPlan(cur).complete) {
       var open = FR.openPicks(cur), next = FR.seasonName(cur.year + 1);
-      if (!open) { UI.go('#/abschluss'); UI.toast('Bei den Aufsteigern aus den Amateurligen stimmt die Zahl nicht'); return; }
+      if (!open) { UI.go('#/abschluss'); UI.toast('Bei den Aufsteigern aus den Amateurligen passt die Verteilung auf die Bundesländer nicht'); return; }
       UI.confirm('Saison ' + next + ' starten?', (open === 1 ? 'Ein Aufsteiger' : open + ' Aufsteiger') + ' aus den Amateurligen ' + (open === 1 ? 'ist' : 'sind') + ' noch nicht gewählt. Die freien Plätze werden mit den Vereinen mit dem meisten Ansehen aufgefüllt. Selbst wählen kannst du im Saisonabschluss.',
         'Auffüllen und starten', function () { FR.fillPicks(cur); UI.startNextSeason(); }, function () {});
       return;
