@@ -1,22 +1,18 @@
-/* Fußballrechner – Farben: Whitemode (hell, nicht weiß) und Darkmode (dunkel, nicht schwarz).
+/* Fußballrechner – Farben (hell, nicht weiß).
    Im Stylesheet stehen statt fester Farben Variablen, deren Name die Farbe auf weißem Grund nennt:
-     --b-f1f4f8 Fläche, --l-c9d2dd Linie, --t-3d4a5c Schrift, --p-9b1c1c-fdecea Schrift auf einer getönten Fläche,
+     --b-f1f4f8 Fläche, --l-c9d2dd Linie, --t-3d4a5c Schrift, --p-9b1c1c_fdecea Schrift auf einer getönten Fläche,
      --k-green-13 Farbe zu 13 % über der Kachel, --m-222222 / --mt-8a8a8a Fläche und Schrift im Hauptmenü.
-   Daraus rechnet FR.farben.css() für jede Wahl die passenden Werte aus; Schrift bekommt immer genug Kontrast.
-   Die Liste der Namen (und die Whitemode-Werte in css/app.css) schreibt tools/farben.js. */
+   F.css() rechnet daraus die Werte passend zu F.TON aus; Schrift bekommt immer genug Kontrast.
+   Die Liste der Namen und die fertigen Werte in css/app.css schreibt tools/farben.js. */
 (function (FR) {
   'use strict';
   var F = FR.farben = {};
-  F.LISTE = [/*LISTE*/'b-9fd0b0', 'b-b9c3cf', 'b-b9c4d2', 'b-c9d1db', 'b-c9d2de', 'b-cfe0f6', 'b-d3dbe6', 'b-dbe3ee', 'b-dbe8f8', 'b-dcefe3', 'b-e1f3e8', 'b-e3e9f0', 'b-e4eefa', 'b-e6eaf0', 'b-e6ebf1', 'b-e6eefc', 'b-e8edf3', 'b-e8f6ef', 'b-e9edf2', 'b-eaf1fa', 'b-eef1f5', 'b-eef2f6', 'b-eef8f1', 'b-f1f4f8', 'b-f3e8fb', 'b-f6f7f9', 'b-f6f8fb', 'b-f8e3a6', 'b-f8fafc', 'b-fbd9b8', 'b-fbeceb', 'b-fbefc7', 'b-fbf1d4', 'b-fbfcfe', 'b-fdd9c2', 'b-fde2e0', 'b-fde3cc', 'b-fde9d6', 'b-fdecea', 'b-ffefc7', 'b-fff1cc', 'b-fff1e0', 'b-fff3e4', 'b-fff4ea', 'b-fff7e6', 'b-fff7ec', 'b-fff7ef', 'b-fffdf2', 'k-f2c200-16', 'k-f2c200-24', 'k-f2c200-28', 'k-f2c200-30', 'k-ff7a00-12', 'k-green-13', 'k-green-14', 'k-green-16', 'k-red-10', 'k-red-11', 'k-red-13', 'k-red-14', 'k-z-cl-13', 'k-z-ecl-13', 'k-z-el-13', 'l-b9c3cf', 'l-b9d8c3', 'l-c3cdd9', 'l-c4ceda', 'l-c9d2dd', 'l-c9d2de', 'l-c9dcf2', 'l-d5dce5', 'l-d5dce6', 'l-dfe5ec', 'l-e3e8ee', 'l-eef1f5', 'l-f1dfa6', 'l-ffd0a3', 'm-000000', 'm-0b0b0b', 'm-0d0d0d', 'm-111111', 'm-121212', 'm-141414', 'm-161616', 'm-1b1b1b', 'm-1d1d1d', 'm-1e1e1e', 'm-222222', 'm-242424', 'm-262626', 'm-2c2c2c', 'm-343434', 'm-4a4a4a', 'mt-5a5a5a', 'mt-5f5f5f', 'mt-6d6d6d', 'mt-7a7a7a', 'mt-8a8a8a', 'mt-8f8f8f', 'mt-9a9a9a', 'mt-b5b5b5', 'mt-bdbdbd', 'mt-c9c9c9', 'mt-cfcfcf', 'mt-d1d1d1', 'mt-e8e8e8', 'mt-ececec', 'mt-ffffff', 'p-16643f_green-16', 'p-17673a_dcefe3', 'p-1d4f86_cfe0f6', 'p-1d4f86_dbe8f8', 'p-1f6b3e_e1f3e8', 'p-24578f_e4eefa', 'p-2b4f8a_e6eefc', 'p-3d4a5c_eef1f5', 'p-3d4a5c_eef2f6', 'p-3d4a5c_f6f8fb', 'p-4b5869_f6f7f9', 'p-4b596b_e6eaf0', 'p-4b596b_eef1f5', 'p-5a6778_f6f8fb', 'p-5b3a7a_f3e8fb', 'p-6a7686_eef1f5', 'p-6b4f00_f2c200-28', 'p-6b4f00_f8e3a6', 'p-6b4f00_fbefc7', 'p-7d5d07_fbf1d4', 'p-8a4300_fbd9b8', 'p-8a4300_fde3cc', 'p-8a5a00_fff1cc', 'p-8a5a00_fff7e6', 'p-9a4a00_fde9d6', 'p-9b1c1c_red-10', 'p-9b1c1c_red-13', 'p-9b1c1c_red-14', 'p-9b2c22_fde2e0', 'p-9b2c22_fdecea', 'p-a34e00_fff1e0', 'p-accent_fff4ea', 'p-mute_f1f4f8', 'p-mute_f6f8fb', 'p-red_fdecea', 't-1d3b6e', 't-237a43', 't-3aa66a', 't-3d4a5c', 't-4a5f7a', 't-4b5663', 't-4b596b', 't-6b7684', 't-6b7a8c', 't-7f93b2', 't-8a4300', 't-8e44ad', 't-9a4a00', 't-9aa6b4', 't-a07800', 't-a9b4c2', 't-aab4bf', 't-b02a58', 't-b08800', 't-b5c0cc', 't-b9c2cc', 't-c0392b', 't-c3cbd4', 't-c8d0d8', 't-e06400', 'x-accent', 'x-blue', 'x-green', 'x-red', 'x-z-cl', 'x-z-ecl', 'x-z-el'/*ENDE*/];
+  F.LISTE = [/*LISTE*/'b-9fd0b0', 'b-b9c3cf', 'b-b9c4d2', 'b-c9d1db', 'b-c9d2de', 'b-cfe0f6', 'b-d3dbe6', 'b-dbe3ee', 'b-dbe8f8', 'b-dcefe3', 'b-e1f3e8', 'b-e3e9f0', 'b-e4eefa', 'b-e6eaf0', 'b-e6ebf1', 'b-e6eefc', 'b-e8edf3', 'b-e8f6ef', 'b-e9edf2', 'b-eaf1fa', 'b-eef1f5', 'b-eef2f6', 'b-eef8f1', 'b-f1f4f8', 'b-f3e8fb', 'b-f6f7f9', 'b-f6f8fb', 'b-f8e3a6', 'b-f8fafc', 'b-fbd9b8', 'b-fbeceb', 'b-fbefc7', 'b-fbf1d4', 'b-fbfcfe', 'b-fdd9c2', 'b-fde2e0', 'b-fde3cc', 'b-fde9d6', 'b-fdecea', 'b-ffefc7', 'b-fff1cc', 'b-fff1e0', 'b-fff3e4', 'b-fff4ea', 'b-fff7e6', 'b-fff7ec', 'b-fff7ef', 'b-fffdf2', 'k-f2c200-16', 'k-f2c200-24', 'k-f2c200-28', 'k-f2c200-30', 'k-ff7a00-12', 'k-green-13', 'k-green-14', 'k-green-16', 'k-red-10', 'k-red-11', 'k-red-13', 'k-red-14', 'k-z-cl-13', 'k-z-ecl-13', 'k-z-el-13', 'l-b9c3cf', 'l-b9d8c3', 'l-c3cdd9', 'l-c4ceda', 'l-c9d2dd', 'l-c9d2de', 'l-c9dcf2', 'l-d5dce5', 'l-d5dce6', 'l-dfe5ec', 'l-e3e8ee', 'l-eef1f5', 'l-f1dfa6', 'l-ffd0a3', 'm-000000', 'm-0b0b0b', 'm-0d0d0d', 'm-111111', 'm-121212', 'm-141414', 'm-1b1b1b', 'm-1d1d1d', 'm-1e1e1e', 'm-222222', 'm-242424', 'm-262626', 'm-2c2c2c', 'm-343434', 'm-4a4a4a', 'mt-5a5a5a', 'mt-5f5f5f', 'mt-6d6d6d', 'mt-7a7a7a', 'mt-8a8a8a', 'mt-8f8f8f', 'mt-9a9a9a', 'mt-b5b5b5', 'mt-bdbdbd', 'mt-c9c9c9', 'mt-cfcfcf', 'mt-d1d1d1', 'mt-e8e8e8', 'mt-ececec', 'mt-ffffff', 'p-16643f_green-16', 'p-17673a_dcefe3', 'p-1d4f86_cfe0f6', 'p-1d4f86_dbe8f8', 'p-1f6b3e_e1f3e8', 'p-24578f_e4eefa', 'p-2b4f8a_e6eefc', 'p-3d4a5c_eef1f5', 'p-3d4a5c_eef2f6', 'p-3d4a5c_f6f8fb', 'p-4b5869_f6f7f9', 'p-4b596b_e6eaf0', 'p-4b596b_eef1f5', 'p-5a6778_f6f8fb', 'p-5b3a7a_f3e8fb', 'p-6a7686_eef1f5', 'p-6b4f00_f2c200-28', 'p-6b4f00_f8e3a6', 'p-6b4f00_fbefc7', 'p-7d5d07_fbf1d4', 'p-8a4300_fbd9b8', 'p-8a4300_fde3cc', 'p-8a5a00_fff1cc', 'p-8a5a00_fff7e6', 'p-9a4a00_fde9d6', 'p-9b1c1c_red-10', 'p-9b1c1c_red-13', 'p-9b1c1c_red-14', 'p-9b2c22_fde2e0', 'p-9b2c22_fdecea', 'p-a34e00_fff1e0', 'p-accent_fff4ea', 'p-mute_f1f4f8', 'p-mute_f6f8fb', 'p-red_fdecea', 't-1d3b6e', 't-237a43', 't-3aa66a', 't-3d4a5c', 't-4a5f7a', 't-4b5663', 't-4b596b', 't-6b7684', 't-6b7a8c', 't-7f93b2', 't-8a4300', 't-8e44ad', 't-9a4a00', 't-9aa6b4', 't-a07800', 't-a9b4c2', 't-aab4bf', 't-b02a58', 't-b08800', 't-b5c0cc', 't-b9c2cc', 't-c0392b', 't-c3cbd4', 't-c8d0d8', 't-e06400', 'x-accent', 'x-blue', 'x-green', 'x-red', 'x-z-cl', 'x-z-ecl', 'x-z-el'/*ENDE*/];
   F.PALETTE = { green: '#1e8a4b', red: '#c33a2c', blue: '#2b6db0', violet: '#7656c2', amber: '#d98a00', accent: '#ff7a00', accent2: '#ffb000',
     navy: '#0e1f33', navy2: '#17324f', navy3: '#22466d', 'z-champ': '#d4a300', 'z-cl': '#2b6db0', 'z-el': '#e06400', 'z-ecl': '#17703f' };
   // bg = Seite, card = Kacheln und Tabellen, bar = Leiste oben, menu = Hauptmenü
-  var MODI = {
-    hell: { bg: '#e2e7ed', card: '#f5f7f9', bar: '#f0f3f6', menu: '#e9edf2' },
-    dunkel: { bg: '#1b232e', card: '#252f3c', bar: '#202935', menu: '#1b232e' }
-  };
+  F.TON = { bg: '#e2e7ed', card: '#f5f7f9', bar: '#f0f3f6', menu: '#e9edf2' };
 
-  F.MODI = MODI;
   function rgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
   function hex(c) { return '#' + c.map(function (v) { return ('0' + Math.max(0, Math.min(255, Math.round(v))).toString(16)).slice(-2); }).join(''); }
   function mix(a, b, t) { var x = rgb(a), y = rgb(b); return hex(x.map(function (v, i) { return v + (y[i] - v) * t; })); }
@@ -107,36 +103,13 @@
   function block(sel, v, extra) {
     return sel + '{' + Object.keys(v).map(function (k) { return '--' + k + ':' + v[k]; }).join(';') + (extra || '') + '}';
   }
-  F.colors = function () { return MODI[F.mode()]; };
-  // Alle Variablen eines Modus als CSS; der Whitemode steht so schon im Stylesheet (tools/farben.js)
-  F.css = function (mode) {
-    var c = MODI[mode];
-    return block(mode === 'hell' ? ':root' : ':root:root', Object.assign({ bg: c.bg }, vars(c.card, [c.bg], F.PALETTE), menu(c.menu)),
-      ';color-scheme:' + (lum(F.ink(c.card)) > 0.5 ? 'dark' : 'light'));
+  // Alle Variablen als CSS (steht fertig im Stylesheet)
+  F.css = function () {
+    var c = F.TON;
+    return block(':root', Object.assign({ bg: c.bg }, vars(c.card, [c.bg], F.PALETTE), menu(c.menu)), ';color-scheme:light');
   };
 
-  // ---------- Wahl merken und anwenden (gilt für dieses Gerät, nicht für den Spielstand) ----------
-  var KEY = 'fussballrechner-design', CSS = 'fussballrechner-design-css';
-  F.mode = function () {
-    if (F.now) return F.now;
-    var d; try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
-    return (F.now = d && d.mode === 'dunkel' ? 'dunkel' : 'hell');
-  };
-  F.apply = function () {
-    if (!globalThis.document || !document.head) return;
-    var m = F.mode(), css = m === 'hell' ? '' : F.css(m), el = document.getElementById('design');
-    if (!el) { el = document.createElement('style'); el.id = 'design'; }
-    document.head.appendChild(el); // nach dem Stylesheet
-    el.textContent = css;
-    document.documentElement.setAttribute('data-design', m);
-    try { localStorage.setItem(CSS, css); } catch (e) { /* egal */ }
-  };
-  F.set = function (mode) {
-    F.now = mode === 'dunkel' ? 'dunkel' : 'hell';
-    try { localStorage.setItem(KEY, JSON.stringify({ mode: F.now })); } catch (e) { /* egal */ }
-    F.apply();
-  };
   // Farbe für Linien und farbige Schrift, die im Skript entsteht
-  F.line = function (c) { return F.readable(c, [F.colors().card], 2.4); };
-  F.text = function (c) { return F.readable(c, [F.colors().card], 4.5); };
+  F.line = function (c) { return F.readable(c, [F.TON.card], 2.4); };
+  F.text = function (c) { return F.readable(c, [F.TON.card], 4.5); };
 })(globalThis.FR = globalThis.FR || {});

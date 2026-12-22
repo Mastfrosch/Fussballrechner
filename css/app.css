@@ -1151,37 +1151,20 @@ body.dash-dragging { cursor: grabbing; }
 .gg.sun { column-gap: 3px; color: var(--mute); } .gg.sun i { color: var(--ink); }
 .card.narrow.w13 { max-width: 1300px; }
 .rep-t th { white-space: nowrap; }
-/* Design-Wahl oben rechts im Hauptmenü */
-.fm-top .grow { flex: 1; }
-.design-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--m-161616); border: 1px solid var(--m-2c2c2c); }
-.design-seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: none; font-size: 13px; font-weight: 700; cursor: pointer; }
-.fm-top .design-seg button, .fm-color .design-seg button { color: var(--mt-b5b5b5); }
-.fm-top .design-seg button:hover, .fm-color .design-seg button:hover { color: var(--mt-ffffff); }
-.fm-top .design-seg button.on, .fm-color .design-seg button.on { background: var(--m-343434); color: var(--mt-ffffff); }
-.design-seg button:focus-visible { outline: 2px solid var(--club-hi, var(--accent)); }
 html.wco .fm-top { z-index: 41; padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px); }
 html.wco .fm-top :is(button, a) { -webkit-app-region: no-drag; }
 /* Neu im Rechner: die ganze Fläche führt zu allen Änderungen */
 .fm-news a.menu-news { cursor: pointer; transition: border-color .12s; }
 .fm-news a.menu-news:hover, .fm-news a.menu-news:focus-visible { border-color: var(--club-hi, var(--accent)); outline: none; }
 .fm-news .news-all { flex: none; font-size: 12.5px; font-weight: 700; color: var(--club-hi, var(--accent)); }
-/* Schalter in der Leiste oben: durchscheinend, passt damit zu jeder Leistenfarbe */
-#top .design-seg { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); }
-#top .design-seg button { height: 24px; padding: 0 10px; font-size: 12.5px; color: #fff; }
-#top .design-seg button.on { background: rgba(255, 255, 255, .2); }
-html.bar-light #top .design-seg { background: rgba(0, 0, 0, .05); border-color: rgba(0, 0, 0, .14); }
-html.bar-light #top .design-seg button { color: #1d232b; }
-html.bar-light #top .design-seg button.on { background: rgba(0, 0, 0, .13); }
-/* Vereinskopf, Hinweisbalken und Zwischenzeilen: getönte Kachel statt Dunkelblau, passt zu beiden Modi */
+/* Vereinskopf, Hinweisbalken und Zwischenzeilen: getönte Kachel statt Dunkelblau, passt zum Rest */
 .club-hero.club-hero, .banner.banner { background: linear-gradient(100deg, color-mix(in srgb, var(--blue) 20%, var(--card)), color-mix(in srgb, var(--blue) 8%, var(--card))); color: var(--ink); box-shadow: var(--shadow); }
 .club-hero.club-hero :is(small, .facts, .muted) { color: var(--mute); } .club-hero.club-hero .facts b { color: var(--ink); }
 .club-hero.club-hero .badge:not(.gold) { background: var(--card); color: var(--ink); }
 .banner.banner .btn:not(.pri) { background: var(--card); border-color: var(--line); color: var(--ink); }
 .t.hist.hist tr.sec:not(.real) td { background: color-mix(in srgb, var(--blue) 20%, var(--card)); color: var(--ink); }
 .t.hist.hist tr.sec.real td { background: color-mix(in srgb, var(--mute) 22%, var(--card)); color: var(--ink); }
-/* schmales Fenster: Sonne und Mond statt Text */
-.design-seg i { display: none; font-style: normal; font-size: 15px; line-height: 1; }
-@media (max-width: 1720px) { #top .design-seg i { display: inline; } #top .design-seg span { display: none; } }
+
 .pick { background: transparent; border-color: transparent; }
 /* Zurück und Vor in der Leiste */
 #top .hist-btn { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); color: #fff; }
@@ -1197,12 +1180,12 @@ img.crest.g-bg, .club-hero img.crest.xl.g-bg.g-bg { box-sizing: border-box; padd
 .club-hero img.crest.xl.g-bg.g-bg { padding: 8px; border-radius: 12px; }
 /* Hauptmenü → Wappen */
 .wp-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.fm .wp-row { display: grid; grid-template-columns: minmax(0, 1fr) 290px 290px; align-items: center; gap: 18px; padding: 6px 0; border-bottom: 1px solid var(--m-1e1e1e); content-visibility: auto; contain-intrinsic-size: auto 61px; }
+.fm .wp-row { display: grid; grid-template-columns: minmax(0, 1fr) 290px; align-items: center; gap: 18px; padding: 6px 0; border-bottom: 1px solid var(--m-1e1e1e); content-visibility: auto; contain-intrinsic-size: auto 61px; }
 .fm .wp-head { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--mt-9a9a9a); content-visibility: visible; }
 .wp-name { min-width: 0; } .wp-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fm .wp-name small { font-size: 12px; color: var(--mt-8f8f8f); }
 .wp-side { display: flex; align-items: center; gap: 12px; }
-.wp-view { display: flex; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(128, 128, 128, .35); }
+.wp-view { background: var(--card); display: flex; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(128, 128, 128, .35); }
 .fm .fm-sec h3.wp-land { margin: 20px 0 4px; font-size: 14px; } .wp-land span { opacity: .6; font-weight: 400; }
 .wp-opts { display: flex; align-items: center; gap: 6px; flex: none; }
 .wp-opts button, .wp-opts input { width: 28px; height: 28px; box-sizing: border-box; padding: 0; border-radius: 6px; border: 1px solid rgba(128, 128, 128, .6); cursor: pointer; }
@@ -1369,7 +1352,6 @@ img.crest.g-bg, .club-hero img.crest.xl.g-bg.g-bg { box-sizing: border-box; padd
   --m-111111:#dee2e8;
   --m-121212:#dde1e7;
   --m-141414:#dce0e6;
-  --m-161616:#dadfe5;
   --m-1b1b1b:#d7dce2;
   --m-1d1d1d:#d6dae0;
   --m-1e1e1e:#d5dae0;

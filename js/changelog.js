@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-22', t: '23:00', titel: 'Darkmode entfernt, Wappen nachgebessert', punkte: [
+      'Der Darkmode und der Umschalter sind weg, es gibt nur noch das helle Aussehen',
+      'Rund 100 Wappen nachgebessert: bei Bayer Leverkusen ist das Weiß an den Löwen weg, auch Köln, Bielefeld, Paderborn, Altona 93 und viele runde Wappen sind jetzt sauber',
+      'Hauptmenü → Wappen: eine Einstellung je Verein'
+    ] },
     { d: '2026-12-22', t: '20:38', titel: 'Alle Wappen überarbeitet', punkte: [
       'Alle 2.291 Wappen doppelt so groß gespeichert (192 statt 96 Pixel), dadurch überall scharf',
       'Rund 1.300 Wappen neu ausgeschnitten: keine weißen Ecken, keine Krümel, fehlendes Weiß im Wappen ist wieder da',

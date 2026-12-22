@@ -11,9 +11,9 @@
   };
 
   // ---------- Bausteine ----------
-  // Eigener kleiner Hintergrund eines Wappens (Hauptmenü → Wappen), je für Whitemode und Darkmode; ohne Wahl keiner
+  // Eigener kleiner Hintergrund eines Wappens (Hauptmenü → Wappen), ohne Wahl keiner
   UI.crestBg = function (id) {
-    var w = FR.state && FR.state.settings.wappen, m = w && w[FR.farben.mode()], c = m && m[id];
+    var w = FR.state && FR.state.settings.wappen, m = w && w.hell, c = m && m[id];
     return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '';
   };
   UI.crest = function (id, cls) {
@@ -310,7 +310,7 @@
       '<span class="hist-nav"><button class="hist-btn" data-act="navBack" title="Zurück (Alt + ←)"' + (canB ? '' : ' disabled') + '>‹</button>' +
       '<button class="hist-btn" data-act="navFwd" title="Vor (Alt + →)"' + (canF ? '' : ' disabled') + '>›</button>' + slot + '</span>' +
       '<nav class="mainnav">' + nav + '</nav>' +
-      '<div class="top-tools">' + UI.designSwitch() + topButtons() + '<select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' +
+      '<div class="top-tools">' + topButtons() + '<select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' +
       '<span class="save-dot" id="saveDot">gespeichert</span></div></div>' +
       (sub ? '<nav class="subnav">' + sub + '</nav>' : '');
   }

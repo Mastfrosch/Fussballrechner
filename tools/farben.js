@@ -1,4 +1,4 @@
-// Stellt feste Farben in css/app.css auf Variablen um, damit Whitemode und Darkmode sie anpassen können, und schreibt die
+// Stellt feste Farben in css/app.css auf Variablen um, damit alle Töne zueinander passen, und schreibt die
 // Liste der Variablen (js/farben.js) samt ihren Whitemode-Werten (Block am Ende von css/app.css).
 // Läuft bei jedem stamp.sh mit: Neue Regeln dürfen einfach feste Farben enthalten.
 const fs = require('fs'), path = require('path');
@@ -90,6 +90,6 @@ const list = [...names].sort();
 js = js.replace(/\/\*LISTE\*\/[\s\S]*?\/\*ENDE\*\//, () => '/*LISTE*/' + list.map(n => "'" + n + "'").join(', ') + '/*ENDE*/');
 fs.writeFileSync(JS, js);
 eval(js);
-css += A + '\n:root { --on-accent: #ffffff; --on-accent2: #1d1300; }\n' + globalThis.FR.farben.css('hell').replace(/([{;])(?=--|color)/g, '$1\n  ').replace(/}$/, ';\n}\n');
+css += A + '\n:root { --on-accent: #ffffff; --on-accent2: #1d1300; }\n' + globalThis.FR.farben.css().replace(/([{;])(?=--|color)/g, '$1\n  ').replace(/}$/, ';\n}\n');
 fs.writeFileSync(CSS, css);
 console.log('Farben:', list.length, 'Variablen');

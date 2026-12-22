@@ -32,24 +32,13 @@
 
   var COLOR = 'fussballrechner-menue-farbe';
   function fmTop(cur) {
-    return '<div class="fm-top"><span class="brand-mark"></span><b>Fußballrechner</b><span class="fm-top-sub">Saison ' + esc(cur.name) + '</span><span class="grow"></span>' + UI.designSwitch() + '</div>';
+    return '<div class="fm-top"><span class="brand-mark"></span><b>Fußballrechner</b><span class="fm-top-sub">Saison ' + esc(cur.name) + '</span></div>';
   }
   function manual() { return (UI.backupList || []).filter(function (m) { return m.manual; }); }
-  // ---------- Design: Whitemode und Darkmode, im Hauptmenü und in der Leiste oben ----------
-  UI.designSwitch = function () {
-    var m = FR.farben.mode();
-    return '<span class="design-seg" role="group" aria-label="Design">' + [['hell', 'Whitemode'], ['dunkel', 'Darkmode']].map(function (x) {
-      return '<button data-act="design" data-mode="' + x[0] + '" aria-pressed="' + (m === x[0]) + '"' + (m === x[0] ? ' class="on"' : '') + ' title="' + x[1] + '" aria-label="' + x[1] + '"><i>' + (x[0] === 'hell' ? '☀' : '☾') + '</i><span>' + x[1] + '</span></button>';
-    }).join('') + '</span>';
-  };
-  UI.actions.design = function (el) {
-    FR.farben.set(el.getAttribute('data-mode'));
-    UI.applyBar(); UI.clubColorFor = null; clubColor(); UI.titleBar(); UI.render();
-  };
   // Windows-App: Knöpfe zum Minimieren und Schließen in der Farbe der Leiste bzw. des Menüs
   UI.titleBar = function () {
     if (!globalThis.document || !globalThis.fetch || !/FussballrechnerApp/.test(navigator.userAgent)) return;
-    var menu = UI.route()[0] === 'menu', c = menu ? FR.farben.colors().menu : UI.barColorHex(), key = c;
+    var menu = UI.route()[0] === 'menu', c = menu ? FR.farben.TON.menu : UI.barColorHex(), key = c;
     if (UI.titleBarFor === key) return;
     UI.titleBarFor = key;
     fetch('__app/leiste/' + c.slice(1) + '/' + FR.farben.ink(c).slice(1)).catch(function () {});
@@ -150,11 +139,11 @@
       '<div class="fm-sec"><h3>Datei</h3><p class="note">Den Stand als Datei sichern, zum Beispiel für einen anderen Rechner. Eine geladene Datei ersetzt den jetzigen Stand; der wird vorher gesichert.</p>' +
         '<div class="inline"><button class="btn pri" data-act="export">Als Datei sichern</button><button class="btn" data-act="import">Datei laden</button>' +
         '<input type="file" id="importFile" accept=".json,.gz,application/json,application/gzip" hidden></div></div>' +
-      '<div class="fm-sec"><h3>Farben</h3><div class="fm-color"><span>Design</span>' + UI.designSwitch() + '</div>' +
+      '<div class="fm-sec"><h3>Farben</h3>' +
         '<div class="fm-color"><span>Hauptmenü</span><input type="color" class="color-pick" data-act-change="menuColor" value="' + esc(UI.menuColorHex()) + '">' +
           (s.menuColor ? '<button class="btn small" data-act="menuColorAuto">Standard</button>' : '<span class="note">Hervorhebung im Menü; Standard ist Dunkelblau</span>') + '</div>' +
         '<div class="fm-color"><span>Leiste oben</span><input type="color" class="color-pick" data-act-change="barColor" value="' + esc(UI.barColorHex()) + '">' +
-          (s.barColor ? '<button class="btn small" data-act="barColorAuto">Standard</button>' : '<span class="note">Die Leiste mit Start, Ligen, Pokale …; ohne Wahl passt sie sich an Whitemode und Darkmode an</span>') + '</div></div>' +
+          (s.barColor ? '<button class="btn small" data-act="barColorAuto">Standard</button>' : '<span class="note">Die Leiste mit Start, Ligen, Pokale …; ohne Wahl hell wie der Rest</span>') + '</div></div>' +
       '<div class="fm-sec"><h3>Testwerkzeuge</h3><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Testwerkzeuge anzeigen</label>' +
         '<p class="note">Würfelt Ergebnisse zufällig aus, ohne Vereinsstärke, nur zum Ausprobieren. Mit dem Häkchen erscheinen:</p><ul class="fm-list">' +
         '<li><b>Start:</b> Karte „Testwerkzeuge“ mit „Ganze Saison auswürfeln“, „Nur Ligen auswürfeln“ und „Pokale auswürfeln“</li>' +
@@ -168,32 +157,31 @@
         (UI.persisted === false ? '<br>Der Browser darf den Speicher bei Platzmangel leeren. Eine Datei-Sicherung ab und zu schadet deshalb nicht.' : '') + '</p></div>');
   }
 
-  // ---------- Wappen: kleiner Hintergrund je Verein, für Darkmode und Whitemode nebeneinander ----------
-  var WP_MODES = [['dunkel', 'Darkmode'], ['hell', 'Whitemode']];
-  function wpGet(m, id) { var w = FR.state.settings.wappen, c = w && w[m] && w[m][id]; return c || ''; }
-  function crestSide(m, id) {
-    var c = wpGet(m[0], id).toLowerCase(), own = c && c !== '#ffffff' && c !== '#000000', src = esc(FR.team(id).crest);
-    var at = ' data-m="' + m[0] + '" data-id="' + id + '"';
-    var b = function (v, cls, title, txt) { return '<button class="' + cls + (c === v ? ' on' : '') + '" data-act="crestBg"' + at + ' data-v="' + v + '" title="' + m[1] + ': ' + title + '" aria-label="' + m[1] + ': ' + title + '">' + txt + '</button>'; };
+  // ---------- Wappen: kleiner Hintergrund je Verein, gespeichert in settings.wappen.hell ----------
+  function wpSet() { var w = FR.state.settings.wappen; return (w && w.hell) || {}; }
+  function crestSide(id) {
+    var c = (wpSet()[id] || '').toLowerCase(), own = c && c !== '#ffffff' && c !== '#000000', src = esc(FR.team(id).crest);
+    var at = ' data-id="' + id + '"';
+    var b = function (v, cls, title, txt) { return '<button class="' + cls + (c === v ? ' on' : '') + '" data-act="crestBg"' + at + ' data-v="' + v + '" title="' + title + '" aria-label="' + title + '">' + txt + '</button>'; };
     var img = function (cls) { return '<img class="crest ' + cls + (c ? ' g-bg' : '') + '"' + (c ? ' style="background-color:' + c + '"' : '') + ' src="' + src + '" alt="" loading="lazy">'; };
-    return '<span class="wp-side"><span class="wp-view" style="background:' + FR.farben.MODI[m[0]].card + '">' + img('lg') + img('') + '</span><span class="wp-opts">' +
+    return '<span class="wp-side"><span class="wp-view">' + img('lg') + img('') + '</span><span class="wp-opts">' +
       b('', 'wp-no', 'Kein Hintergrund', 'Ohne') + b('#ffffff', 'wp-w', 'Weiß', '') + b('#000000', 'wp-s', 'Schwarz', '') +
-      '<input type="color"' + (own ? ' class="on"' : '') + ' data-act-change="crestBg"' + at + ' value="' + (c || '#8a94a0') + '" title="' + m[1] + ': Eigene Farbe" aria-label="' + m[1] + ': Eigene Farbe"></span></span>';
+      '<input type="color"' + (own ? ' class="on"' : '') + ' data-act-change="crestBg"' + at + ' value="' + (c || '#8a94a0') + '" title="Eigene Farbe" aria-label="Eigene Farbe"></span></span>';
   }
   function crestRow(id) {
     return '<div class="wp-row" data-wp="' + id + '"><span class="wp-name"><b title="' + esc(FR.nameOf(id)) + '">' + esc(FR.nameOf(id)) + '</b><small>' + esc(FR.team(id).bl) + '</small></span>' +
-      WP_MODES.map(function (m) { return crestSide(m, id); }).join('') + '</div>';
+      crestSide(id) + '</div>';
   }
   function crestList() {
     var plain = function (x) { return x.toLowerCase().replace(/ß/g, 'ss'); };
     var q = plain((UI.opts.wpSuche || '').trim()), f = UI.opts.wpLiga || 'BL', st = UI.opts.wpLand || '', sort = UI.opts.wpSort || 'land', s = FR.current(FR.state);
     var ids = q || f === 'all' ? FR.TEAM_LIST.map(function (t) { return t.id; })
-      : f === 'set' ? FR.TEAM_LIST.map(function (t) { return t.id; }).filter(function (id) { return wpGet('dunkel', id) || wpGet('hell', id); })
+      : f === 'set' ? FR.TEAM_LIST.map(function (t) { return t.id; }).filter(function (id) { return wpSet()[id]; })
       : f === 'AM' ? FR.poolOf(s).slice() : s.leagues[f].teams.slice();
     ids = ids.filter(function (id) { return FR.team(id).crest && (!st || FR.team(id).bl === st) && (!q || plain(FR.nameOf(id)).indexOf(q) >= 0); });
     var name = function (a, b) { return FR.nameOf(a).localeCompare(FR.nameOf(b), 'de'); };
     if (!ids.length) return '<p class="note">' + (q || st ? 'Kein Verein gefunden.' : 'Noch kein Verein hat einen Hintergrund.') + '</p>';
-    var head = '<div class="wp-row wp-head"><span class="wp-name">Verein</span><span>Darkmode</span><span>Whitemode</span></div>';
+    var head = '<div class="wp-row wp-head"><span class="wp-name">Verein</span><span>Hintergrund</span></div>';
     var list = function (l) { return '<div class="wp-list">' + l.sort(name).map(crestRow).join('') + '</div>'; };
     if (sort !== 'land') return head + list(ids);
     return head + FR.STATES.map(function (land) {
@@ -203,7 +191,7 @@
   }
   function crestPage() {
     var pick = function (act, now, label, opts) { return '<select class="field" data-act-change="' + act + '" aria-label="' + label + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === now ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
-    return fmPage('Wappen', '<div class="fm-sec"><p class="note">Kleiner Hintergrund hinter dem Wappen, getrennt für Darkmode und Whitemode.</p><div class="wp-bar">' +
+    return fmPage('Wappen', '<div class="fm-sec"><p class="note">Kleiner Hintergrund hinter dem Wappen. Standard ist ohne.</p><div class="wp-bar">' +
       '<input class="field" placeholder="Verein suchen" data-filter="wappen" value="' + esc(UI.opts.wpSuche || '') + '" style="width:240px">' +
       pick('wpLiga', UI.opts.wpLiga || 'BL', 'Liga', FR.LEAGUES.map(function (l) { return [l.id, l.name]; }).concat([['AM', 'Amateurvereine'], ['all', 'Alle Vereine'], ['set', 'Mit Hintergrund']])) +
       pick('wpLand', UI.opts.wpLand || '', 'Bundesland', [['', 'Alle Bundesländer']].concat(FR.STATES.map(function (x) { return [x, x]; }))) +
@@ -216,18 +204,16 @@
   UI.actions.wpLand = function (el) { UI.opts.wpLand = el.value; wpShow(); };
   UI.actions.wpSort = function (el) { UI.opts.wpSort = el.value; wpShow(); };
   UI.actions.crestBg = function (el) {
-    var id = el.getAttribute('data-id'), m = el.getAttribute('data-m'), v = el.tagName === 'INPUT' ? el.value : el.getAttribute('data-v'), s = FR.state.settings;
-    s.wappen = s.wappen || {}; s.wappen[m] = s.wappen[m] || {};
-    if (v) s.wappen[m][id] = v; else delete s.wappen[m][id];
+    var id = el.getAttribute('data-id'), v = el.tagName === 'INPUT' ? el.value : el.getAttribute('data-v'), s = FR.state.settings;
+    s.wappen = s.wappen || {}; s.wappen.hell = s.wappen.hell || {};
+    if (v) s.wappen.hell[id] = v; else delete s.wappen.hell[id];
     FR.save();
     var row = document.querySelector('[data-wp="' + id + '"]'); if (row) row.outerHTML = crestRow(id);
   };
   UI.actions.crestReset = function () {
-    var w = FR.state.settings.wappen || {}, all = {};
-    WP_MODES.forEach(function (m) { Object.keys(w[m[0]] || {}).forEach(function (id) { all[id] = 1; }); });
-    var n = Object.keys(all).length;
+    var n = Object.keys(wpSet()).length;
     if (!n) return UI.toast('Kein Verein hat einen Hintergrund');
-    UI.confirm('Alle zurücksetzen?', 'Entfernt den Hintergrund bei ' + (n === 1 ? 'einem Verein' : n + ' Vereinen') + ', im Darkmode und im Whitemode.', 'Zurücksetzen', function () {
+    UI.confirm('Alle zurücksetzen?', 'Entfernt den Hintergrund bei ' + (n === 1 ? 'einem Verein' : n + ' Vereinen') + '.', 'Zurücksetzen', function () {
       delete FR.state.settings.wappen; FR.save(); UI.render();
     });
   };
@@ -250,7 +236,7 @@
   };
   // Farbe der Leiste oben (eigene Wahl, sonst Dunkelblau); helle Farben bekommen dunkle Schrift
   var BAR = 'fussballrechner-leiste-farbe';
-  UI.barColorHex = function () { var c = FR.state.settings.barColor; return /^#[0-9a-f]{6}$/i.test(c || '') ? c : FR.farben.colors().bar; };
+  UI.barColorHex = function () { var c = FR.state.settings.barColor; return /^#[0-9a-f]{6}$/i.test(c || '') ? c : FR.farben.TON.bar; };
   UI.applyBar = function () {
     if (!globalThis.document) return;
     var c = UI.barColorHex(), h = document.documentElement;
@@ -264,22 +250,10 @@
   };
   UI.actions.barColor = function (el) { FR.state.settings.barColor = el.value; FR.save(); UI.applyBar(); UI.render(); UI.toast('Farbe der Leiste gespeichert'); };
   UI.actions.barColorAuto = function () { delete FR.state.settings.barColor; FR.save(); UI.applyBar(); UI.render(); UI.toast('Leiste passt sich wieder an'); };
-  // Hervorhebung im schwarzen Menü: dunkle Vereinsfarben aufhellen, damit sie auf Schwarz leuchten
-  function hiColor(c) {
-    var m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(c), rgb;
-    if (m) rgb = [+m[1], +m[2], +m[3]];
-    else if (/^#[0-9a-f]{6}$/i.test(c)) { var n = parseInt(c.slice(1), 16); rgb = [n >> 16, (n >> 8) & 255, n & 255]; }
-    else return c;
-    var mx = Math.max(rgb[0], rgb[1], rgb[2]);
-    if (mx - Math.min(rgb[0], rgb[1], rgb[2]) < 40) return '#ff7a00'; // grau: Orange
-    var f = 235 / Math.max(mx, 1);
-    rgb = rgb.map(function (v) { return Math.min(255, Math.round(v * f + (255 - v * f) * 0.18)); });
-    return '#' + rgb.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
-  }
   // Vereinsfarbe aus dem Wappen (häufigste kräftige Farbe), gemerkt für den nächsten Start
   function setColor(c) {
     document.documentElement.style.setProperty('--club', c);
-    document.documentElement.style.setProperty('--club-hi', FR.farben.readable(FR.farben.mode() === 'hell' ? c : hiColor(c), [FR.farben.colors().menu], 4));
+    document.documentElement.style.setProperty('--club-hi', FR.farben.readable(c, [FR.farben.TON.menu], 4));
     try { localStorage.setItem(COLOR, c); } catch (e) { /* egal */ }
   }
   // Farbe fürs Hauptmenü: eigene Wahl, sonst Dunkelblau
