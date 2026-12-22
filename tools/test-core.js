@@ -31,7 +31,8 @@ for (let k = 0; k < N; k++) {
   });
   // Pokal
   FR.cupList(s).forEach(c => { if (!FR.cupChampion(c)) fails.push(s.name + ' ' + c.key + ' ohne Sieger'); if (c.key === 'dfb' && c.teams.length !== 64) fails.push('DFB ' + c.teams.length); });
-  // DFL-Pokal: Bundesliga bis 4. Ligen (96) der laufenden Saison; Vorrunde die 64 Letzten, die besten 32 Freilos;
+  // DFL-Pokal: Bundesliga bis 4. Ligen (96) der laufenden Saison; 1. Runde die 64 Letzten am Wochenende, die besten 32
+  // Freilos; 2. Runde jeder Sieger gegen einen Gesetzten; Finale Samstag neutral; Rangfolge nach der letzten Saison;
   // 1. Runde jeder Vorrunden-Sieger gegen einen Gesetzten (64); niedrigere Liga zu Hause
   const dfl = s.cups.dfl;
   if (!dfl) fails.push(s.name + ' ohne DFL-Pokal');
@@ -43,17 +44,22 @@ for (let k = 0; k < N; k++) {
     if (dfl.teams.some(id => !inLeague[id])) fails.push(s.name + ' DFL Teilnehmer nicht aus der laufenden Saison');
     const [r0, r1, r2] = dfl.rounds, top = dfl.teams.slice(0, 32), isTop = {};
     top.forEach(id => { isTop[id] = 1; });
-    if (dfl.v !== 3 || r0.name !== 'Vorrunde' || r0.ties.length !== 32 || r0.byes.join() !== top.join()) fails.push(s.name + ' DFL Vorrunde ' + r0.ties.length);
-    if (r0.ties.some(t => isTop[t.h] || isTop[t.a])) fails.push(s.name + ' DFL Gesetzter in der Vorrunde');
-    if (!r1 || r1.ties.length !== 32 || r1.ties.some(t => !!isTop[t.h] === !!isTop[t.a])) fails.push(s.name + ' DFL 1. Runde nicht Sieger gegen Gesetzten');
-    if (!r2 || r2.ties.length !== 16) fails.push(s.name + ' DFL 2. Runde ' + (r2 && r2.ties.length));
+    if (dfl.v !== 4 || r0.name !== '1. Runde' || r0.ties.length !== 32 || r0.byes.join() !== top.join()) fails.push(s.name + ' DFL 1. Runde ' + r0.ties.length);
+    if (r0.ties.some(t => isTop[t.h] || isTop[t.a])) fails.push(s.name + ' DFL Gesetzter in der 1. Runde');
+    if (r0.ties.some(t => ['Fr', 'Sa', 'So'].indexOf(t.d) < 0)) fails.push(s.name + ' DFL 1. Runde nicht am Wochenende');
+    if (!r1 || r1.ties.length !== 32 || r1.ties.some(t => !!isTop[t.h] === !!isTop[t.a])) fails.push(s.name + ' DFL 2. Runde nicht Sieger gegen Gesetzten');
+    if (!r2 || r2.name !== '3. Runde' || r2.ties.length !== 16) fails.push(s.name + ' DFL 3. Runde ' + (r2 && r2.ties.length));
+    const fin = dfl.rounds[6] && dfl.rounds[6].ties[0];
+    if (!fin || fin.d !== 'Sa' || fin.t !== '20:45') fails.push(s.name + ' DFL Finale nicht Samstag 20:45');
+    if (dfl.weeks.some((w, i) => i && w <= dfl.weeks[i - 1])) fails.push(s.name + ' DFL Wochen nicht aufsteigend');
+    if (k > 0) { const pv = st.seasons[k - 1], pl = dfl.teams.map(id => FR.dflPlace(s, pv, id)); if (pl.some((p, i) => i && (p[0] < pl[i - 1][0] || (p[0] === pl[i - 1][0] && p[1] < pl[i - 1][1])))) fails.push(s.name + ' DFL Rangfolge nicht nach der letzten Saison'); }
     if (dfl.rounds.length !== 7 || !FR.cupChampion(dfl)) fails.push(s.name + ' DFL Runden ' + dfl.rounds.length);
     dfl.rounds.forEach(r => r.ties.forEach(t => {
       if (r.name === 'Finale') { if (!t.n) fails.push('DFL Finale nicht neutral'); return; }
       if (FR.levelOf(s, t.a) > FR.levelOf(s, t.h)) fails.push('DFL Heimrecht ' + r.name + ' ' + t.h + '-' + t.a);
       if (!t.d || !t.t) fails.push('DFL ohne Termin ' + r.name);
     }));
-    if (k === 0) { const lv = ids => JSON.stringify(ids.reduce((o, id) => (o[FR.leagueOf(s, id)] = (o[FR.leagueOf(s, id)] || 0) + 1, o), {})); console.log('DFL Vorrunde', lv([].concat(...dfl.rounds[0].ties.map(t => [t.h, t.a]))), 'Freilos', lv(dfl.rounds[0].byes), '· Sieger', FR.nameOf(FR.cupChampion(dfl))); }
+    if (k === 0) { const lv = ids => JSON.stringify(ids.reduce((o, id) => (o[FR.leagueOf(s, id)] = (o[FR.leagueOf(s, id)] || 0) + 1, o), {})); console.log('DFL 1. Runde', lv([].concat(...dfl.rounds[0].ties.map(t => [t.h, t.a]))), 'Freilos', lv(dfl.rounds[0].byes), '· Sieger', FR.nameOf(FR.cupChampion(dfl))); }
   }
   const plan = FR.transitionPlan(s);
   FR.autoPicks(s);
@@ -72,6 +78,5 @@ t0 = Date.now(); const sum = FR.clubSummary('t001'); console.log('Bilanz Bayern'
 console.log('Rekorde', JSON.stringify(FR.records('BL').wins.slice(0, 2).map(m => m.h + ' ' + m.hg + ':' + m.ag + ' ' + m.a)));
 console.log('Serien Bayern', JSON.stringify(Object.fromEntries(Object.entries(FR.streaks('t001')).map(([k, v]) => [k, v && v.n]))));
 console.log('Titel', JSON.stringify(FR.titleRanking().slice(0, 3)));
-console.log('Chronik', FR.chronicle(st.seasons[0]).length, 'Einträge');
 console.log('JSON-Größe je Saison ca.', Math.round(JSON.stringify(st).length / st.seasons.length / 1024), 'KB');
 console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 30).join('\n') : 'Alle Prüfungen bestanden.');

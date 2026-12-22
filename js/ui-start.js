@@ -12,7 +12,7 @@
   var SIZES = [[3, '¼'], [4, '⅓'], [6, '½'], [8, '⅔'], [12, 'ganz']];
   var W = {}; // Kachelarten: { title, w (Standardbreite), opt ('liga' | 'land'), label(item), render(season, breite, item) }
   var DEFAULT = [
-    { id: 'kpi', t: 'kpi', x: 0, y: 0, w: 12 }, { id: 'ligen', t: 'ligen', x: 0, y: 1, w: 8 }, { id: 'chronik', t: 'chronik', x: 8, y: 1, w: 4 },
+    { id: 'kpi', t: 'kpi', x: 0, y: 0, w: 12 }, { id: 'ligen', t: 'ligen', x: 0, y: 1, w: 12 },
     { id: 'dfb', t: 'dfb', x: 0, y: 2, w: 8 }, { id: 'ansehen', t: 'ansehen', x: 0, y: 3, w: 12 }, { id: 'ruhm', t: 'ruhm', x: 0, y: 4, w: 12 }
   ];
 
@@ -95,25 +95,7 @@
     });
     return out;
   }
-  // Die Chronik (ohne feste Höhe) reicht so weit wie die Kacheln neben ihr; die Liste scrollt innen
-  function fitChronicle(dash, list, pos) {
-    var changed = false;
-    list.forEach(function (it) {
-      if (it.t !== 'chronik' || it.h) return;
-      var el = tileEl(dash, it.id), feed = el && el.querySelector('.feed.chron'), p = pos[it.id];
-      if (!feed) return;
-      var nb = 0;
-      list.forEach(function (o) {
-        var q = pos[o.id];
-        if (o === it || !q || (q.x < p.x + p.w && p.x < q.x + q.w)) return;
-        if (q.y >= p.y - 2 && q.y < p.y + 6) nb = Math.max(nb, q.y + q.h);
-      });
-      if (!nb) return;
-      var mh = Math.max(240, feed.offsetHeight + (nb - (p.y + p.h)) * ROW);
-      if (Math.abs(mh - feed.offsetHeight) > ROW) { feed.style.maxHeight = mh + 'px'; changed = true; }
-    });
-    return changed;
-  }
+
   // Feste Höhe: die Kachel zeigt so viel, wie hineinpasst (weniger Zeilen, kompakter); sonst scrollt sie innen
   function overflows(inner) {
     if (inner.scrollHeight > inner.clientHeight + 2) return true;
@@ -144,7 +126,6 @@
     var list = items();
     adaptFit(dash, list);
     var hs = measure(dash, list), pos = place(list, hs);
-    if (fitChronicle(dash, list, pos)) { hs = measure(dash, list); pos = place(list, hs); }
     var bottom = 0;
     list.forEach(function (it) {
       var el = tileEl(dash, it.id), p = pos[it.id];
@@ -323,7 +304,7 @@
         optList(W[it.t].opt, function (v, name) { return '<button class="' + (v === it.o ? 'on' : '') + '" data-act="dashOpt" data-id="' + esc(it.id) + '" data-o="' + esc(v) + '">' + esc(name) + '</button>'; }) + '</div></div>';
       h += '<button class="danger" data-act="dashDel" data-id="' + esc(it.id) + '">Entfernen</button><hr>';
     }
-    var plain = ['kpi', 'ligen', 'chronik', 'dfb', 'dfl', 'land', 'ansehen', 'ruhm', 'notiz'];
+    var plain = ['kpi', 'ligen', 'dfb', 'dfl', 'land', 'ansehen', 'ruhm', 'notiz'];
     h += '<div class="ctx-sub"><button>Hinzufügen<i>›</i></button><div class="ctx-m">' +
       plain.map(function (t) { return addBtn(t, null, W[t].title); }).join('') +
       ['tabelle', 'spieltag', 'lp'].map(function (t) {
@@ -395,17 +376,20 @@
   // Zonenfarbe einer Zeile: Bundesliga Meister golden, Champions League blau, Europa League orange, Conference League
   // dunkelgrün; sonst nur Aufsteiger grün und Relegation orange
   function zoneOf(r, zones, lid) {
-    if (lid === 'BL') { var b = zones[r.id]; return b === 'champ' || b === 'cl' || b === 'el' || b === 'ecl' ? b : ''; }
     var z = zones[r.id];
+    if (z === 'down') return z;
+    if (lid === 'BL') return z === 'champ' || z === 'cl' || z === 'el' || z === 'ecl' ? z : '';
     return z === 'up' || z === 'rel' ? z : '';
   }
   W.ligen = { title: 'Ligen', w: 8, levels: 2, render: function (season, n, it, fit) {
     var compact = n <= 4 || fit >= 2, top = fit === 1 ? 1 : n >= 12 ? 4 : 3;
     var cards = FR.LEAGUES.map(function (l) {
       var tab = FR.table(season, l.id), c = FR.leagueCount(season, l.id), zones = UI.zonesFor(season, l.id, tab);
-      var rows = tab.slice(0, compact ? 1 : top).map(function (r) {
+      // oben die ersten, darunter gleich viele vom Tabellenende (Abstiegsplätze)
+      var pick = compact ? tab.slice(0, 1) : tab.length > 2 * top ? tab.slice(0, top).concat(tab.slice(tab.length - top)) : tab;
+      var rows = pick.map(function (r, i) {
         var z = zoneOf(r, zones, l.id);
-        return '<div class="row' + (z ? ' z-' + z : '') + '"><span class="pl">' + r.pl + '.</span>' + UI.crest(r.id) + '<span class="club-name">' + esc(FR.shortName(r.id)) + '</span><span class="num">' + r.pkt + '</span></div>';
+        return '<div class="row' + (z ? ' z-' + z : '') + (!compact && i === top && pick.length < tab.length ? ' cut' : '') + '"><span class="pl">' + r.pl + '.</span>' + UI.crest(r.id) + '<span class="club-name">' + esc(FR.shortName(r.id)) + '</span><span class="num">' + r.pkt + '</span></div>';
       }).join('');
       if (compact) return '<a class="lc-line" href="#/liga/' + l.id + '"><span class="lc-n">' + esc(l.short) + '</span>' + rows + '</a>';
       return '<a class="lc" href="#/liga/' + l.id + '"><h3><span>' + esc(l.name) + '</span><span class="muted">' + FR.currentMatchday(season, l.id) + '. Sp.</span></h3>' + rows +
@@ -413,8 +397,6 @@
     }).join('');
     return compact ? card('Ligen', '<div class="card-body flush lc-lines">' + cards + '</div>') : '<div class="league-cards">' + cards + '</div>';
   } };
-
-  W.chronik = { title: 'Chronik', w: 4, render: function (season, n) { return UI.chronicleCard(season, 80); } };
 
   // Pokal-Kachel: Sieger groß, sonst Runde mit Fortschritt; breit auch die Vereine, die noch dabei sind
   // Pokal-Kachel: die Wappen aller Teilnehmer, bei fester Höhe Stufe für Stufe kleiner; passt es dann noch nicht, lässt sich blättern

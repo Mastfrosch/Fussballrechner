@@ -68,10 +68,21 @@
     'Halbfinale': [['Di', '20:30', 'top', 1], ['Mi', '20:30', 'top', 1]],
     'Finale': [['Sa', '20:45', 'top', 1]]
   };
-  // DFL-Pokal (Bundesliga bis 4. Liga, 96 Vereine): alle Runden unter der Woche, Di und Mi. Vorrunde und 1. Runde mit
-  // regionalen Spielen am frühen Abend (kürzeste Anreise), ab dem Viertelfinale nur noch Topspiele; Finale neutral.
+  // DFL-Pokal (Bundesliga bis 4. Liga, 96 Vereine): Termine wie im DFB-Pokal. 1. Runde an einem eigenen Wochenende
+  // (Freitag bis Sonntag, wie die 1. Runde im DFB-Pokal), 2. Runde bis Halbfinale dienstags und mittwochs (die 2. Runde
+  // hat doppelt so viele Spiele wie die 2. Runde im DFB-Pokal, die 3. Runde gleich viele), Finale am Samstag um 20:45,
+  // neutral, an einem eigenen Wochenende nach der Saison.
   FR.DFL_SLOTS = {
-    // Runden bis zur 2. Runde nach Zahl der Spiele: ab 32 Spielen mit regionalen Spielen, sonst Konferenz und Topspiel
+    '1. Runde': FR.CUP_SLOTS['1. Runde'],
+    '2. Runde': [['Di', '18:00', 'konf', 12], ['Di', '20:30', 'top', 4], ['Mi', '18:00', 'konf', 12], ['Mi', '20:30', 'top', 4]],
+    '3. Runde': FR.CUP_SLOTS['2. Runde'],
+    'Achtelfinale': FR.CUP_SLOTS.Achtelfinale,
+    'Viertelfinale': FR.CUP_SLOTS.Viertelfinale,
+    'Halbfinale': FR.CUP_SLOTS.Halbfinale,
+    'Finale': FR.CUP_SLOTS.Finale
+  };
+  // frühere Formen des DFL-Pokals (alle Runden unter der Woche), nur für Pokale aus älteren Saisons
+  FR.DFL_SLOTS_OLD = {
     gross: [['Di', '18:30', 'reg', 6], ['Di', '18:30', 'konf', 2], ['Di', '20:45', 'konf', 7], ['Di', '20:45', 'top', 1], ['Mi', '18:30', 'reg', 6], ['Mi', '18:30', 'konf', 2], ['Mi', '20:45', 'konf', 7], ['Mi', '20:45', 'top', 1]],
     mittel: [['Di', '18:30', 'konf', 4], ['Di', '20:45', 'konf', 3], ['Di', '20:45', 'top', 1], ['Mi', '18:30', 'konf', 4], ['Mi', '20:45', 'konf', 3], ['Mi', '20:45', 'top', 1]],
     'Achtelfinale': [['Di', '18:30', 'konf', 2], ['Di', '20:45', 'top', 2], ['Mi', '18:30', 'konf', 2], ['Mi', '20:45', 'top', 2]],
@@ -79,6 +90,7 @@
     'Halbfinale': [['Di', '20:45', 'top', 1], ['Mi', '20:45', 'top', 1]],
     'Finale': [['Mi', '20:45', 'top', 1]]
   };
+
 
   // Ansehen = Vereinserfolg. Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, Pokalrunden und Titel.
   // Ligaplatz nach Zonen: Mittelfeld von top (bester Platz) bis low (schlechtester), gleichmäßig dazwischen.
@@ -104,7 +116,7 @@
     dfb: { '1. Runde': 40, '2. Runde': 55, 'Achtelfinale': 70, 'Viertelfinale': 120, 'Halbfinale': 150, 'Finale': 200 },
     dfbTitle: 50,
     // DFL-Pokal: erreichte Runde (nicht aufaddiert), weniger als im DFB-Pokal; wer ein Freilos hat, beginnt in der 2. Runde
-    dfl: { 'Vorrunde': 6, '1. Runde': 12, '2. Runde': 20, '3. Runde': 28, 'Achtelfinale': 40, 'Viertelfinale': 60, 'Halbfinale': 80, 'Finale': 100 },
+    dfl: { 'Vorrunde': 4, '1. Runde': 6, '2. Runde': 12, '3. Runde': 20, 'Achtelfinale': 40, 'Viertelfinale': 60, 'Halbfinale': 80, 'Finale': 100 },
     dflTitle: 25,
     // Landespokal: Halbfinale, Finale und Titel überall gleich. Darunter je überstandener Runde perRound, gezählt ab der
     // 1. Runde (die Vorrunde zählt nicht): In Bayern (128) ist das Viertelfinale 4 Runden entfernt = 8, in Berlin (53) 2 = 4.

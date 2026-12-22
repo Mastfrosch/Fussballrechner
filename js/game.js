@@ -19,18 +19,37 @@
     // (die leeren Spielwochen im Kalender bleiben, sie stören nicht)
     st.seasons.forEach(function (season) { if (season.bp) delete season.bp; });
     if (st.settings) delete st.settings.drawSpeed;
+    // Die Chronik-Kachel gibt es nicht mehr: aus der gespeicherten Startseite nehmen; die Kachel links daneben in
+    // derselben Reihe bekommt ihren Platz
+    var ss = st.settings && st.settings.start;
+    if (ss && Array.isArray(ss.items)) {
+      ss.items.filter(function (it) { return it.t === 'chronik'; }).forEach(function (ch) {
+        ss.items.forEach(function (o) { if (o !== ch && o.y === ch.y && o.x + o.w === ch.x) o.w += ch.w; });
+      });
+      ss.items = ss.items.filter(function (it) { return it.t !== 'chronik'; });
+    }
+    if (ss && Array.isArray(ss.order)) ss.order = ss.order.filter(function (k) { return k !== 'chronik'; });
     st.seasons.forEach(function (season, si) {
       var rep = null, prev = si > 0 ? st.seasons[si - 1] : null;
-      // DFL-Pokal in einer früheren Form: solange noch kein Ergebnis drinsteht, neu in der jetzigen Form auslosen (Vorrunde
-      // mit den letzten 64, in der 1. Runde jeder Sieger gegen einen der besten 32). Die Wochen bleiben; aus der Form mit
-      // 8 Runden fällt eine Woche weg.
+      // DFL-Pokal: in der Form mit Vorrunde (v = 3) heißen die Runden jetzt 1., 2., 3. Runde (gleicher Ablauf)
       var dc = season.cups && season.cups.dfl;
-      if (dc && !(dc.v >= 3) && season.status !== 'closed' &&
+      if (dc && dc.v === 3 && dc.names[0] === 'Vorrunde') {
+        var REN = { 'Vorrunde': '1. Runde', '1. Runde': '2. Runde', '2. Runde': '3. Runde' };
+        dc.names = dc.names.map(function (n) { return REN[n] || n; });
+        dc.rounds.forEach(function (r) { r.name = REN[r.name] || r.name; });
+        FR.invalidateAll();
+      }
+      // DFL-Pokal einer früheren Form ohne Ergebnis: neu in der jetzigen Form auslosen (Termine wie im DFB-Pokal). Die
+      // Wochen bleiben, das Finale rückt hinter die Saison (vor die Pokalfinals); aus der Form mit 8 Runden fällt eine weg.
+      if (dc && !(dc.v >= 4) && season.status !== 'closed' &&
           dc.rounds.every(function (r) { return r.ties.every(function (t) { return t.hg == null && t.ag == null; }); })) {
         var w = dc.weeks.slice();
         if (w.length === FR.DFL_ROUNDS.length + 1) w.splice(w[1] % 1 ? 1 : 0, 1);
         if (w.length === FR.DFL_ROUNDS.length) {
-          dc.v = 3; dc.names = FR.DFL_ROUNDS.slice(); dc.weeks = w; dc.rounds = [];
+          var dw = season.cups.dfb && season.cups.dfb.weeks;
+          if (dw && dw.length) w[w.length - 1] = dw[dw.length - 1] - 0.5;
+          dc.v = 4; dc.names = FR.DFL_ROUNDS.slice(); dc.weeks = w; dc.rounds = [];
+          dc.teams = FR.dflField(season, prev, FR.ansehenAt(season.year));
           dc.rounds.push(FR.drawRound(season, dc, dc.teams, 0));
           FR.invalidateAll();
         }

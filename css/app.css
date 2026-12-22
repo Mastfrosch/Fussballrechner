@@ -26,7 +26,7 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .top-row { display: flex; align-items: center; gap: 18px; height: 52px; padding: 0 20px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: .2px; white-space: nowrap; }
 .brand-mark { width: 28px; height: 28px; flex: none; background: url("../logo.svg") center / contain no-repeat; }
-.hist { display: flex; align-items: center; gap: 4px; margin-left: -6px; white-space: nowrap; }
+.hist-nav { display: flex; align-items: center; gap: 4px; margin-left: -6px; white-space: nowrap; }
 .hist-btn { width: 30px; height: 30px; border-radius: var(--r); border: 1px solid var(--navy3); background: var(--navy2); color: #fff; font: 700 20px/1 inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0 0 2px; }
 .hist-btn:hover:not(:disabled) { border-color: #6f86a3; }
 .hist-btn:disabled { opacity: .35; cursor: default; }
@@ -46,8 +46,8 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .save-dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #3fbf6b; }
 .save-dot.busy::before { background: var(--accent2); }
 .save-dot.err::before { background: #ff5b4a; }
-.subnav { display: flex; gap: 4px; padding: 0 20px; background: color-mix(in srgb, var(--bar, #0e1f33) 86%, #fff); overflow-x: auto; }
-.subnav a { padding: 9px 12px; font-size: 13px; font-weight: 700; color: #c9d6e5; white-space: nowrap; border-bottom: 3px solid transparent; }
+.subnav { display: flex; gap: 2px; padding: 0 20px; scrollbar-width: none; background: color-mix(in srgb, var(--bar, #0e1f33) 86%, #fff); overflow-x: auto; }
+.subnav a { padding: 9px 10px; font-size: 13px; font-weight: 700; color: #c9d6e5; white-space: nowrap; border-bottom: 3px solid transparent; }
 .subnav a:hover { color: #fff; }
 .subnav a.on { color: #fff; border-bottom-color: var(--accent); }
 .subnav .sep { width: 1px; background: var(--navy3); margin: 8px 6px; }
@@ -76,6 +76,9 @@ html.bar-light .subnav .sep { background: rgba(0,0,0,.2); }
 .grid { display: grid; gap: 16px; }
 .cols-2 { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 @media (max-width: 1250px) { .cols-2 { grid-template-columns: minmax(0, 1fr); } }
+.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1400px) { .cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .cols-3 { grid-template-columns: minmax(0, 1fr); } }
 .card { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); min-width: 0; }
 .card-head { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--line); min-height: 49px; box-sizing: border-box; } /* fest, damit nichts springt, wenn ein Knopf kommt oder geht */
 .card-head h2, .card-head h3 { font-size: 15px; }
@@ -306,33 +309,6 @@ span.koflag { cursor: default; }
 /* Startseite: Knöpfe im Hinweis-Band, Chronik mit Reitern */
 .banner .btn:not(.pri) { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .35); color: #fff; }
 .banner .btn:not(.pri):hover { background: rgba(255, 255, 255, .22); }
-.chron-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
-.chron-tabs button { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 13px; background: #fff; font: inherit; font-size: 12px; font-weight: 700; color: #3d4a5c; cursor: pointer; }
-.chron-tabs button:hover { border-color: var(--accent); }
-.chron-tabs button.on { background: var(--navy2); border-color: var(--navy2); color: #fff; }
-.chron-tabs button.none { color: #b0bac6; }
-.feed.chron { max-height: 520px; overflow-y: auto; }
-.feed.chron li { display: flex; align-items: center; gap: 10px; }
-.feed.chron .when { flex: 0 0 auto; font-size: 11.5px; color: var(--mute); white-space: nowrap; }
-.feed.chron .when b { color: #3d4a5c; }
-.feed.chron .k-aufstieg .ic { color: var(--green); }
-.feed.chron .k-abstieg .ic { color: var(--red); }
-.feed.chron .k-fuehrung .ic { color: #c99a06; }
-.feed.chron li .grow { flex: 1; min-width: 0; }
-.feed.chron .grow .club { vertical-align: middle; gap: 5px; }
-.feed.chron .grow .crest { width: 22px; height: 22px; flex-basis: 22px; }
-.feed.chron li { line-height: 1.7; }
-.feed.chron li.chron-h { display: block; padding: 5px 14px; background: var(--soft); font-size: 11.5px; color: var(--mute); text-transform: none; line-height: 1.4; position: sticky; top: 0; z-index: 1; }
-.feed.chron li.chron-h b { color: #3d4a5c; }
-.feed.chron li.go { cursor: pointer; }
-.feed.chron li.go:hover { background: #f6f9fc; }
-.feed.chron li.big .grow { font-weight: 600; }
-.feed.chron .k-abstiegszone .ic, .feed.chron .k-laterne .ic { color: var(--red); }
-.feed.chron .k-rettung .ic, .feed.chron .k-erstersieg .ic { color: var(--green); }
-.feed.chron .k-rekord .ic { color: var(--blue); }
-.chron-tabs .grow { flex: 1; }
-.chron-tabs button.tog { border-style: dashed; }
-.chron-tabs button.tog.on { background: var(--accent); border-color: var(--accent); border-style: solid; color: #fff; }
 
 /* Saisonhistorie: Rechner oben, reale Saisons darunter */
 .t.hist tr.sec td { background: var(--navy2); color: #fff; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 5px 10px; text-align: left; }
@@ -845,8 +821,6 @@ body.dash-dragging { cursor: grabbing; }
 .w2.fixed > .w-in > .card { display: flex; flex-direction: column; }
 .w2.fixed > .w-in > .card > * { flex: none; }
 .w2.fixed > .w-in > .card > :last-child:not(.card-head) { flex: 1 1 auto; min-height: 0; overflow: auto; }
- .w2.fixed .feed.chron { flex: 1 1 auto; min-height: 0; overflow: auto; }
-.w2.fixed .feed.chron { max-height: none !important; }
 .dash2.stacked { height: auto !important; display: grid; gap: 16px; }
 .dash2.stacked > .w2 { position: static; width: auto !important; }
 .dash2.stacked .w-rs { display: none; }
@@ -1014,3 +988,50 @@ body.dash-dragging { cursor: grabbing; }
 /* DFL-Pokal */
 .subnav a.soon { opacity: .55; }
 .t tr.cut td { border-bottom: 2px solid #c9d2dd; }
+/* Start, Ligen: zwischen den ersten und dem Tabellenende eine feine Lücke */
+.lc .row.cut { margin-top: 9px; position: relative; }
+.lc .row.cut::before { content: ''; position: absolute; left: 8px; right: 8px; top: -6px; border-top: 1px dashed #c9d2dd; }
+.subnav::-webkit-scrollbar { display: none; }
+/* DFL-Pokal, Qualifikation: wer steigt wo ein */
+.t.dfl-sum td { padding: 8px 14px; }
+.dfl-entry { display: inline-block; margin: 2px 10px 2px 0; padding: 3px 10px; border-radius: 12px; background: #f1f4f8; font-size: 13px; }
+.dfl-entry.seeded { background: color-mix(in srgb, var(--green) 14%, #fff); }
+/* Gegner & Vergleich */
+.opp-row { cursor: pointer; }
+.opp-row:hover td { background: #f6f8fb; }
+.opp-t td.c-w { color: var(--green); font-weight: 700; }
+.opp-t td.c-l { color: var(--red); font-weight: 700; }
+.wdl { display: inline-flex; width: 110px; height: 9px; border-radius: 5px; overflow: hidden; background: #e8edf3; vertical-align: middle; }
+.wdl.big { width: 100%; height: 14px; border-radius: 7px; }
+.wdl i { display: block; height: 100%; }
+.wdl i.w { background: var(--green); } .wdl i.d { background: #b9c3cf; } .wdl i.l { background: var(--red); }
+.quote { display: inline-block; min-width: 48px; padding: 1px 7px; border-radius: 10px; font-weight: 800; font-size: 12px; text-align: center; }
+.quote.q-good { background: color-mix(in srgb, var(--green) 16%, #fff); color: #16643f; }
+.quote.q-mid { background: #f1f4f8; color: var(--ink); }
+.quote.q-bad { background: color-mix(in srgb, var(--red) 13%, #fff); color: #9b1c1c; }
+.h2h-bar { padding: 12px 14px 4px; }
+.h2h-lab { display: flex; justify-content: space-between; font-size: 13px; color: var(--mute); margin-bottom: 6px; }
+.h2h-lab b { color: var(--ink); }
+.h2h-t tr.ssep td { padding: 6px 10px 2px; border-bottom: 0; }
+.h2h-t tr.ssep td span { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; color: var(--mute); }
+.h2h-t tr.ssep td span::after { content: ''; flex: 1; border-top: 1px solid #c9d2dd; }
+.h2h-t tr.ssep + tr td { border-top: 0; }
+/* Verein, Ansehen: Aufteilung als Balken */
+.rep-top .card-head .rep-total { font-size: 22px; font-weight: 800; }
+.rep-top .card-head .rep-rank { margin-left: 10px; padding: 2px 10px; border-radius: 12px; background: var(--navy2); color: #fff; font-weight: 800; font-size: 13px; }
+.rep-split { display: flex; height: 34px; border-radius: 8px; overflow: hidden; background: #e8edf3; }
+.rep-split i { display: flex; align-items: center; justify-content: center; height: 100%; min-width: 2px; }
+.rep-split i span { color: #fff; font-style: normal; font-weight: 800; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
+.rep-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; font-size: 13px; }
+.rep-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.rep-legend > span > i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.rep-mini { display: flex; height: 10px; border-radius: 5px; overflow: hidden; min-width: 4px; }
+.rep-mini i { display: block; height: 100%; }
+.rep-comp td.l .rep-mini { min-width: 4px; }
+.rep-comp th:nth-last-child(2), .rep-comp td:nth-last-child(2) { width: 160px; }
+/* Archiv, Rekorde */
+.rec-grid { align-items: start; }
+.rec-t td.small, .rec-t .small { font-size: 12px; line-height: 1.3; }
+.rec-t td.num { white-space: nowrap; }
+.comp-tag.live { background: color-mix(in srgb, var(--green) 16%, #fff); color: #16643f; }
+.t.cuphist td.pair > .real-win { display: flex; justify-content: center; align-items: center; gap: 8px; }

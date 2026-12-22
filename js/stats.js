@@ -1,5 +1,5 @@
 /* Fußballrechner – Statistik aus allen gespeicherten Spielen: Vereinsbilanzen, ewige Tabellen,
-   Meister, Rekorde, Serien, direkter Vergleich, Chronik. Alles wird live berechnet. */
+   Meister, Rekorde, Serien, direkter Vergleich. Alles wird live berechnet. */
 (function (FR) {
   'use strict';
   var cache = {};
@@ -265,34 +265,66 @@
   };
 
   // Rekorde. scope: Liga-ID, 'DFB', 'DFL' oder 'all'
+  // Rekorde eines Wettbewerbs. scope: Liga-ID, 'DFB', 'DFL' oder 'LP:<Bundesland>'.
+  // Liga: höchste Siege, torreichste Spiele, Saisonwerte (nur fertig gespielte Saisons) und Serien; eine Serie läuft
+  // über das Saisonende weiter, solange der Verein in dieser Liga bleibt. Pokal: höchste Siege, torreichste Spiele,
+  // Rekordsieger und Endspiele.
   FR.records = function (scope, limit) {
     limit = limit || 10;
     return memo('rec:' + scope + ':' + limit, function () {
+      var cup = scope === 'DFB' || scope === 'DFL' || /^LP:/.test(scope);
       var ms = FR.allMatches().filter(function (m) {
-        if (scope === 'all') return m.c === 'L';
         if (scope === 'DFB' || scope === 'DFL') return m.c === scope;
+        if (/^LP:/.test(scope)) return m.c === 'LP' && m.ck === scope.slice(3);
         return m.c === 'L' && m.lid === scope;
       });
-      var wins = ms.filter(function (m) { return m.hg !== m.ag; }).slice()
-        .sort(function (a, b) { return Math.abs(b.hg - b.ag) - Math.abs(a.hg - a.ag) || Math.max(b.hg, b.ag) - Math.max(a.hg, a.ag); }).slice(0, limit);
-      var goals = ms.slice().sort(function (a, b) { return (b.hg + b.ag) - (a.hg + a.ag) || Math.abs(b.hg - b.ag) - Math.abs(a.hg - a.ag); }).slice(0, limit);
+      var wins = ms.filter(function (m) { return m.hg !== m.ag; })
+        .sort(function (a, b) { return Math.abs(b.hg - b.ag) - Math.abs(a.hg - a.ag) || Math.max(b.hg, b.ag) - Math.max(a.hg, a.ag) || a.y - b.y; }).slice(0, limit);
+      var goals = ms.filter(function (m) { return m.hg + m.ag > 0; })
+        .sort(function (a, b) { return (b.hg + b.ag) - (a.hg + a.ag) || Math.abs(b.hg - b.ag) - Math.abs(a.hg - a.ag) || a.y - b.y; }).slice(0, limit);
+      var out = { cup: cup, games: ms.length, wins: wins, goals: goals };
+      if (cup) return out;
+      // Saisonwerte
       var seasons = [];
-      if (scope !== 'DFB' && scope !== 'DFL') {
-        FR.state.seasons.forEach(function (s) {
-          FR.LEAGUES.forEach(function (l) {
-            if (scope !== 'all' && l.id !== scope) return;
-            if (!FR.leagueDone(s, l.id)) return;
-            FR.table(s, l.id).forEach(function (r) {
-              seasons.push({ y: s.year, name: s.name, lid: l.id, id: r.id, pl: r.pl, pkt: r.pkt, ppg: r.pkt / r.sp, tg: r.tg, gt: r.gt, s: r.s, n: r.n });
-            });
+      FR.state.seasons.forEach(function (s) {
+        if (!s.leagues[scope] || !FR.leagueDone(s, scope)) return;
+        FR.table(s, scope).forEach(function (r) { seasons.push({ y: s.year, name: s.name, id: r.id, pl: r.pl, pkt: r.pkt, tg: r.tg, gt: r.gt, s: r.s, u: r.u, n: r.n }); });
+      });
+      var top = function (key, desc) { return seasons.slice().sort(function (a, b) { return (desc ? b[key] - a[key] : a[key] - b[key]) || a.y - b.y; }).slice(0, limit); };
+      out.seasons = seasons.length;
+      out.mostPts = top('pkt', true); out.fewestPts = top('pkt', false);
+      out.mostGoals = top('tg', true); out.fewestGoals = top('tg', false);
+      out.mostWins = top('s', true); out.fewestWins = top('s', false);
+      out.mostLosses = top('n', true); out.fewestLosses = top('n', false);
+      // Serien je Verein, saisonübergreifend innerhalb der Liga
+      var by = {};
+      ms.forEach(function (m) { [m.h, m.a].forEach(function (id) { (by[id] = by[id] || []).push(m); }); });
+      var cur = FR.current(FR.state), runs = { S: [], U: [], N: [], unb: [] };
+      Object.keys(by).forEach(function (id) {
+        var list = by[id].sort(function (a, b) { return a.y - b.y || a.md - b.md; });
+        var open = { S: null, U: null, N: null, unb: null }, prev = null;
+        var close = function (k) { if (open[k] && open[k].n > 1) runs[k].push(open[k]); open[k] = null; };
+        list.forEach(function (m) {
+          if (prev && m.y > prev.y + 1) Object.keys(open).forEach(close);
+          var gf = m.h === id ? m.hg : m.ag, ga = m.h === id ? m.ag : m.hg;
+          var res = gf > ga ? 'S' : gf < ga ? 'N' : 'U';
+          ['S', 'U', 'N', 'unb'].forEach(function (k) {
+            var hit = k === 'unb' ? res !== 'N' : res === k;
+            if (!hit) { close(k); return; }
+            if (!open[k]) open[k] = { id: id, n: 0, from: m, to: m };
+            open[k].n++; open[k].to = m;
           });
+          prev = m;
         });
-      }
-      var top = function (fn, desc) { return seasons.slice().sort(function (a, b) { return desc ? fn(b) - fn(a) : fn(a) - fn(b); }).slice(0, limit); };
-      return { wins: wins, goals: goals,
-        mostPts: top(function (r) { return r.ppg; }, true), fewestPts: top(function (r) { return r.ppg; }, false),
-        mostGoals: top(function (r) { return r.tg; }, true), fewestAgainst: top(function (r) { return r.gt; }, false),
-        mostAgainst: top(function (r) { return r.gt; }, true) };
+        // noch offene Serien: laufen sie in der aktuellen Saison noch?
+        var last = list[list.length - 1], live = last && last.y === cur.year && FR.leagueOf(cur, id) === scope;
+        Object.keys(open).forEach(function (k) { if (open[k]) { open[k].live = live; close(k); } });
+      });
+      Object.keys(runs).forEach(function (k) {
+        runs[k] = runs[k].sort(function (a, b) { return b.n - a.n || a.from.y - b.from.y || a.from.md - b.from.md; }).slice(0, limit);
+      });
+      out.runs = runs;
+      return out;
     });
   };
 
@@ -357,242 +389,5 @@
       FR.computeTable(season.leagues[lid].teams, games, { to: md }).forEach(function (r) { out[r.id].push(r.pl); });
     }
     return { days: Math.min(last, days), rows: out };
-  };
-
-  // ---------- Chronik ----------
-  // Chronik einer Saison: Ereignisse je Liga und Wettbewerb in zeitlicher Reihenfolge.
-  // Jedes Ereignis: {comp: Liga-ID | 'dfb' | 'dfl' | 'land' | 'rel', kind, wk (interne Woche, nur zum Sortieren), at (Spieltag/Runde),
-  //   id, text, go (Sprungziel), big (wichtig: Meister, Auf-/Abstieg, Pokalsieg)}
-  var ORD = ['', 'ersten', 'zweiten', 'dritten', 'vierten', 'fünften', 'sechsten', 'siebten', 'achten', 'neunten', 'zehnten'];
-  var ord = function (n) { return ORD[n] || n + '.'; };
-  // „in der 2. Runde“, „im Achtelfinale“
-  var inRound = function (name) { return (/finale$/i.test(name) ? 'im ' : 'in der ') + name; };
-  // Rekorde einer Liga aus den abgeschlossenen Saisons vor diesem Jahr: höchster Sieg, meiste Tore, längste Siegesserie
-  function leagueRecords(lid, year) {
-    return FR.perm('rec:' + lid + ':' + year, function () {
-      var rec = { margin: 0, goals: 0, streak: 0 };
-      FR.state.seasons.forEach(function (s) {
-        if (s.status !== 'closed' || s.year >= year || !s.leagues[lid]) return;
-        var run = {};
-        FR.leagueGames(s, lid).filter(function (g) { return g.hg != null; }).sort(function (x, y) { return x.md - y.md || x.i - y.i; }).forEach(function (g) {
-          rec.margin = Math.max(rec.margin, Math.abs(g.hg - g.ag));
-          rec.goals = Math.max(rec.goals, g.hg + g.ag);
-          var w = g.hg > g.ag ? g.h : g.ag > g.hg ? g.a : null;
-          [g.h, g.a].forEach(function (id) { run[id] = w === id ? (run[id] || 0) + 1 : 0; rec.streak = Math.max(rec.streak, run[id]); });
-        });
-      });
-      return rec;
-    });
-  }
-  // Letzte Saison (Startjahr), in der ein Verein auf dieser Ligahöhe spielte: Rechner und echte Geschichte seit 2000/01
-  function lastAtLevel(id, level, year) {
-    var last = null;
-    FR.state.seasons.forEach(function (s) { if (s.year < year && FR.levelOf(s, id) === level) last = Math.max(last || 0, s.year); });
-    FR.realHistory(id).forEach(function (r) { if (r.year < year && r.level === level && (level < 3 || r.year >= 2008)) last = Math.max(last || 0, r.year); });
-    return last;
-  }
-  // Titel eines Vereins (Startjahr der Saison): Meister, DFB-Pokal, Landespokal; real und im Rechner (nur abgeschlossene Saisons)
-  function titleYears(id, kind, cupKey, year) {
-    var R = FR.REAL(), ys = [];
-    if (kind === 'meister') R.meister.forEach(function (m) { if (m[3] === id) ys.push(m[0] - 1); });
-    if (kind === 'dfb') R.dfb.forEach(function (f) { if (f[3] === id) ys.push(f[0] - 1); });
-    if (kind === 'land') (R.land[id] || []).forEach(function (l) { ys.push(l[1] - 1); });
-    FR.state.seasons.forEach(function (s) {
-      if (s.year >= year || s.status !== 'closed') return;
-      if (kind === 'meister' && FR.table(s, 'BL')[0].id === id) ys.push(s.year);
-      if (kind === 'dfb' && s.cups.dfb && FR.cupChampion(s.cups.dfb) === id) ys.push(s.year);
-      if (kind === 'dfl' && s.cups.dfl && FR.cupChampion(s.cups.dfl) === id) ys.push(s.year);
-      if (kind === 'land' && s.cups.land && s.cups.land[cupKey] && FR.cupChampion(s.cups.land[cupKey]) === id) ys.push(s.year);
-    });
-    return ys.filter(function (y) { return y < year; }).sort(function (a, b) { return b - a; });
-  }
-  // Zusatz zum Titel: „zum dritten Mal in Folge“ oder „der erste Titel seit 1992“ bzw. „überhaupt“ (Meister, DFB-Pokal)
-  function titleNote(id, kind, cupKey, year) {
-    var ys = titleYears(id, kind, cupKey, year), n = 1;
-    while (ys.indexOf(year - n) >= 0) n++;
-    if (n >= 2) return ', zum ' + ord(n) + ' Mal in Folge';
-    if (!ys.length) return kind === 'land' ? '' : kind === 'meister' ? ', der erste Deutsche Meistertitel überhaupt' : kind === 'dfl' ? ', der erste DFL-Pokalsieg überhaupt' : ', der erste DFB-Pokalsieg überhaupt';
-    if (year - ys[0] >= (kind === 'land' ? 5 : 10)) return ', der erste Titel seit ' + FR.seasonName(ys[0]);
-    return '';
-  }
-  // Zusatz zum Aufstieg: Rückkehr nach Jahren, erstmals in der Bundesliga
-  function upNote(id, target, year) {
-    var lv = FR.L[target].level;
-    if (lv > 3) return '';
-    var last = lastAtLevel(id, lv, year);
-    if (lv === 1 && last == null && FR.BL_EVER && FR.BL_EVER.indexOf(id) < 0) return ', zum ersten Mal in der Bundesliga';
-    if (last != null && year - last >= 3) return ', Rückkehr in die ' + FR.L[target].name.replace(/ (Nordost|Südwest|Nord|Ost|West|Süd)$/, '') + ' nach ' + (year - last) + ' Jahren';
-    return '';
-  }
-
-  FR.chronicle = function (season) {
-    // Vereine stehen als {{id}} im Text; die Oberfläche setzt Wappen und Namen ein
-    var N = function (id) { return '{{' + id + '}}'; };
-    return memo('chron:' + season.year + ':' + FR.version, function () {
-      var items = [];
-      var push = function (o) { o.i = items.length; items.push(o); };
-      var prevSeason = FR.state.seasons.filter(function (s) { return s.year === season.year - 1; })[0];
-      FR.LEAGUES.forEach(function (l) {
-        var pack = season.leagues[l.id], teams = pack.teams, n = teams.length;
-        var games = FR.leagueGames(season, l.id);
-        var total = (n - 1) * 2, half = total / 2;
-        var lastMd = games.reduce(function (m, g) { return g.hg != null && g.md > m ? g.md : m; }, 0);
-        var at = function (md) { return md + '. Spieltag'; };
-        var wkOf = function (md) { return pack.weeks ? pack.weeks[md - 1] : md; };
-        var go = function (md) { return '#/liga/' + l.id + '/tabelle/' + md; };
-        // Spiel eines Vereins an einem Spieltag, als Zusatz: „nach 3:1 gegen X“, „trotz 0:2 bei Y“
-        var byMd = {};
-        games.forEach(function (g) { if (g.hg == null) return; var m = byMd[g.md] || (byMd[g.md] = {}); m[g.h] = g; m[g.a] = g; });
-        var how = function (id, md, neg) {
-          var g = byMd[md] && byMd[md][id];
-          if (!g) return '';
-          var home = g.h === id, f = home ? g.hg : g.ag, a = home ? g.ag : g.hg;
-          return (f < a && !neg ? ' trotz ' : ' nach ') + f + ':' + a + (home ? ' gegen ' : ' bei ') + N(home ? g.a : g.h);
-        };
-        var done = { meister: false, up: {}, down: {}, cl: {} };
-        var prevLeader = null, prevLast = null, prevZone = null;
-        var fixedDown = typeof l.down === 'number' && l.down > 0;
-        for (var md = 1; md <= lastMd; md++) {
-          var tab = FR.computeTable(teams, games, { to: md });
-          if (!tab.length || tab[0].sp === 0) continue;
-          var ev = function (kind, id, text, big) { push({ comp: l.id, kind: kind, wk: wkOf(md), md: md, at: at(md), id: id, text: text, go: go(md), big: !!big }); };
-          var max = {};
-          tab.forEach(function (r) { max[r.id] = r.pkt + 3 * (total - r.sp); });
-          var finished = tab.every(function (r) { return r.sp === total; });
-          // Tabellenführung
-          var leader = tab[0].id;
-          if (leader !== prevLeader) ev('fuehrung', leader, prevLeader ? N(leader) + ' übernimmt die Tabellenführung von ' + N(prevLeader) + how(leader, md) + '.' : N(leader) + ' ist der erste Tabellenführer' + how(leader, md) + '.');
-          prevLeader = leader;
-          if (md === half && tab.every(function (r) { return r.sp === half; })) ev('herbst', leader, N(leader) + ' ist Herbstmeister.');
-          // Rote Laterne: neuer Tabellenletzter (ab dem 5. Spieltag)
-          var lastId = tab[n - 1].id;
-          if (md >= 5 && prevLast && lastId !== prevLast && !finished) ev('laterne', lastId, N(lastId) + ' ist neuer Tabellenletzter' + how(lastId, md, true) + '.');
-          prevLast = lastId;
-          // Abstiegsplätze in der Rückrunde: wer hineinrutscht, wer herauskommt
-          if (fixedDown) {
-            var zone = {};
-            tab.slice(n - l.down).forEach(function (r) { zone[r.id] = 1; });
-            if (prevZone && md > half && !finished) {
-              tab.forEach(function (r) {
-                if (zone[r.id] && !prevZone[r.id] && !done.down[r.id]) ev('abstiegszone', r.id, N(r.id) + ' rutscht auf einen Abstiegsplatz' + how(r.id, md, true) + '.');
-                if (!zone[r.id] && prevZone[r.id]) ev('rettung', r.id, N(r.id) + ' verlässt die Abstiegsplätze' + how(r.id, md) + '.');
-              });
-            }
-            prevZone = zone;
-          }
-          // Meister rechnerisch sicher
-          if (!done.meister && (finished || tab.slice(1).every(function (r) { return max[r.id] < tab[0].pkt; }))) {
-            done.meister = true;
-            var tn = l.level === 1 ? titleNote(leader, 'meister', null, season.year) : '';
-            ev('meister', leader, N(leader) + (finished ? ' ist Meister der ' : ' ist vorzeitig Meister der ') + l.name + how(leader, md) + tn +
-              (l.level > 1 ? ' und steigt auf' + upNote(leader, l.upTo, season.year) + '.' : '.'), true);
-          }
-          // Champions League sicher (Bundesliga: Platz 1–4)
-          if (l.level === 1) tab.slice(0, 4).forEach(function (r) {
-            if (done.cl[r.id] || finished) return;
-            var threats = tab.filter(function (o) { return o.id !== r.id && max[o.id] >= r.pkt; }).length;
-            if (threats < 4) { done.cl[r.id] = true; ev('cl', r.id, N(r.id) + ' hat die Champions League sicher' + how(r.id, md) + '.'); }
-          });
-          // Aufstiegsplätze sicher (ohne den Meister, der hat ein eigenes Ereignis)
-          if (l.up > 1) tab.slice(0, l.up).forEach(function (r) {
-            if (done.up[r.id] || (done.meister && r.id === leader)) return;
-            var threats = tab.filter(function (o) { return o.id !== r.id && max[o.id] >= r.pkt; }).length;
-            if (finished || threats < l.up) { done.up[r.id] = true; ev('aufstieg', r.id, N(r.id) + (finished ? ' steigt auf' : ' steht als Aufsteiger fest') + how(r.id, md) + upNote(r.id, l.upTo, season.year) + '.', true); }
-          });
-          // Abstieg sicher (nur bei fester Absteigerzahl)
-          if (fixedDown) tab.slice(n - l.down).forEach(function (r) {
-            if (done.down[r.id]) return;
-            var safeAbove = tab.filter(function (o) { return o.id !== r.id && o.pkt > max[r.id]; }).length;
-            if (finished || safeAbove >= n - l.down) { done.down[r.id] = true; ev('abstieg', r.id, N(r.id) + (finished ? ' steigt ab' : ' steht als Absteiger fest') + how(r.id, md, true) + '.', true); }
-          });
-        }
-        // Spiel für Spiel: Kantersiege, Rekorde, Serien, erste Siege
-        var played = games.filter(function (g) { return g.hg != null; }).sort(function (a, b) { return a.md - b.md || a.i - b.i; });
-        var run = {}, rec = leagueRecords(l.id, season.year), short = l.name;
-        played.forEach(function (g) {
-          var w = g.hg > g.ag ? g.h : g.ag > g.hg ? g.a : null, md = g.md;
-          var ev = function (kind, id, text) { push({ comp: l.id, kind: kind, wk: wkOf(md), md: md, at: at(md), id: id, text: text, go: go(md) }); };
-          var margin = Math.abs(g.hg - g.ag), goals = g.hg + g.ag, score = N(g.h) + ' – ' + N(g.a) + ' ' + g.hg + ':' + g.ag;
-          var recM = margin >= 5 && margin > rec.margin, recG = goals >= 8 && goals > rec.goals;
-          if (recM) { rec.margin = margin; ev('rekord', w, 'Höchster Sieg der ' + short + ' im Rechner: ' + score + '.'); }
-          else if (margin >= 5) ev('kantersieg', w, 'Kantersieg: ' + score + '.');
-          if (recG) { rec.goals = goals; ev('rekord', w || g.h, 'Torreichstes Spiel der ' + short + ' im Rechner: ' + score + '.'); }
-          [g.h, g.a].forEach(function (id) {
-            var r = run[id] = run[id] || { s: 0, x: 0, ub: 0, sp: 0, aw: 0, won: false, awayWon: false, rec: false };
-            var home = g.h === id, sc = (home ? g.hg + ':' + g.ag : g.ag + ':' + g.hg) + (home ? ' gegen ' : ' bei ') + N(home ? g.a : g.h);
-            r.sp++; if (!home) r.aw++;
-            if (w === id) { r.s++; r.x = 0; r.ub++; } else { r.s = 0; r.x++; r.rec = false; if (w) r.ub = 0; else r.ub++; }
-            if (w === id && !r.won) { r.won = true; if (r.sp >= 4) ev('erstersieg', id, N(id) + ' feiert im ' + r.sp + '. Spiel den ersten Saisonsieg (' + sc + ').'); }
-            if (w === id && !home && !r.awayWon) { r.awayWon = true; if (r.aw >= 5) ev('auswaerts', id, N(id) + ' gewinnt im ' + r.aw + '. Auswärtsspiel zum ersten Mal in der Fremde (' + sc + ').'); }
-            if (r.s >= 8 && r.s > rec.streak && !r.rec) { r.rec = true; ev('rekord', id, N(id) + ' gewinnt zum ' + r.s + '. Mal in Folge: längste Siegesserie der ' + short + ' im Rechner.'); }
-            if (r.s > rec.streak && r.s >= 8) rec.streak = r.s;
-            else if (r.s === 5 || r.s === 10) ev('serie', id, N(id) + ' gewinnt zum ' + r.s + '. Mal in Folge.');
-            if (r.ub === 10 || r.ub === 20 || r.ub === 30) ev('ungeschlagen', id, N(id) + ' ist seit ' + r.ub + ' Spielen ungeschlagen.');
-            if (r.x === 10 || r.x === 20) ev('sieglos', id, N(id) + ' ist seit ' + r.x + ' Spielen ohne Sieg.');
-          });
-        });
-      });
-      // Pokale
-      var amPot = season.cups.dfb && FR.dfbPots ? FR.dfbPots(season, season.cups.dfb).am : [];
-      FR.cupList(season).forEach(function (cup) {
-        var comp = FR.isLand(cup) ? 'land' : cup.key, pre = FR.isLand(cup) ? cup.key + ': ' : '';
-        var prevCup = prevSeason ? FR.cupByKey(prevSeason, cup.key) : null;
-        var holder = prevCup ? FR.cupChampion(prevCup) : null;
-        var amLeft = cup.key === 'dfb' ? amPot.slice() : [];
-        cup.rounds.forEach(function (r, ri) {
-          var go = '#/pokal/' + encodeURIComponent(cup.key) + '/runden/' + ri;
-          var ev = function (kind, id, text, big) { push({ comp: comp, kind: kind, wk: cup.weeks[ri], at: r.name, id: id, text: text, go: go, big: !!big }); };
-          r.ties.forEach(function (t) {
-            var w = FR.cupWinner(t);
-            if (!w) return;
-            var loser = w === t.h ? t.a : t.h;
-            // Sensation: Sieger hat mindestens 5.000 Ansehen weniger; Überraschung: Sieger spielt mindestens eine Liga tiefer
-            var lw = FR.levelOf(season, w), ll = FR.levelOf(season, loser), rep = FR.ansehenAt(season.year);
-            var sens = (rep[loser] || 0) - (rep[w] || 0) >= 5000, ueb = lw - ll >= 1;
-            if ((sens || ueb) && r.name !== 'Finale') ev(sens ? 'sensation' : 'ueberraschung', w,
-              pre + (sens ? 'Pokalsensation: ' : 'Pokalüberraschung: ') + N(w) + ' schlägt ' + N(loser) + ' (' + FR.cupScoreFor(t, w) + ').');
-            if (holder && loser === holder && r.name !== 'Finale') ev('titelverteidiger', loser, pre + 'Titelverteidiger ' + N(loser) + ' scheidet ' + inRound(r.name) + ' aus (' + FR.cupScoreFor(t, loser) + ' gegen ' + N(w) + ').');
-          });
-          // Letzter Amateur im DFB-Pokal ausgeschieden (sobald die Runde entschieden ist)
-          if (amLeft.length && FR.cupRoundDone(r)) {
-            var out = [];
-            r.ties.forEach(function (t) { var w = FR.cupWinner(t), lo = w === t.h ? t.a : t.h; if (amLeft.indexOf(lo) >= 0) out.push(lo); });
-            amLeft = amLeft.filter(function (id) { return out.indexOf(id) < 0; });
-            if (!amLeft.length && out.length) ev('amateur', out[0], (out.length === 1 ? 'Mit ' + N(out[0]) + ' ist der letzte Amateur ausgeschieden' : 'Die letzten Amateure sind raus: ' + out.map(N).join(', ')) + ', ' + inRound(r.name) + '.');
-          }
-          if (r.name === 'Finale' && r.ties[0]) {
-            var f = r.ties[0];
-            ev('finale', f.h, pre + 'Im Finale stehen ' + N(f.h) + ' und ' + N(f.a) + '.');
-            var champ = FR.cupWinner(f);
-            if (champ) ev('pokalsieg', champ, N(champ) + ' gewinnt den ' + cup.name + ' (' + FR.cupScoreFor(f, champ) + ' gegen ' + N(champ === f.h ? f.a : f.h) + ')' +
-              titleNote(champ, FR.isLand(cup) ? 'land' : cup.key, cup.key, season.year) + '.', true);
-          }
-        });
-      });
-      // Finaltag der Amateure: alle Landespokalsieger stehen fest
-      var fins = FR.finaltagList ? FR.finaltagList(season) : [];
-      if (fins.length && fins.every(function (x) { return x.t && FR.cupWinner(x.t); })) {
-        var by = {};
-        fins.forEach(function (x) { var w = FR.cupWinner(x.t), lid = FR.leagueOf(season, w), k = lid ? FR.L[lid].level : 6; by[k] = (by[k] || 0) + 1; });
-        var LV = { 3: ['aus der 3. Bundesliga', 'aus der 3. Bundesliga'], 4: ['aus der 4. Liga', 'aus der 4. Liga'], 5: ['aus der Regionalliga', 'aus der Regionalliga'], 6: ['Amateur', 'Amateure'] };
-        var parts = Object.keys(by).sort(function (a, b) { return b - a; }).map(function (k) { return by[k] + ' ' + (LV[k] ? LV[k][by[k] === 1 ? 0 : 1] : ''); });
-        var x0 = fins[0];
-        push({ comp: 'land', kind: 'finaltag', wk: x0.cup.weeks[x0.ri], at: 'Finale', id: FR.cupWinner(x0.t), go: '#/pokal/dfb/finaltag',
-          text: 'Finaltag der Amateure: Alle ' + fins.length + ' Landespokalsieger stehen fest, ' + parts.join(', ').replace(/, ([^,]*)$/, ' und $1') + '.' });
-      }
-      // Relegation
-      Object.keys(season.relegation || {}).forEach(function (target) {
-        var tie = season.relegation[target], w = FR.tieWinner(tie);
-        if (!w) return;
-        var l1 = tie.legs[0], l2 = tie.legs[1], other = w === l1[0] ? l1[1] : l1[0];
-        var x = tie.ext || {};
-        var gw = (l1[0] === w ? l1[2] : l1[3]) + (l2[0] === w ? l2[2] : l2[3]), go = (l1[0] === w ? l1[3] : l1[2]) + (l2[0] === w ? l2[3] : l2[2]);
-        var pens = x.ph != null ? ', ' + (l2[0] === w ? x.ph : x.pa) + ':' + (l2[0] === w ? x.pa : x.ph) + ' i.E.' : '';
-        push({ comp: 'rel', kind: 'aufstieg', wk: (season.relWeeks || [0, 0])[1], at: 'Rückspiel', id: w, go: '#/liga/' + target + '/tabelle', big: true,
-          text: N(w) + ' setzt sich in der Relegation gegen ' + N(other) + ' durch (insgesamt ' + gw + ':' + go + pens + ') und steigt in die ' + FR.L[target].name + ' auf' + upNote(w, target, season.year) + '.' });
-      });
-      items.sort(function (a, b) { return (a.wk || 0) - (b.wk || 0) || a.i - b.i; });
-      return items;
-    });
   };
 })(globalThis.FR = globalThis.FR || {});

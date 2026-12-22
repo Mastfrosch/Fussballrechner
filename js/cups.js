@@ -3,12 +3,13 @@
   'use strict';
 
   var DFB_ROUNDS = ['1. Runde', '2. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
-  // DFL-Pokal: alle Vereine der Bundesliga bis zu den beiden 4. Ligen der laufenden Saison (96), in Rangfolge nach der
-  // Platzierung. Jetzige Form (cup.v = 3): Vorrunde mit den letzten 64, die besten 32 haben Freilos; in der 1. Runde wird
-  // jeder der 32 Sieger einem der 32 besten zugelost (64 Vereine), danach frei wie im DFB-Pokal weiter.
-  // Frühere Formen, nur für Pokale, in denen schon Ergebnisse stehen: ohne v die 1. Runde mit den letzten 64 und frei
-  // gelost; v = 2 mit Vorrunde (32), 1. Runde (32) und 2. Runde (64).
-  var DFL_ROUNDS = FR.DFL_ROUNDS = ['Vorrunde', '1. Runde', '2. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
+  // DFL-Pokal: alle Vereine der Bundesliga bis zu den beiden 4. Ligen der laufenden Saison (96), in Rangfolge genau nach
+  // der letzten Saison (Ligahöhe, dann Platz). Jetzige Form (cup.v = 4): 1. Runde mit den letzten 64 an einem eigenen
+  // Wochenende, die besten 32 haben Freilos; in der 2. Runde wird jeder der 32 Sieger einem der 32 besten zugelost
+  // (64 Vereine), danach frei wie im DFB-Pokal weiter; Termine wie im DFB-Pokal.
+  // Frühere Formen, nur für Pokale, in denen schon Ergebnisse stehen (alle Runden unter der Woche): ohne v die 1. Runde
+  // mit den letzten 64 und frei gelost; v = 2 mit Vorrunde (32), 1. Runde (32) und 2. Runde (64); v = 3 wie jetzt.
+  var DFL_ROUNDS = FR.DFL_ROUNDS = ['1. Runde', '2. Runde', '3. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
   FR.DFL = { name: 'DFL-Pokal', maxLevel: 4, second: 64 };
   // Aufteilung nach Rang (cup.v = 2): pre = Vereine in der Vorrunde (die letzten), r1 = Einsteiger in der 1. Runde,
   // top = Einsteiger in der 2. Runde (bei 96: 32 / 16 / 48)
@@ -185,7 +186,8 @@
     return [[L.sat[0], L.sat[1], 'konf', sat], [L.top[0][0], L.top[0][1], 'top', Math.min(1, tops)], [L.top[1][0], L.top[1][1], 'top', tops - 1], [L.sun[0], L.sun[1], 'konf', rest - sat]].filter(function (x) { return x[3] > 0; });
   }
   FR.cupSlotsFor = function (cup, name, ri, n) {
-    if (cup.key === 'dfl') { var DS = FR.DFL_SLOTS; return scaleSlots(/finale/i.test(name) && DS[name] ? DS[name] : n >= 32 ? DS.gross : DS.mittel, n); }
+    if (cup.key === 'dfl' && cup.v >= 4) return scaleSlots(FR.DFL_SLOTS[name] || FR.DFL_SLOTS['3. Runde'], n);
+    if (cup.key === 'dfl') { var DS = FR.DFL_SLOTS_OLD; return scaleSlots(/finale/i.test(name) && DS[name] ? DS[name] : n >= 32 ? DS.gross : DS.mittel, n); }
     if (cup.key !== 'dfb' && cup.v >= 2) return landSlots(name, n);
     if (cup.key !== 'dfb' && name === 'Finale') return [[null, null, 'offen', 1]];
     if (name === 'Finale') return cup.key === 'dfb' ? FR.CUP_SLOTS.Finale : [['Sa', ['12:15', '13:30', '14:45', '16:00'][FR.seedOf(cup.key) % 4], 'top', 1]];
@@ -512,7 +514,8 @@
     FR.LEAGUES.forEach(function (l) { if (l.level <= FR.DFL.maxLevel) ids = ids.concat(season.leagues[l.id].teams); });
     ids.forEach(function (id) { pl[id] = FR.dflPlace(season, prev, id); });
     return ids.sort(function (a, b) {
-      return FR.levelOf(season, a) - FR.levelOf(season, b) || pl[a][0] - pl[b][0] || pl[a][1] - pl[b][1] || (rep[b] || 0) - (rep[a] || 0) || (a < b ? -1 : 1);
+      // genau nach der letzten Saison: Ligahöhe, dann Platz (Absteiger bleiben vor den Aufsteigern), dann Ansehen
+      return pl[a][0] - pl[b][0] || pl[a][1] - pl[b][1] || (rep[b] || 0) - (rep[a] || 0) || (a < b ? -1 : 1);
     });
   };
 
@@ -567,7 +570,7 @@
     season.cups.dfb.rounds.push(FR.drawRound(season, season.cups.dfb, dfbTeams, 0));
     if (cal.dfl && cal.dfl.length === DFL_ROUNDS.length) {
       var dflTeams = FR.dflField(season, prev, rep);
-      season.cups.dfl = { key: 'dfl', name: 'DFL-Pokal', v: 3, teams: dflTeams, names: DFL_ROUNDS.slice(), weeks: cal.dfl.slice(), rounds: [] };
+      season.cups.dfl = { key: 'dfl', name: 'DFL-Pokal', v: 4, teams: dflTeams, names: DFL_ROUNDS.slice(), weeks: cal.dfl.slice(), rounds: [] };
       season.cups.dfl.rounds.push(FR.drawRound(season, season.cups.dfl, dflTeams, 0));
     }
     season.cups.land = {};

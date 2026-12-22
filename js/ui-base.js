@@ -294,7 +294,7 @@
     var slot = UI.slots && UI.slots.length > 1 && UI.slotName ? '<span class="brand-slot">' + esc(UI.slotName()) + '</span>' : '';
     var canB = UI.nav.pos > 0, canF = UI.nav.pos < UI.nav.list.length - 1;
     return '<div class="top-row"><a class="brand" href="#/menu" title="Hauptmenü"><span class="brand-mark"></span></a>' +
-      '<span class="hist"><button class="hist-btn" data-act="navBack" title="Zurück (Alt + ←)"' + (canB ? '' : ' disabled') + '>‹</button>' +
+      '<span class="hist-nav"><button class="hist-btn" data-act="navBack" title="Zurück (Alt + ←)"' + (canB ? '' : ' disabled') + '>‹</button>' +
       '<button class="hist-btn" data-act="navFwd" title="Vor (Alt + →)"' + (canF ? '' : ' disabled') + '>›</button>' + slot + '</span>' +
       '<nav class="mainnav">' + nav + '</nav>' +
       '<div class="top-tools">' + topButtons() + '<select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' +

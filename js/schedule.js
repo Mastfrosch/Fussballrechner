@@ -55,8 +55,11 @@
     cupWeekend: 4,
     start: { BL: 5, BL2: 2, BL3: 1, L4NO: 1, L4SW: 1, RGN: 1, RGNO: 1, RGW: 1, RGS: 1 },
     // Pokalwochen unter der Woche: [nach Wochenende, Wettbewerb]; Landespokal: Viertel- und Halbfinale;
-    // DFL-Pokal: alle 7 Runden (Vorrunde bis Finale)
-    midweeks: [[6, 'dfl'], [11, 'dfb'], [13, 'dfl'], [18, 'dfb'], [21, 'dfl'], [25, 'dfl'], [27, 'dfb'], [29, 'dfl'], [31, 'land'], [33, 'dfl'], [35, 'dfb'], [38, 'land'], [40, 'dfl']],
+    // DFL-Pokal: 2. Runde bis Halbfinale
+    midweeks: [[11, 'dfb'], [13, 'dfl'], [18, 'dfb'], [21, 'dfl'], [25, 'dfl'], [27, 'dfb'], [29, 'dfl'], [31, 'land'], [33, 'dfl'], [35, 'dfb'], [38, 'land']],
+    // DFL-Pokal: 1. Runde an einem eigenen Wochenende nach diesem Liga-Wochenende (wie die 1. Runde im DFB-Pokal);
+    // das Finale bekommt ein eigenes Wochenende nach der Saison
+    dflWeekend: 6,
     // Wochenenden nur für die Landespokale (Vorrunde bis Achtelfinale), jeweils nach diesem Liga-Wochenende
     landWeekends: [1, 8, 15, 23]
   };
@@ -75,7 +78,10 @@
         weeks.push({ type: 'MW', label: m[1] === 'dfb' ? 'DFB-Pokal' : m[1] === 'dfl' ? 'DFL-Pokal' : 'Landespokale' });
       });
       if (C.landWeekends.indexOf(w) >= 0) { land.push(weeks.length); landWE.push(weeks.length); weeks.push({ type: 'WE', label: 'Landespokale' }); }
+      if (w === C.dflWeekend) { dfl.push(weeks.length); weeks.push({ type: 'WE', label: 'DFL-Pokal' }); }
     }
+    dfl.push(weeks.length);
+    weeks.push({ type: 'WE', label: 'DFL-Pokalfinale' });
     var rel = [weeks.length, weeks.length + 1];
     weeks.push({ type: 'MW', label: 'Relegation' });
     weeks.push({ type: 'WE', label: 'Relegation' });

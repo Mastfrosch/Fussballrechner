@@ -3,6 +3,16 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-22', t: '02:41', titel: 'Rekorde je Wettbewerb, DFL-Pokal wie der DFB-Pokal, Vereinsseite', punkte: [
+      'Chronik der Saison entfernt',
+      'Start: je Liga die ersten vier und die letzten vier (Abstiegsplätze rot)',
+      'Statistik: Höchste Siege erst ab 3 Toren Unterschied, Torreichste Spiele erst ab 5 Toren',
+      'Meister & Historie: Zeilen wieder an ihrem Platz, ohne Punkte (das gleiche Problem verschob die Saisonhistorie auf der Vereinsseite)',
+      'Pokale: keine Schiebeleiste mehr oben; Siegerliste in allen Pokalen gleich (Endspiele, Pokalsiege je Verein)',
+      'DFL-Pokal: 1., 2., 3. Runde statt Vorrunde; Termine wie im DFB-Pokal (1. Runde am Wochenende, Finale Samstag); Rangfolge genau nach der letzten Saison; Qualifikation zeigt, ab welchem Platz man gesetzt ist',
+      'Verein: Alle Gegner mit Bilanzbalken und Siegquote, Klick auf die Zeile zeigt den direkten Vergleich, dort eine Linie zwischen den Saisons; Ansehen mit Aufteilungsbalken',
+      'Archiv: Rekorde je Liga und Pokal (Siege, Tore, Punkte, Serien, Rekordsieger, Finalteilnahmen); Saisons mit DFL-Pokalsieger; Reiter Meister und Pokalsieger entfernt'
+    ] },
     { d: '2026-12-21', t: '23:04', titel: 'DFL-Pokal: Vorrunde mit 64', punkte: [
       'Vorrunde mit den letzten 64 der Rangfolge, die besten 32 haben Freilos',
       '1. Runde: jeder der 32 Sieger wird einem der 32 Gesetzten zugelost (64 Vereine), danach frei weiter',
