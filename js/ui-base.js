@@ -11,9 +11,14 @@
   };
 
   // ---------- Bausteine ----------
+  // Eigener kleiner Hintergrund eines Wappens (Hauptmenü → Wappen), je für Whitemode und Darkmode; ohne Wahl keiner
+  UI.crestBg = function (id) {
+    var w = FR.state && FR.state.settings.wappen, m = w && w[FR.farben.mode()], c = m && m[id];
+    return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '';
+  };
   UI.crest = function (id, cls) {
-    var t = FR.team(id), g = FR.WAPPEN_WEISS[id] ? 'g-weiss ' : FR.WAPPEN_SCHWARZ[id] ? 'g-schwarz ' : '';
-    return t.crest ? '<img class="crest ' + g + (cls || '') + '" src="' + esc(t.crest) + '" alt="" loading="lazy">' : '<span class="crest ' + (cls || '') + '"></span>';
+    var t = FR.team(id), bg = UI.crestBg(id);
+    return t.crest ? '<img class="crest ' + (bg ? 'g-bg ' : '') + (cls || '') + '"' + (bg ? ' style="background-color:' + bg + '"' : '') + ' src="' + esc(t.crest) + '" alt="" loading="lazy">' : '<span class="crest ' + (cls || '') + '"></span>';
   };
   UI.club = function (id, o) {
     o = o || {};

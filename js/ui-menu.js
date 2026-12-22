@@ -27,7 +27,7 @@
 
   UI.pages.menu = function (route) {
     if (!UI.menuFresh || !UI.backupList) { UI.menuFresh = true; UI.refreshSaves(); }
-    return route[1] === 'speichern' ? savePage() : route[1] === 'einstellungen' ? settingsPage() : route[1] === 'neu' ? newsPage() : mainMenu();
+    return route[1] === 'speichern' ? savePage() : route[1] === 'einstellungen' ? settingsPage() : route[1] === 'wappen' ? crestPage() : route[1] === 'neu' ? newsPage() : mainMenu();
   };
 
   var COLOR = 'fussballrechner-menue-farbe';
@@ -67,6 +67,7 @@
         item('<a class="menu-item" href="#/menu/speichern">', '</a>', 'Speichern &amp; Laden', saves.length ? saves.length + ' gespeichert · zuletzt ' + esc(when(saves[0].at)) : 'Den Stand speichern und später wieder laden') +
         item('<button class="menu-item" data-act="newWorld">', '</button>', 'Neues Spiel', 'Neue Fußballwelt; der jetzige Stand wird vorher gespeichert') +
         item('<a class="menu-item" href="#/menu/einstellungen">', '</a>', 'Einstellungen', 'Datei, Farben, Testwerkzeuge') +
+        item('<a class="menu-item" href="#/menu/wappen">', '</a>', 'Wappen', 'Kleiner Hintergrund je Verein') +
         (UI.installEvt ? item('<button class="menu-item" data-act="install">', '</button>', 'Als App installieren', 'Eigenes Fenster, Symbol in der Taskleiste') : '') +
       '</nav><div class="fm-foot">' + (appVersion() ? 'Windows-App ' + esc(appVersion()) + (appStand() ? ' · Stand ' + esc(appStand()) : '') : 'Fußballrechner · eigene Fußballwelt') + '</div></div>' +
       '<div class="fm-news">' + newsPanel() + '</div>' +
@@ -133,7 +134,7 @@
       var keep = FR.state.settings;
       FR.backup('Vor „Neues Spiel“ · Saison ' + cur.name, true).then(function () {
         FR.newState();
-        ['menuColor', 'barColor', 'tools', 'start'].forEach(function (k) { if (keep[k] != null) FR.state.settings[k] = keep[k]; });
+        ['menuColor', 'barColor', 'tools', 'start', 'wappen'].forEach(function (k) { if (keep[k] != null) FR.state.settings[k] = keep[k]; });
         FR.saveNow();
         UI.viewIdx = null; UI.opts = {}; UI.backupList = null;
         UI.lastPage('#/start'); UI.go('#/start');
@@ -166,6 +167,50 @@
       '<div class="fm-sec"><p class="note">Gestartet am ' + esc((st.created || '').slice(0, 10).split('-').reverse().join('.')) + ' · ' + st.seasons.length + (st.seasons.length === 1 ? ' Saison' : ' Saisons') + ' · ' + FR.fmt(FR.allMatches().length) + ' Spiele' +
         (UI.persisted === false ? '<br>Der Browser darf den Speicher bei Platzmangel leeren. Eine Datei-Sicherung ab und zu schadet deshalb nicht.' : '') + '</p></div>');
   }
+
+  // ---------- Wappen: kleiner Hintergrund je Verein, getrennt für Whitemode und Darkmode ----------
+  var WP_MAX = 120;
+  function crestSet() { var w = FR.state.settings.wappen; return (w && w[FR.farben.mode()]) || {}; }
+  function crestRow(id) {
+    var c = UI.crestBg(id).toLowerCase(), own = c && c !== '#ffffff' && c !== '#000000';
+    var b = function (v, cls, title, txt) { return '<button class="' + cls + (c === v ? ' on' : '') + '" data-act="crestBg" data-id="' + id + '" data-v="' + v + '" title="' + title + '" aria-label="' + title + '">' + txt + '</button>'; };
+    return '<div class="wp-row" data-wp="' + id + '">' + UI.crest(id, 'lg') + UI.crest(id) + '<b title="' + esc(FR.nameOf(id)) + '">' + esc(FR.nameOf(id)) + '</b><span class="wp-opts">' +
+      b('', 'wp-no', 'Kein Hintergrund', 'Ohne') + b('#ffffff', 'wp-w', 'Weiß', '') + b('#000000', 'wp-s', 'Schwarz', '') +
+      '<input type="color"' + (own ? ' class="on"' : '') + ' data-act-change="crestBg" data-id="' + id + '" value="' + (c || '#8a94a0') + '" title="Eigene Farbe" aria-label="Eigene Farbe"></span></div>';
+  }
+  function crestList() {
+    var q = (UI.opts.wpSuche || '').trim().toLowerCase().replace(/ß/g, 'ss'), f = UI.opts.wpLiga || 'BL', s = FR.current(FR.state), set = crestSet();
+    var ids = q || f === 'all' ? FR.TEAM_LIST.map(function (t) { return t.id; }) : f === 'set' ? Object.keys(set).filter(function (id) { return FR.TEAMS[id]; }) : f === 'AM' ? FR.poolOf(s).slice() : s.leagues[f].teams.slice();
+    ids = ids.filter(function (id) { return FR.team(id).crest && (!q || FR.nameOf(id).toLowerCase().replace(/ß/g, 'ss').indexOf(q) >= 0); });
+    ids.sort(function (a, b) { return FR.nameOf(a).localeCompare(FR.nameOf(b), 'de'); });
+    if (!ids.length) return '<p class="note">' + (q ? 'Kein Verein gefunden.' : 'Noch kein Verein hat einen Hintergrund.') + '</p>';
+    return '<div class="wp-list">' + ids.slice(0, WP_MAX).map(crestRow).join('') + '</div>' +
+      (ids.length > WP_MAX ? '<p class="note" style="margin-top:12px">' + WP_MAX + ' von ' + ids.length + ' Vereinen. Die Suche findet alle.</p>' : '');
+  }
+  function crestPage() {
+    var f = UI.opts.wpLiga || 'BL', dark = FR.farben.mode() === 'dunkel';
+    var opts = FR.LEAGUES.map(function (l) { return [l.id, l.name]; }).concat([['AM', 'Amateurligen'], ['all', 'Alle Vereine'], ['set', 'Mit Hintergrund']]);
+    return fmPage('Wappen', '<div class="fm-sec"><p class="note">Gilt für den <b>' + (dark ? 'Darkmode' : 'Whitemode') + '</b>. Für den anderen Modus oben rechts umschalten.</p><div class="wp-bar">' +
+      '<input class="field" placeholder="Verein suchen" data-filter="wappen" value="' + esc(UI.opts.wpSuche || '') + '" style="width:260px">' +
+      '<select class="field" data-act-change="wpLiga" aria-label="Liga">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' +
+      '<button class="btn" data-act="crestReset">Alle zurücksetzen</button></div></div><div class="fm-sec" id="wpList">' + crestList() + '</div>');
+  }
+  UI.filters.wappen = function (el) { UI.opts.wpSuche = el.value; document.getElementById('wpList').innerHTML = crestList(); };
+  UI.actions.wpLiga = function (el) { UI.opts.wpLiga = el.value; UI.opts.wpSuche = ''; UI.render(); };
+  UI.actions.crestBg = function (el) {
+    var id = el.getAttribute('data-id'), v = el.tagName === 'INPUT' ? el.value : el.getAttribute('data-v'), s = FR.state.settings, m = FR.farben.mode();
+    s.wappen = s.wappen || {}; s.wappen[m] = s.wappen[m] || {};
+    if (v) s.wappen[m][id] = v; else delete s.wappen[m][id];
+    FR.save();
+    var row = document.querySelector('[data-wp="' + id + '"]'); if (row) row.outerHTML = crestRow(id);
+  };
+  UI.actions.crestReset = function () {
+    var n = Object.keys(crestSet()).length, m = FR.farben.mode();
+    if (!n) return UI.toast('Kein Verein hat hier einen Hintergrund');
+    UI.confirm('Alle zurücksetzen?', 'Entfernt den Hintergrund bei ' + (n === 1 ? 'einem Verein' : n + ' Vereinen') + ' im ' + (m === 'dunkel' ? 'Darkmode' : 'Whitemode') + '.', 'Zurücksetzen', function () {
+      delete FR.state.settings.wappen[m]; FR.save(); UI.render();
+    });
+  };
 
   // Farbe fürs Farbfeld in den Einstellungen (#rrggbb)
   UI.menuColorHex = function () {

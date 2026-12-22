@@ -570,7 +570,7 @@
     var grid = '';
     for (var p = 1; p <= n; p++) grid += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(p) + '" y2="' + y(p) + '" style="stroke:var(--l-eef1f5)"/><text x="26" y="' + (y(p) + 4) + '" text-anchor="end">' + p + '</text><text x="' + (W - pr + 30) + '" y="' + (y(p) + 4) + '" text-anchor="end">' + p + '</text>';
     for (var d = 1; d <= days; d++) if (days <= 20 || d === 1 || d % 5 === 0 || d === days) grid += '<text x="' + x(d) + '" y="' + (H - 8) + '" text-anchor="middle">' + d + '</text>';
-    var img = function (id, cx, cy) { return (FR.WAPPEN_WEISS[id] || FR.WAPPEN_SCHWARZ[id] ? '<rect class="' + (FR.WAPPEN_WEISS[id] ? 'g-weiss' : 'g-schwarz') + '" x="' + (cx - CR / 2 - 1) + '" y="' + (cy - CR / 2 - 1) + '" width="' + (CR + 2) + '" height="' + (CR + 2) + '" rx="4"/>' : '') + '<image href="' + esc(FR.team(id).crest) + '" x="' + (cx - CR / 2) + '" y="' + (cy - CR / 2) + '" width="' + CR + '" height="' + CR + '"/>'; };
+    var img = function (id, cx, cy) { return (UI.crestBg(id) ? '<rect fill="' + UI.crestBg(id) + '" x="' + (cx - CR / 2 - 1) + '" y="' + (cy - CR / 2 - 1) + '" width="' + (CR + 2) + '" height="' + (CR + 2) + '" rx="4"/>' : '') + '<image href="' + esc(FR.team(id).crest) + '" x="' + (cx - CR / 2) + '" y="' + (cy - CR / 2) + '" width="' + CR + '" height="' + CR + '"/>'; };
     var lines = teams.filter(function (id) { return !hidden[id]; }).map(function (id) {
       var pos = hist.rows[id] || [];
       if (!pos.length) return '';

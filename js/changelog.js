@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-22', t: '19:31', titel: 'Wappen pur, Hintergrund selbst wählen', punkte: [
+      'Alle automatischen Hintergründe und Ränder an den Wappen sind weg',
+      'Neu im Hauptmenü: „Wappen“. Dort bekommt jeder Verein auf Wunsch einen kleinen Hintergrund (weiß, schwarz oder eigene Farbe), getrennt für Whitemode und Darkmode',
+      'Vereinsseite: Die Saisonhistorie ist rechts nicht mehr abgeschnitten'
+    ] },
     { d: '2026-12-22', t: '19:28', titel: 'Darkmode: weißer Grund nur wo nötig', punkte: [
       'Nur noch 18 (fast) schwarze Wappen bekommen im Darkmode einen weißen Grund, vorher waren es 243'
     ] },

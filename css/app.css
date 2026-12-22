@@ -1186,15 +1186,26 @@ html.bar-light #top .design-seg button.on { background: rgba(0, 0, 0, .13); }
 /* Zurück und Vor in der Leiste */
 #top .hist-btn { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); color: #fff; }
 html.bar-light #top .hist-btn { background: rgba(0, 0, 0, .05); border-color: rgba(0, 0, 0, .14); color: #1d232b; }
-/* Wappen, die sonst verschwinden (js/wappen-grund.js): im Darkmode weißer Grund, im Whitemode schwarzer */
-:root[data-design="dunkel"] img.crest.g-weiss { background-color: white; }
-:root:not([data-design="dunkel"]) img.crest.g-schwarz { background: #14181d; }
-:root[data-design="dunkel"] img.crest.g-weiss, :root:not([data-design="dunkel"]) img.crest.g-schwarz { box-sizing: border-box; padding: 2px; border-radius: 5px; }
-.club-hero img.crest.xl.crest.crest { padding: 8px; border-radius: 50%; } .club-hero img.crest.xl.g-weiss.g-weiss.g-weiss, .club-hero img.crest.xl.g-schwarz.g-schwarz.g-schwarz { padding: 15px; }
-rect.g-weiss, rect.g-schwarz { fill: none; }
-:root[data-design="dunkel"] rect.g-weiss { fill: white; } :root:not([data-design="dunkel"]) rect.g-schwarz { fill: black; }
-/* übrige Wappen im Darkmode: feiner heller Rand */
-:where(:root[data-design="dunkel"]) img.crest:not(.g-weiss) { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .6)); }
+/* Saisonhistorie: dichter, lange Liganamen brechen um, damit rechts nichts abgeschnitten wird */
+.t.hist:not(.hist-top):not(.cuphist) tr:not(.sec) > td:nth-child(2) { white-space: normal; line-height: 1.3; }
+.t.hist:not(.hist-top):not(.cuphist) :is(th, td) { padding-left: 5px; padding-right: 5px; }
+.t.hist:not(.hist-top):not(.cuphist) :is(th, td):first-child { padding-left: 8px; }
+.t.hist .gg.sun { column-gap: 1px; }
+/* Wappen immer pur; nur mit eigener Wahl (Hauptmenü → Wappen) ein kleiner Hintergrund */
+.club-hero img.crest.xl.crest { background: none; border-radius: 0; padding: 0; }
+img.crest.g-bg, .club-hero img.crest.xl.g-bg.g-bg { box-sizing: border-box; padding: 2px; border-radius: 5px; }
+.club-hero img.crest.xl.g-bg.g-bg { padding: 8px; border-radius: 12px; }
+/* Hauptmenü → Wappen */
+.wp-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 0 28px; }
+.fm .wp-row { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 7px 0; border-bottom: 1px solid var(--m-1e1e1e); }
+.fm .wp-row > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wp-opts { display: flex; align-items: center; gap: 6px; flex: none; }
+.wp-opts button, .wp-opts input { width: 28px; height: 28px; box-sizing: border-box; padding: 0; border-radius: 6px; border: 1px solid rgba(128, 128, 128, .6); cursor: pointer; }
+.wp-opts .wp-no { width: auto; padding: 0 9px; background: none; font-size: 12.5px; font-weight: 700; }
+.wp-opts .wp-w { background-color: white; } .wp-opts .wp-s { background-color: black; }
+.wp-opts input { padding: 2px; background: none; }
+.wp-opts .on { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{
