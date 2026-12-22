@@ -1135,3 +1135,17 @@ body.dash-dragging { cursor: grabbing; }
 .t.cuphist.ab-cups { min-width: 0; } .t.ab-cups td:first-child { width: 210px; } .ab-cups .pairing .pc { width: 72px; min-width: 72px; }
 .ruhm.slim .tn { width: 27px; } .ruhm.slim .tn.l { width: 22px; } .ruhm.slim .rep-row { gap: 5px; } .ruhm.slim .pl { width: 18px; }
 .ab-cups2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 1200px) { .ab-cups2 { grid-template-columns: minmax(0, 1fr); } }
+/* T/GT und S-U-N: Zahlen am Trennzeichen ausgerichtet, die Spalte selbst mittig */
+.gg { display: inline-grid; grid-template-columns: var(--g, 4ch) auto var(--g, 4ch); font-variant-numeric: tabular-nums; }
+.gg i { font-style: normal; text-align: right; } .gg i:last-child { text-align: left; }
+.gg.sun { grid-template-columns: 2ch auto 2ch auto 2ch; } .gg.sun i:nth-child(2) { text-align: center; }
+.t th.tgt, .t td.tgt { text-align: center; }
+.t.lt .gg, .t.hist .gg, .opp-t .gg { --g: 3ch; }
+/* Summentabellen (Bilanz, Ewige Tabelle): nicht über die ganze Breite, Zahlenspalten fest und dicht beieinander */
+.card.narrow { max-width: 1000px; margin-left: auto; margin-right: auto; }
+.t.sums { table-layout: fixed; }
+.t.sums th, .t.sums td { width: 64px; } .t.sums th.l, .t.sums td.l { width: auto; } .t.sums .tgt { width: 124px; }
+.t.sums td.pos, .t.sums th:first-child:not(.l) { width: 42px; } .t.bil-t th:last-child { width: 96px; }
+.gg.sun { column-gap: 3px; color: var(--mute); } .gg.sun i { color: var(--ink); }
+.card.narrow.w13 { max-width: 1300px; }
+.rep-t th { white-space: nowrap; }

@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-22', t: '14:21', titel: 'T/GT überall, schmalere Tabellen', punkte: [
+      'Start: Ligen zeigen je die ersten 5 und die letzten 5',
+      'Tore und Gegentore heißen überall T/GT; die Doppelpunkte stehen genau untereinander, ebenso S-U-N',
+      'Bilanz nach Wettbewerb, Ewige Tabelle, Ansehen-Rangliste, Archiv und Titelsammler: schmaler, Zahlen dichter beieinander'
+    ] },
     { d: '2026-12-22', t: '13:59', titel: 'Startseite geglättet, Landespokale mit eigenen Fenstern', punkte: [
       'Start: kein leerer Platz mehr in den Kacheln; Standardgröße 80 % statt auf eine Seite gepresst',
       'Start: für jeden Landespokal ein kleines Fenster; DFB- und DFL-Pokal je halbe Breite mit größeren Wappen',

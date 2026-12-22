@@ -94,6 +94,11 @@
       (news || '') + '</div>';
   };
 
+  // Tore und Gegentore (T/GT): links und rechts vom Doppelpunkt gleich breit, damit die Doppelpunkte untereinander stehen
+  UI.tgt = function (t, g) { return '<span class="gg"><i>' + t + '</i>:<i>' + g + '</i></span>'; };
+  // Siege-Unentschieden-Niederlagen, ebenso ausgerichtet
+  UI.sun = function (s, u, n) { return '<span class="gg sun"><i>' + s + '</i>-<i>' + u + '</i>-<i>' + n + '</i></span>'; };
+
   UI.table = function (season, lid, rows, o) {
     o = o || {};
     var rep = FR.ansehenAt(season.year);
@@ -108,7 +113,7 @@
       return '<tr data-id="' + r.id + '" class="' + (z ? 'z-' + z : '') + (o.mark && o.mark.indexOf(r.id) >= 0 ? ' mark' : '') + '">' +
         '<td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + UI.tagsHtml(tags[r.id]) + '</td>' +
         '<td class="n">' + r.sp + '</td>' + ['S', 'U', 'N'].map(function (x) { var v = r[x.toLowerCase()]; return '<td class="n' + (v ? ' pp" data-pop="res|' + qk + r.id + '|' + x : '') + '">' + v + '</td>'; }).join('') +
-        '<td class="tgt' + (r.sp ? ' pp" data-pop="goals|' + qk + r.id : '') + '">' + r.tg + ':' + r.gt + '</td><td class="df">' + FR.signed(r.tg - r.gt) + '</td><td class="pts">' + r.pkt + '</td>' +
+        '<td class="tgt' + (r.sp ? ' pp" data-pop="goals|' + qk + r.id : '') + '">' + UI.tgt(r.tg, r.gt) + '</td><td class="df">' + FR.signed(r.tg - r.gt) + '</td><td class="pts">' + r.pkt + '</td>' +
         (o.form ? '<td class="l formc">' + UI.form(r.form, 'form|' + qk + r.id) + '</td>' : '') +
         (o.rep ? '<td class="muted">' + FR.fmt(rep[r.id]) + '</td>' : '') + '</tr>';
     }).join('');

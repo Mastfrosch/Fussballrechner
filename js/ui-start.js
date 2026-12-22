@@ -455,10 +455,10 @@
     if (lid === 'BL') return z === 'champ' || z === 'cl' || z === 'el' || z === 'ecl' ? z : '';
     return z === 'up' || z === 'rel' ? z : '';
   }
-  // Ligen: je Liga immer die ersten vier und die letzten vier, mit Tordifferenz vor den Punkten; oben Bundesliga bis
+  // Ligen: je Liga immer die ersten fünf und die letzten fünf, mit Tordifferenz vor den Punkten; oben Bundesliga bis
   // 4. Liga, darunter die Regionalligen. In einer kleineren Kachel bleibt die Anordnung gleich, alles wird kleiner
   W.ligen = { title: 'Ligen', w: 12, dw: 1250, grow: 1.3, render: function (season) {
-    var top = 4;
+    var top = 5;
     var cards = FR.LEAGUES.map(function (l) {
       var tab = FR.table(season, l.id), c = FR.leagueCount(season, l.id), zones = UI.zonesFor(season, l.id, tab);
       var pick = tab.length > 2 * top ? tab.slice(0, top).concat(tab.slice(tab.length - top)) : tab;
@@ -606,10 +606,10 @@
   // Tabelle einer Liga: schmal Platz, Verein, Spiele, Differenz, Punkte; breit dazu Siege, Remis, Niederlagen, Tore
   W.tabelle = { title: 'Tabelle', w: 4, opt: 'liga', label: function (it) { return 'Tabelle ' + FR.L[it.o || 'BL'].name; }, render: function (season, n, it) {
     var lid = it.o || 'BL', tab = FR.table(season, lid), zones = UI.zonesFor(season, lid, tab), wide = n >= 6, slim = n <= 3;
-    var head = '<tr><th>#</th><th class="l">Verein</th>' + (slim ? '' : '<th>Sp</th>') + (wide ? '<th>S</th><th>U</th><th>N</th><th>Tore</th>' : '') + (slim ? '' : '<th>Diff</th>') + '<th>Pkt</th></tr>';
+    var head = '<tr><th>#</th><th class="l">Verein</th>' + (slim ? '' : '<th>Sp</th>') + (wide ? '<th>S</th><th>U</th><th>N</th><th class="tgt" title="Tore und Gegentore">T/GT</th>' : '') + (slim ? '' : '<th>Diff</th>') + '<th>Pkt</th></tr>';
     var rows = tab.map(function (r) {
       return '<tr class="' + (zones[r.id] ? 'z-' + zones[r.id] : '') + '"><td class="pos">' + r.pl + '</td><td class="l team"><a class="club" href="#/verein/' + r.id + '">' + UI.crest(r.id) + '<span class="club-name">' + esc(FR.shortName(r.id)) + '</span></a></td>' + (slim ? '' : '<td>' + r.sp + '</td>') +
-        (wide ? '<td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td>' + r.tg + ':' + r.gt + '</td>' : '') + (slim ? '' : '<td>' + FR.signed(r.tg - r.gt) + '</td>') + '<td><b>' + r.pkt + '</b></td></tr>';
+        (wide ? '<td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td class="tgt">' + UI.tgt(r.tg, r.gt) + '</td>' : '') + (slim ? '' : '<td>' + FR.signed(r.tg - r.gt) + '</td>') + '<td><b>' + r.pkt + '</b></td></tr>';
     }).join('');
     return card(esc(FR.L[lid].name), '<div class="card-body flush"><table class="t lt mini">' + '<thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>', '<a class="btn small" href="#/liga/' + lid + '">Öffnen</a>');
   } };
