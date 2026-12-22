@@ -1,9 +1,9 @@
-/* Fußballrechner – Wappen, die im Darkmode oder Whitemode sonst verschwinden.
-   Gemessen an jedem Wappen: Im Darkmode bekommt einen weißen Grund, wer vom Rand her mehr an die dunkle Kachel verliert,
-   als gut sichtbar bleibt (z. B. der schwarze Adler von Preußen Berlin); im Whitemode einen schwarzen Grund, wer ausschließlich weiß ist. */
+/* Fußballrechner – Wappen, die im Darkmode oder Whitemode sonst nicht zu erkennen sind.
+   Von Hand ausgesucht, nur wo es wirklich nötig ist: Im Darkmode bekommen (fast) schwarze Wappen ohne helle Teile einen weißen
+   Grund (z. B. der schwarze Adler des BFC Preussen), im Whitemode ausschließlich weiße einen schwarzen. */
 (function (FR) {
   'use strict';
   var set = function (s) { var o = {}; s.split(' ').forEach(function (k) { o[k] = 1; }); return o; };
-  FR.WAPPEN_WEISS = set('t037 t066 t074 t075 t080 t091 t092 t094 t098 t1010 t1014 t1018 t1030 t1033 t1034 t1048 t1080 t1083 t1088 t109 t1103 t1106 t1108 t1109 t1110 t1118 t1121 t1131 t1159 t117 t1170 t1174 t1184 t1189 t1190 t1198 t1215 t1237 t1257 t1269 t1291 t1334 t1338 t1347 t1371 t1385 t1387 t1389 t1414 t1430 t1440 t1448 t1466 t1467 t1468 t1469 t1483 t1485 t1487 t1490 t1523 t1543 t1547 t155 t1557 t1558 t1562 t1565 t1578 t158 t1581 t1590 t1593 t1594 t1603 t1612 t1639 t164 t1640 t1647 t1651 t1674 t170 t1702 t1722 t1723 t1727 t1732 t1736 t1747 t1767 t1777 t178 t1789 t179 t1791 t1794 t1812 t1819 t1824 t1828 t1853 t1859 t186 t1862 t1866 t1875 t1899 t1901 t1906 t1907 t1909 t1912 t1934 t1935 t1950 t1954 t1958 t1971 t1976 t1982 t1988 t1991 t1993 t1994 t2000 t2007 t2008 t2009 t2010 t2016 t2019 t2090 t2114 t2117 t2118 t2125 t2126 t2152 t2165 t217 t2178 t218 t2198 t2200 t2204 t2211 t2217 t2221 t2249 t2259 t2270 t2277 t2291 t2299 t2306 t2326 t2327 t235 t261 t274 t278 t286 t290 t294 t309 t317 t324 t334 t345 t351 t363 t377 t390 t398 t404 t406 t411 t420 t421 t429 t430 t432 t452 t460 t467 t491 t511 t537 t551 t585 t601 t609 t614 t637 t643 t648 t649 t668 t694 t708 t714 t721 t722 t725 t737 t745 t748 t755 t761 t766 t769 t776 t780 t789 t800 t806 t811 t819 t825 t854 t856 t861 t883 t885 t887 t889 t890 t896 t900 t902 t910 t911 t921 t932 t944 t956 t962 t980 t985 t993 t994 t999');
+  FR.WAPPEN_WEISS = set('t1121 t1131 t1371 t1389 t1547 t1732 t179 t1859 t2007 t2010 t2118 t218 t2306 t420 t491 t511 t856 t944');
   FR.WAPPEN_SCHWARZ = set('t723');
 })(globalThis.FR = globalThis.FR || {});

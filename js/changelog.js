@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-22', t: '19:28', titel: 'Darkmode: weißer Grund nur wo nötig', punkte: [
+      'Nur noch 18 (fast) schwarze Wappen bekommen im Darkmode einen weißen Grund, vorher waren es 243'
+    ] },
     { d: '2026-12-22', t: '19:23', titel: 'Whitemode und Darkmode überarbeitet', punkte: [
       'Umschalter jetzt auch auf jeder Seite in der Leiste oben; „Individuell“ ist weg',
       'Darkmode ist dunkel statt schwarz, Whitemode hell statt weiß; die Leiste oben und das Hauptmenü ziehen mit',
