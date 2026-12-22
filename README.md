@@ -144,7 +144,7 @@ Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regiona
 ## Reale Historie
 
 - Siegerliste, für alle Pokale gleich aufgebaut: links die Endspiele (oben die aus dem Rechner, darunter real), rechts die Pokalsiege je Verein (Rechner, real, gesamt). DFB-Pokal real seit 1935, 1949–1991 der FDGB-Pokal daneben (zählt real mit); Landespokal real nur die Sieger (nur, wo es ihn in echt unter dem Namen gibt); DFL-Pokal nur im Rechner.
-- Design (Hauptmenü oben rechts, auch in den Einstellungen): Whitemode, Darkmode oder Individuell (Hintergrund, Kacheln, Hervorhebung, Leiste). Die Schrift passt sich an die Farbe an. Die Wahl gilt für das Gerät, nicht für den Spielstand. Rechnung in `js/farben.js`; `tools/farben.js` (läuft in `stamp.sh` mit) stellt feste Farben in `css/app.css` auf Variablen um.
+- Design (Hauptmenü oben rechts, in der Leiste oben und in den Einstellungen): Whitemode (hell) oder Darkmode (dunkel). Die Schrift passt sich an. Die Wahl gilt für das Gerät, nicht für den Spielstand. Rechnung in `js/farben.js`; `tools/farben.js` (läuft in `stamp.sh` mit) stellt feste Farben in `css/app.css` auf Variablen um. Wappen, die sonst verschwinden, bekommen einen weißen bzw. schwarzen Grund (`js/wappen-grund.js`).
 - Bundesliga → Meister & Historie: im Rechner die ersten vier jeder Saison, dazu alle Bundesliga-Meister und die Deutschen Meister vor der Bundesliga.
 - Vereine, die es im Rechner nicht gibt, stehen ohne Wappen da. Historische Namen zeigen das Wappen des heutigen Vereins (z. B. VfB Leipzig → 1. FC Lokomotive Leipzig, Hertha BSC Amateure → Hertha BSC).
 

@@ -1070,7 +1070,7 @@ body.dash-dragging { cursor: grabbing; }
 .t.ab-cups td:first-child { width: 270px; }
 /* Verein, Spiele: nicht über die ganze Breite, das Ergebnis genau in der Mitte */
 .club-games-wrap { max-width: 1180px; margin: 0 auto; }
-.club-games-t .c-when { width: 150px; } .club-games-t .c-rd { width: 142px; } .club-games-t .c-res { width: 280px; }
+.club-games-t .c-when { width: 168px; } .club-games-t .c-rd { width: 142px; } .club-games-t .c-res { width: 280px; }
 @media (max-width: 1150px) { .club-games-t .c-when { width: 120px; } .club-games-t .c-rd { width: 100px; } .club-games-t .c-res { width: 60px; } }
 /* Saisonabschluss: Aufsteiger aus den Amateurligen */
 .pk-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -1161,202 +1161,223 @@ body.dash-dragging { cursor: grabbing; }
 .design-seg button:focus-visible { outline: 2px solid var(--club-hi, var(--accent)); }
 html.wco .fm-top { z-index: 41; padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px); }
 html.wco .fm-top :is(button, a) { -webkit-app-region: no-drag; }
-.fm .design-pop { position: fixed; z-index: 42; top: 60px; right: 28px; width: 330px; padding: 16px; border-radius: 12px; border: 1px solid var(--m-343434); background: var(--m-0b0b0b); color: var(--mt-ececec); box-shadow: 0 18px 50px rgba(0, 0, 0, .35); max-height: calc(100vh - 80px); overflow: auto; box-sizing: border-box; }
-.design-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.fm-pages .design-pick { max-width: 420px; }
-.design-h { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 15px; }
-.design-pick label { display: flex; align-items: center; gap: 12px; cursor: pointer; font-weight: 700; }
-.fm .design-pick .btn { background: var(--m-1b1b1b); border-color: var(--m-343434); color: var(--mt-ececec); }
-.fm .design-pick .note { margin: 0; color: var(--mt-8f8f8f); }
-.design-view { width: 100%; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 12.5px; }
-.dv-bar { display: flex; gap: 14px; padding: 8px 12px; background: var(--bar, var(--navy)); color: #fff; }
-html.bar-light .dv-bar { color: #000; }
-.dv-page { padding: 10px 12px 12px; background: var(--bg); color: var(--ink); }
-.dv-page .card { margin-top: 8px; padding: 8px 10px 10px; }
-.dv-page .row { display: flex; justify-content: space-between; padding: 2px 6px; margin: 2px -6px; border-radius: 4px; }
-.dv-btn { float: right; padding: 2px 10px; border-radius: 5px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
-.design-view .card .muted { color: var(--mute); }
 /* Neu im Rechner: die ganze Fläche führt zu allen Änderungen */
 .fm-news a.menu-news { cursor: pointer; transition: border-color .12s; }
 .fm-news a.menu-news:hover, .fm-news a.menu-news:focus-visible { border-color: var(--club-hi, var(--accent)); outline: none; }
 .fm-news .news-all { flex: none; font-size: 12.5px; font-weight: 700; color: var(--club-hi, var(--accent)); }
-/* Dunkle Kacheln: dunkle Wappen bekommen einen feinen hellen Rand */
-:where(:root[data-kachel="dunkel"]) img.crest { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .75)); }
+/* Schalter in der Leiste oben: durchscheinend, passt damit zu jeder Leistenfarbe */
+#top .design-seg { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); }
+#top .design-seg button { height: 24px; padding: 0 10px; font-size: 12.5px; color: #fff; }
+#top .design-seg button.on { background: rgba(255, 255, 255, .2); }
+html.bar-light #top .design-seg { background: rgba(0, 0, 0, .05); border-color: rgba(0, 0, 0, .14); }
+html.bar-light #top .design-seg button { color: #1d232b; }
+html.bar-light #top .design-seg button.on { background: rgba(0, 0, 0, .13); }
+/* Vereinskopf, Hinweisbalken und Zwischenzeilen: getönte Kachel statt Dunkelblau, passt zu beiden Modi */
+.club-hero.club-hero, .banner.banner { background: linear-gradient(100deg, color-mix(in srgb, var(--blue) 20%, var(--card)), color-mix(in srgb, var(--blue) 8%, var(--card))); color: var(--ink); box-shadow: var(--shadow); }
+.club-hero.club-hero :is(small, .facts, .muted) { color: var(--mute); } .club-hero.club-hero .facts b { color: var(--ink); }
+.club-hero.club-hero .badge:not(.gold) { background: var(--card); color: var(--ink); }
+.banner.banner .btn:not(.pri) { background: var(--card); border-color: var(--line); color: var(--ink); }
+.t.hist.hist tr.sec:not(.real) td { background: color-mix(in srgb, var(--blue) 20%, var(--card)); color: var(--ink); }
+.t.hist.hist tr.sec.real td { background: color-mix(in srgb, var(--mute) 22%, var(--card)); color: var(--ink); }
+/* schmales Fenster: Sonne und Mond statt Text */
+.design-seg i { display: none; font-style: normal; font-size: 15px; line-height: 1; }
+@media (max-width: 1720px) { #top .design-seg i { display: inline; } #top .design-seg span { display: none; } }
+.pick { background: transparent; border-color: transparent; }
+/* Zurück und Vor in der Leiste */
+#top .hist-btn { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); color: #fff; }
+html.bar-light #top .hist-btn { background: rgba(0, 0, 0, .05); border-color: rgba(0, 0, 0, .14); color: #1d232b; }
+/* Wappen, die sonst verschwinden (js/wappen-grund.js): im Darkmode weißer Grund, im Whitemode schwarzer */
+:root[data-design="dunkel"] img.crest.g-weiss { background-color: white; }
+:root:not([data-design="dunkel"]) img.crest.g-schwarz { background: #14181d; }
+:root[data-design="dunkel"] img.crest.g-weiss, :root:not([data-design="dunkel"]) img.crest.g-schwarz { box-sizing: border-box; padding: 2px; border-radius: 5px; }
+.club-hero img.crest.xl.crest.crest { padding: 8px; border-radius: 50%; } .club-hero img.crest.xl.g-weiss.g-weiss.g-weiss, .club-hero img.crest.xl.g-schwarz.g-schwarz.g-schwarz { padding: 15px; }
+rect.g-weiss, rect.g-schwarz { fill: none; }
+:root[data-design="dunkel"] rect.g-weiss { fill: white; } :root:not([data-design="dunkel"]) rect.g-schwarz { fill: black; }
+/* übrige Wappen im Darkmode: feiner heller Rand */
+:where(:root[data-design="dunkel"]) img.crest:not(.g-weiss) { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .6)); }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
-:root { --on-accent: #ffffff; --on-accent2: #1d1300;
-  --b-9fd0b0: #9fd0b0;
-  --b-b9c3cf: #b9c3cf;
-  --b-b9c4d2: #b9c4d2;
-  --b-c9d1db: #c9d1db;
-  --b-c9d2de: #c9d2de;
-  --b-cfe0f6: #cfe0f6;
-  --b-d3dbe6: #d3dbe6;
-  --b-dbe3ee: #dbe3ee;
-  --b-dbe8f8: #dbe8f8;
-  --b-dcefe3: #dcefe3;
-  --b-e1f3e8: #e1f3e8;
-  --b-e3e9f0: #e3e9f0;
-  --b-e4eefa: #e4eefa;
-  --b-e6eaf0: #e6eaf0;
-  --b-e6ebf1: #e6ebf1;
-  --b-e6eefc: #e6eefc;
-  --b-e8edf3: #e8edf3;
-  --b-e8f6ef: #e8f6ef;
-  --b-e9edf2: #e9edf2;
-  --b-eaf1fa: #eaf1fa;
-  --b-eef1f5: #eef1f5;
-  --b-eef2f6: #eef2f6;
-  --b-eef8f1: #eef8f1;
-  --b-f1f4f8: #f1f4f8;
-  --b-f3e8fb: #f3e8fb;
-  --b-f6f7f9: #f6f7f9;
-  --b-f6f8fb: #f6f8fb;
-  --b-f8e3a6: #f8e3a6;
-  --b-f8fafc: #f8fafc;
-  --b-fbd9b8: #fbd9b8;
-  --b-fbeceb: #fbeceb;
-  --b-fbefc7: #fbefc7;
-  --b-fbf1d4: #fbf1d4;
-  --b-fbfcfe: #fbfcfe;
-  --b-fdd9c2: #fdd9c2;
-  --b-fde2e0: #fde2e0;
-  --b-fde3cc: #fde3cc;
-  --b-fde9d6: #fde9d6;
-  --b-fdecea: #fdecea;
-  --b-ffefc7: #ffefc7;
-  --b-fff1cc: #fff1cc;
-  --b-fff1e0: #fff1e0;
-  --b-fff3e4: #fff3e4;
-  --b-fff4ea: #fff4ea;
-  --b-fff7e6: #fff7e6;
-  --b-fff7ec: #fff7ec;
-  --b-fff7ef: #fff7ef;
-  --b-fffdf2: #fffdf2;
-  --k-f2c200-16: #fdf5d6;
-  --k-f2c200-24: #fcf0c2;
-  --k-f2c200-28: #fbeeb8;
-  --k-f2c200-30: #fbedb3;
-  --k-ff7a00-12: #ffefe0;
-  --k-green-13: #e2f0e8;
-  --k-green-14: #e0efe6;
-  --k-green-16: #dbece2;
-  --k-red-10: #f9ebea;
-  --k-red-11: #f8e9e8;
-  --k-red-13: #f7e5e4;
-  --k-red-14: #f7e3e1;
-  --k-z-cl-13: #e3ecf5;
-  --k-z-ecl-13: #e1ece6;
-  --k-z-el-13: #fbebde;
-  --l-b9c3cf: #b9c3cf;
-  --l-b9d8c3: #b9d8c3;
-  --l-c3cdd9: #c3cdd9;
-  --l-c4ceda: #c4ceda;
-  --l-c9d2dd: #c9d2dd;
-  --l-c9d2de: #c9d2de;
-  --l-c9dcf2: #c9dcf2;
-  --l-d5dce5: #d5dce5;
-  --l-d5dce6: #d5dce6;
-  --l-dfe5ec: #dfe5ec;
-  --l-e3e8ee: #e3e8ee;
-  --l-eef1f5: #eef1f5;
-  --l-f1dfa6: #f1dfa6;
-  --l-ffd0a3: #ffd0a3;
-  --m-000000: #ffffff;
-  --m-0b0b0b: #f7f7f8;
-  --m-0d0d0d: #f5f6f7;
-  --m-111111: #f2f3f4;
-  --m-121212: #f2f2f3;
-  --m-141414: #f0f1f2;
-  --m-161616: #eff0f1;
-  --m-1b1b1b: #ebeced;
-  --m-1d1d1d: #eaebec;
-  --m-1e1e1e: #e9eaec;
-  --m-222222: #e6e7e9;
-  --m-242424: #e4e6e8;
-  --m-262626: #e3e4e6;
-  --m-2c2c2c: #dfe0e2;
-  --m-343434: #d9dbdd;
-  --m-4a4a4a: #c8cbcf;
-  --mt-5a5a5a: #626569;
-  --mt-5f5f5f: #5f6266;
-  --mt-6d6d6d: #5e6267;
-  --mt-7a7a7a: #5c6166;
-  --mt-8a8a8a: #5c626a;
-  --mt-8f8f8f: #5e636c;
-  --mt-9a9a9a: #5e666f;
-  --mt-b5b5b5: #48515d;
-  --mt-bdbdbd: #3f4956;
-  --mt-c9c9c9: #333e4c;
-  --mt-cfcfcf: #2d3846;
-  --mt-d1d1d1: #2b3644;
-  --mt-e8e8e8: #142030;
-  --mt-ececec: #142030;
-  --mt-ffffff: #142030;
-  --p-16643f_green-16: #16643f;
-  --p-17673a_dcefe3: #17673a;
-  --p-1d4f86_cfe0f6: #1d4f86;
-  --p-1d4f86_dbe8f8: #1d4f86;
-  --p-1f6b3e_e1f3e8: #1f6b3e;
-  --p-24578f_e4eefa: #24578f;
-  --p-2b4f8a_e6eefc: #2b4f8a;
-  --p-3d4a5c_eef1f5: #3d4a5c;
-  --p-3d4a5c_eef2f6: #3d4a5c;
-  --p-3d4a5c_f6f8fb: #3d4a5c;
-  --p-4b5869_f6f7f9: #4b5869;
-  --p-4b596b_e6eaf0: #4b596b;
-  --p-4b596b_eef1f5: #4b596b;
-  --p-5a6778_f6f8fb: #5a6778;
-  --p-5b3a7a_f3e8fb: #5b3a7a;
-  --p-6a7686_eef1f5: #6a7686;
-  --p-6b4f00_f2c200-28: #6b4f00;
-  --p-6b4f00_f8e3a6: #6b4f00;
-  --p-6b4f00_fbefc7: #6b4f00;
-  --p-7d5d07_fbf1d4: #7d5d07;
-  --p-8a4300_fbd9b8: #8a4300;
-  --p-8a4300_fde3cc: #8a4300;
-  --p-8a5a00_fff1cc: #8a5a00;
-  --p-8a5a00_fff7e6: #8a5a00;
-  --p-9a4a00_fde9d6: #9a4a00;
-  --p-9b1c1c_red-10: #9b1c1c;
-  --p-9b1c1c_red-13: #9b1c1c;
-  --p-9b1c1c_red-14: #9b1c1c;
-  --p-9b2c22_fde2e0: #9b2c22;
-  --p-9b2c22_fdecea: #9b2c22;
-  --p-a34e00_fff1e0: #a34e00;
-  --p-accent_fff4ea: #ff7a00;
-  --p-mute_f1f4f8: var(--mute);
-  --p-mute_f6f8fb: var(--mute);
-  --p-red_fdecea: #c33a2c;
-  --t-1d3b6e: #1d3b6e;
-  --t-237a43: #237a43;
-  --t-3aa66a: #3aa66a;
-  --t-3d4a5c: #3d4a5c;
-  --t-4a5f7a: #4a5f7a;
-  --t-4b5663: #4b5663;
-  --t-4b596b: #4b596b;
-  --t-6b7684: #6b7684;
-  --t-6b7a8c: #6b7a8c;
-  --t-7f93b2: #7f93b2;
-  --t-8a4300: #8a4300;
-  --t-8e44ad: #8e44ad;
-  --t-9a4a00: #9a4a00;
-  --t-9aa6b4: #9aa6b4;
-  --t-a07800: #a07800;
-  --t-a9b4c2: #a9b4c2;
-  --t-aab4bf: #aab4bf;
-  --t-b02a58: #b02a58;
-  --t-b08800: #b08800;
-  --t-b5c0cc: #b5c0cc;
-  --t-b9c2cc: #b9c2cc;
-  --t-c0392b: #c0392b;
-  --t-c3cbd4: #c3cbd4;
-  --t-c8d0d8: #c8d0d8;
-  --t-e06400: #e06400;
-  --x-accent: #ff7a00;
-  --x-blue: #2b6db0;
-  --x-green: #1e8a4b;
-  --x-red: #c33a2c;
-  --x-z-cl: #2b6db0;
-  --x-z-ecl: #17703f;
-  --x-z-el: #e06400;
+:root { --on-accent: #ffffff; --on-accent2: #1d1300; }
+:root{
+  --bg:#e2e7ed;
+  --ink:#142030;
+  --card:#f5f7f9;
+  --soft:#eff1f4;
+  --line:#e0e2e6;
+  --mute:#5c646e;
+  --b-9fd0b0:#abd4bc;
+  --b-b9c3cf:#cbcfd4;
+  --b-b9c4d2:#ccd0d4;
+  --b-c9d1db:#cdd1d5;
+  --b-c9d2de:#ced2d6;
+  --b-cfe0f6:#c7d9f1;
+  --b-d3dbe6:#d6d9dd;
+  --b-dbe3ee:#dde0e4;
+  --b-dbe8f8:#d2e1f3;
+  --b-dcefe3:#dee1e4;
+  --b-e1f3e8:#e2e5e8;
+  --b-e3e9f0:#e2e5e8;
+  --b-e4eefa:#e7e9ec;
+  --b-e6eaf0:#e3e6e9;
+  --b-e6ebf1:#e4e6e9;
+  --b-e6eefc:#e8eaed;
+  --b-e8edf3:#e5e8eb;
+  --b-e8f6ef:#e7eaec;
+  --b-e9edf2:#e5e8eb;
+  --b-eaf1fa:#e9ecee;
+  --b-eef1f5:#e9ebee;
+  --b-eef2f6:#eaecef;
+  --b-eef8f1:#eaecef;
+  --b-f1f4f8:#eceef1;
+  --b-f3e8fb:#eaecef;
+  --b-f6f7f9:#eef1f3;
+  --b-f6f8fb:#eff1f4;
+  --b-f8e3a6:#f2dea2;
+  --b-f8fafc:#f1f3f5;
+  --b-fbd9b8:#f4d3b4;
+  --b-fbeceb:#e8ebee;
+  --b-fbefc7:#f3e9c2;
+  --b-fbf1d4:#f3eacf;
+  --b-fbfcfe:#f3f5f7;
+  --b-fdd9c2:#f5d3bd;
+  --b-fde2e0:#f4dbdb;
+  --b-fde3cc:#f5ddc7;
+  --b-fde9d6:#f5e2d1;
+  --b-fdecea:#e9ebee;
+  --b-ffefc7:#f7e9c2;
+  --b-fff1cc:#f7ebc7;
+  --b-fff1e0:#f6eadb;
+  --b-fff3e4:#f6ecdf;
+  --b-fff4ea:#eceef1;
+  --b-fff7e6:#ebeef0;
+  --b-fff7ec:#edeff2;
+  --b-fff7ef:#eef0f3;
+  --b-fffdf2:#f1f3f5;
+  --k-f2c200-16:#f5efd1;
+  --k-f2c200-24:#f4eabd;
+  --k-f2c200-28:#f4e8b3;
+  --k-f2c200-30:#f4e7ae;
+  --k-ff7a00-12:#f6e8db;
+  --k-green-13:#d9e9e2;
+  --k-green-14:#d7e8e1;
+  --k-green-16:#d3e6dd;
+  --k-red-10:#f0e4e5;
+  --k-red-11:#f0e2e2;
+  --k-red-13:#efdede;
+  --k-red-14:#eedddc;
+  --k-z-cl-13:#dbe5f0;
+  --k-z-ecl-13:#d8e5e1;
+  --k-z-el-13:#f2e4d9;
+  --l-b9c3cf:#cbcfd4;
+  --l-b9d8c3:#b2d2bf;
+  --l-c3cdd9:#c9cdd2;
+  --l-c4ceda:#caced3;
+  --l-c9d2dd:#ced2d6;
+  --l-c9d2de:#ced2d6;
+  --l-c9dcf2:#c1d6ed;
+  --l-d5dce5:#d7dade;
+  --l-d5dce6:#d7dade;
+  --l-dfe5ec:#dee1e5;
+  --l-e3e8ee:#e1e4e7;
+  --l-eef1f5:#e9ebee;
+  --l-f1dfa6:#ebdaa2;
+  --l-ffd0a3:#f9cb9f;
+  --p-16643f_green-16:#16643f;
+  --p-17673a_dcefe3:#17673a;
+  --p-1d4f86_cfe0f6:#1d4f86;
+  --p-1d4f86_dbe8f8:#1d4f86;
+  --p-1f6b3e_e1f3e8:#1f6b3e;
+  --p-24578f_e4eefa:#24578f;
+  --p-2b4f8a_e6eefc:#2b4f8a;
+  --p-3d4a5c_eef1f5:#3d4a5c;
+  --p-3d4a5c_eef2f6:#3d4a5c;
+  --p-3d4a5c_f6f8fb:#3d4a5c;
+  --p-4b5869_f6f7f9:#4b5869;
+  --p-4b596b_e6eaf0:#4b596b;
+  --p-4b596b_eef1f5:#4b596b;
+  --p-5a6778_f6f8fb:#5a6778;
+  --p-5b3a7a_f3e8fb:#5b3a7a;
+  --p-6a7686_eef1f5:#5a6472;
+  --p-6b4f00_f2c200-28:#6b4f00;
+  --p-6b4f00_f8e3a6:#6b4f00;
+  --p-6b4f00_fbefc7:#6b4f00;
+  --p-7d5d07_fbf1d4:#7d5d07;
+  --p-8a4300_fbd9b8:#8a4300;
+  --p-8a4300_fde3cc:#8a4300;
+  --p-8a5a00_fff1cc:#8a5a00;
+  --p-8a5a00_fff7e6:#8a5a00;
+  --p-9a4a00_fde9d6:#9a4a00;
+  --p-9b1c1c_red-10:#9b1c1c;
+  --p-9b1c1c_red-13:#9b1c1c;
+  --p-9b1c1c_red-14:#9b1c1c;
+  --p-9b2c22_fde2e0:#9b2c22;
+  --p-9b2c22_fdecea:#9b2c22;
+  --p-a34e00_fff1e0:#a34e00;
+  --p-accent_fff4ea:#a64f00;
+  --p-mute_f1f4f8:#5c646e;
+  --p-mute_f6f8fb:#5c646e;
+  --p-red_fdecea:#b9372a;
+  --t-1d3b6e:#1d3b6e;
+  --t-237a43:#217440;
+  --t-3aa66a:#266c45;
+  --t-3d4a5c:#142030;
+  --t-4a5f7a:#4a5f7a;
+  --t-4b5663:#273241;
+  --t-4b596b:#2b3645;
+  --t-6b7684:#4b5461;
+  --t-6b7a8c:#4e5764;
+  --t-7f93b2:#59677d;
+  --t-8a4300:#8a4300;
+  --t-8e44ad:#8e44ad;
+  --t-9a4a00:#9a4a00;
+  --t-9aa6b4:#666e79;
+  --t-a07800:#806000;
+  --t-a9b4c2:#6a727d;
+  --t-aab4bf:#6a727d;
+  --t-b02a58:#b02a58;
+  --t-b08800:#7b5f00;
+  --t-b5c0cc:#6d7580;
+  --t-b9c2cc:#6e7680;
+  --t-c0392b:#b63629;
+  --t-c3cbd4:#707882;
+  --t-c8d0d8:#717983;
+  --t-e06400:#9d4600;
+  --x-accent:#bf5c00;
+  --x-blue:#2968a7;
+  --x-green:#1a7540;
+  --x-red:#b9372a;
+  --x-z-cl:#2968a7;
+  --x-z-ecl:#17703f;
+  --x-z-el:#a84b00;
+  --m-000000:#e9edf2;
+  --m-0b0b0b:#e2e6eb;
+  --m-0d0d0d:#e0e5ea;
+  --m-111111:#dee2e8;
+  --m-121212:#dde1e7;
+  --m-141414:#dce0e6;
+  --m-161616:#dadfe5;
+  --m-1b1b1b:#d7dce2;
+  --m-1d1d1d:#d6dae0;
+  --m-1e1e1e:#d5dae0;
+  --m-222222:#d2d7dd;
+  --m-242424:#d1d6dc;
+  --m-262626:#d0d5db;
+  --m-2c2c2c:#ccd1d7;
+  --m-343434:#c6ccd2;
+  --m-4a4a4a:#b8bdc5;
+  --mt-5a5a5a:#53565c;
+  --mt-5f5f5f:#585c61;
+  --mt-6d6d6d:#565c62;
+  --mt-7a7a7a:#555a62;
+  --mt-8a8a8a:#555c66;
+  --mt-8f8f8f:#525962;
+  --mt-9a9a9a:#535b66;
+  --mt-b5b5b5:#434d5b;
+  --mt-bdbdbd:#3b4654;
+  --mt-c9c9c9:#303b4a;
+  --mt-cfcfcf:#2b3645;
+  --mt-d1d1d1:#293443;
+  --mt-e8e8e8:#142030;
+  --mt-ececec:#142030;
+  --mt-ffffff:#142030;
+  color-scheme:light;
 }

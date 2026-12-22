@@ -32,53 +32,24 @@
 
   var COLOR = 'fussballrechner-menue-farbe';
   function fmTop(cur) {
-    return '<div class="fm-top"><span class="brand-mark"></span><b>Fußballrechner</b><span class="fm-top-sub">Saison ' + esc(cur.name) + '</span><span class="grow"></span>' + designSwitch() + '</div>' + (UI.designOpen && FR.farben.get().mode === 'eigen' ? '<div class="design-pop">' + designPickers(true) + '</div>' : '');
+    return '<div class="fm-top"><span class="brand-mark"></span><b>Fußballrechner</b><span class="fm-top-sub">Saison ' + esc(cur.name) + '</span><span class="grow"></span>' + UI.designSwitch() + '</div>';
   }
   function manual() { return (UI.backupList || []).filter(function (m) { return m.manual; }); }
-  // ---------- Design: Whitemode, Darkmode, Individuell ----------
-  var MODES = [['hell', 'Whitemode'], ['dunkel', 'Darkmode'], ['eigen', 'Individuell']];
-  var PICKS = [['bg', 'Hintergrund'], ['card', 'Kacheln und Tabellen'], ['accent', 'Hervorhebung'], ['bar', 'Leiste oben']];
-  function designSwitch() {
-    var m = FR.farben.get().mode;
-    return '<span class="design-seg" role="group" aria-label="Design">' + MODES.map(function (x) {
-      return '<button data-act="design" data-mode="' + x[0] + '" aria-pressed="' + (m === x[0]) + '"' + (m === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
+  // ---------- Design: Whitemode und Darkmode, im Hauptmenü und in der Leiste oben ----------
+  UI.designSwitch = function () {
+    var m = FR.farben.mode();
+    return '<span class="design-seg" role="group" aria-label="Design">' + [['hell', 'Whitemode'], ['dunkel', 'Darkmode']].map(function (x) {
+      return '<button data-act="design" data-mode="' + x[0] + '" aria-pressed="' + (m === x[0]) + '"' + (m === x[0] ? ' class="on"' : '') + ' title="' + x[1] + '" aria-label="' + x[1] + '"><i>' + (x[0] === 'hell' ? '☀' : '☾') + '</i><span>' + x[1] + '</span></button>';
     }).join('') + '</span>';
-  }
-  // Farbwahl mit kleiner Vorschau; die Schrift richtet sich immer nach der gewählten Farbe
-  function designPickers(pop) {
-    var c = FR.farben.colors(FR.farben.get());
-    return '<div class="design-pick">' + (pop ? '<div class="design-h"><b>Eigene Farben</b><button class="btn small" data-act="designClose">Fertig</button></div>' : '') +
-      PICKS.map(function (p) { return '<label><input type="color" class="color-pick" data-design="' + p[0] + '" value="' + c[p[0]] + '"><span>' + p[1] + '</span></label>'; }).join('') +
-      '<div class="design-view"><div class="dv-bar"><b>Start</b><span>Ligen</span><span>Pokale</span></div><div class="dv-page"><span>Schrift auf dem Hintergrund</span>' +
-        '<div class="card"><b>Tabelle</b><div class="row z-up"><span>1. Aufstieg</span><b>54</b></div><div class="row"><span>2. Mittelfeld</span><b>41</b></div><div class="row z-down"><span>3. Abstieg</span><b>23</b></div><span class="muted">Kleine Schrift</span> <span class="dv-btn">Knopf</span></div></div></div>' +
-      '<p class="note">Die Schrift wird von selbst hell oder dunkel, damit sie immer lesbar bleibt.</p>' +
-      '<button class="btn small" data-act="designReset">Farben zurücksetzen</button></div>';
-  }
-  // Leiste oben, Menüfarbe und Fensterknöpfe an die Wahl anpassen
-  UI.applyDesign = function () {
-    UI.applyBar(); UI.clubColorFor = null; clubColor(); UI.titleBar();
   };
   UI.actions.design = function (el) {
-    var d = FR.farben.get(), m = el.getAttribute('data-mode');
-    UI.designOpen = m === 'eigen' && (d.mode !== 'eigen' || !UI.designOpen);
-    d.mode = m;
-    if (m === 'eigen' && !d.eigen) { d.eigen = FR.farben.colors(d); d.eigen.bar = UI.barColorHex(); }
-    FR.farben.set(d); UI.applyDesign(); UI.render();
+    FR.farben.set(el.getAttribute('data-mode'));
+    UI.applyBar(); UI.clubColorFor = null; clubColor(); UI.titleBar(); UI.render();
   };
-  UI.actions.designClose = function () { UI.designOpen = false; UI.render(); };
-  UI.actions.designReset = function () { FR.farben.set({ mode: 'eigen', eigen: null }); UI.applyDesign(); UI.render(); };
-  // beim Ziehen im Farbfeld ändert sich alles sofort mit
-  globalThis.document && document.addEventListener('input', function (e) {
-    var k = e.target && e.target.getAttribute && e.target.getAttribute('data-design');
-    if (!k) return;
-    var d = FR.farben.get();
-    d.mode = 'eigen'; d.eigen = FR.farben.colors(d); d.eigen[k] = e.target.value;
-    FR.farben.set(d); UI.applyDesign();
-  });
   // Windows-App: Knöpfe zum Minimieren und Schließen in der Farbe der Leiste bzw. des Menüs
   UI.titleBar = function () {
     if (!globalThis.document || !globalThis.fetch || !/FussballrechnerApp/.test(navigator.userAgent)) return;
-    var menu = UI.route()[0] === 'menu', c = menu ? FR.farben.menuBg(FR.farben.get()) : UI.barNow(), key = c;
+    var menu = UI.route()[0] === 'menu', c = menu ? FR.farben.colors().menu : UI.barColorHex(), key = c;
     if (UI.titleBarFor === key) return;
     UI.titleBarFor = key;
     fetch('__app/leiste/' + c.slice(1) + '/' + FR.farben.ink(c).slice(1)).catch(function () {});
@@ -178,12 +149,11 @@
       '<div class="fm-sec"><h3>Datei</h3><p class="note">Den Stand als Datei sichern, zum Beispiel für einen anderen Rechner. Eine geladene Datei ersetzt den jetzigen Stand; der wird vorher gesichert.</p>' +
         '<div class="inline"><button class="btn pri" data-act="export">Als Datei sichern</button><button class="btn" data-act="import">Datei laden</button>' +
         '<input type="file" id="importFile" accept=".json,.gz,application/json,application/gzip" hidden></div></div>' +
-      '<div class="fm-sec"><h3>Farben</h3><div class="fm-color"><span>Design</span>' + designSwitch() + '</div>' +
-        (FR.farben.get().mode === 'eigen' ? designPickers() + '</div>' :
+      '<div class="fm-sec"><h3>Farben</h3><div class="fm-color"><span>Design</span>' + UI.designSwitch() + '</div>' +
         '<div class="fm-color"><span>Hauptmenü</span><input type="color" class="color-pick" data-act-change="menuColor" value="' + esc(UI.menuColorHex()) + '">' +
           (s.menuColor ? '<button class="btn small" data-act="menuColorAuto">Standard</button>' : '<span class="note">Hervorhebung im Menü; Standard ist Dunkelblau</span>') + '</div>' +
         '<div class="fm-color"><span>Leiste oben</span><input type="color" class="color-pick" data-act-change="barColor" value="' + esc(UI.barColorHex()) + '">' +
-          (s.barColor ? '<button class="btn small" data-act="barColorAuto">Standard</button>' : '<span class="note">Die Leiste mit Start, Ligen, Pokale …; Standard ist Dunkelblau</span>') + '</div></div>') +
+          (s.barColor ? '<button class="btn small" data-act="barColorAuto">Standard</button>' : '<span class="note">Die Leiste mit Start, Ligen, Pokale …; ohne Wahl passt sie sich an Whitemode und Darkmode an</span>') + '</div></div>' +
       '<div class="fm-sec"><h3>Testwerkzeuge</h3><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Testwerkzeuge anzeigen</label>' +
         '<p class="note">Würfelt Ergebnisse zufällig aus, ohne Vereinsstärke, nur zum Ausprobieren. Mit dem Häkchen erscheinen:</p><ul class="fm-list">' +
         '<li><b>Start:</b> Karte „Testwerkzeuge“ mit „Ganze Saison auswürfeln“, „Nur Ligen auswürfeln“ und „Pokale auswürfeln“</li>' +
@@ -215,22 +185,20 @@
   };
   // Farbe der Leiste oben (eigene Wahl, sonst Dunkelblau); helle Farben bekommen dunkle Schrift
   var BAR = 'fussballrechner-leiste-farbe';
-  UI.barColorHex = function () { var c = FR.state.settings.barColor; return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#0e1f33'; };
-  // Farbe der Leiste, die gerade gilt
-  UI.barNow = function () { var d = FR.farben.get(); return d.mode === 'eigen' ? FR.farben.colors(d).bar : UI.barColorHex(); };
+  UI.barColorHex = function () { var c = FR.state.settings.barColor; return /^#[0-9a-f]{6}$/i.test(c || '') ? c : FR.farben.colors().bar; };
   UI.applyBar = function () {
     if (!globalThis.document) return;
-    var c = FR.farben.get().mode === 'eigen' ? UI.barNow() : FR.state.settings.barColor, h = document.documentElement;
+    var c = UI.barColorHex(), h = document.documentElement;
     if (c) h.style.setProperty('--bar', c); else h.style.removeProperty('--bar');
     h.classList.toggle('bar-light', !!c && UI.isLight(c));
-    if (c) h.style.setProperty('--attn', FR.farben.readable(FR.farben.get().mode === 'eigen' ? FR.farben.colors(FR.farben.get()).accent : '#ffb000', [c], 3.2)); else h.style.removeProperty('--attn');
+    h.style.setProperty('--attn', FR.farben.readable('#ffb000', [c], 3.2));
     try { if (c) localStorage.setItem(BAR, c); else localStorage.removeItem(BAR); } catch (e) { /* egal */ }
   };
   UI.isLight = function (hex) {
     return FR.farben.contrast('#000000', hex) > FR.farben.contrast('#ffffff', hex) * 1.4;
   };
   UI.actions.barColor = function (el) { FR.state.settings.barColor = el.value; FR.save(); UI.applyBar(); UI.render(); UI.toast('Farbe der Leiste gespeichert'); };
-  UI.actions.barColorAuto = function () { delete FR.state.settings.barColor; FR.save(); UI.applyBar(); UI.render(); UI.toast('Leiste wieder dunkelblau'); };
+  UI.actions.barColorAuto = function () { delete FR.state.settings.barColor; FR.save(); UI.applyBar(); UI.render(); UI.toast('Leiste passt sich wieder an'); };
   // Hervorhebung im schwarzen Menü: dunkle Vereinsfarben aufhellen, damit sie auf Schwarz leuchten
   function hiColor(c) {
     var m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(c), rgb;
@@ -246,13 +214,13 @@
   // Vereinsfarbe aus dem Wappen (häufigste kräftige Farbe), gemerkt für den nächsten Start
   function setColor(c) {
     document.documentElement.style.setProperty('--club', c);
-    document.documentElement.style.setProperty('--club-hi', FR.farben.readable(FR.farben.ink(FR.farben.menuBg(FR.farben.get())) === '#142030' ? c : hiColor(c), [FR.farben.menuBg(FR.farben.get())], 4));
+    document.documentElement.style.setProperty('--club-hi', FR.farben.readable(FR.farben.mode() === 'hell' ? c : hiColor(c), [FR.farben.colors().menu], 4));
     try { localStorage.setItem(COLOR, c); } catch (e) { /* egal */ }
   }
   // Farbe fürs Hauptmenü: eigene Wahl, sonst Dunkelblau
   function clubColor() {
     if (!globalThis.document) return;
-    var d = FR.farben.get(), own = d.mode === 'eigen' ? FR.farben.colors(d).accent : FR.state.settings.menuColor || '#16365c';
+    var own = FR.state.settings.menuColor || '#16365c';
     if (UI.clubColorFor === own) return;
     UI.clubColorFor = own; setColor(own);
   }

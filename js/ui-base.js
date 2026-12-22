@@ -12,8 +12,8 @@
 
   // ---------- Bausteine ----------
   UI.crest = function (id, cls) {
-    var t = FR.team(id);
-    return t.crest ? '<img class="crest ' + (cls || '') + '" src="' + esc(t.crest) + '" alt="" loading="lazy">' : '<span class="crest ' + (cls || '') + '"></span>';
+    var t = FR.team(id), g = FR.WAPPEN_WEISS[id] ? 'g-weiss ' : FR.WAPPEN_SCHWARZ[id] ? 'g-schwarz ' : '';
+    return t.crest ? '<img class="crest ' + g + (cls || '') + '" src="' + esc(t.crest) + '" alt="" loading="lazy">' : '<span class="crest ' + (cls || '') + '"></span>';
   };
   UI.club = function (id, o) {
     o = o || {};
@@ -305,7 +305,7 @@
       '<span class="hist-nav"><button class="hist-btn" data-act="navBack" title="Zurück (Alt + ←)"' + (canB ? '' : ' disabled') + '>‹</button>' +
       '<button class="hist-btn" data-act="navFwd" title="Vor (Alt + →)"' + (canF ? '' : ' disabled') + '>›</button>' + slot + '</span>' +
       '<nav class="mainnav">' + nav + '</nav>' +
-      '<div class="top-tools">' + topButtons() + '<select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' +
+      '<div class="top-tools">' + UI.designSwitch() + topButtons() + '<select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' +
       '<span class="save-dot" id="saveDot">gespeichert</span></div></div>' +
       (sub ? '<nav class="subnav">' + sub + '</nav>' : '');
   }
@@ -372,7 +372,7 @@
     var menu = route[0] === 'menu';
     document.body.classList.toggle('menu-mode', menu);
     // Farbe der Leiste oben (aus dem Spielstand)
-    var bar = FR.state.settings.barColor || '';
+    var bar = UI.barColorHex ? UI.barColorHex() : '';
     if (UI.applyBar && UI.barApplied !== bar) { UI.barApplied = bar; UI.applyBar(); }
     if (UI.titleBar) UI.titleBar();
     if (!menu) { UI.menuFresh = false; if (UI.lastPage && location.hash) UI.lastPage(location.hash); }

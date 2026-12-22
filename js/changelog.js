@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-22', t: '19:23', titel: 'Whitemode und Darkmode überarbeitet', punkte: [
+      'Umschalter jetzt auch auf jeder Seite in der Leiste oben; „Individuell“ ist weg',
+      'Darkmode ist dunkel statt schwarz, Whitemode hell statt weiß; die Leiste oben und das Hauptmenü ziehen mit',
+      'Dunkle Wappen (z. B. Preußen Berlin) bekommen im Darkmode einen weißen Grund, ganz weiße im Whitemode einen schwarzen'
+    ] },
     { d: '2026-12-22', t: '16:28', titel: 'Whitemode, Darkmode und eigene Farben', punkte: [
       'Hauptmenü oben rechts: Whitemode, Darkmode oder Individuell; gilt für alle Seiten und auch fürs Hauptmenü',
       'Individuell: Hintergrund, Kacheln, Hervorhebung und Leiste selbst wählen; die Schrift passt sich an und bleibt lesbar',

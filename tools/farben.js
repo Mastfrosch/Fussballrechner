@@ -1,4 +1,4 @@
-// Stellt feste Farben in css/app.css auf Variablen um, damit Darkmode und Individuell sie anpassen können, und schreibt die
+// Stellt feste Farben in css/app.css auf Variablen um, damit Whitemode und Darkmode sie anpassen können, und schreibt die
 // Liste der Variablen (js/farben.js) samt ihren Whitemode-Werten (Block am Ende von css/app.css).
 // Läuft bei jedem stamp.sh mit: Neue Regeln dürfen einfach feste Farben enthalten.
 const fs = require('fs'), path = require('path');
@@ -16,7 +16,6 @@ const stats = (h) => { const c = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)
 // Kräftige Fläche (bleibt, wie sie ist) oder helle Tönung (richtet sich nach der Kachel)?
 const solid = (h) => { const s = stats(h); return s.mx - s.mn < 26 ? s.avg < 170 : s.mn < 156; };
 const pale = (h) => F.contrast('#' + h, '#ffffff') < 1.9; // helle Schrift: steht auf dunkler Fläche
-const surfaces = [];
 css = css.replace(/([^{}]+)\{([^{}]*)\}/g, (all, sel, body) => {
   const s = sel.replace(/\/\*[\s\S]*?\*\//g, '').trim();
   if (!s || TOP.test(s) || /^@/.test(s)) return all;
@@ -39,7 +38,6 @@ css = css.replace(/([^{}]+)\{([^{}]*)\}/g, (all, sel, body) => {
     else if (/^(none|transparent|inherit)/.test(v)) { /* nichts */ }
     else if (!/repeating/.test(v)) dark = true;
   });
-  if (bg && !isMenu && !/::|:where/.test(s)) surfaces.push(...s.split(/,(?![^(]*\))/).map(x => x.trim()));
   const out = decl.map((d) => {
     const m = /^(\s*(?:\/\*[\s\S]*?\*\/\s*)*)([\w-]+)(\s*:\s*)([\s\S]+)$/.exec(d);
     if (!m) return d;
@@ -89,19 +87,9 @@ const names = new Set();
 const scan = (t) => { for (const m of t.matchAll(/var\(--((?:b|l|t|k|p|x|m|mt)-[\w-]+)/g)) names.add(m[1]); };
 scan(css); fs.readdirSync(path.join(root, 'js')).filter(f => /^ui-/.test(f)).forEach(f => scan(fs.readFileSync(path.join(root, 'js', f), 'utf8')));
 const list = [...names].sort();
-const col = (n) => /^[0-9a-f]{6}$/.test(n) ? '#' + n : PAL[n] || (n === 'mute' ? 'var(--mute)' : null);
-js = js.replace(/\/\*LISTE\*\/[\s\S]*?\/\*ENDE\*\//, () => '/*LISTE*/' + list.map(n => "'" + n + "'").join(', ') + '/*ENDE*/')
-  .replace(/\/\*FLAECHEN\*\/[\s\S]*?\/\*ENDE\*\//, () => '/*FLAECHEN*/' + JSON.stringify([...new Set(surfaces)].join(', ')).replace(/'/g, "\\'").replace(/^"|"$/g, "'").replace(/\\"/g, '"') + '/*ENDE*/');
+js = js.replace(/\/\*LISTE\*\/[\s\S]*?\/\*ENDE\*\//, () => '/*LISTE*/' + list.map(n => "'" + n + "'").join(', ') + '/*ENDE*/');
 fs.writeFileSync(JS, js);
-eval(js); const white = globalThis.FR.farben.menuWhite();
-const val = (n) => {
-  const m = /^(\w+)-(.+)$/.exec(n), a = m[2];
-  if (m[1] === 'm' || m[1] === 'mt') return white[n];
-  if (m[1] === 'k') { const k = /^(.+)-(\d+)$/.exec(a); return F.mix('#ffffff', col(k[1]), k[2] / 100); }
-  const c = col(m[1] === 'p' ? a.slice(0, a.indexOf('_')) : a);
-  if (!c) throw new Error('Unbekannte Farbe: ' + n);
-  return c;
-};
-css += A + '\n:root { --on-accent: #ffffff; --on-accent2: #1d1300;\n' + list.map(n => '  --' + n + ': ' + val(n) + ';').join('\n') + '\n}\n';
+eval(js);
+css += A + '\n:root { --on-accent: #ffffff; --on-accent2: #1d1300; }\n' + globalThis.FR.farben.css('hell').replace(/([{;])(?=--|color)/g, '$1\n  ').replace(/}$/, ';\n}\n');
 fs.writeFileSync(CSS, css);
-console.log('Farben:', list.length, 'Variablen,', new Set(surfaces).size, 'Flächen');
+console.log('Farben:', list.length, 'Variablen');
