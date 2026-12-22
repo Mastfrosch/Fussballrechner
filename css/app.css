@@ -1197,9 +1197,13 @@ img.crest.g-bg, .club-hero img.crest.xl.g-bg.g-bg { box-sizing: border-box; padd
 .club-hero img.crest.xl.g-bg.g-bg { padding: 8px; border-radius: 12px; }
 /* Hauptmenü → Wappen */
 .wp-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.wp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 0 28px; }
-.fm .wp-row { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 7px 0; border-bottom: 1px solid var(--m-1e1e1e); }
-.fm .wp-row > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fm .wp-row { display: grid; grid-template-columns: minmax(0, 1fr) 290px 290px; align-items: center; gap: 18px; padding: 6px 0; border-bottom: 1px solid var(--m-1e1e1e); content-visibility: auto; contain-intrinsic-size: auto 61px; }
+.fm .wp-head { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--mt-9a9a9a); content-visibility: visible; }
+.wp-name { min-width: 0; } .wp-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fm .wp-name small { font-size: 12px; color: var(--mt-8f8f8f); }
+.wp-side { display: flex; align-items: center; gap: 12px; }
+.wp-view { display: flex; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(128, 128, 128, .35); }
+.fm .fm-sec h3.wp-land { margin: 20px 0 4px; font-size: 14px; } .wp-land span { opacity: .6; font-weight: 400; }
 .wp-opts { display: flex; align-items: center; gap: 6px; flex: none; }
 .wp-opts button, .wp-opts input { width: 28px; height: 28px; box-sizing: border-box; padding: 0; border-radius: 6px; border: 1px solid rgba(128, 128, 128, .6); cursor: pointer; }
 .wp-opts .wp-no { width: auto; padding: 0 9px; background: none; font-size: 12.5px; font-weight: 700; }

@@ -168,47 +168,67 @@
         (UI.persisted === false ? '<br>Der Browser darf den Speicher bei Platzmangel leeren. Eine Datei-Sicherung ab und zu schadet deshalb nicht.' : '') + '</p></div>');
   }
 
-  // ---------- Wappen: kleiner Hintergrund je Verein, getrennt für Whitemode und Darkmode ----------
-  var WP_MAX = 120;
-  function crestSet() { var w = FR.state.settings.wappen; return (w && w[FR.farben.mode()]) || {}; }
-  function crestRow(id) {
-    var c = UI.crestBg(id).toLowerCase(), own = c && c !== '#ffffff' && c !== '#000000';
-    var b = function (v, cls, title, txt) { return '<button class="' + cls + (c === v ? ' on' : '') + '" data-act="crestBg" data-id="' + id + '" data-v="' + v + '" title="' + title + '" aria-label="' + title + '">' + txt + '</button>'; };
-    return '<div class="wp-row" data-wp="' + id + '">' + UI.crest(id, 'lg') + UI.crest(id) + '<b title="' + esc(FR.nameOf(id)) + '">' + esc(FR.nameOf(id)) + '</b><span class="wp-opts">' +
+  // ---------- Wappen: kleiner Hintergrund je Verein, für Darkmode und Whitemode nebeneinander ----------
+  var WP_MODES = [['dunkel', 'Darkmode'], ['hell', 'Whitemode']];
+  function wpGet(m, id) { var w = FR.state.settings.wappen, c = w && w[m] && w[m][id]; return c || ''; }
+  function crestSide(m, id) {
+    var c = wpGet(m[0], id).toLowerCase(), own = c && c !== '#ffffff' && c !== '#000000', src = esc(FR.team(id).crest);
+    var at = ' data-m="' + m[0] + '" data-id="' + id + '"';
+    var b = function (v, cls, title, txt) { return '<button class="' + cls + (c === v ? ' on' : '') + '" data-act="crestBg"' + at + ' data-v="' + v + '" title="' + m[1] + ': ' + title + '" aria-label="' + m[1] + ': ' + title + '">' + txt + '</button>'; };
+    var img = function (cls) { return '<img class="crest ' + cls + (c ? ' g-bg' : '') + '"' + (c ? ' style="background-color:' + c + '"' : '') + ' src="' + src + '" alt="" loading="lazy">'; };
+    return '<span class="wp-side"><span class="wp-view" style="background:' + FR.farben.MODI[m[0]].card + '">' + img('lg') + img('') + '</span><span class="wp-opts">' +
       b('', 'wp-no', 'Kein Hintergrund', 'Ohne') + b('#ffffff', 'wp-w', 'Weiß', '') + b('#000000', 'wp-s', 'Schwarz', '') +
-      '<input type="color"' + (own ? ' class="on"' : '') + ' data-act-change="crestBg" data-id="' + id + '" value="' + (c || '#8a94a0') + '" title="Eigene Farbe" aria-label="Eigene Farbe"></span></div>';
+      '<input type="color"' + (own ? ' class="on"' : '') + ' data-act-change="crestBg"' + at + ' value="' + (c || '#8a94a0') + '" title="' + m[1] + ': Eigene Farbe" aria-label="' + m[1] + ': Eigene Farbe"></span></span>';
+  }
+  function crestRow(id) {
+    return '<div class="wp-row" data-wp="' + id + '"><span class="wp-name"><b title="' + esc(FR.nameOf(id)) + '">' + esc(FR.nameOf(id)) + '</b><small>' + esc(FR.team(id).bl) + '</small></span>' +
+      WP_MODES.map(function (m) { return crestSide(m, id); }).join('') + '</div>';
   }
   function crestList() {
-    var q = (UI.opts.wpSuche || '').trim().toLowerCase().replace(/ß/g, 'ss'), f = UI.opts.wpLiga || 'BL', s = FR.current(FR.state), set = crestSet();
-    var ids = q || f === 'all' ? FR.TEAM_LIST.map(function (t) { return t.id; }) : f === 'set' ? Object.keys(set).filter(function (id) { return FR.TEAMS[id]; }) : f === 'AM' ? FR.poolOf(s).slice() : s.leagues[f].teams.slice();
-    ids = ids.filter(function (id) { return FR.team(id).crest && (!q || FR.nameOf(id).toLowerCase().replace(/ß/g, 'ss').indexOf(q) >= 0); });
-    ids.sort(function (a, b) { return FR.nameOf(a).localeCompare(FR.nameOf(b), 'de'); });
-    if (!ids.length) return '<p class="note">' + (q ? 'Kein Verein gefunden.' : 'Noch kein Verein hat einen Hintergrund.') + '</p>';
-    return '<div class="wp-list">' + ids.slice(0, WP_MAX).map(crestRow).join('') + '</div>' +
-      (ids.length > WP_MAX ? '<p class="note" style="margin-top:12px">' + WP_MAX + ' von ' + ids.length + ' Vereinen. Die Suche findet alle.</p>' : '');
+    var plain = function (x) { return x.toLowerCase().replace(/ß/g, 'ss'); };
+    var q = plain((UI.opts.wpSuche || '').trim()), f = UI.opts.wpLiga || 'BL', st = UI.opts.wpLand || '', sort = UI.opts.wpSort || 'land', s = FR.current(FR.state);
+    var ids = q || f === 'all' ? FR.TEAM_LIST.map(function (t) { return t.id; })
+      : f === 'set' ? FR.TEAM_LIST.map(function (t) { return t.id; }).filter(function (id) { return wpGet('dunkel', id) || wpGet('hell', id); })
+      : f === 'AM' ? FR.poolOf(s).slice() : s.leagues[f].teams.slice();
+    ids = ids.filter(function (id) { return FR.team(id).crest && (!st || FR.team(id).bl === st) && (!q || plain(FR.nameOf(id)).indexOf(q) >= 0); });
+    var name = function (a, b) { return FR.nameOf(a).localeCompare(FR.nameOf(b), 'de'); };
+    if (!ids.length) return '<p class="note">' + (q || st ? 'Kein Verein gefunden.' : 'Noch kein Verein hat einen Hintergrund.') + '</p>';
+    var head = '<div class="wp-row wp-head"><span class="wp-name">Verein</span><span>Darkmode</span><span>Whitemode</span></div>';
+    var list = function (l) { return '<div class="wp-list">' + l.sort(name).map(crestRow).join('') + '</div>'; };
+    if (sort !== 'land') return head + list(ids);
+    return head + FR.STATES.map(function (land) {
+      var l = ids.filter(function (id) { return FR.team(id).bl === land; });
+      return l.length ? '<h3 class="wp-land">' + esc(land) + ' <span>' + l.length + '</span></h3>' + list(l) : '';
+    }).join('');
   }
   function crestPage() {
-    var f = UI.opts.wpLiga || 'BL', dark = FR.farben.mode() === 'dunkel';
-    var opts = FR.LEAGUES.map(function (l) { return [l.id, l.name]; }).concat([['AM', 'Amateurligen'], ['all', 'Alle Vereine'], ['set', 'Mit Hintergrund']]);
-    return fmPage('Wappen', '<div class="fm-sec"><p class="note">Gilt für den <b>' + (dark ? 'Darkmode' : 'Whitemode') + '</b>. Für den anderen Modus oben rechts umschalten.</p><div class="wp-bar">' +
-      '<input class="field" placeholder="Verein suchen" data-filter="wappen" value="' + esc(UI.opts.wpSuche || '') + '" style="width:260px">' +
-      '<select class="field" data-act-change="wpLiga" aria-label="Liga">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' +
+    var pick = function (act, now, label, opts) { return '<select class="field" data-act-change="' + act + '" aria-label="' + label + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === now ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+    return fmPage('Wappen', '<div class="fm-sec"><p class="note">Kleiner Hintergrund hinter dem Wappen, getrennt für Darkmode und Whitemode.</p><div class="wp-bar">' +
+      '<input class="field" placeholder="Verein suchen" data-filter="wappen" value="' + esc(UI.opts.wpSuche || '') + '" style="width:240px">' +
+      pick('wpLiga', UI.opts.wpLiga || 'BL', 'Liga', FR.LEAGUES.map(function (l) { return [l.id, l.name]; }).concat([['AM', 'Amateurvereine'], ['all', 'Alle Vereine'], ['set', 'Mit Hintergrund']])) +
+      pick('wpLand', UI.opts.wpLand || '', 'Bundesland', [['', 'Alle Bundesländer']].concat(FR.STATES.map(function (x) { return [x, x]; }))) +
+      pick('wpSort', UI.opts.wpSort || 'land', 'Sortierung', [['land', 'Nach Bundesland'], ['name', 'Nach Name']]) +
       '<button class="btn" data-act="crestReset">Alle zurücksetzen</button></div></div><div class="fm-sec" id="wpList">' + crestList() + '</div>');
   }
-  UI.filters.wappen = function (el) { UI.opts.wpSuche = el.value; document.getElementById('wpList').innerHTML = crestList(); };
+  function wpShow() { document.getElementById('wpList').innerHTML = crestList(); }
+  UI.filters.wappen = function (el) { UI.opts.wpSuche = el.value; wpShow(); };
   UI.actions.wpLiga = function (el) { UI.opts.wpLiga = el.value; UI.opts.wpSuche = ''; UI.render(); };
+  UI.actions.wpLand = function (el) { UI.opts.wpLand = el.value; wpShow(); };
+  UI.actions.wpSort = function (el) { UI.opts.wpSort = el.value; wpShow(); };
   UI.actions.crestBg = function (el) {
-    var id = el.getAttribute('data-id'), v = el.tagName === 'INPUT' ? el.value : el.getAttribute('data-v'), s = FR.state.settings, m = FR.farben.mode();
+    var id = el.getAttribute('data-id'), m = el.getAttribute('data-m'), v = el.tagName === 'INPUT' ? el.value : el.getAttribute('data-v'), s = FR.state.settings;
     s.wappen = s.wappen || {}; s.wappen[m] = s.wappen[m] || {};
     if (v) s.wappen[m][id] = v; else delete s.wappen[m][id];
     FR.save();
     var row = document.querySelector('[data-wp="' + id + '"]'); if (row) row.outerHTML = crestRow(id);
   };
   UI.actions.crestReset = function () {
-    var n = Object.keys(crestSet()).length, m = FR.farben.mode();
-    if (!n) return UI.toast('Kein Verein hat hier einen Hintergrund');
-    UI.confirm('Alle zurücksetzen?', 'Entfernt den Hintergrund bei ' + (n === 1 ? 'einem Verein' : n + ' Vereinen') + ' im ' + (m === 'dunkel' ? 'Darkmode' : 'Whitemode') + '.', 'Zurücksetzen', function () {
-      delete FR.state.settings.wappen[m]; FR.save(); UI.render();
+    var w = FR.state.settings.wappen || {}, all = {};
+    WP_MODES.forEach(function (m) { Object.keys(w[m[0]] || {}).forEach(function (id) { all[id] = 1; }); });
+    var n = Object.keys(all).length;
+    if (!n) return UI.toast('Kein Verein hat einen Hintergrund');
+    UI.confirm('Alle zurücksetzen?', 'Entfernt den Hintergrund bei ' + (n === 1 ? 'einem Verein' : n + ' Vereinen') + ', im Darkmode und im Whitemode.', 'Zurücksetzen', function () {
+      delete FR.state.settings.wappen; FR.save(); UI.render();
     });
   };
 

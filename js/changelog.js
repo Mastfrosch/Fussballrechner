@@ -3,6 +3,12 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-22', t: '20:38', titel: 'Alle Wappen überarbeitet', punkte: [
+      'Alle 2.291 Wappen doppelt so groß gespeichert (192 statt 96 Pixel), dadurch überall scharf',
+      'Rund 1.300 Wappen neu ausgeschnitten: keine weißen Ecken, keine Krümel, fehlendes Weiß im Wappen ist wieder da',
+      'Neues Wappen: Inter Türkspor Kiel, VfB Friedrichshafen, SV Curslack-Neuengamme, SC Kirchheim, Blau-Weiß Lohne, VfL Vichttal',
+      'Hauptmenü → Wappen: Darkmode und Whitemode nebeneinander einstellen; alle Amateurvereine auf einmal, nach Bundesland oder Name'
+    ] },
     { d: '2026-12-22', t: '19:31', titel: 'Wappen pur, Hintergrund selbst wählen', punkte: [
       'Alle automatischen Hintergründe und Ränder an den Wappen sind weg',
       'Neu im Hauptmenü: „Wappen“. Dort bekommt jeder Verein auf Wunsch einen kleinen Hintergrund (weiß, schwarz oder eigene Farbe), getrennt für Whitemode und Darkmode',
