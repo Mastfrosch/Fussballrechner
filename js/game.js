@@ -57,11 +57,26 @@
             if (it) { it.x = i * 4; it.y = y; it.w = 4; delete it.h; }
           });
         };
-        row3(['dfb', 'dfl', 'sieger'], 'sieger');
         row3(['ansehen', 'repdiff', 'ruhm'], 'repdiff');
         // die Kacheln sind niedriger als früher: Lücken schließen, die Reihenfolge bleibt
         var ys = ss.items.map(function (it) { return it.y; }).filter(function (y, i, a) { return a.indexOf(y) === i; }).sort(function (a, b) { return a - b; });
         ss.items.forEach(function (it) { it.y = ys.indexOf(it.y); });
+      }
+    }
+    // Startseite einmal glätten: feste Höhen von früher weg, DFB- und DFL-Pokal halb und halb, darunter die Landespokale
+    if (st.settings && !st.settings.startGlatt) {
+      st.settings.startGlatt = true;
+      if (st.settings.startZoom === 'fit') delete st.settings.startZoom;
+      if (ss && Array.isArray(ss.items)) {
+        ss.items = ss.items.filter(function (it) { return it.t !== 'sieger'; });
+        var one = function (t) { return ss.items.filter(function (it) { return it.t === t; })[0]; };
+        ss.items.forEach(function (it) { if (it.t !== 'notiz') delete it.h; });
+        var gb = one('dfb'), gl = one('dfl'), la = one('land');
+        if (gb && gl) { gb.x = 0; gl.x = 6; gb.w = gl.w = 6; gl.y = gb.y; }
+        if (!la) { la = { id: 'land', t: 'land' }; ss.items.push(la); }
+        la.x = 0; la.w = 12; la.y = gb ? gb.y + 0.5 : 999;
+        var gy = ss.items.map(function (it) { return it.y; }).filter(function (y, i, a) { return a.indexOf(y) === i; }).sort(function (a, b) { return a - b; });
+        ss.items.forEach(function (it) { it.y = gy.indexOf(it.y); });
       }
     }
     // DFL-Pokalfinale: immer auf neutralem Platz

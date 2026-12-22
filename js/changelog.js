@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-22', t: '13:59', titel: 'Startseite geglättet, Landespokale mit eigenen Fenstern', punkte: [
+      'Start: kein leerer Platz mehr in den Kacheln; Standardgröße 80 % statt auf eine Seite gepresst',
+      'Start: für jeden Landespokal ein kleines Fenster; DFB- und DFL-Pokal je halbe Breite mit größeren Wappen',
+      'Pokalsieger stehen wieder im Saisonabschluss, jetzt in zwei Spalten'
+    ] },
     { d: '2026-12-22', t: '13:37', titel: 'Pokalsieger und Ansehen + / − auf der Startseite', punkte: [
       'Neue Kacheln: Pokalsieger (alle Pokale auf einen Blick) und Ansehen + / − (größte Gewinner und Verlierer); beides steht nicht mehr im Saisonabschluss',
       'Größen angepasst: je drei Kacheln in einer Reihe, Kacheln nebeneinander sind gleich hoch'

@@ -787,13 +787,21 @@
       row(2, [tile('L4NO'), tile('L4SW')]) + link([25, 75], [12.5, 37.5, 62.5, 87.5]).replace('H87.5', 'H37.5M62.5 50H87.5') +
       row(4, [tile('RGN'), tile('RGNO'), tile('RGW'), tile('RGS')]) + link([12.5, 37.5, 62.5, 87.5], [50]) +
       row(1, [amTile()]) + '</div>';
+    // Pokalsieger: alle Pokale in zwei Spalten, mit Endspiel
+    var cupRow = function (c) {
+      var f = c.rounds[c.rounds.length - 1].ties[0];
+      return '<tr><td class="l"><a href="#/pokal/' + encodeURIComponent(c.key) + '">' + esc(FR.isLand(c) ? c.key : c.name) + '</a></td><td class="pair">' + UI.finalPairing({ id: FR.cupChampion(c), fin: FR.cupFinalist(c), tie: f, season: season, cup: c }) + '</td></tr>';
+    };
+    var cupAll = FR.cupList(season), cupHalf = Math.ceil(cupAll.length / 2);
+    var cups = [cupAll.slice(0, cupHalf), cupAll.slice(cupHalf)].map(function (list) { return '<div class="card"><div class="card-body flush"><table class="t hist cuphist ab-cups nosort"><tbody>' + list.map(cupRow).join('') + '</tbody></table></div></div>'; }).join('');
     var picks = UI.pickSection(season, plan);
     var ready = plan.complete;
     return head + '<div class="banner"><div class="grow"><strong>Alle Spiele sind gespielt.</strong><br>Wähle die Aufsteiger aus den Amateurligen und starte dann die neue Saison. Erst dann werden Auf- und Abstieg und das Ansehen übernommen.</div>' +
       '<button class="btn pri" data-act="startNext"' + (ready ? '' : ' disabled') + '>Neue Saison ' + FR.seasonName(season.year + 1) + ' starten</button></div>' +
       picks +
       '<h2 style="margin:22px 0 10px">Meister, Auf- und Absteiger</h2>' + cards +
-      '<p class="note" style="margin-top:14px">Die Pokalsieger und die Änderung beim Ansehen stehen auf der <a href="#/start"><b>Startseite</b></a>.</p>';
+      '<h2 style="margin:22px 0 10px">Pokalsieger</h2><div class="grid cols-2 ab-cups2">' + cups + '</div>' +
+      '<p class="note" style="margin-top:14px">Die Änderung beim Ansehen steht auf der <a href="#/start"><b>Startseite</b></a>.</p>';
   };
   UI.actions.toPicks = function () { var el = document.getElementById('picks'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   // ---------- Aufsteiger aus den Amateurligen ----------

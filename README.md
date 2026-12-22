@@ -69,7 +69,7 @@ Eine Spielrunde gibt es nicht: Du trägst Spieltage und Pokalrunden in der Reihe
 
 Der Saisonabschluss ist ein eigener Reiter neben Ansehen; er ist hervorgehoben, sobald alle Spiele gespielt sind.
 
-Sind alle Spiele gespielt, zeigt der Saisonabschluss Meister, Auf- und Absteiger. Die Sieger aller Pokale und die größten Gewinner und Verlierer beim Ansehen stehen auf der Startseite (Kacheln „Pokalsieger“ und „Ansehen + / −“; während der Saison die laufende Runde und die Änderung der letzten Saison). Die Aufsteiger aus den Amateurligen wählst du selbst oder füllst die freien Plätze nach Ansehen auf („In die neue Saison“ in der Kopfleiste fragt danach). In der neuen Saison stehen Auf- und Absteiger mit einem kleinen ▲ oder ▼ in der Tabelle. Solange in der neuen Saison noch nichts eingetragen ist, lässt sich der Saisonwechsel zurücknehmen (Startseite oder Einstellungen im Hauptmenü).
+Sind alle Spiele gespielt, zeigt der Saisonabschluss Meister, Auf- und Absteiger. Dazu die Sieger aller Pokale mit Endspiel. Die größten Gewinner und Verlierer beim Ansehen stehen auf der Startseite (Kachel „Ansehen + / −“; während der Saison die Änderung der letzten Saison). Die Aufsteiger aus den Amateurligen wählst du selbst oder füllst die freien Plätze nach Ansehen auf („In die neue Saison“ in der Kopfleiste fragt danach). In der neuen Saison stehen Auf- und Absteiger mit einem kleinen ▲ oder ▼ in der Tabelle. Solange in der neuen Saison noch nichts eingetragen ist, lässt sich der Saisonwechsel zurücknehmen (Startseite oder Einstellungen im Hauptmenü).
 
 ## Sicherungen
 
@@ -109,10 +109,12 @@ Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regiona
 
 ## Größe der Startseite
 
-- Oben links „− / +“ macht die ganze Startseite kleiner oder größer (40 bis 130 %), „Auf eine Seite“ passt sie an die Fensterhöhe an. Ohne Wahl gilt dasselbe, aber nicht kleiner als 60 %. Schrift und Wappen bleiben scharf (CSS-Zoom).
+- Oben links „− / +“ macht die ganze Startseite kleiner oder größer (40 bis 130 %), „Auf eine Seite“ passt sie an die Fensterhöhe an. Ohne Wahl gelten 80 %. Schrift und Wappen bleiben scharf (CSS-Zoom).
 - Zieht man eine Kachel kleiner, bleibt der Aufbau gleich, nur der Inhalt wird kleiner.
 - DFB-Pokal (nach Töpfen) und DFL-Pokal (nach Ligen) sind immer gleich groß, auch die Wappen; ändert man die Größe des einen, folgt der andere.
 
+- Landespokale: je Bundesland ein kleines Fenster mit Runde, Fortschritt und Sieger (vorher Titelverteidiger, ab 8 Vereinen deren Wappen).
+- Eine von Hand gezogene Höhe ist die Höchsthöhe: Ist der Inhalt niedriger, endet die Kachel mit ihm.
 - Kacheln, die nebeneinander in einer Reihe beginnen und keine feste Höhe haben, werden gleich hoch.
 
 ## Aufsteiger aus den Amateurligen

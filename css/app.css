@@ -587,11 +587,6 @@ html.wco .fm-top { -webkit-app-region: drag; }
 .cup-still + .cup-still { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .cup-still > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .cup-still .crest { width: 26px; height: 26px; flex-basis: 26px; }
-.land-grid { display: grid; gap: 0 18px; padding: 4px 14px 10px; }
-.land-grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .land-grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .land-grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.land-row { display: flex; align-items: center; gap: 8px; height: 34px; border-bottom: 1px solid var(--line); color: var(--ink); font-size: 13px; }
-.land-row > span:first-child { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.land-row .crest { width: 20px; height: 20px; flex-basis: 20px; }
 /* Ansehen-Kachel und Ruhmeshalle in Spalten: Kopf je Spalte, Streifen, Trennlinien */
 .rep-cols { display: grid; padding: 2px 0 8px; }
 .rep-cols.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rep-cols.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rep-cols.c5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -1073,7 +1068,7 @@ body.dash-dragging { cursor: grabbing; }
 .t.ab-cups td:first-child { width: 270px; }
 /* Verein, Spiele: nicht über die ganze Breite, das Ergebnis genau in der Mitte */
 .club-games-wrap { max-width: 1180px; margin: 0 auto; }
-.club-games-t .c-when { width: 150px; } .club-games-t .c-rd { width: 130px; } .club-games-t .c-res { width: 280px; }
+.club-games-t .c-when { width: 150px; } .club-games-t .c-rd { width: 142px; } .club-games-t .c-res { width: 280px; }
 @media (max-width: 1150px) { .club-games-t .c-when { width: 120px; } .club-games-t .c-rd { width: 100px; } .club-games-t .c-res { width: 60px; } }
 /* Saisonabschluss: Aufsteiger aus den Amateurligen */
 .pk-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -1109,25 +1104,34 @@ body.dash-dragging { cursor: grabbing; }
 .pk-m { width: 22px; height: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #e8edf3; font-weight: 800; font-size: 13px; }
 .pk:hover .pk-m { background: var(--accent); color: #fff; } .pk.on .pk-m { background: var(--accent); color: #fff; }
 /* DFB-Pokal: je Topf zwei Reihen zu 16; die Reihen verteilen sich auf die Höhe des Fensters */
-.cup-dfb .cup-still > div { max-width: 491px; }
 .cup-card .card-body { display: flex; flex-direction: column; }
 .cup-card .cup-still { flex: 1 1 auto; }
 .cup-card { display: flex; flex-direction: column; } .cup-card > .card-body { flex: 1 1 auto; }
 /* lange Namen mit Zeilen darunter: mit … kürzen statt abschneiden */
 .pairing .club-2l .club-name, .game .club-2l .club-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pairing .club-2l .club-name small, .game .club-2l .club-name small { display: block; overflow: hidden; text-overflow: ellipsis; }
-/* Start: Pokalsieger aller Pokale, Ansehen + / − */
-.sieger-card { display: flex; flex-direction: column; }
-.land-grid.sieger { flex: 1 1 auto; grid-auto-rows: minmax(27px, 1fr); }
-.land-grid.sieger .land-row { height: auto; min-width: 0; }
-.land-grid.sieger .land-row > span:first-child { flex: 1 0 auto; max-width: 62%; font-weight: 600; color: #3d4a5c; }
-.land-grid.sieger .land-row.big > span:first-child { font-weight: 800; color: var(--ink); }
-.land-grid.sieger .land-row b { flex: 0 1 auto; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.land-grid.sieger .land-row:hover b { color: var(--blue); }
+/* Start: Ansehen + / − */
 .rep-cols.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .rep-row .rd { width: 62px; flex: none; text-align: right; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .rep-row.head .rd { font-size: 10.5px; }
-.sieger-card > .card-body.land-grid.sieger { padding: 4px 14px 8px; }
-.land-grid.sieger .land-row > span:first-child { flex: 1 1 auto; max-width: none; }
-.land-grid.sieger .land-row > .muted { flex: none; }
-.land-grid.sieger .land-row b { flex: 0 1 auto; max-width: 60%; }
+/* Pokal-Kacheln: Wappen über die ganze Breite verteilt, DFB-Pokal 16 je Reihe, DFL-Pokal 20 */
+.cup-dfb .cup-still > div, .cup-dfl .cup-still > div { display: grid; gap: 6px 0; justify-items: center; max-width: none; }
+.cup-dfb .cup-still > div { grid-template-columns: repeat(16, minmax(0, 1fr)); } .cup-dfl .cup-still > div { grid-template-columns: repeat(20, minmax(0, 1fr)); }
+.cup-dfb .cup-still .crest, .cup-dfl .cup-still .crest { width: 30px; height: 30px; flex-basis: 30px; }
+.cup-dfb .cup-still a, .cup-dfl .cup-still a { display: flex; }
+/* Landespokale: je Bundesland ein kleines Fenster */
+.lp-wins { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+.lpw { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 9px 12px 10px; background: #fff; border-radius: var(--r); box-shadow: var(--shadow); color: var(--ink); }
+.lpw:hover { box-shadow: 0 0 0 2px var(--accent) inset, var(--shadow); }
+.lpw h3 { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lpw-r { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--mute); white-space: nowrap; }
+.lpw .bar { margin: 0; }
+.lpw-c, .lpw-left { display: flex; align-items: center; gap: 8px; height: 34px; margin-top: 3px; min-width: 0; }
+.lpw-c span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.lpw-c small { font-size: 10.5px; color: var(--mute); } .lpw-c b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lpw-c.win small { color: #a07800; font-weight: 700; }
+.lpw-left { gap: 2px; justify-content: space-between; } .lpw-left .crest { width: 18px; height: 18px; flex-basis: 18px; }
+.w2.fixed > .w-in > .kpi-strip { display: grid; }
+.t.cuphist.ab-cups { min-width: 0; } .t.ab-cups td:first-child { width: 210px; } .ab-cups .pairing .pc { width: 72px; min-width: 72px; }
+.ruhm.slim .tn { width: 27px; } .ruhm.slim .tn.l { width: 22px; } .ruhm.slim .rep-row { gap: 5px; } .ruhm.slim .pl { width: 18px; }
+.ab-cups2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 1200px) { .ab-cups2 { grid-template-columns: minmax(0, 1fr); } }

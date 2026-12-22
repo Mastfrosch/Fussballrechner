@@ -13,8 +13,8 @@
   var W = {}; // Kachelarten: { title, w (Standardbreite), opt ('liga' | 'land'), label(item), render(season, breite, item) }
   var DEFAULT = [
     { id: 'kpi', t: 'kpi', x: 0, y: 0, w: 12 }, { id: 'ligen', t: 'ligen', x: 0, y: 1, w: 12 },
-    { id: 'dfb', t: 'dfb', x: 0, y: 2, w: 4 }, { id: 'dfl', t: 'dfl', x: 4, y: 2, w: 4 }, { id: 'sieger', t: 'sieger', x: 8, y: 2, w: 4 },
-    { id: 'ansehen', t: 'ansehen', x: 0, y: 3, w: 4 }, { id: 'repdiff', t: 'repdiff', x: 4, y: 3, w: 4 }, { id: 'ruhm', t: 'ruhm', x: 8, y: 3, w: 4 }
+    { id: 'dfb', t: 'dfb', x: 0, y: 2, w: 6 }, { id: 'dfl', t: 'dfl', x: 6, y: 2, w: 6 }, { id: 'land', t: 'land', x: 0, y: 3, w: 12 },
+    { id: 'ansehen', t: 'ansehen', x: 0, y: 4, w: 4 }, { id: 'repdiff', t: 'repdiff', x: 4, y: 4, w: 4 }, { id: 'ruhm', t: 'ruhm', x: 8, y: 4, w: 4 }
   ];
 
   function items() {
@@ -75,7 +75,7 @@
     var hs = {};
     list.forEach(function (it) {
       var el = tileEl(dash, it.id);
-      var px = it.h ? it.h * ROW - GAP : el ? el.firstElementChild.offsetHeight : 240;
+      var px = el ? el.firstElementChild.offsetHeight : it.h ? it.h * ROW - GAP : 240;
       hs[it.id] = Math.max(1, Math.ceil((px + GAP) / ROW));
     });
     return hs;
@@ -114,16 +114,20 @@
       var inner = el.firstElementChild, top = def.dw ? Math.min(1, inner.clientWidth / def.dw) : 1;
       if (inner.firstElementChild) inner.firstElementChild.style.minHeight = '';
       var key = [inner.clientWidth, it.h || 0, inner.textContent.length, inner.querySelectorAll('img').length].join(':'), c = fitCache[it.id], z = top;
-      if (c && c.key === key) z = c.z;
+      // feste Höhe ist die Höchsthöhe: ist der Inhalt niedriger, endet die Kachel mit ihm (kein leerer Rand)
+      var full = it.h ? it.h * ROW - GAP + 'px' : '', slack = false;
+      if (it.h) inner.style.height = full;
+      if (c && c.key === key) { z = c.z; slack = c.slack; }
       else if (it.h) {
         var lo = MIN_Z, hi = top * (def.grow || 1);
         setZ(inner, hi);
         if (overflows(inner)) {
           for (var i = 0; i < 7; i++) { var mid = (lo + hi) / 2; setZ(inner, mid); if (overflows(inner)) hi = mid; else lo = mid; }
           z = lo;
-        } else z = hi;
+        } else { z = hi; slack = true; }
       }
-      fitCache[it.id] = { key: key, z: z };
+      fitCache[it.id] = { key: key, z: z, slack: slack };
+      if (slack) inner.style.height = 'auto';
       setZ(inner, z);
       if (it.t === 'dfb' || it.t === 'dfl') pair.push({ inner: inner, z: z, it: it });
     });
@@ -160,9 +164,9 @@
 
   // ---------- Größe der ganzen Startseite ----------
   // settings.startZoom: 'fit' (so klein, dass alles auf eine Seite passt, höchstens 100 %) oder ein fester Wert;
-  // nichts gewählt: wie 'fit', aber nicht kleiner als 60 %, damit alles gut lesbar bleibt
+  // nichts gewählt: 80 %
   var PAGE_MIN = 0.4, PAGE_MAX = 1.3, pageZ = 1, pageKey = '';
-  function pageMode() { var z = FR.state.settings.startZoom; return typeof z === 'number' ? Math.max(PAGE_MIN, Math.min(PAGE_MAX, z)) : 'fit'; }
+  function pageMode() { var z = FR.state.settings.startZoom; return typeof z === 'number' ? Math.max(PAGE_MIN, Math.min(PAGE_MAX, z)) : z === 'fit' ? 'fit' : 0.8; }
   function applyPage(dash, list) {
     var mode = pageMode();
     if (mode !== 'fit') { pageZ = mode; pageKey = ''; dash.style.zoom = pageZ; arrange(dash, list); }
@@ -173,7 +177,7 @@
         var room = globalThis.innerHeight - (dash.getBoundingClientRect().top + globalThis.scrollY) - 14;
         var fits = function (z) { pageZ = z; dash.style.zoom = z; arrange(dash, list); return lastHeight * zoomOf(dash) <= room; };
         if (!fits(1)) {
-          var lo = FR.state.settings.startZoom === 'fit' ? PAGE_MIN : 0.6, hi = 1;
+          var lo = PAGE_MIN, hi = 1;
           for (var i = 0; i < 6; i++) { var mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
           fits(Math.floor(lo * 100) / 100);
         }
@@ -379,7 +383,7 @@
         optList(W[it.t].opt, function (v, name) { return '<button class="' + (v === it.o ? 'on' : '') + '" data-act="dashOpt" data-id="' + esc(it.id) + '" data-o="' + esc(v) + '">' + esc(name) + '</button>'; }) + '</div></div>';
       h += '<button class="danger" data-act="dashDel" data-id="' + esc(it.id) + '">Entfernen</button><hr>';
     }
-    var plain = ['kpi', 'ligen', 'dfb', 'dfl', 'sieger', 'land', 'ansehen', 'repdiff', 'ruhm', 'notiz'];
+    var plain = ['kpi', 'ligen', 'dfb', 'dfl', 'land', 'ansehen', 'repdiff', 'ruhm', 'notiz'];
     h += '<div class="ctx-sub"><button>Hinzufügen<i>›</i></button><div class="ctx-m">' +
       plain.map(function (t) { return addBtn(t, null, W[t].title); }).join('') +
       ['tabelle', 'spieltag', 'lp'].map(function (t) {
@@ -453,7 +457,7 @@
   }
   // Ligen: je Liga immer die ersten vier und die letzten vier, mit Tordifferenz vor den Punkten; oben Bundesliga bis
   // 4. Liga, darunter die Regionalligen. In einer kleineren Kachel bleibt die Anordnung gleich, alles wird kleiner
-  W.ligen = { title: 'Ligen', w: 12, dw: 1250, render: function (season) {
+  W.ligen = { title: 'Ligen', w: 12, dw: 1250, grow: 1.3, render: function (season) {
     var top = 4;
     var cards = FR.LEAGUES.map(function (l) {
       var tab = FR.table(season, l.id), c = FR.leagueCount(season, l.id), zones = UI.zonesFor(season, l.id, tab);
@@ -515,35 +519,32 @@
     }
     return card(title, '<div class="card-body">' + body + '</div>', '<a class="btn small" href="' + href + '">Öffnen</a>', 'cup-card cup-' + (cup.key === 'dfb' || cup.key === 'dfl' ? cup.key : 'land'));
   }
-  W.dfb = { title: 'DFB-Pokal', w: 8, dw: 760, grow: 1.6, render: function (season, n, it, fit) { return cupTile(season, season.cups.dfb, 'DFB-Pokal', '#/pokal/dfb'); } };
+  W.dfb = { title: 'DFB-Pokal', w: 6, dw: 900, grow: 1.4, render: function (season, n, it, fit) { return cupTile(season, season.cups.dfb, 'DFB-Pokal', '#/pokal/dfb'); } };
 
-  W.dfl = { title: 'DFL-Pokal', w: 8, dw: 760, grow: 1.6, render: function (season, n, it, fit) {
+  W.dfl = { title: 'DFL-Pokal', w: 6, dw: 900, grow: 1.4, render: function (season, n, it, fit) {
     if (!season.cups.dfl) return card('DFL-Pokal', '<div class="card-body"><div class="cup-round"><b>Startet mit der nächsten neuen Saison</b><span class="muted">Bundesliga bis 4. Liga, ' + FR.LEAGUES.filter(function (l) { return l.level <= FR.DFL.maxLevel; }).reduce(function (n, l) { return n + season.leagues[l.id].teams.length; }, 0) + ' Vereine</span></div></div>', '<a class="btn small" href="#/pokal/dfl">Öffnen</a>', 'cup-card cup-' + (cup.key === 'dfb' || cup.key === 'dfl' ? cup.key : 'land'));
     return cupTile(season, season.cups.dfl, 'DFL-Pokal', '#/pokal/dfl');
   } };
 
-  W.land = { title: 'Landespokale', w: 6, dw: 260, render: function (season, n) {
-    var cups = FR.STATES.map(function (st) { return season.cups.land && season.cups.land[st]; }).filter(Boolean);
-    var rows = cups.map(function (cup) {
-      var champ = FR.cupChampion(cup), r = cup.rounds[cup.rounds.length - 1];
-      var info = champ ? UI.crest(champ) + '<b>' + esc(FR.shortName(champ)) + '</b>'
-        : r ? '<span class="muted">' + esc(cup.names[cup.rounds.length - 1]) + ' · ' + r.ties.filter(function (t) { return FR.cupWinner(t); }).length + '/' + r.ties.length + '</span>' : '<span class="muted">noch nicht ausgelost</span>';
-      return '<a class="land-row" href="#/pokal/' + encodeURIComponent(cup.key) + '"><span>' + esc(cup.key) + '</span>' + info + '</a>';
-    }).join('');
-    return card('Landespokale', '<div class="card-body flush land-grid c' + (n >= 12 ? 4 : n >= 8 ? 3 : n >= 6 ? 2 : 1) + '">' + rows + '</div>');
+  // Landespokale: für jedes Bundesland ein kleines Fenster mit Runde und Fortschritt; darunter der Sieger, sonst die
+  // Vereine, die noch dabei sind (ab 8), davor der Titelverteidiger
+  W.land = { title: 'Landespokale', w: 12, dw: 1250, grow: 1.3, render: function (season) {
+    var all = FR.state.seasons, prev = all[all.indexOf(season) - 1];
+    var line = function (id, label, cls) { return '<div class="lpw-c' + (cls || '') + '">' + UI.crest(id) + '<span><small>' + label + '</small><b>' + esc(FR.shortName(id)) + '</b></span></div>'; };
+    return '<div class="lp-wins">' + FR.STATES.map(function (st) {
+      var cup = season.cups.land && season.cups.land[st];
+      if (!cup) return '';
+      var r = cup.rounds[cup.rounds.length - 1], champ = FR.cupChampion(cup), pc = prev && prev.cups.land && prev.cups.land[st], last = pc && FR.cupChampion(pc);
+      var done = r ? r.ties.filter(function (t) { return FR.cupWinner(t); }).length : 0, n = r ? r.ties.length : 0, left = [];
+      if (r) r.ties.forEach(function (t) { var w = FR.cupWinner(t); if (w) left.push(w); else left.push(t.h, t.a); });
+      left = left.concat((r && r.byes) || []);
+      var low = champ ? line(champ, 'Pokalsieger', ' win')
+        : r && left.length <= 8 ? '<div class="lpw-left">' + left.map(function (id) { return '<span title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id) + '</span>'; }).join('') + '</div>'
+        : last ? line(last, 'Titelverteidiger') : '<div class="lpw-c"><span><small>Teilnehmer</small><b>' + cup.teams.length + ' Vereine</b></span></div>';
+      return '<a class="lpw" href="#/pokal/' + encodeURIComponent(st) + '"><h3>' + esc(st) + '</h3><div class="lpw-r"><span>' + esc(r ? r.name : 'Noch nicht ausgelost') + '</span><span>' + (n ? done + ' / ' + n : '') + '</span></div><div class="bar"><i style="width:' + (n ? 100 * done / n : 0) + '%"></i></div>' + low + '</a>';
+    }).join('') + '</div>';
   } };
 
-  // Alle Pokale auf einen Blick: der Sieger (beim Überfahren das Endspiel), sonst die laufende Runde
-  W.sieger = { title: 'Pokalsieger', w: 4, dw: 640, render: function (season, n) {
-    var rows = FR.cupList(season).map(function (cup) {
-      var champ = FR.cupChampion(cup), r = cup.rounds[cup.rounds.length - 1], tip = '', land = FR.isLand(cup);
-      if (champ) tip = 'Endspiel: ' + FR.nameOf(champ) + ' ' + FR.cupScoreFor(r.ties[0], champ) + ' ' + FR.nameOf(FR.cupFinalist(cup));
-      var info = champ ? '<b class="club-name">' + esc(FR.shortName(champ)) + '</b>' + UI.crest(champ)
-        : r ? '<span class="muted">' + esc(cup.names[cup.rounds.length - 1]) + ' · ' + r.ties.filter(function (t) { return FR.cupWinner(t); }).length + '/' + r.ties.length + '</span>' : '<span class="muted">noch nicht ausgelost</span>';
-      return '<a class="land-row' + (land ? '' : ' big') + '" href="#/pokal/' + encodeURIComponent(cup.key) + '" title="' + esc(tip) + '"><span>' + esc(land ? cup.key : cup.name) + '</span>' + info + '</a>';
-    }).join('');
-    return card('Pokalsieger ' + esc(season.name), '<div class="card-body flush land-grid sieger c' + (n >= 12 ? 4 : n >= 8 ? 3 : n >= 4 ? 2 : 1) + '">' + rows + '</div>', '', 'sieger-card');
-  } };
   // Ansehen: die größten Gewinner und Verlierer. Ist die Saison fertig gespielt, mit dem Start der nächsten; sonst die
   // Änderung beim letzten Saisonwechsel
   W.repdiff = { title: 'Ansehen + / −', w: 4, dw: 640, render: function (season, n) {
@@ -582,7 +583,7 @@
   // Ruhmeshalle: die Vereine mit den meisten Titeln (Rechner und echte Geschichte).
   // Meisterschaften: Deutsche Meister seit 1903 mit der Bundesliga und DDR-Meister; Pokal: DFB- und FDGB-Pokal.
   // Landespokale zählen nur, wenn sonst Gleichstand ist.
-  W.ruhm = { title: 'Ruhmeshalle', w: 4, dw: 760, render: function (season, n) {
+  W.ruhm = { title: 'Ruhmeshalle', w: 4, dw: 700, render: function (season, n) {
     var count = listCount(n);
     var cols = listCols(n);
     var list = FR.titleRanking(true).map(function (t) { return { id: t.id, m: t.bl + t.ddr, p: t.dfb + t.fdgb, d: t.dfl, l: t.land }; })
@@ -593,12 +594,12 @@
     var per = Math.ceil(list.length / cols), groups = [];
     for (var i = 0; i < cols; i++) groups.push(list.slice(i * per, (i + 1) * per));
     var v = function (x, cls) { return '<span class="tn ' + cls + '">' + (x || '<i>–</i>') + '</span>'; };
-    var body = '<div class="rep-cols ruhm c' + cols + '">' + groups.map(function (g) {
-      return '<div class="rep-col"><div class="rep-row head"><span class="pl">#</span><span class="club-name">Verein</span><span class="tn m" title="Deutsche Meister (seit 1903, mit Bundesliga) und DDR-Meister">Meister</span><span class="tn p" title="DFB-Pokal und FDGB-Pokal">Pokal</span><span class="tn d" title="DFL-Pokal">DFL</span><span class="tn l" title="Landespokale">LP</span></div>' + g.map(function (t) {
+    var body = '<div class="rep-cols ruhm' + (n < 6 ? ' slim' : '') + ' c' + cols + '">' + groups.map(function (g) {
+      return '<div class="rep-col"><div class="rep-row head"><span class="pl">#</span><span class="club-name">Verein</span><span class="tn m" title="Deutsche Meister (seit 1903, mit Bundesliga) und DDR-Meister">' + (n < 6 ? 'M' : 'Meister') + '</span><span class="tn p" title="DFB-Pokal und FDGB-Pokal">' + (n < 6 ? 'P' : 'Pokal') + '</span><span class="tn d" title="DFL-Pokal">DFL</span><span class="tn l" title="Landespokale">LP</span></div>' + g.map(function (t) {
         return '<a class="rep-row" href="#/verein/' + t.id + '"><span class="pl">' + t.rank + '</span>' + UI.crest(t.id) + '<span class="club-name">' + esc(FR.shortName(t.id)) + '</span>' + v(t.m, 'm') + v(t.p, 'p') + v(t.d, 'd') + v(t.l, 'l') + '</a>';
       }).join('') + '</div>';
     }).join('') + '</div>';
-    return card('Ruhmeshalle', '<div class="card-body flush">' + body + ('<p class="note ruhm-note">Meister: Deutsche Meister seit 1903 und die Bundesliga, dazu DDR-Meister. Pokal: DFB- und FDGB-Pokal. DFL: DFL-Pokal, LP: Landespokale, beide zählen nur bei Gleichstand.</p>') + '</div>',
+    return card('Ruhmeshalle', '<div class="card-body flush">' + body + '</div>',
       '<a class="btn small" href="#/archiv/titel">Alle Titel</a>');
   } };
 
