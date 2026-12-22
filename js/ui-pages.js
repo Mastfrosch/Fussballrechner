@@ -537,9 +537,9 @@
     var head = '<tr><th></th>' + teams.map(function (id) { return '<th title="' + esc(FR.nameOf(id)) + '" style="text-align:center">' + UI.crest(id) + '</th>'; }).join('') + '</tr>';
     var body = teams.map(function (h) {
       return '<tr><td class="l team">' + UI.club(h, { short: true }) + '</td>' + teams.map(function (a) {
-        if (h === a) return '<td style="background:#e9edf2"></td>';
+        if (h === a) return '<td style="background:var(--b-e9edf2)"></td>';
         var g = res[h + '>' + a];
-        var c = g && g.hg != null ? (g.hg > g.ag ? 'color:var(--green)' : g.hg < g.ag ? 'color:var(--red)' : 'color:var(--mute)') : '';
+        var c = g && g.hg != null ? (g.hg > g.ag ? 'color:var(--x-green)' : g.hg < g.ag ? 'color:var(--x-red)' : 'color:var(--mute)') : '';
         return '<td style="text-align:center;font-weight:700;' + c + '" title="' + esc(FR.nameOf(h) + ' – ' + FR.nameOf(a) + (g ? ', ' + g.md + '. Spieltag' : '')) + '">' + (g && g.hg != null ? g.hg + ':' + g.ag : '<span class="muted">·</span>') + '</td>';
       }).join('') + '</tr>';
     }).join('');
@@ -552,7 +552,7 @@
   UI.leagueColors = function (season, lid) {
     var out = {};
     season.leagues[lid].teams.slice().sort(function (a, b) { return FR.nameOf(a).localeCompare(FR.nameOf(b), 'de'); })
-      .forEach(function (id, i) { out[id] = UI.TEAM_COLORS[i % UI.TEAM_COLORS.length]; });
+      .forEach(function (id, i) { out[id] = FR.farben.line(UI.TEAM_COLORS[i % UI.TEAM_COLORS.length]); });
     return out;
   };
   UI.leagueTabs.verlauf = function (season, lid) {
@@ -568,7 +568,7 @@
     var x = function (d) { return pl + (days > 1 ? (d - 1) * (W - pl - pr) / (days - 1) : (W - pl - pr) / 2); };
     var y = function (p) { return pt + (p - 1) * ROW; };
     var grid = '';
-    for (var p = 1; p <= n; p++) grid += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(p) + '" y2="' + y(p) + '" stroke="#eef1f5"/><text x="26" y="' + (y(p) + 4) + '" text-anchor="end">' + p + '</text><text x="' + (W - pr + 30) + '" y="' + (y(p) + 4) + '" text-anchor="end">' + p + '</text>';
+    for (var p = 1; p <= n; p++) grid += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(p) + '" y2="' + y(p) + '" style="stroke:var(--l-eef1f5)"/><text x="26" y="' + (y(p) + 4) + '" text-anchor="end">' + p + '</text><text x="' + (W - pr + 30) + '" y="' + (y(p) + 4) + '" text-anchor="end">' + p + '</text>';
     for (var d = 1; d <= days; d++) if (days <= 20 || d === 1 || d % 5 === 0 || d === days) grid += '<text x="' + x(d) + '" y="' + (H - 8) + '" text-anchor="middle">' + d + '</text>';
     var img = function (id, cx, cy) { return '<image href="' + esc(FR.team(id).crest) + '" x="' + (cx - CR / 2) + '" y="' + (cy - CR / 2) + '" width="' + CR + '" height="' + CR + '"/>'; };
     var lines = teams.filter(function (id) { return !hidden[id]; }).map(function (id) {
@@ -902,7 +902,7 @@
     var base = '#/pokal/' + encodeURIComponent(key);
     var champ = FR.cupChampion(cup);
     var head = '<div class="page-head"><h1>' + esc(cup.name) + '</h1><span class="sub">' + season.name + ' · ' + cup.teams.length + ' Teilnehmer</span><span class="grow"></span>' +
-      (champ ? '<span class="badge gold" style="background:var(--accent2);padding:6px 12px;border-radius:14px;font-weight:700">Pokalsieger: ' + esc(FR.nameOf(champ)) + '</span>' : '') + '</div>' +
+      (champ ? '<span class="badge gold" style="background:var(--accent2);color:var(--on-accent2);padding:6px 12px;border-radius:14px;font-weight:700">Pokalsieger: ' + esc(FR.nameOf(champ)) + '</span>' : '') + '</div>' +
       '<div class="tabs"><a href="' + base + '/runden" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a><a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
     if (tab === 'termine') return head + UI.cupTermine(season, cup, route[3]);
     if (tab === 'quali' && key === 'dfl') return head + UI.dflQuali(season, cup);

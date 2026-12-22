@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-22', t: '16:28', titel: 'Whitemode, Darkmode und eigene Farben', punkte: [
+      'Hauptmenü oben rechts: Whitemode, Darkmode oder Individuell; gilt für alle Seiten und auch fürs Hauptmenü',
+      'Individuell: Hintergrund, Kacheln, Hervorhebung und Leiste selbst wählen; die Schrift passt sich an und bleibt lesbar',
+      'Klick auf „Neu im Rechner“ öffnet die Seite mit allen Änderungen'
+    ] },
     { d: '2026-12-22', t: '14:21', titel: 'T/GT überall, schmalere Tabellen', punkte: [
       'Start: Ligen zeigen je die ersten 5 und die letzten 5',
       'Tore und Gegentore heißen überall T/GT; die Doppelpunkte stehen genau untereinander, ebenso S-U-N',

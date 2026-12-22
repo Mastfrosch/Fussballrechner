@@ -1,7 +1,7 @@
 // Rechnet Tabellen, Bilanzen, Rekorde, Serien und Titel unabhängig aus den rohen Spielen nach.
 // Aufruf: node tools/test-stats.js [Saisons]
 global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
-['data.js','koordinaten.js','dfb-2026.js','js/historie.js','js/titel.js','js/start.js','js/config.js','js/core.js','js/schedule.js','js/season.js','js/cups.js','js/reputation.js','js/stats.js','js/game.js','js/store.js'].forEach(f => require('../' + f));
+['data.js','koordinaten.js','dfb-2026.js','js/historie.js','js/titel.js','js/start.js','js/farben.js','js/config.js','js/core.js','js/schedule.js','js/season.js','js/cups.js','js/reputation.js','js/stats.js','js/game.js','js/store.js'].forEach(f => require('../' + f));
 FR.save = () => {}; FR.initTeams();
 const st = FR.newState(); FR.state = st;
 const N = +process.argv[2] || 8, fails = {}; let checks = 0;

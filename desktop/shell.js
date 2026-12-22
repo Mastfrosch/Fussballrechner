@@ -19,6 +19,7 @@ exports.start = async function (ctx) {
   const B = new URL(BASE);
   const BUNDLED = ctx.bundled, USER = ctx.user;
   const NAVY = '#0e1f33', BAR = 52; // Farbe und Höhe der Kopfleiste
+  let barColor = NAVY, symbolColor = '#ffffff'; // wie sie die Seite gerade zeigt
   let win = null, webDir = BUNDLED;
 
   app.on('second-instance', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
@@ -62,6 +63,9 @@ exports.start = async function (ctx) {
     if (c === 'neustart') { saveState(); setTimeout(() => { app.relaunch(); app.exit(0); }, 50); return new Response('ok'); }
     // nach einem Update ohne Zwischenspeicher neu laden (Wappen, Schriften usw. könnten sich geändert haben)
     if (c === 'neuladen') { setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.reloadIgnoringCache(); }, 50); return new Response('ok'); }
+    // Farbe der Windows-Knöpfe passend zur Leiste: leiste/<Farbe>/<Zeichenfarbe>
+    const m = /^leiste\/([0-9a-f]{6})\/([0-9a-f]{6})$/.exec(c);
+    if (m) { barColor = '#' + m[1]; symbolColor = '#' + m[2]; overlay(); return new Response('ok'); }
     return new Response('', { status: 404 });
   }
 
@@ -158,7 +162,7 @@ exports.start = async function (ctx) {
   // Windows-Knöpfe (Minimieren, Maximieren, Schließen) liegen über der Kopfleiste, Höhe wächst mit dem Zoom
   function overlay() {
     if (!win || win.isDestroyed() || !win.setTitleBarOverlay) return;
-    try { win.setTitleBarOverlay({ color: NAVY, symbolColor: '#ffffff', height: Math.round(BAR * win.webContents.getZoomFactor()) }); } catch (e) { /* egal */ }
+    try { win.setTitleBarOverlay({ color: barColor, symbolColor, height: Math.round(BAR * win.webContents.getZoomFactor()) }); } catch (e) { /* egal */ }
   }
   function zoom(level) { const wc = win.webContents; wc.setZoomLevel(Math.max(-3, Math.min(4, level))); overlay(); }
 

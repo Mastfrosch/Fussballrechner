@@ -374,6 +374,7 @@
     // Farbe der Leiste oben (aus dem Spielstand)
     var bar = FR.state.settings.barColor || '';
     if (UI.applyBar && UI.barApplied !== bar) { UI.barApplied = bar; UI.applyBar(); }
+    if (UI.titleBar) UI.titleBar();
     if (!menu) { UI.menuFresh = false; if (UI.lastPage && location.hash) UI.lastPage(location.hash); }
     var html;
     try { html = page(route); }

@@ -2,6 +2,7 @@
 (function (FR) {
   'use strict';
   var UI = FR.UI;
+  FR.farben.apply();
   FR.initTeams();
   FR.onSaveState = UI.setSaveState;
   UI.bind();
