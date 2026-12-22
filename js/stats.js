@@ -113,10 +113,15 @@
   };
 
   // Saisonverlauf eines Vereins
+  // Zeilen je Saison; die der abgeschlossenen Saisons bleiben im dauerhaften Zwischenspeicher (ändern sich nicht mehr)
   FR.clubSeasons = function (id) {
     return memo('seasons:' + id, function () {
+      var closed = FR.perm('seasonsC:' + id, function () { return rowsFor(FR.state.seasons.filter(function (s) { return s.status === 'closed'; })); });
+      return closed.concat(rowsFor(FR.state.seasons.filter(function (s) { return s.status !== 'closed'; })));
+    });
+    function rowsFor(list) {
       var out = [];
-      FR.state.seasons.forEach(function (s) {
+      list.forEach(function (s) {
         var lid = FR.leagueOf(s, id);
         var row = { y: s.year, name: s.name, lid: lid, level: lid ? FR.L[lid].level : FR.AMATEUR_LEVEL, league: lid ? FR.L[lid].name : FR.amName(id), live: s.status !== 'closed' };
         if (lid) {
@@ -136,7 +141,7 @@
         out.push(row);
       });
       return out;
-    });
+    }
   };
 
   // Titel und Erfolge

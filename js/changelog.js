@@ -3,6 +3,16 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-22', t: '03:24', titel: 'DFL-Pokal zufällig, Start, Relegation, Rekorde, schneller', punkte: [
+      'DFL-Pokal: Auslosung komplett zufällig (jeder gegen jeden, Heimrecht per Los); Ansehen 20 / 30 / 45 / 65 / 80 / 100 / 140, Sieg +25; „Wer steigt wo ein?“ unter den Tabellen',
+      'Start: DFL-Pokal-Kachel dabei; Pokal-Kacheln mit fester Höhe füllen den Platz mit größeren Wappen; Ligen immer erste und letzte vier, mit Tordifferenz',
+      'Relegation als eigener Reiter bei den Regionalligen, nicht mehr bei der 4. Liga',
+      'Ewige Tabelle ohne „Beste“; Vereinsseite: beste und schlechteste Platzierung im Rechner',
+      'Landespokal: gleichnamige echte Titel zählen zusammen, in Baden-Württemberg, NRW und Rheinland-Pfalz ist er ein neuer Titel',
+      'Rekorde: je Karte nur der Rekord, ein Klick zeigt die Top 10',
+      'Überlappende Schrift auf allen Seiten behoben (auch bei schmalerem Fenster)',
+      'Schneller nach vielen Saisons: abgeschlossene Saisons werden fürs Speichern und für Vereinszeilen nur einmal aufbereitet'
+    ] },
     { d: '2026-12-22', t: '02:41', titel: 'Rekorde je Wettbewerb, DFL-Pokal wie der DFB-Pokal, Vereinsseite', punkte: [
       'Chronik der Saison entfernt',
       'Start: je Liga die ersten vier und die letzten vier (Abstiegsplätze rot)',

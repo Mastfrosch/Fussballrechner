@@ -56,12 +56,31 @@
       });
   };
 
+  // Spielstand als Text. Abgeschlossene Saisons ändern sich nicht mehr: ihr Text wird einmal erzeugt und wiederverwendet,
+  // bis sich der Bestand ändert (FR.permGen, wie beim Zwischenspeicher der Statistik). So bleibt das Speichern auch
+  // nach vielen Saisons schnell.
+  var jsonCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null, MARK = '__fr_saisons_9c1e__';
+  FR.stateJSON = function (st) {
+    if (!jsonCache || !st || !Array.isArray(st.seasons)) return JSON.stringify(st);
+    var parts = st.seasons.map(function (season) {
+      if (season.status !== 'closed') return JSON.stringify(season);
+      var c = jsonCache.get(season);
+      if (c && c.gen === FR.permGen) return c.json;
+      var j = JSON.stringify(season);
+      jsonCache.set(season, { gen: FR.permGen, json: j });
+      return j;
+    });
+    var shell = {};
+    Object.keys(st).forEach(function (k) { shell[k] = k === 'seasons' ? MARK : st[k]; });
+    return JSON.stringify(shell).replace('"' + MARK + '"', function () { return '[' + parts.join(',') + ']'; });
+  };
+
   var timer = null, pending = null;
   FR.onSaveState = null;
   FR.saveNow = function () {
     if (!FR.state) return Promise.resolve();
     FR.state.updated = new Date().toISOString();
-    var text = JSON.stringify(FR.state);
+    var text = FR.stateJSON(FR.state);
     if (FR.onSaveState) FR.onSaveState('speichert');
     var slot = FR.slot, info = slotInfo(FR.state);
     return pack(text).then(function (data) {
@@ -98,7 +117,7 @@
   // manual = von Hand gespeichert (Speichern & Laden): bleibt, bis man ihn löscht
   FR.backup = function (label, manual) {
     if (!FR.state) return Promise.resolve(null);
-    var text = JSON.stringify(FR.state), cur = FR.current(FR.state);
+    var text = FR.stateJSON(FR.state), cur = FR.current(FR.state);
     var meta = { key: 'sicherung:' + Date.now(), label: label, at: new Date().toISOString(), season: cur.name,
       seasons: FR.state.seasons.length, updated: FR.state.updated || '', slot: FR.slot };
     if (manual) meta.manual = true;

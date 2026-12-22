@@ -116,7 +116,7 @@
     dfb: { '1. Runde': 40, '2. Runde': 55, 'Achtelfinale': 70, 'Viertelfinale': 120, 'Halbfinale': 150, 'Finale': 200 },
     dfbTitle: 50,
     // DFL-Pokal: erreichte Runde (nicht aufaddiert), weniger als im DFB-Pokal; wer ein Freilos hat, beginnt in der 2. Runde
-    dfl: { 'Vorrunde': 4, '1. Runde': 6, '2. Runde': 12, '3. Runde': 20, 'Achtelfinale': 40, 'Viertelfinale': 60, 'Halbfinale': 80, 'Finale': 100 },
+    dfl: { 'Vorrunde': 10, '1. Runde': 20, '2. Runde': 30, '3. Runde': 45, 'Achtelfinale': 65, 'Viertelfinale': 80, 'Halbfinale': 100, 'Finale': 140 },
     dflTitle: 25,
     // Landespokal: Halbfinale, Finale und Titel überall gleich. Darunter je überstandener Runde perRound, gezählt ab der
     // 1. Runde (die Vorrunde zählt nicht): In Bayern (128) ist das Viertelfinale 4 Runden entfernt = 8, in Berlin (53) 2 = 4.

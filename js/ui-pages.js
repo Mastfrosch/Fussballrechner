@@ -94,18 +94,25 @@
 
   // ---------- Liga ----------
   var LEAGUE_TABS = [['tabelle', 'Tabelle & Spieltag'], ['heimaus', 'Heim/Auswärts'], ['hinrueck', 'Hin-/Rückrunde'], ['kreuz', 'Kreuztabelle'], ['verlauf', 'Tabellenverlauf'], ['statistik', 'Statistik'], ['termine', 'Terminierung'], ['ewig', 'Ewige Tabelle'], ['historie', 'Meister & Historie']];
-  UI.LEAGUE_TAB_KEYS = LEAGUE_TABS.map(function (t) { return t[0]; });
+  UI.LEAGUE_TAB_KEYS = LEAGUE_TABS.map(function (t) { return t[0]; }).concat(['relegation']);
+  // Relegation um die 4. Liga: eigener Reiter bei den Regionalligen, deren Zweite sie spielen
+  UI.relTargetOf = function (lid) { return Object.keys(FR.RELEGATION).filter(function (t) { return FR.RELEGATION[t].indexOf(lid) >= 0; })[0] || null; };
   UI.pages.liga = function (route) {
     var lid = FR.L[route[1]] ? route[1] : 'BL';
     var tab = route[2] || 'tabelle';
     var season = UI.viewSeason();
     var l = FR.L[lid];
     var head = '<div class="page-head"><h1>' + esc(l.name) + '</h1><span class="sub">' + season.name + (season.status === 'closed' ? ' · abgeschlossen' : '') + '</span></div>' +
-      '<div class="tabs">' + LEAGUE_TABS.map(function (t) { return '<a href="#/liga/' + lid + '/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div>';
+      '<div class="tabs">' + LEAGUE_TABS.concat(UI.relTargetOf(lid) ? [['relegation', 'Relegation']] : []).map(function (t) { return '<a href="#/liga/' + lid + '/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div>';
+    if (tab === 'relegation' && !UI.relTargetOf(lid)) tab = 'tabelle';
     var body = (UI.leagueTabs[tab] || UI.leagueTabs.tabelle)(season, lid, route);
     return head + body;
   };
   UI.leagueTabs = {};
+  UI.leagueTabs.relegation = function (season, lid) {
+    var target = UI.relTargetOf(lid);
+    return UI.relegationBox(season, target) + '<p class="note">Die Zweiten der ' + FR.RELEGATION[target].map(function (x) { return esc(FR.L[x].name); }).join(' und der ') + ' spielen in Hin- und Rückspiel um einen Platz in der ' + esc(FR.L[target].name) + '.</p>';
+  };
   UI.leagueTabs.tabelle = function (season, lid, route) {
     var days = season.leagues[lid].days;
     var rows = FR.table(season, lid);
@@ -138,10 +145,7 @@
     var right = '<div class="card md-card"><div class="card-head"><a class="btn small" href="#/liga/' + lid + '/tabelle/' + Math.max(1, md - 1) + '" aria-label="Vorheriger Spieltag">‹</a>' +
       '<select class="field" data-nav>' + opts + '</select><a class="btn small" href="#/liga/' + lid + '/tabelle/' + Math.min(days.length, md + 1) + '" aria-label="Nächster Spieltag">›</a><span class="grow"></span>' + tools + '</div>' +
       '<div class="games fill">' + list + '</div></div>';
-    var extra = '';
-    var target = Object.keys(FR.RELEGATION).filter(function (t) { return t === lid || FR.RELEGATION[t].indexOf(lid) >= 0; })[0];
-    if (target) extra = '<div style="margin-top:16px">' + UI.relegationBox(season, target) + '</div>';
-    return '<div class="twin">' + left + right + '</div>' + extra;
+    return '<div class="twin">' + left + right + '</div>';
   };
   // ---------- Terminierung im Pokal: Termine je Runde, Regeln, warum so terminiert ----------
   UI.cupTermine = function (season, cup, riArg) {
@@ -172,7 +176,8 @@
       dfl ? ['Termine', cup.v >= 4 ? 'Wie im DFB-Pokal: 1. Runde an einem eigenen Wochenende (Freitag bis Sonntag), 2. Runde bis Halbfinale dienstags und mittwochs, Finale am Samstag um 20:45, neutral, an einem eigenen Wochenende nach der Saison.' : 'Alle Runden unter der Woche, dienstags und mittwochs, zwischen den Spieltagen (frühere Form). Finale an einem Mittwoch um 20:45, neutral.']
         : dfb ? ['Termine', '1. Runde am Wochenende (Freitag bis Sonntag), 2. Runde bis Halbfinale dienstags und mittwochs, Finale am Samstag um 20:45 neutral in Berlin.']
         : ['Termine', '1. Runde am Wochenende (bei bis zu 8 Spielen alle gleichzeitig, nur das Topspiel extra), danach unter der Woche, Finale am Finaltag der Amateure. Muster wie im DFB-Pokal, auf die Zahl der Spiele umgerechnet.'],
-      dfl ? ['Heimrecht', (cup.v >= 3 ? 'In der 2. Runde wird jeder Sieger der 1. Runde zuerst gezogen und einem Gesetzten zugelost, sonst frei. ' : 'Frei gelost. ') + 'Der Verein aus der niedrigeren Liga wird zuerst gezogen und hat Heimrecht; gleiche Liga: wer zuerst gezogen wird. Finale neutral.']
+      dfl && cup.v >= 5 ? ['Heimrecht', 'Komplett zufällig: Jeder kann jeden bekommen, wer zuerst gezogen wird, hat Heimrecht. Finale neutral.']
+        : dfl ? ['Heimrecht', (cup.v >= 3 ? 'In der 2. Runde wird jeder Sieger der 1. Runde zuerst gezogen und einem Gesetzten zugelost, sonst frei. ' : 'Frei gelost. ') + 'Der Verein aus der niedrigeren Liga wird zuerst gezogen und hat Heimrecht; gleiche Liga: wer zuerst gezogen wird. Finale neutral.']
         : dfb ? ['Heimrecht', 'Bis zum Halbfinale werden die Amateure (Amateurtopf) zuerst gelost, möglichst gegen Profis, und haben immer Heimrecht. Amateur gegen Amateur und Profi gegen Profi: Los.']
         : ['Heimrecht', 'Immer die niedrigere Liga zu Hause: zuerst Amateure, dann Regionalliga, dann 4. Liga und so weiter, auch im Finale. Gleiche Liga: Los.'],
       ['Wann', 'Die Termine einer Runde stehen fest, sobald sie ausgelost ist. Ist das Halbfinale gespielt, steht das Finale.']
@@ -758,10 +763,10 @@
     // Bundesliga: wer noch nie abgestiegen ist (in echt und im Rechner), hat eine leicht goldene Zeile
     var never = lid === 'BL' ? FR.blNeverDown() : {};
     var body = rows.map(function (r) {
-      return '<tr' + (never[r.id] ? ' class="never-down" title="Noch nie aus der Bundesliga abgestiegen"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td>' + r.j + '</td><td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td>' + r.tg + ':' + r.gt + '</td><td>' + FR.signed(r.td) + '</td><td class="pts">' + r.pkt + '</td><td>' + (r.best ? r.best + '.' : '–') + '</td></tr>';
+      return '<tr' + (never[r.id] ? ' class="never-down" title="Noch nie aus der Bundesliga abgestiegen"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td>' + r.j + '</td><td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td>' + r.tg + ':' + r.gt + '</td><td>' + FR.signed(r.td) + '</td><td class="pts">' + r.pkt + '</td></tr>';
     }).join('');
     return '<div class="card"><div class="card-head"><h2>Ewige Tabelle ' + esc(FR.L[lid].name) + '</h2><span class="note">Alle Spielzeiten seit Start, drei Punkte pro Sieg. Die laufende Saison zählt mit.' + (lid === 'BL' ? ' <span class="never-key">Leicht golden</span>: noch nie aus der Bundesliga abgestiegen (seit 1963 in echt und im Rechner).' : '') + '</span></div><div class="card-body flush">' +
-      '<table class="t"><thead><tr><th>#</th><th class="l">Verein</th><th>Jahre</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th><th>Beste</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
+      '<table class="t"><thead><tr><th>#</th><th class="l">Verein</th><th>Jahre</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
   };
 
   UI.leagueTabs.historie = function (season, lid, route) {
@@ -827,8 +832,9 @@
     wins.forEach(function (w) { get('', w.id).calc++; get('', w.id).finCalc++; if (w.fin) get('', w.fin).finCalc++; });
     if (key === 'dfb') {
       R.dfb.concat(R.fdgb).forEach(function (f) { var x = get(f[2], f[3]); x.real++; x.finReal++; get(f[5], f[6]).finReal++; });
-    } else if (key !== 'dfl') {
-      var vb = LAND_VERBAND[key] || [key];
+    } else if (key !== 'dfl' && !LAND_VERBAND[key]) {
+      // nur wenn es den Landespokal in echt unter dem Namen gibt; sonst ist er ein neuer Titel
+      var vb = [key];
       Object.keys(R.land || {}).forEach(function (id) { (R.land[id] || []).forEach(function (x) { if (vb.indexOf(x[0]) >= 0) get('', FR.TEAMS[id] ? id : null).real++; }); });
     }
     return Object.keys(cnt).map(function (k) { return cnt[k]; });
@@ -859,8 +865,10 @@
         sec('Tschammerpokal ' + lab(older[older.length - 1]) + '–' + lab(older[0]) + ', Vorläufer des DFB-Pokals (vom DFB mitgezählt)') + older.map(dfbRow).join('');
       note = 'Real seit 1935. Ergebnis aus Sicht des Siegers, bei Elfmeterschießen nur dessen Tore. Vereine, die es im Rechner nicht gibt, stehen ohne Wappen da.';
       realNote = 'Real: DFB-Pokal und FDGB-Pokal';
+    } else if (land && LAND_VERBAND[key]) {
+      note = 'Den Landespokal ' + esc(key) + ' gibt es in echt nicht (dort die Verbandspokale ' + LAND_VERBAND[key].join(', ') + '), er zählt als eigener, neuer Titel. Nur im Rechner.';
     } else if (land) {
-      var vb = LAND_VERBAND[key] || [key], list = [];
+      var vb = [key], list = [];
       Object.keys(R.land || {}).forEach(function (id) { (R.land[id] || []).forEach(function (x) { if (vb.indexOf(x[0]) >= 0) list.push({ y: x[1], id: id, v: x[0] }); }); });
       list.sort(function (a, b) { return b.y - a.y || a.v.localeCompare(b.v, 'de'); });
       if (list.length) {
@@ -971,7 +979,10 @@
       rounds = '<div class="card round"><div class="card-head">' + nav + '<span class="tag">' + r.ties.filter(function (t) { return FR.cupWinner(t); }).length + ' von ' + r.ties.length + ' entschieden</span><span class="grow"></span>' + btns + '</div><div class="' + cls + '">' + UI.cupRoundGames(season, cup, ri) + '</div>' + byes + '</div>';
     }
     var upcoming = cup.rounds.length < cup.names.length ? '<p class="note">Noch auszulosen: ' + cup.names.slice(cup.rounds.length).map(esc).join(', ') + '</p>' : '';
-    var rule = key === 'dfl' ? '<p class="note">Alle Vereine der Bundesliga bis zu den beiden 4. Ligen der laufenden Saison, in Rangfolge genau nach der letzten Saison (siehe Qualifikation). ' + (cup.v >= 3 ? (function () {
+    var rule = key === 'dfl' ? '<p class="note">Alle Vereine der Bundesliga bis zu den beiden 4. Ligen der laufenden Saison, in Rangfolge genau nach der letzten Saison (siehe Qualifikation). ' + (cup.v >= 5 ? (function () {
+        var top = FR.dflSeeded(cup.teams.length);
+        return esc(cup.names[0]) + ': die letzten ' + (cup.teams.length - top) + ', die besten ' + top + ' haben Freilos; ab der ' + esc(cup.names[1]) + ' sind es ' + FR.DFL.second + '. Gelost wird komplett zufällig: Jeder kann jeden bekommen, wer zuerst gezogen wird, hat Heimrecht.';
+      })() : cup.v >= 3 ? (function () {
         var top = FR.dflSeeded(cup.teams.length);
         return esc(cup.names[0]) + ': die letzten ' + (cup.teams.length - top) + ', frei gelost; die besten ' + top + ' haben Freilos. ' + esc(cup.names[1]) + ': die ' + (cup.teams.length - top) / 2 + ' Sieger werden zuerst gezogen und je einem der ' + top + ' Gesetzten zugelost, ab dort frei. Der Verein aus der niedrigeren Liga hat Heimrecht, bei gleicher Liga wer zuerst gezogen wird.';
       })() : cup.v === 2 ? (function () {
@@ -1024,8 +1035,8 @@
       '<div class="card-body flush"><table class="t dfl-sum nosort"><tbody>' + sumRows + '</tbody></table></div></div>';
     return '<p class="note">Dabei sind alle Vereine, die in der Saison ' + esc(season.name) + ' in der Bundesliga bis zu den beiden 4. Ligen spielen (wer in die 4. Liga aufgestiegen ist, ist also gleich dabei). ' +
       'Die Rangfolge geht genau nach der letzten Saison' + (prev ? '' : ' (in der ersten Saison die echte Saison ' + esc(prevName) + ')') + ': erst die Ligahöhe, dann der Platz. Wer abgestiegen ist, steht also noch vor den Aufsteigern aus der Liga darunter. Bei Gleichstand zählt das Ansehen. ' +
-      'Die Letzten steigen zuerst ein: ' + parts.join(', ') + '.' + (cup.v >= 3 ? ' In der ' + esc(cup.names[1]) + ' wird jeder Sieger der ' + esc(cup.names[0]) + ' einem der Gesetzten (Freilos) zugelost.' : '') + '</p>' + summary +
-      '<div class="grid cols-2" style="margin-top:16px">' + tbl(cup.teams.slice(0, half), 0) + tbl(cup.teams.slice(half), half) + '</div>';
+      'Die Letzten steigen zuerst ein: ' + parts.join(', ') + '.' + (cup.v >= 3 && cup.v < 5 ? ' In der ' + esc(cup.names[1]) + ' wird jeder Sieger der ' + esc(cup.names[0]) + ' einem der Gesetzten (Freilos) zugelost.' : '') + '</p>' +
+      '<div class="grid cols-2">' + tbl(cup.teams.slice(0, half), 0) + tbl(cup.teams.slice(half), half) + '</div><div style="margin-top:16px">' + summary + '</div>';
   };
   // Landespokal-Qualifikation: wer über die Liga, das Ansehen oder die Auslosung dabei ist, in Rangfolge.
   // Rang = Platz in der Reihenfolge (Liga vorn, dann Amateure nach Ansehen); die Letzten spielen ggf. die Vorrunde.

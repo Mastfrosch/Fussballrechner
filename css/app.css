@@ -1035,3 +1035,39 @@ body.dash-dragging { cursor: grabbing; }
 .rec-t td.num { white-space: nowrap; }
 .comp-tag.live { background: color-mix(in srgb, var(--green) 16%, #fff); color: #16643f; }
 .t.cuphist td.pair > .real-win { display: flex; justify-content: center; align-items: center; gap: 8px; }
+/* Pokal-Kacheln mit fester Höhe: ist Platz übrig, werden die Wappen größer */
+.cup-card.csg1 .cup-still .crest { width: 32px; height: 32px; flex-basis: 32px; }
+.cup-card.csg2 .cup-still .crest { width: 38px; height: 38px; flex-basis: 38px; }
+.cup-card.csg3 .cup-still .crest { width: 46px; height: 46px; flex-basis: 46px; }
+.cup-card.csg2 .cup-still > div, .cup-card.csg3 .cup-still > div { gap: 8px; }
+/* Start, Ligen: Tordifferenz vor den Punkten; kleinere Kachel: engere Zeilen, 4 + 4 bleiben */
+.lc .row .dif { margin-left: auto; min-width: 34px; text-align: right; font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.lc .row .dif + .num { margin-left: 0; min-width: 26px; text-align: right; }
+.lc .row .club-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.league-cards.lg-fit1 .lc { padding: 8px 12px; }
+.league-cards.lg-fit1 .lc .row { padding-top: 1px; padding-bottom: 1px; }
+.league-cards.lg-fit1 .lc h3 { margin-bottom: 4px; }
+.league-cards.lg-fit2 .lc { padding: 6px 10px; }
+.league-cards.lg-fit2 .lc .row { padding-top: 0; padding-bottom: 0; font-size: 12px; gap: 6px; }
+.league-cards.lg-fit2 .lc .row .crest { width: 16px; height: 16px; flex-basis: 16px; }
+.league-cards.lg-fit2 .lc h3 { margin-bottom: 2px; font-size: 13px; }
+.league-cards.lg-fit2 .lc .row.cut { margin-top: 5px; }
+.league-cards.lg-fit2 .lc .row.cut::before { top: -3px; }
+.w2 .league-cards.lg-narrow { grid-template-columns: minmax(0, 1fr); }
+/* Rekorde: nur der Rekord, ein Klick zeigt die Top 10 */
+.rec-card { cursor: pointer; }
+.rec-card:not(.open) .rec-t tbody tr:nth-child(n+2) { display: none; }
+.rec-card:not(.open) .rec-t thead { display: none; }
+.rec-card .rec-t tbody tr:first-child td { font-size: 15px; }
+.rec-card:hover .rec-more { color: var(--accent); }
+/* Überlappungen vermeiden: Kopfzeilen dürfen umbrechen, breite Tabellen scrollen in ihrer Karte statt über den Rand
+   zu ragen, Paarungen kürzen lange Namen mit … */
+.card-head { flex-wrap: wrap; row-gap: 6px; }
+.card > .card-body.flush { overflow-x: auto; }
+.pairing .ph, .pairing .pa { max-width: 100%; }
+.pairing .ph .club, .pairing .pa .club { max-width: 100%; }
+.pairing .club-name { min-width: 0; }
+.fm-nav .fm-item.main { gap: 6px; }
+.legend .nt .muted { white-space: nowrap; }
+.game .home, .game .away { min-width: 0; max-width: 100%; overflow: hidden; }
+.pairing .ph, .pairing .pa { overflow: hidden; }

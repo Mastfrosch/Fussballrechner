@@ -32,7 +32,7 @@ for (let k = 0; k < N; k++) {
   // Pokal
   FR.cupList(s).forEach(c => { if (!FR.cupChampion(c)) fails.push(s.name + ' ' + c.key + ' ohne Sieger'); if (c.key === 'dfb' && c.teams.length !== 64) fails.push('DFB ' + c.teams.length); });
   // DFL-Pokal: Bundesliga bis 4. Ligen (96) der laufenden Saison; 1. Runde die 64 Letzten am Wochenende, die besten 32
-  // Freilos; 2. Runde jeder Sieger gegen einen Gesetzten; Finale Samstag neutral; Rangfolge nach der letzten Saison;
+  // Freilos; ab der 2. Runde 64, Los komplett zufällig; Finale Samstag neutral; Rangfolge nach der letzten Saison;
   // 1. Runde jeder Vorrunden-Sieger gegen einen Gesetzten (64); niedrigere Liga zu Hause
   const dfl = s.cups.dfl;
   if (!dfl) fails.push(s.name + ' ohne DFL-Pokal');
@@ -44,10 +44,10 @@ for (let k = 0; k < N; k++) {
     if (dfl.teams.some(id => !inLeague[id])) fails.push(s.name + ' DFL Teilnehmer nicht aus der laufenden Saison');
     const [r0, r1, r2] = dfl.rounds, top = dfl.teams.slice(0, 32), isTop = {};
     top.forEach(id => { isTop[id] = 1; });
-    if (dfl.v !== 4 || r0.name !== '1. Runde' || r0.ties.length !== 32 || r0.byes.join() !== top.join()) fails.push(s.name + ' DFL 1. Runde ' + r0.ties.length);
+    if (dfl.v !== 5 || r0.name !== '1. Runde' || r0.ties.length !== 32 || r0.byes.join() !== top.join()) fails.push(s.name + ' DFL 1. Runde ' + r0.ties.length);
     if (r0.ties.some(t => isTop[t.h] || isTop[t.a])) fails.push(s.name + ' DFL Gesetzter in der 1. Runde');
     if (r0.ties.some(t => ['Fr', 'Sa', 'So'].indexOf(t.d) < 0)) fails.push(s.name + ' DFL 1. Runde nicht am Wochenende');
-    if (!r1 || r1.ties.length !== 32 || r1.ties.some(t => !!isTop[t.h] === !!isTop[t.a])) fails.push(s.name + ' DFL 2. Runde nicht Sieger gegen Gesetzten');
+    if (!r1 || r1.ties.length !== 32) fails.push(s.name + ' DFL 2. Runde ' + (r1 && r1.ties.length));
     if (!r2 || r2.name !== '3. Runde' || r2.ties.length !== 16) fails.push(s.name + ' DFL 3. Runde ' + (r2 && r2.ties.length));
     const fin = dfl.rounds[6] && dfl.rounds[6].ties[0];
     if (!fin || fin.d !== 'Sa' || fin.t !== '20:45') fails.push(s.name + ' DFL Finale nicht Samstag 20:45');
@@ -56,7 +56,6 @@ for (let k = 0; k < N; k++) {
     if (dfl.rounds.length !== 7 || !FR.cupChampion(dfl)) fails.push(s.name + ' DFL Runden ' + dfl.rounds.length);
     dfl.rounds.forEach(r => r.ties.forEach(t => {
       if (r.name === 'Finale') { if (!t.n) fails.push('DFL Finale nicht neutral'); return; }
-      if (FR.levelOf(s, t.a) > FR.levelOf(s, t.h)) fails.push('DFL Heimrecht ' + r.name + ' ' + t.h + '-' + t.a);
       if (!t.d || !t.t) fails.push('DFL ohne Termin ' + r.name);
     }));
     if (k === 0) { const lv = ids => JSON.stringify(ids.reduce((o, id) => (o[FR.leagueOf(s, id)] = (o[FR.leagueOf(s, id)] || 0) + 1, o), {})); console.log('DFL 1. Runde', lv([].concat(...dfl.rounds[0].ties.map(t => [t.h, t.a]))), 'Freilos', lv(dfl.rounds[0].byes), '· Sieger', FR.nameOf(FR.cupChampion(dfl))); }

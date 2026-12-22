@@ -29,6 +29,14 @@
       ss.items = ss.items.filter(function (it) { return it.t !== 'chronik'; });
     }
     if (ss && Array.isArray(ss.order)) ss.order = ss.order.filter(function (k) { return k !== 'chronik'; });
+    // Die DFL-Pokal-Kachel einmal auf die Startseite legen, direkt unter den DFB-Pokal (entfernt man sie, bleibt sie weg)
+    if (st.settings && !st.settings.startDfl) {
+      st.settings.startDfl = true;
+      if (ss && Array.isArray(ss.items) && !ss.items.some(function (it) { return it.t === 'dfl'; })) {
+        var db = ss.items.filter(function (it) { return it.t === 'dfb'; })[0];
+        ss.items.push(db ? { id: 'dfl', t: 'dfl', x: db.x, y: db.y + (db.h || 1), w: db.w } : { id: 'dfl', t: 'dfl', x: 0, y: 99, w: 12 });
+      }
+    }
     st.seasons.forEach(function (season, si) {
       var rep = null, prev = si > 0 ? st.seasons[si - 1] : null;
       // DFL-Pokal: in der Form mit Vorrunde (v = 3) heißen die Runden jetzt 1., 2., 3. Runde (gleicher Ablauf)
@@ -39,20 +47,23 @@
         dc.rounds.forEach(function (r) { r.name = REN[r.name] || r.name; });
         FR.invalidateAll();
       }
-      // DFL-Pokal einer früheren Form ohne Ergebnis: neu in der jetzigen Form auslosen (Termine wie im DFB-Pokal). Die
-      // Wochen bleiben, das Finale rückt hinter die Saison (vor die Pokalfinals); aus der Form mit 8 Runden fällt eine weg.
-      if (dc && !(dc.v >= 4) && season.status !== 'closed' &&
-          dc.rounds.every(function (r) { return r.ties.every(function (t) { return t.hg == null && t.ag == null; }); })) {
-        var w = dc.weeks.slice();
-        if (w.length === FR.DFL_ROUNDS.length + 1) w.splice(w[1] % 1 ? 1 : 0, 1);
-        if (w.length === FR.DFL_ROUNDS.length) {
-          var dw = season.cups.dfb && season.cups.dfb.weeks;
-          if (dw && dw.length) w[w.length - 1] = dw[dw.length - 1] - 0.5;
-          dc.v = 4; dc.names = FR.DFL_ROUNDS.slice(); dc.weeks = w; dc.rounds = [];
-          dc.teams = FR.dflField(season, prev, FR.ansehenAt(season.year));
-          dc.rounds.push(FR.drawRound(season, dc, dc.teams, 0));
-          FR.invalidateAll();
-        }
+      // DFL-Pokal einer früheren Form ohne Ergebnis: neu in der jetzigen Form auslosen (Termine wie im DFB-Pokal, Los
+      // komplett zufällig). Die Wochen bleiben; in den Formen vor v = 4 rückt das Finale hinter die Saison (vor die
+      // Pokalfinals), aus der Form mit 8 Runden fällt eine weg. Mit Ergebnissen: eine Form 4 lost ab jetzt zufällig weiter.
+      if (dc && !(dc.v >= 5) && season.status !== 'closed') {
+        var untouched = dc.rounds.every(function (r) { return r.ties.every(function (t) { return t.hg == null && t.ag == null; }); });
+        if (untouched) {
+          var w = dc.weeks.slice();
+          if (w.length === FR.DFL_ROUNDS.length + 1) w.splice(w[1] % 1 ? 1 : 0, 1);
+          if (w.length === FR.DFL_ROUNDS.length) {
+            var dw = season.cups.dfb && season.cups.dfb.weeks;
+            if (!(dc.v >= 4) && dw && dw.length) w[w.length - 1] = dw[dw.length - 1] - 0.5;
+            dc.v = 5; dc.names = FR.DFL_ROUNDS.slice(); dc.weeks = w; dc.rounds = [];
+            dc.teams = FR.dflField(season, prev, FR.ansehenAt(season.year));
+            dc.rounds.push(FR.drawRound(season, dc, dc.teams, 0));
+            FR.invalidateAll();
+          }
+        } else if (dc.v === 4) dc.v = 5;
       }
       // Startaufstellung (einmalig je Regelstand) neu ordnen
       if (season.status !== 'closed' && season.startOrder !== FR.START_ORDER) {
@@ -81,7 +92,7 @@
           rep = rep || FR.ansehenAt(season.year);
           if (cupV) r.ties.forEach(function (t) {
             if (t.hg != null || t.ag != null) return;
-            var swap = cup.key === 'dfb' ? r.name !== 'Finale' && am[t.a] && !am[t.h] : (cup.key !== 'dfl' || r.name !== 'Finale') && FR.levelOf(season, t.a) > FR.levelOf(season, t.h);
+            var swap = cup.key === 'dfb' ? r.name !== 'Finale' && am[t.a] && !am[t.h] : (cup.key !== 'dfl' || (r.name !== 'Finale' && !(cup.v >= 5))) && FR.levelOf(season, t.a) > FR.levelOf(season, t.h);
             if (swap) { var x = t.h; t.h = t.a; t.a = x; }
           });
           FR.timeCupRound(cup, r.name, r.ties, rep, ri);
