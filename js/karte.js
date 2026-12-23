@@ -147,7 +147,7 @@
   }
   FR.stateStats = function (season, sc) {
     var by = {}, rep = FR.ansehenAt(season.year);
-    FR.STATES.forEach(function (s) { by[s] = { st: s, n: 0, dm: 0, dfb: 0, dfl: 0, rep: 0, top: '', sp: 0, s: 0, u: 0, nl: 0, tg: 0, gt: 0, clubs: {} }; GROUPS.forEach(function (g) { by[s][g[0]] = 0; }); });
+    FR.STATES.forEach(function (s) { by[s] = { st: s, n: 0, dm: 0, dfb: 0, dfl: 0, rep: 0, sp: 0, s: 0, u: 0, nl: 0, tg: 0, gt: 0, clubs: {} }; GROUPS.forEach(function (g) { by[s][g[0]] = 0; }); });
     FR.LEAGUES.forEach(function (l) {
       season.leagues[l.id].teams.forEach(function (id) { var x = by[FR.team(id).bl]; if (x) { x.n++; x[groupOf(l.id)]++; (x.clubs[l.id] = x.clubs[l.id] || []).push(id); } });
       FR.leagueGames(season, l.id).forEach(function (g) {
@@ -158,7 +158,7 @@
         });
       });
     });
-    FR.TEAM_LIST.forEach(function (t) { var x = by[t.bl], v = rep[t.id] || 0; if (!x) return; x.rep += v; if (!x.top || v > (rep[x.top] || 0)) x.top = t.id; });
+    FR.TEAM_LIST.forEach(function (t) { var x = by[t.bl], v = rep[t.id] || 0; if (!x) return; x.rep += v; });
     FR.titleSplit().forEach(function (r) { var x = by[FR.team(r.id).bl]; if (!x) return; var t = titlesOf(r, sc || 'all'); x.dm += t.dm; x.dfb += t.dfb; x.dfl += t.dfl; });
     return FR.STATES.map(function (s) { return by[s]; });
   };
@@ -188,13 +188,16 @@
     if (e && e.preventDefault) e.preventDefault();
     var v = b.getAttribute('data-v'); UI.opts.landPick = UI.opts.landPick === v ? '' : v; UI.renderKeep();
   };
-  // Die zehn Vereine eines Landes mit dem meisten Ansehen, auch Amateure
-  function top10(season, st) {
-    var rep = FR.ansehenAt(season.year);
-    var ids = FR.TEAM_LIST.filter(function (t) { return t.bl === st; }).map(function (t) { return t.id; }).sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); }).slice(0, 10);
-    return '<div class="card"><div class="card-head"><h2>Stärkste Vereine</h2><span class="note">' + esc(st) + ' · Top 10 nach Ansehen</span><span class="grow"></span><button class="btn small" data-act="landPick" data-v="' + esc(st) + '" title="Auswahl aufheben" aria-label="Auswahl aufheben">✕</button></div><div class="card-body flush"><table class="t"><thead><tr><th>#</th><th class="l">Verein</th><th class="l">Liga</th><th>Ansehen</th></tr></thead><tbody>' + ids.map(function (id, i) {
-      var l = FR.leagueOf(season, id);
-      return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(id) + '</td><td class="l">' + (l ? esc(FR.L[l].name) : 'Amateure') + '</td><td class="num" data-sort="' + Math.round(rep[id] || 0) + '"><b>' + FR.fmt(rep[id] || 0) + '</b></td></tr>'; }).join('') + '</tbody></table></div><a class="btn land-open" href="#/laender/' + encodeURIComponent(st) + '">' + esc(st) + ' öffnen</a></div>';
+  // Rangliste rechts: ohne Auswahl der stärkste Verein jedes Landes (Land unter dem Namen), sonst die Top 10 des gewählten Landes
+  function strongest(season, st) {
+    var rep = FR.ansehenAt(season.year), val = function (id) { return rep[id] || 0; };
+    var best = function (s) { return FR.TEAM_LIST.filter(function (t) { return t.bl === s; }).map(function (t) { return t.id; }).sort(function (a, b) { return val(b) - val(a); }); };
+    var ids = st ? best(st).slice(0, 10) : FR.STATES.map(function (s) { return best(s)[0]; }).filter(Boolean).sort(function (a, b) { return val(b) - val(a); });
+    return '<div class="card"><div class="card-head"><h2>' + (st ? 'Stärkste Vereine' : 'Stärkster Verein') + '</h2><span class="note">' + (st ? esc(st) + ' · Top 10 nach Ansehen' : 'je Bundesland, nach Ansehen') + '</span><span class="grow"></span>' +
+      (st ? '<button class="btn small" data-act="landPick" data-v="' + esc(st) + '" title="Auswahl aufheben" aria-label="Auswahl aufheben">✕</button>' : '') + '</div><div class="card-body flush"><table class="t' + (st ? '' : ' land-best') + '"><thead><tr><th>#</th><th class="l">Verein</th><th class="l">Liga</th><th>Ansehen</th></tr></thead><tbody>' + ids.map(function (id, i) {
+        var l = FR.leagueOf(season, id);
+        return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + (st ? UI.club(id) : UI.clubSub(id)) + '</td><td class="l">' + (l ? esc(FR.L[l].name) : 'Amateure') + '</td><td class="num" data-sort="' + Math.round(val(id)) + '"><b>' + FR.fmt(val(id)) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' +
+      (st ? '<a class="btn land-open" href="#/laender/' + encodeURIComponent(st) + '">' + esc(st) + ' öffnen</a>' : '') + '</div>';
   }
   function landLink(s) { return '<a href="#/laender/' + encodeURIComponent(s) + '"><b>' + esc(s) + '</b></a>'; }
   function cell(v, cls) { return '<td class="num' + (cls || '') + '">' + (v ? FR.fmt(v) : '<span class="muted">–</span>') + '</td>'; }
@@ -206,18 +209,18 @@
     return st ? landPage(season, st) : overview(season);
   };
   function overview(season) {
-    var sc = scope(), rows = FR.stateStats(season, sc), rep = FR.ansehenAt(season.year), metric = UI.opts.landMetric || 'n', pick = FR.STATES.indexOf(UI.opts.landPick) >= 0 ? UI.opts.landPick : '';
+    var sc = scope(), rows = FR.stateStats(season, sc), metric = UI.opts.landMetric || 'n', pick = FR.STATES.indexOf(UI.opts.landPick) >= 0 ? UI.opts.landPick : '';
     var list = rows.slice().sort(function (a, b) { return b.n - a.n || b.BL - a.BL || b.rep - a.rep; }), sum = {};
     ['n', 'BL', 'BL2', 'BL3', 'L4', 'RG', 'dm', 'dfb', 'dfl'].forEach(function (k) { sum[k] = rows.reduce(function (a, r) { return a + r[k]; }, 0); });
     var t1 = '<div class="card"><div class="card-head"><h2>Vergleich</h2><span class="note">Vereine in den Ligen ' + season.name + ' und Titel</span><span class="grow"></span>' + seg('landScope', SCOPES, sc) + '</div><div class="card-body flush"><table class="t land-t"><thead><tr><th class="l">Bundesland</th>' +
-      GROUPS.map(function (g) { return '<th title="' + g[2] + '">' + g[1] + '</th>'; }).join('') + '<th>Vereine</th><th class="sep">Meister</th><th>DFB-Pokal</th><th>DFL-Pokal</th>' + (pick ? '' : '<th class="l sep">Stärkster Verein</th><th title="Ansehen dieses Vereins">Ansehen</th>') + '</tr></thead><tbody>' + list.map(function (r) {
-        return '<tr' + (r.st === pick ? ' class="mark"' : '') + '><td class="l">' + landLink(r.st) + '</td>' + GROUPS.map(function (g) { return cell(r[g[0]]); }).join('') + '<td class="num"><b>' + r.n + '</b></td>' + cell(r.dm, ' sep') + cell(r.dfb) + cell(r.dfl) + (pick ? '' : '<td class="l sep team">' + (r.top ? UI.club(r.top) : '–') + '</td><td class="num" data-sort="' + Math.round(rep[r.top] || 0) + '">' + FR.fmt(rep[r.top] || 0) + '</td>') + '</tr>';
-      }).join('') + '</tbody><tfoot><tr><td class="l">Gesamt</td>' + GROUPS.map(function (g) { return '<td class="num">' + sum[g[0]] + '</td>'; }).join('') + '<td class="num">' + sum.n + '</td><td class="num sep">' + sum.dm + '</td><td class="num">' + sum.dfb + '</td><td class="num">' + sum.dfl + '</td>' + (pick ? '' : '<td class="sep"></td><td></td>') + '</tr></tfoot></table></div></div>';
+      GROUPS.map(function (g) { return '<th title="' + g[2] + '">' + g[1] + '</th>'; }).join('') + '<th>Vereine</th><th class="sep">Meister</th><th>DFB-Pokal</th><th>DFL-Pokal</th></tr></thead><tbody>' + list.map(function (r) {
+        return '<tr' + (r.st === pick ? ' class="mark"' : '') + '><td class="l">' + landLink(r.st) + '</td>' + GROUPS.map(function (g) { return cell(r[g[0]]); }).join('') + '<td class="num"><b>' + r.n + '</b></td>' + cell(r.dm, ' sep') + cell(r.dfb) + cell(r.dfl) + '</tr>';
+      }).join('') + '</tbody><tfoot><tr><td class="l">Gesamt</td>' + GROUPS.map(function (g) { return '<td class="num">' + sum[g[0]] + '</td>'; }).join('') + '<td class="num">' + sum.n + '</td><td class="num sep">' + sum.dm + '</td><td class="num">' + sum.dfb + '</td><td class="num">' + sum.dfl + '</td></tr></tfoot></table></div></div>';
     var perf = rows.slice().sort(function (a, b) { return (b.sp ? (b.s * 3 + b.u) / b.sp : -1) - (a.sp ? (a.s * 3 + a.u) / a.sp : -1) || b.sp - a.sp; });
     var t2 = '<div class="card"><div class="card-head"><h2>Ligaspiele ' + season.name + '</h2><span class="note">Alle Ligen zusammen, sortiert nach Punkten je Spiel</span></div><div class="card-body flush">' + (!rows.some(function (r) { return r.sp; }) ? '<div class="empty">In dieser Saison ist noch kein Ligaspiel gespielt.</div>' : '<table class="t"><thead><tr><th>#</th><th class="l">Bundesland</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>T/GT</th><th>Diff</th><th>Pkt je Spiel</th></tr></thead><tbody>' + perf.map(function (r, i) {
       return '<tr><td class="pos">' + (r.sp ? i + 1 : '–') + '</td><td class="l">' + landLink(r.st) + '</td><td class="num">' + r.sp + '</td><td class="num">' + r.s + '</td><td class="num">' + r.u + '</td><td class="num">' + r.nl + '</td><td class="num">' + UI.tgt(r.tg, r.gt) + '</td>' + diff(r.tg - r.gt) + '<td class="num"><b>' + ppg(r) + '</b></td></tr>'; }).join('') + '</tbody></table>') + '</div></div>';
     return '<div class="page-head"><h1>Bundesländer</h1><span class="sub">' + season.name + '</span></div><div class="land-grid"><div class="card land-side"><div class="card-head"><h2>Karte</h2><span class="grow"></span><select class="field" data-act-change="landMetric" aria-label="Was die Karte zeigt">' +
-      METRICS.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === metric ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' + valueMap(rows, metric, pick) + '<p class="note">Je dunkler, desto mehr. Klick auf ein Land zeigt rechts seine Top 10 nach Ansehen.</p></div><div class="land-main">' + (pick ? '<div class="land-top">' + t1 + top10(season, pick) + '</div>' : t1) + t2 + '</div></div>';
+      METRICS.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === metric ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' + valueMap(rows, metric, pick) + '<p class="note">Je dunkler, desto mehr. Klick auf ein Land zeigt rechts seine Top 10 nach Ansehen.</p></div><div class="land-main">' + '<div class="land-top">' + t1 + strongest(season, pick) + '</div>' + t2 + '</div></div>';
   }
   function landPage(season, st) {
     var sc = scope(), rows = FR.stateStats(season, sc), me = rows.filter(function (r) { return r.st === st; })[0], rep = FR.ansehenAt(season.year);

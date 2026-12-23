@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-23', t: '20:53', titel: 'Bundesländer: Stärkster Verein als Rangliste', punkte: [
+      '„Stärkster Verein“ ist jetzt eine eigene Liste neben dem Vergleich: das höchste Ansehen oben, das Bundesland unter dem Vereinsnamen'
+    ] },
     { d: '2026-12-23', t: '20:44', titel: 'Zahlen mittig, Bundesländer aufgeräumt', punkte: [
       'In allen Tabellen stehen die Zahlen mittig unter ihrer Überschrift',
       'Bundesländer: neben „Stärkster Verein“ steht jetzt das Ansehen dieses Vereins (vorher die Summe aller Vereine des Landes)',
