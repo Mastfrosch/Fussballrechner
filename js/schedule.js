@@ -118,12 +118,15 @@
   // Die Anstoßzeiten werden wie im echten Fußball in Blöcken angesetzt: 1.–6. Spieltag, danach je vier Spieltage,
   // mit der Rückrunde beginnt es neu (Rest von einem Spieltag hängt am Block davor). Angesetzt wird mit dem Knopf
   // „Jetzt terminieren“: der erste Block zum Saisonstart, jeder weitere, sobald der Block davor fertig gespielt ist
-  // (mit der Tabelle von dann). Die letzten beiden Spieltage sind in jeder Liga samstags alle gleichzeitig.
+  // (mit der Tabelle von dann). Die letzten beiden Spieltage sind ein eigener Block, in jeder Liga samstags alle gleichzeitig.
   // Spiele ohne Termin: Art 'offen'.
   FR.FINAL_DAYS = 2;
-  FR.blocksOf = function (n) {
-    var half = Math.ceil(n / 2), out = [];
-    [[0, half, 6], [half, n, 4]].forEach(function (h) {
+  // Die letzten beiden Spieltage sind immer ein eigener Block; ihre Termine stehen von Anfang an fest.
+  // rule: 2 = so; fehlt sie, gilt die frühere Einteilung (abgeschlossene Saisons: der letzte Block enthielt auch die
+  // Spieltage davor); 1 = frühere Einteilung, nur der letzte Block ist geteilt (Saison war bei der Umstellung schon so weit)
+  FR.blocksOf = function (n, rule) {
+    var half = Math.ceil(n / 2), fin = n - FR.FINAL_DAYS, out = [];
+    [[0, half, 6], [half, rule === 2 ? fin : n, 4]].forEach(function (h) {
       var s = h[0], len = h[2];
       while (s < h[1]) {
         var e = Math.min(h[1], s + len);
@@ -132,7 +135,18 @@
         s = e; len = 4;
       }
     });
+    if (rule === 1) out[out.length - 1][1] = fin;
+    if (rule) out.push([fin, n]);
     return out;
+  };
+  FR.packBlocks = function (pack) { return FR.blocksOf(pack.days.length, pack.bl); };
+  // Laufende Saison auf die neue Einteilung umstellen, ohne schon angesetzte Termine zu ändern
+  FR.splitFinalBlock = function (pack) {
+    if (pack.fixed == null || pack.bl) return;
+    var n = pack.days.length, old = FR.blocksOf(n), neu = FR.blocksOf(n, 2), i = 0;
+    if (pack.fixed >= old.length) return; // schon alles angesetzt
+    while (i < old.length && neu[i] && old[i][1] === neu[i][1]) i++;
+    pack.bl = pack.fixed <= i ? 2 : 1;
   };
   // Nach welchem Spieltag (ab 1) ein Block angesetzt werden kann: wenn der Block davor fertig ist; 0 = zum Saisonstart
   FR.blockDueAfter = function (blk) { return blk[0]; };
@@ -172,7 +186,7 @@
   FR.terminState = function (season, lid) {
     var pack = season.leagues[lid];
     if (!pack || pack.fixed == null) return null;
-    var blocks = FR.blocksOf(pack.days.length), b = pack.fixed;
+    var blocks = FR.packBlocks(pack), b = pack.fixed;
     if (b >= blocks.length) return { done: true };
     return { b: b, from: blocks[b][0] + 1, to: blocks[b][1], after: FR.blockDueAfter(blocks[b]),
       ready: season.status !== 'closed' && blockReady(pack, blocks, b) };
@@ -181,15 +195,17 @@
   FR.terminNext = function (season, lid, prev) {
     var pack = season.leagues[lid], st = FR.terminState(season, lid);
     if (!st || st.done || !st.ready) return false;
-    scheduleBlock(season, lid, FR.blocksOf(pack.days.length)[st.b], prev);
+    scheduleBlock(season, lid, FR.packBlocks(pack)[st.b], prev);
     pack.fixed++;
+    // die letzten beiden Spieltage brauchen kein eigenes Ansetzen
+    if (pack.bl && pack.fixed === FR.packBlocks(pack).length - 1) pack.fixed++;
     return true;
   };
   // Beim Auswürfeln (Testwerkzeug) und Umstellen: fällige Blöcke bis einschließlich Spieltag d selbst ansetzen
   FR.autoTermin = function (season, lid, d, prev) {
     var pack = season.leagues[lid];
     if (!pack || pack.fixed == null) return;
-    var blocks = FR.blocksOf(pack.days.length);
+    var blocks = FR.packBlocks(pack);
     while (pack.fixed < blocks.length && blocks[pack.fixed][0] <= d && FR.terminNext(season, lid, prev)) { /* weiter */ }
   };
   // Spielplan einer laufenden Saison auf die Blöcke umstellen: alle Termine neu; Blöcke mit Ergebnissen
@@ -202,8 +218,8 @@
           if (d >= n - FR.FINAL_DAYS) { m[4] = fin[0]; m[5] = fin[1]; m[6] = 'gleich'; } else { m[4] = null; m[5] = null; m[6] = 'offen'; }
         });
       });
-      pack.fixed = 0;
-      var blocks = FR.blocksOf(n);
+      pack.fixed = 0; pack.bl = 2;
+      var blocks = FR.packBlocks(pack);
       while (pack.fixed < blocks.length && blockHasResults(pack, blocks[pack.fixed]) && FR.terminNext(season, l.id, prev)) { /* weiter */ }
     });
   };
@@ -253,8 +269,8 @@
     return { pull: out, pos: tab ? pos : null, A: A, S: S, fromTable: !!tab, ws: ws };
   }
   // Anteil des sportlichen Erfolgs an der Anziehungskraft: 20 % zum Saisonstart, in der Hinrunde gleichmäßig bis 50 %,
-  // in der Rückrunde schneller (vor allem in den letzten Blöcken) bis 88 % am Saisonende.
-  // Bundesliga je Block: 20, 30, 37, 44 | 54, 63, 72, 80, 88 %
+  // in der Rückrunde schneller (vor allem in den letzten Blöcken) bis rund 80 % im letzten Block vor den beiden Schlussspieltagen.
+  // Bundesliga je Block: 20, 30, 37, 44 | 54, 63, 72, 80 %
   FR.successWeight = function (startDay, nDays) {
     var t = Math.min(1, startDay / Math.max(1, nDays - FR.FINAL_DAYS - 1));
     return t <= 0.5 ? 0.2 + 0.6 * t : 0.5 + 0.38 * Math.pow((t - 0.5) / 0.5, 0.9);
@@ -659,7 +675,7 @@
   // Entfernung mit Rang, an welchen Spieltagen des Blocks ein Verein seine Topspiele hat, Eröffnungsspiel. Wird aus dem gespeicherten
   // Spielplan und der Tabelle vor dem Block nachgerechnet.
   FR.terminWhy = function (season, lid, b) {
-    var pack = season.leagues[lid], days = pack.days, blocks = FR.blocksOf(days.length), blk = blocks[b];
+    var pack = season.leagues[lid], days = pack.days, blocks = FR.packBlocks(pack), blk = blocks[b];
     if (!blk || pack.fixed == null || b >= pack.fixed) return null;
     var slots = slotObjs(lid), idx = {}, P = clubPull(season, lid, blk), st = slotCounts(pack, slots, blk[0]), finalFrom = days.length - FR.FINAL_DAYS;
     slots.forEach(function (o) { idx[o.key] = o.k; });
@@ -755,7 +771,7 @@
         });
       });
     });
-    var blocks = pack.fixed == null ? [] : FR.blocksOf(pack.days.length).map(function (b, i) { return { from: b[0] + 1, to: b[1], fixed: i < pack.fixed, after: FR.blockDueAfter(b) }; });
+    var blocks = pack.fixed == null ? [] : FR.packBlocks(pack).map(function (b, i) { return { from: b[0] + 1, to: b[1], fixed: i < pack.fixed, after: FR.blockDueAfter(b) }; });
     return { cols: cols, rows: rows, blocks: blocks, final: FR.slotsFor(lid).final, finalFrom: pack.days.length - FR.FINAL_DAYS + 1 };
   };
 })(globalThis.FR = globalThis.FR || {});

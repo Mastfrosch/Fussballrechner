@@ -130,10 +130,11 @@
     var tools = '';
     if (FR.editable(season)) {
       // Simulieren (reiner Zufall, zum Testen): dieser Spieltag oder sein ganzer Block
-      var pk = season.leagues[lid], bl = FR.blocksOf(days.length), bi = 0;
+      var pk = season.leagues[lid], bl = FR.packBlocks(pk), bi = 0;
       bl.forEach(function (b, i) { if (md - 1 >= b[0] && md - 1 < b[1]) bi = i; });
       var openIn = function (a, z) { for (var d = a; d < z; d++) if (days[d].some(function (m) { return !FR.played(m); })) return true; return false; };
       var ts0 = FR.terminState(season, lid), blkOk = pk.fixed == null || bi < pk.fixed || (ts0 && !ts0.done && ts0.b === bi && ts0.ready);
+      if (pk.bl && bi === bl.length - 1 && openIn(bl[bi - 1][0], bl[bi - 1][1])) blkOk = false; // die letzten beiden erst nach dem Block davor
       var openD = openIn(md - 1, md), openB = openIn(bl[bi][0], bl[bi][1]), bName = bl[bi][0] + 1 + '.–' + bl[bi][1] + '. Spieltag';
       tools = UI.terminButton(season, lid) +
         '<button class="btn small" data-act="simDay" data-lid="' + lid + '" data-md="' + md + '"' + (openD ? ' title="Alle offenen Spiele des ' + md + '. Spieltags auswürfeln (reiner Zufall)"' : ' disabled title="Alle Spiele sind gespielt"') + '>Spieltag simulieren</button>' +
@@ -320,7 +321,7 @@
   UI.terminWhyCard = function (season, lid, mdArg) {
     var pack = season.leagues[lid];
     if (pack.fixed == null || !pack.fixed) return '<div class="card"><div class="card-head"><h2>Warum so terminiert?</h2></div><div class="card-body muted">Noch nichts terminiert. Nach „Jetzt Sp. 1–6 terminieren“ steht hier für jeden Spieltag, warum welches Spiel wo liegt.</div></div>';
-    var blocks = FR.blocksOf(pack.days.length), lastMd = blocks[pack.fixed - 1][1];
+    var blocks = FR.packBlocks(pack), lastMd = blocks[pack.fixed - 1][1];
     var md = +mdArg || 0;
     if (!(md >= 1 && md <= lastMd)) { var cur = FR.currentMatchday(season, lid); md = cur <= lastMd ? cur : blocks[pack.fixed - 1][0] + 1; }
     var b = 0;
@@ -429,7 +430,7 @@
       ['Blöcke', '1.–6. Spieltag zum Saisonstart, danach je 4 Spieltage bis zum Ende der Hinrunde (' + half + '. Spieltag). Mit der Rückrunde beginnt es neu: ' + (half + 1) + '.–' + (half + 4) + '. Spieltag und so weiter. Ein einzelner übriger Spieltag hängt am Block davor.'],
       ['Spielplan', 'Jede Saison und jede neue Fußballwelt bekommt einen eigenen, zufällig ausgelosten Spielplan. So ist nicht jedes Jahr dasselbe Spiel am 1. Spieltag das Topspiel.'],
       ['Terminieren', 'Der Knopf „Jetzt Sp. 1–6 terminieren“ (die Spieltage des nächsten Blocks) legt die Anstoßzeiten fest. Der erste Block geht sofort, jeder weitere erst, wenn der Block davor fertig gespielt ist. Bis dahin steht im Spielplan „Termin noch offen“.'],
-      ['Topspiele', 'Der Rechner schaut sich alle Partien des Blocks an und wählt die Topspiele so, dass im ganzen Block zusammen die meiste Anziehungskraft oben steht; erst dann kommen sie auf die Spieltage. Ein Verein bekommt seine Topspiele also bei seinen attraktivsten Partien des Blocks und nicht einfach an den ersten Spieltagen; ein Spieltag mit wenig anderen starken Partien zählt dabei mit. Anziehungskraft eines Vereins: Ansehen und sportlicher Erfolg (Tabellenplatz und die letzten 5 Spiele beim Terminieren' + (season === FR.state.seasons[0] ? '' : ', beim ersten Block die Saison davor') + '). Zum Saisonstart zählt das Ansehen 80 %; in der Hinrunde verschiebt es sich gleichmäßig bis 50:50, in der Rückrunde schneller, vor allem in den letzten Blöcken, bis 88 % Erfolg am Ende (die Grafik oben zeigt jeden Block). Gewertet wie im DFB-Pokal: halb die Anziehungskraft beider im Schnitt, halb abgewertet, je unausgeglichener die Partie ist (Wurzel aus schwächer durch stärker). So ist 2. gegen 5. eher ein Topspiel als 1. gegen 19.; der Erste gegen einen aus dem Mittelfeld kann es noch sein, gegen einen von ganz unten kaum. Derbys (unter 60 km) und Spiele unter den ersten Drei zählen extra.'],
+      ['Topspiele', 'Der Rechner schaut sich alle Partien des Blocks an und wählt die Topspiele so, dass im ganzen Block zusammen die meiste Anziehungskraft oben steht; erst dann kommen sie auf die Spieltage. Ein Verein bekommt seine Topspiele also bei seinen attraktivsten Partien des Blocks und nicht einfach an den ersten Spieltagen; ein Spieltag mit wenig anderen starken Partien zählt dabei mit. Anziehungskraft eines Vereins: Ansehen und sportlicher Erfolg (Tabellenplatz und die letzten 5 Spiele beim Terminieren' + (season === FR.state.seasons[0] ? '' : ', beim ersten Block die Saison davor') + '). Zum Saisonstart zählt das Ansehen 80 %; in der Hinrunde verschiebt es sich gleichmäßig bis 50:50, in der Rückrunde schneller, vor allem in den letzten Blöcken, bis rund 80 % Erfolg im letzten Block vor den beiden Schlussspieltagen (die Grafik oben zeigt jeden Block). Gewertet wie im DFB-Pokal: halb die Anziehungskraft beider im Schnitt, halb abgewertet, je unausgeglichener die Partie ist (Wurzel aus schwächer durch stärker). So ist 2. gegen 5. eher ein Topspiel als 1. gegen 19.; der Erste gegen einen aus dem Mittelfeld kann es noch sein, gegen einen von ganz unten kaum. Derbys (unter 60 km) und Spiele unter den ersten Drei zählen extra.'],
       ['Regional', 'Die kürzeste Anreise, gleiches Bundesland bevorzugt. Je später der Anstoß, desto kürzer muss der Weg sein (So 19:30 nur die nächsten, etwa bis 120 km; So 13:30 auch weiter, etwa bis 300 km).'],
       ['Konferenz', 'Alle übrigen Spiele, ohne besondere Regel.'],
       ['Grenzen', 'Höchstens ' + FR.topCap(lid) + ' Topspiele je Verein und Block' + (FR.topCap(lid) === 2 ? ' (nur ein Topspiel je Spieltag)' : '') + ', verteilt auf den ganzen Block. Nie dreimal hintereinander derselbe Topspiel-Termin (zweimal Samstag und dann Freitag geht). In Konferenz und regional gibt es keine solche Grenze. Stößt eine Partie an eine Grenze, rückt die nächste nach.'],
@@ -442,7 +443,7 @@
   // Ansetzung in Blöcken: je Block Gewichtung Ansehen/Erfolg, Grundlage und Stand; darunter der Verlauf der Gewichtung
   // über die Saison und wie viele Vereine jeden Termin schon hatten
   UI.terminPlan = function (season, lid, S) {
-    var pack = season.leagues[lid], nd = pack.days.length, raw = FR.blocksOf(nd), fin = nd - FR.FINAL_DAYS, half = Math.ceil(nd / 2);
+    var pack = season.leagues[lid], nd = pack.days.length, raw = FR.packBlocks(pack), fin = nd - FR.FINAL_DAYS, half = Math.ceil(nd / 2);
     var ts = FR.terminState(season, lid), nextB = ts && !ts.done ? ts.b : -1, cap = FR.topCap(lid), first = season === FR.state.seasons[0];
     var pct = function (x) { return Math.round(100 * x); };
     // erstes Mal je Verein und Termin: an welchem Spieltag
@@ -454,9 +455,10 @@
     var info = raw.map(function (b, i) {
       var ws = FR.successWeight(b[0], nd), n1 = 0;
       for (var d = b[0]; d < b[1]; d++) n1 += firstAt[d] || 0;
-      return { i: i, from: b[0] + 1, to: b[1], ws: ws, fixed: i < pack.fixed, next: i === nextB, after: FR.blockDueAfter(b), firsts: n1, fin: b[1] > fin };
+      return { i: i, from: b[0] + 1, to: b[1], ws: ws, fixed: i < pack.fixed || b[0] >= fin, next: i === nextB, after: FR.blockDueAfter(b), firsts: n1, fin: b[1] > fin, only: b[0] >= fin };
     });
     var boxes = info.map(function (b) {
+      if (b.only) return '<div class="blk on"><b>' + b.from + '.–' + b.to + '. Spieltag</b><span class="st">steht von Anfang an fest</span><span class="bx">Eigener Block: alle Spiele gleichzeitig, ' + FR.WD_LONG[S.final[0]] + ' ' + S.final[1] + '</span></div>';
       var basis = b.from === 1 ? (first ? 'Grundlage: Ansehen und die Saison davor (Startaufstellung)' : 'Grundlage: Ansehen und die Saison davor') : 'Grundlage: Tabelle und Form nach dem ' + (b.from - 1) + '. Spieltag';
       return '<div class="blk' + (b.fixed ? ' on' : '') + (b.next ? ' next' : '') + '"><b>' + (b.from === b.to ? b.from + '.' : b.from + '.–' + b.to + '.') + ' Spieltag</b>' +
         '<span class="st">' + (b.fixed ? 'terminiert' : b.next && ts.ready ? 'jetzt möglich' : b.after ? 'wenn der ' + b.after + '. Spieltag fertig ist' : 'zum Saisonstart') + '</span>' +
@@ -489,7 +491,7 @@
     }
     svg += '<text class="gax e" x="' + (X0 - 6) + '" y="' + (Y0 + 8) + '">100 %</text><text class="gax e" x="' + (X0 - 6) + '" y="' + (Y0 + H) + '">0 %</text>';
     var chart = '<div class="wchart"><div class="why-sub">Gewichtung im Saisonverlauf<small>Anziehungskraft eines Vereins beim Terminieren: oben der Anteil Ansehen, unten der Anteil Erfolg (70 % Tabellenplatz, 30 % Form der letzten 5 Spiele). ' +
-      'Er gilt für den ganzen Block und wird beim Terminieren festgelegt: zum Saisonstart ' + pct(1 - info[0].ws) + ' % Ansehen, dann je Block mehr Erfolg, im letzten Block ' + pct(info[info.length - 1].ws) + ' % Erfolg.</small></div>' +
+      'Er gilt für den ganzen Block und wird beim Terminieren festgelegt: zum Saisonstart ' + pct(1 - info[0].ws) + ' % Ansehen, dann je Block mehr Erfolg, im letzten Block ' + pct(info.filter(function (b) { return !b.only; }).pop().ws) + ' % Erfolg.</small></div>' +
       '<svg class="wsvg" viewBox="0 0 1000 ' + (Y0 + H + 30) + '" preserveAspectRatio="xMidYMid meet">' + svg + '</svg>' +
       '<div class="why-leg"><span class="lg-a">Ansehen</span><span class="lg-s">Erfolg</span><span class="lg-f">' + (fin + 1) + '.–' + nd + '. alle gleichzeitig</span><span class="lg-n">nächster Block</span><span class="lg-d">terminiert</span></div></div>';
     // Jeder Termin mindestens einmal

@@ -120,6 +120,8 @@
         FR.invalidateAll();
       }
       if (season.status !== 'closed' && FR.LEAGUES.some(function (l) { return season.leagues[l.id].fixed == null; })) FR.resetSchedule(season, prev);
+      // die letzten beiden Spieltage als eigener Block
+      if (season.status !== 'closed') FR.LEAGUES.forEach(function (l) { FR.splitFinalBlock(season.leagues[l.id]); });
       FR.LEAGUES.forEach(function (l) {
         season.leagues[l.id].days.forEach(function (day) { day.forEach(function (m) { if (m.length < 7) { m[4] = m[4] || 'Sa'; m[5] = m[5] || '15:30'; m[6] = ''; } }); });
         // Art der Termine wie in der Ligaeinstellung (früher „normal“, jetzt regional)

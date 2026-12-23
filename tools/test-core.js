@@ -7,6 +7,21 @@ let t0 = Date.now();
 const st = FR.newState();
 console.log('Neue Saison', Date.now() - t0, 'ms');
 const fails = [];
+// Terminierung: die letzten beiden Spieltage sind ein eigener Block, auch nach dem Umstellen laufender Saisons
+[38, 34, 30].forEach(n => {
+  const cover = (bl, was) => { let e = 0; bl.forEach(b => { if (b[0] !== e || b[1] <= b[0]) fails.push('Blöcke ' + was + ' ' + n + ': ' + JSON.stringify(bl)); e = b[1]; }); if (e !== n) fails.push('Blöcke ' + was + ' ' + n + ' Ende ' + e); };
+  const neu = FR.blocksOf(n, 2), old = FR.blocksOf(n);
+  [neu, FR.blocksOf(n, 1)].forEach(b => { cover(b, 'neu'); if (b[b.length - 1][0] !== n - 2) fails.push('Letzter Block bei ' + n); });
+  cover(old, 'alt');
+  for (let f = 0; f <= old.length; f++) {
+    const pack = { days: new Array(n), fixed: f };
+    FR.splitFinalBlock(pack);
+    const now = FR.packBlocks(pack);
+    // bis hierhin war angesetzt: die neue Einteilung muss genau dort weitermachen
+    const was = f ? old[f - 1][1] : 0, start = f < now.length ? now[f][0] : n;
+    if (was !== start) fails.push('Umstellen ' + n + ' nach ' + f + ' Blöcken: ' + was + ' / ' + start);
+  }
+});
 const N = +process.argv[2] || 4;
 for (let k = 0; k < N; k++) {
   const s = FR.current(st);

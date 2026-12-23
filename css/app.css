@@ -521,10 +521,6 @@ html.wco .fm-top { -webkit-app-region: drag; }
 .fm-pages .t th { background: var(--m-111111); color: var(--mt-8f8f8f); border-color: var(--m-222222); }
 .fm-pages .t td { color: var(--mt-e8e8e8); border-color: var(--m-1e1e1e); }
 .fm-pages .t tbody tr:hover td { background: var(--m-141414); }
-.fm-saves td { vertical-align: middle; }
-.fm-saves td:first-child { padding-left: 22px; }
-.fm-saves td:last-child { padding-right: 22px; }
-.fm-saves td.r { white-space: nowrap; }
 .fm-list { margin: 0 0 10px; padding-left: 20px; font-size: calc(13.5px * var(--fs)); line-height: 1.6; color: var(--mt-cfcfcf); }
 .fm-list b { color: var(--mt-ffffff); }
 .fm-color { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
@@ -1333,6 +1329,40 @@ html.bar-light .lk-bar { color: #000; }
 /* Zahlen stehen überall mittig unter ihrer Überschrift, auch in den Kacheln ohne Tabelle */
 .rep-row .pl, .rep-row .rd, .rep-row .num { text-align: center; }
 .rep-row .num { min-width: 62px; flex: none; }
+/* Ansehen + / −: Umschalter über den Listen */
+.rep-when { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+/* Speichern & Laden */
+.sv-now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px; align-items: end; padding: 22px; }
+.sv-cur b { display: block; font-size: calc(22px * var(--fs)); line-height: 1.2; color: var(--mt-ffffff); }
+.sv-cur small, .sv-new label { display: block; margin-top: 4px; font-size: calc(13px * var(--fs)); color: var(--mt-9a9a9a); }
+.sv-new label { margin: 0 0 6px; }
+.sv-new .inline { display: flex; flex-wrap: nowrap; gap: 8px; }
+.sv-new .field { flex: 1; min-width: 0; background: var(--m-161616); border-color: var(--m-343434); color: var(--mt-ffffff); }
+.sv-new .field::placeholder { color: var(--mt-8a8a8a); opacity: 1; }
+.sv-tabs { display: flex; gap: 22px; padding: 0 22px; border-bottom: 1px solid var(--m-1e1e1e); }
+.sv-tabs button { padding: 14px 0 12px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--mt-9a9a9a); font: inherit; font-weight: 700; cursor: pointer; }
+.sv-tabs button:hover, .sv-tabs button.on { color: var(--mt-ffffff); }
+.sv-tabs button.on { border-bottom-color: var(--accent); }
+.sv-tabs i { font-style: normal; font-weight: 400; opacity: .7; }
+.sv-bar { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 22px; border-bottom: 1px solid var(--m-1e1e1e); }
+.sv-bar.on { background: var(--m-161616); }
+.sv-all { display: flex; align-items: center; gap: 12px; font-size: calc(13px * var(--fs)); cursor: pointer; }
+.sv-bar .grow { flex: 1; }
+.sv-n { font-size: calc(13px * var(--fs)); font-weight: 700; }
+.sv-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) 190px auto; align-items: center; gap: 0 14px; padding: 12px 22px 12px 0; border-bottom: 1px solid var(--m-1e1e1e); }
+.sv-row:last-child { border-bottom: 0; }
+.sv-row:hover { background: var(--m-141414); }
+.sv-row.on { background: var(--m-1b1b1b); }
+.sv-check { display: flex; align-items: center; justify-content: flex-end; align-self: stretch; margin: -12px 0; padding-left: 22px; cursor: pointer; }
+.sv-row { grid-template-columns: 40px minmax(0, 1fr) 190px auto; }
+.sv-check input, .sv-all input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.sv-name b, .sv-info b { display: block; font-size: calc(15px * var(--fs)); overflow-wrap: anywhere; }
+.sv-info b { font-size: calc(14px * var(--fs)); font-weight: 600; }
+.sv-name small, .sv-info small { display: block; margin-top: 2px; font-size: calc(12.5px * var(--fs)); color: var(--mt-8f8f8f); }
+.sv-btns { display: flex; gap: 6px; }
+.fm-pages .sv-foot .note { margin: 0; }
+.fm-pages .btn[disabled] { opacity: .45; }
+@media (max-width: 1100px) { .sv-now { grid-template-columns: minmax(0, 1fr); } .sv-row { grid-template-columns: 40px minmax(0, 1fr); row-gap: 8px; } .sv-info, .sv-btns { grid-column: 2; } }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

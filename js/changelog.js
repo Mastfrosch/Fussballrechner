@@ -3,6 +3,13 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-23', t: '23:47', titel: 'Spielstände, Ausblick beim Ansehen, letzte Spieltage', punkte: [
+      'Speichern & Laden neu: Namen direkt eingeben, Spielstände umbenennen, mehrere ankreuzen und auf einmal löschen',
+      'Automatische Sicherungen haben einen eigenen Reiter; mit „Behalten“ wird eine zum eigenen Spielstand mit Namen',
+      'Behoben: Das Speichern von Hand ging seit dem 20.12. nicht mehr',
+      'Ansehen + / −: Umschalter „Ausblick“ zeigt, wie das Ansehen zur nächsten Saison aussähe, wenn die laufende jetzt so enden würde (auch auf der Startseite)',
+      'Terminierung: Die letzten beiden Spieltage sind immer ein eigener Block, der Spieltag davor gehört zum Block davor'
+    ] },
     { d: '2026-12-23', t: '20:53', titel: 'Bundesländer: Stärkster Verein als Rangliste', punkte: [
       '„Stärkster Verein“ ist jetzt eine eigene Liste neben dem Vergleich: das höchste Ansehen oben, das Bundesland unter dem Vereinsnamen'
     ] },

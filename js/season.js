@@ -304,7 +304,7 @@
       season.leagues[l.id] = { teams: teams };
       // der Meister eröffnet die Saison mit einem Heimspiel (am Freitag, siehe Terminierung)
       var champ = FR.openerClub ? FR.openerClub(season, l.id, tags) : null;
-      season.leagues[l.id] = { teams: teams, weeks: cal.leagues[l.id], days: FR.buildLeagueSchedule(l.id, teams, y, season.salt, champ), fixed: 0 };
+      season.leagues[l.id] = { teams: teams, weeks: cal.leagues[l.id], days: FR.buildLeagueSchedule(l.id, teams, y, season.salt, champ), fixed: 0, bl: 2 };
     });
     if (FR.setupCups) FR.setupCups(season, prev, rep, cal);
     return season;

@@ -514,12 +514,26 @@
       '<div class="tabs">' + REP_TABS.map(function (t) { return '<a href="#/ansehen' + (t[0] ? '/' + t[0] : '') + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div>' +
       (tab === 'aenderung' ? repChanges(season, f) : tab ? repExplain(season) : repRanking(season, f));
   };
-  // Gewinner und Verlierer beim Ansehen: ist die Saison gespielt, die Änderung zur nächsten, sonst die der letzten Saison
+  // Gewinner und Verlierer beim Ansehen. Zwei Ansichten: die Änderung durch die letzte Saison und der Zwischenstand für die
+  // nächste (als wäre die laufende Saison mit den jetzigen Tabellen und Pokalständen zu Ende). Ohne Auswahl: ist die Saison
+  // fertig gespielt, die nächste, sonst die letzte.
+  UI.repMode = function (season) {
+    return UI.opts.repWhen || (season.status === 'closed' || FR.progress(season).done ? 'next' : 'last');
+  };
+  UI.repSwitch = function (season) {
+    var m = UI.repMode(season);
+    return '<span class="seg">' + [['last', 'Zu ' + season.name, 'Änderung durch die Saison ' + FR.seasonName(season.year - 1)], ['next', 'Ausblick ' + FR.seasonName(season.year + 1), 'So sähe das Ansehen aus, wenn die Saison jetzt so enden würde']].map(function (x) {
+      return '<button data-act="repWhen" data-v="' + x[0] + '" class="' + (m === x[0] ? 'on' : '') + '" aria-pressed="' + (m === x[0]) + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span>';
+  };
+  UI.actions.repWhen = function (b) { UI.opts.repWhen = b.getAttribute('data-v'); UI.renderKeep(); };
   UI.repChanges = function (season) {
-    var done = season.status === 'closed' || FR.progress(season).done, before = FR.ansehenAt(done ? season.year : season.year - 1), after = done ? FR.ansehenPreview(season) : FR.ansehenAt(season.year);
+    var next = UI.repMode(season) === 'next', p = FR.progress(season), done = season.status === 'closed' || p.done;
+    if (next && !done && !p.leagues && !p.cups.played) return { up: [], down: [], empty: true, when: 'Stand jetzt' };
+    var before = FR.ansehenAt(next ? season.year : season.year - 1), after = next ? FR.ansehenPreview(season) : FR.ansehenAt(season.year);
     var diffs = FR.TEAM_LIST.map(function (t) { return { id: t.id, b: before[t.id] || 0, a: after[t.id] || 0, d: Math.round((after[t.id] || 0) - (before[t.id] || 0)) }; });
     return { up: diffs.filter(function (x) { return x.d > 0; }).sort(function (a, b) { return b.d - a.d || b.a - a.a; }), down: diffs.filter(function (x) { return x.d < 0; }).sort(function (a, b) { return a.d - b.d || b.a - a.a; }),
-      when: done ? 'mit dem Start von ' + FR.seasonName(season.year + 1) : 'durch die Saison ' + FR.seasonName(season.year - 1) };
+      live: next && !done, pct: p.leaguesTotal ? Math.floor(100 * p.leagues / p.leaguesTotal) : 0,
+      when: next ? (done ? 'mit dem Start von ' + FR.seasonName(season.year + 1) : 'Stand jetzt') : 'durch die Saison ' + FR.seasonName(season.year - 1) };
   };
   function repChanges(season, f) {
     var x = UI.repChanges(season);
@@ -532,7 +546,9 @@
           return '<tr data-name="' + esc(FR.nameOf(r.id).toLowerCase()) + '"><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="l muted">' + esc(lid ? FR.L[lid].name : FR.amName(r.id)) + '</td><td data-sort="' + Math.round(r.b) + '">' + FR.fmt(r.b) + '</td><td data-sort="' + Math.round(r.a) + '">' + FR.fmt(r.a) + '</td><td class="' + cls + '" data-sort="' + r.d + '"><b>' + (r.d > 0 ? '+' : '−') + FR.fmt(Math.abs(r.d)) + '</b></td></tr>';
         }).join('') + '</tbody></table>' : '<div class="empty">Keine Vereine.</div>') + '</div></div>';
     };
-    return '<div class="grid rep-ch-grid">' + half('▲ Gewinner', 'trend-up', x.up) + half('▼ Verlierer', 'trend-down', x.down) + '</div>';
+    var bar = '<div class="rep-when">' + UI.repSwitch(season) + '<span class="note">' + (x.live ? 'Zwischenstand nach ' + x.pct + ' % der Ligaspiele: so sähe es aus, wenn die Saison mit den jetzigen Tabellen und Pokalständen enden würde. Ändert sich mit jedem Ergebnis.' : '') + '</span></div>';
+    if (x.empty) return bar + '<div class="card"><div class="empty">In der Saison ' + season.name + ' ist noch nichts gespielt. Mit den ersten Ergebnissen steht hier der Ausblick auf ' + FR.seasonName(season.year + 1) + '.</div></div>';
+    return bar + '<div class="grid rep-ch-grid">' + half('▲ Gewinner', 'trend-up', x.up) + half('▼ Verlierer', 'trend-down', x.down) + '</div>';
   }
   // Platzveränderung zur Vorsaison: Pfeil mit kleiner Zahl
   UI.rankMove = function (now, prev) {

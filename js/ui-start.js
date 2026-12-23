@@ -545,8 +545,7 @@
     }).join('') + '</div>';
   } };
 
-  // Ansehen: die größten Gewinner und Verlierer. Ist die Saison fertig gespielt, mit dem Start der nächsten; sonst die
-  // Änderung beim letzten Saisonwechsel
+  // Ansehen: die größten Gewinner und Verlierer, umschaltbar zwischen letzter Saison und Ausblick auf die nächste
   W.repdiff = { title: 'Ansehen + / −', w: 4, dw: 640, render: function (season, n) {
     var x = UI.repChanges(season);
     var count = n >= 8 ? 20 : 10, cols = n >= 8 ? 2 : 1;
@@ -559,7 +558,7 @@
     };
     var up = x.up.slice(0, count), down = x.down.slice(0, count);
     return card('<a href="#/ansehen/aenderung">Ansehen + / −</a> <span class="muted small">' + x.when + '</span>',
-      '<div class="card-body flush"><div class="rep-cols c' + (n >= 8 ? 4 : n >= 4 ? 2 : 1) + '">' + half('▲ Gewinner', 'trend-up', up) + half('▼ Verlierer', 'trend-down', down) + '</div></div>', '<a class="btn small" href="#/ansehen/aenderung">Ganze Liste</a>');
+      x.empty ? '<div class="card-body"><div class="empty">Noch nichts gespielt.</div></div>' : '<div class="card-body flush"><div class="rep-cols c' + (n >= 8 ? 4 : n >= 4 ? 2 : 1) + '">' + half('▲ Gewinner', 'trend-up', up) + half('▼ Verlierer', 'trend-down', down) + '</div></div>', UI.repSwitch(season) + '<a class="btn small" href="#/ansehen/aenderung">Ganze Liste</a>');
   } };
 
   // Wie viele Einträge und Spalten: nach Breite

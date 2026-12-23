@@ -161,12 +161,19 @@
       return typeof d === 'string' ? new Blob([d], { type: 'application/json' }) : d;
     });
   };
-  FR.deleteBackup = function (key) {
+  FR.deleteBackups = function (keys) {
     return allBackups().then(function (list) {
       return idb('readwrite', function (os) {
-        os.delete(key);
-        return os.put(list.filter(function (m) { return m.key !== key; }), BK_META);
+        keys.forEach(function (k) { os.delete(k); });
+        return os.put(list.filter(function (m) { return keys.indexOf(m.key) < 0; }), BK_META);
       });
+    });
+  };
+  // Neuer Name; eine automatische Sicherung wird damit zum eigenen Spielstand und bleibt, bis man sie löscht
+  FR.renameBackup = function (key, name) {
+    return allBackups().then(function (list) {
+      list.forEach(function (m) { if (m.key === key) { m.label = name; m.manual = true; } });
+      return idb('readwrite', function (os) { return os.put(list, BK_META); });
     });
   };
   // Browser bitten, den Speicher nicht von sich aus zu leeren

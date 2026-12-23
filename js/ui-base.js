@@ -248,7 +248,7 @@
     var back = document.createElement('div');
     back.className = 'dialog-back';
     back.innerHTML = '<div class="dialog" role="dialog" aria-modal="true"><h3>' + esc(title) + '</h3>' +
-      '<label class="dlg-field"><span>' + esc(label) + '</span><input class="field" maxlength="40" value="' + esc(value || '') + '"></label>' +
+      '<label class="dlg-field"><span>' + esc(label) + '</span><input class="field" maxlength="60" value="' + esc(value || '') + '"></label>' +
       '<div class="actions"><button class="btn" data-x="no">Abbrechen</button><button class="btn pri" data-x="yes">' + esc(okLabel) + '</button></div></div>';
     document.body.appendChild(back);
     var inp = back.querySelector('input');
