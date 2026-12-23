@@ -49,19 +49,24 @@ const ALIAS = {
   'Türkgücü München': 't166', 'USC Paloma': 't394', 'VfL Halle 1896': 't150', 'VfR Wormatia Worms': 't107',
   'VfV Hildesheim': 't127', 'Viktoria Aschaffenburg': 't111', 'Weiche Flensburg': 't079', 'Würzburger Kickers': 't055',
   'VfB Wissen': 't1905', 'Einbecker SV 05': 't1211', 'SV 1910 Kahla': 't588',
+  // Fusionen und Nachfolger (geprüft am 23.12.2026): der heutige Verein ist aus dem Pokalsieger oder dessen
+  // Fußballabteilung hervorgegangen
+  'Greifswalder SC': 't206', 'Torgelower SV Greif': 't1034', 'SV Blau-Weiß Parchim': 't1030', 'VfR Schwenningen': 't1942',
+  'SV Waldkirch': 't1964', 'FC Konstanz': 't734', 'VfL Konstanz': 't734', 'Frisia Husum': 't395',
+  'TSV Verden': 't346', 'Raspo Elmshorn': 't214', 'FC Bremerhaven': 't340', 'SV Mettlach': 't1917',
+  'SC Neukirchen': 't1773', 'SpVgg Neckarsulm': 't2009', 'SG Wilmersdorf': 't1309', 'Hastedter TSV': 't326',
+  'SpVgg Eintracht Höhr-Grenzhausen': 't1846', 'TSV Osterholz-Tenever': 't1043', 'TuSpo Ziegenhain': 't821', 'Wolfenbütteler SV': 't320',
+  'VfB Gießen': 't182',
   // ausdrücklich nicht derselbe Verein
-  'Greifswalder SC': '', 'VfB Gießen': 't182', 'Eintracht Haiger': '', 'Karlsruher FV': '', '1. FC Wolfsburg': '', 'ESC Ulm': '',
-  'Stuttgarter SC': '', 'VfR Schwenningen': '', 'Sportfreunde Lebenstedt': '', 'Sportfreunde Salzgitter': '', 'SV Mettlach': '',
-  'Raspo Elmshorn': '', 'TuS Celle': '', 'TSV Verden': '', 'Hastedter TSV': '', 'ATSV 1860 Bremen': '', 'SG Wilmersdorf': '',
-  'SV Waldkirch': '', 'SpVgg Neckarsulm': '', 'SpVgg Eintracht Höhr-Grenzhausen': '', 'TSR Olympia Wilhelmshaven': '',
-  'Torgelower SV Greif': '', 'SV Blau-Weiß Parchim': '', 'Frisia Husum': '', 'FC Bremerhaven': '', 'SpVgg Bad Homburg': '',
+  'Eintracht Haiger': '', 'Karlsruher FV': '', '1. FC Wolfsburg': '', 'ESC Ulm': '',
+  'Stuttgarter SC': '', 'Sportfreunde Lebenstedt': '', 'Sportfreunde Salzgitter': '', 'TuS Celle': '', 'ATSV 1860 Bremen': '', 'TSR Olympia Wilhelmshaven': '', 'SpVgg Bad Homburg': '',
   'SC Birkenfeld': '', 'VfL Hamm/Sieg': '', 'Borussia Kiel': '', 'VfB Kiel': '', 'SV 07 Nauheim': '', 'VfL Kirchheim/Teck': '',
   'Spandauer SV': '', 'SC Wacker 04 Berlin': '', 'FC Germania Friedrichsfeld': '', 'SV Saal a. d. Donau': '', 'ASV Landau': '',
-  'SVN Zweibrücken': '', 'VfL Trier': '', 'TSV Osterholz-Tenever': '', 'Polizei SV Bremen': '', 'Wernigeröder SV Rot-Weiß': '',
-  'SV Norden-Nordwest': '', 'Sportfreunde Herdorf': '', 'Fortuna Kottenheim': '', 'TuSpo Ziegenhain': '', 'SC Neukirchen': '',
+  'SVN Zweibrücken': '', 'VfL Trier': '', 'Polizei SV Bremen': '', 'Wernigeröder SV Rot-Weiß': '',
+  'SV Norden-Nordwest': '', 'Sportfreunde Herdorf': '', 'Fortuna Kottenheim': '',
   'FC Germania Dattenfeld': '', 'TSV Germania Windeck': '', 'SKV Mörfelden': '', 'Olympia Lampertheim': '', 'Roland Delmenhorst': '',
   'Borussia Hannover': '', 'Friesen Hänigsen': '', 'RSV Würges': '', 'SG Westend Frankfurt': '', 'SpVgg Lindau 1919': '',
-  'SpVgg Preußen Hameln': '', 'Magdeburger SV 90 Preußen': '', 'SC 07 Bad Neuenahr': '', 'FC Konstanz': '', 'VfL Konstanz': '',
+  'SpVgg Preußen Hameln': '', 'Magdeburger SV 90 Preußen': '', 'SC 07 Bad Neuenahr': '',
   'SSV Mülheim': '', 'ESV Lok Cottbus': '', '1. FC Gera 03': '', 'FC 1911 Horchheim': ''
 };
 

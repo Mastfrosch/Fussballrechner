@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-23', t: '19:47', titel: 'Landespokale geprüft, 35 Siege nachgetragen', punkte: [
+      'Alle Landespokalsieger mit einer zweiten Quelle verglichen: Die Siegerlisten stimmen',
+      '19 Vereine bekommen Siege ihrer Vorgänger gutgeschrieben, z. B. Greifswalder FC (1993–1996), SC Konstanz-Wollmatingen, SpVgg Torgelow Ueckermünde, FC Sparta Bremerhaven, SG Neukirchen / Röllshausen; das zählt auch im Ansehen'
+    ] },
     { d: '2026-12-23', t: '19:39', titel: 'Ligen nach Ansehen, Titel geprüft', punkte: [
       'Neues Spiel: Alle Vereine sind nach ihrem Ansehen auf die Ligen verteilt, nicht mehr nach den echten Tabellen; der laufende Spielstand bleibt unverändert',
       'Nationale Titel geprüft: Deutsche Meister, DDR-Meister, DFB-Pokal und FDGB-Pokal stimmen bei allen Vereinen, auch die Punkte im Ansehen'
