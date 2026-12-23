@@ -1,6 +1,6 @@
-/* Fußballrechner – Spielstand speichern (IndexedDB, gepackt), gespeicherte Stände und Sicherungen, Export und Import.
-   Gespeicherte Stände (von Hand) und automatische Sicherungen liegen als Kopien neben dem Spielstand.
-   (Mehrere getrennte Spielstände gab es eine Zeit lang; die Funktionen dafür sind noch da, das Menü nutzt nur den aktiven.) */
+/* Fußballrechner – Spielstände speichern (IndexedDB, gepackt), Zwischenspeicher, Export und Import.
+   Es gibt 10 Slots. Einer ist aktiv: ihn überschreibt der Rechner laufend. Die anderen bleiben, wie sie sind, bis man sie lädt
+   oder überschreibt. Jeder Slot hat seinen eigenen Zwischenspeicher: die neuesten 10 automatischen Sicherungen. */
 (function (FR) {
   'use strict';
   var DB = 'fussballrechner-neu', STORE = 'stand', SLOTS = 'spielstaende', ACTIVE = 'aktiv';
@@ -21,8 +21,16 @@
         var tx = db.transaction(STORE, mode);
         var req = fn(tx.objectStore(STORE));
         tx.oncomplete = function () { res(req && req.result); db.close(); };
-        tx.onerror = function () { rej(tx.error); db.close(); };
+        tx.onerror = tx.onabort = function () { rej(tx.error); db.close(); };
       });
+    });
+  }
+  // Einen Listeneintrag in einem Zug lesen, ändern und schreiben (und dabei weitere Schlüssel, siehe fn(liste, os))
+  function change(key, fn) {
+    return idb('readwrite', function (os) {
+      var r = os.get(key);
+      r.onsuccess = function () { os.put(fn(r.result || [], os), key); };
+      return r;
     });
   }
   function pack(text) {
@@ -75,7 +83,7 @@
     return JSON.stringify(shell).replace('"' + MARK + '"', function () { return '[' + parts.join(',') + ']'; });
   };
 
-  var timer = null, pending = null;
+  var timer = null, queue = Promise.resolve(); // nacheinander schreiben, damit nie ein älterer Stand einen neueren überholt
   FR.onSaveState = null;
   FR.saveNow = function () {
     if (!FR.state) return Promise.resolve();
@@ -83,7 +91,7 @@
     var text = FR.stateJSON(FR.state);
     if (FR.onSaveState) FR.onSaveState('speichert');
     var slot = FR.slot, info = slotInfo(FR.state);
-    return pack(text).then(function (data) {
+    return (queue = queue.then(function () { return pack(text); }).then(function (data) {
       return idb('readwrite', function (os) {
         os.put(data, slot);
         var r = os.get(SLOTS);
@@ -94,12 +102,12 @@
       .catch(function () {
         try { localStorage.setItem(FR.STORE_KEY, text); if (FR.onSaveState) FR.onSaveState('gespeichert'); }
         catch (e) { if (FR.onSaveState) FR.onSaveState('fehler'); }
-      });
+      }));
   };
   FR.save = function () {
     if (FR.onSaveState) FR.onSaveState('ungespeichert');
     clearTimeout(timer);
-    timer = setTimeout(function () { pending = FR.saveNow(); }, 400);
+    timer = setTimeout(function () { FR.saveNow(); }, 400);
   };
 
   // ---------- Sicherungen im Browser ----------
@@ -110,32 +118,34 @@
     return idb('readonly', function (os) { return os.get(BK_META); }).then(function (m) { return m || []; }).catch(function () { return []; });
   }
   function slotOf(m) { return m.slot || 'aktuell'; }
-  // Sicherungen des aktiven Spielstands
+  FR.allBackups = allBackups;
+  // Sicherungen des aktiven Slots
   FR.listBackups = function () {
     return allBackups().then(function (list) { return list.filter(function (m) { return slotOf(m) === FR.slot; }); });
   };
-  // manual = von Hand gespeichert (Speichern & Laden): bleibt, bis man ihn löscht
-  FR.backup = function (label, manual) {
+  function backupMeta(label, info, slot) {
+    return { key: 'sicherung:' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), label: label, at: new Date().toISOString(), season: info.season,
+      seasons: info.seasons, updated: info.updated || '', where: info.where || '', slot: slot };
+  }
+  // Vorn einreihen; je Slot bleiben die neuesten BK_MAX
+  function addBackup(list, meta, os) {
+    list.unshift(meta);
+    var drop = list.filter(function (m) { return slotOf(m) === meta.slot; }).slice(BK_MAX);
+    drop.forEach(function (d) { os.delete(d.key); });
+    return list.filter(function (m) { return drop.indexOf(m) < 0; });
+  }
+  // Den jetzigen Stand in den Zwischenspeicher des aktiven Slots legen
+  FR.backup = function (label) {
     if (!FR.state) return Promise.resolve(null);
-    var text = FR.stateJSON(FR.state), cur = FR.current(FR.state);
-    var meta = { key: 'sicherung:' + Date.now(), label: label, at: new Date().toISOString(), season: cur.name,
-      seasons: FR.state.seasons.length, updated: FR.state.updated || '', slot: FR.slot };
-    if (manual) meta.manual = true;
+    var text = FR.stateJSON(FR.state), meta = backupMeta(label, slotInfo(FR.state), FR.slot);
     return pack(text).then(function (data) {
-      return idb('readwrite', function (os) { return os.put(data, meta.key); });
-    }).then(allBackups).then(function (list) {
-      list.unshift(meta);
-      var drop = list.filter(function (m) { return slotOf(m) === meta.slot && !m.manual; }).slice(BK_MAX);
-      return idb('readwrite', function (os) {
-        drop.forEach(function (d) { os.delete(d.key); });
-        return os.put(list.filter(function (m) { return drop.indexOf(m) < 0; }), BK_META);
-      });
+      return change(BK_META, function (list, os) { os.put(data, meta.key); return addBackup(list, meta, os); });
     }).then(function () { return meta; }).catch(function () { return null; });
   };
   FR.dailyBackup = function () {
     return FR.listBackups().then(function (list) {
       var today = new Date().toISOString().slice(0, 10);
-      var last = list.filter(function (m) { return !m.manual; })[0];
+      var last = list[0];
       if (last && (last.at.slice(0, 10) === today || (FR.state.updated && last.updated === FR.state.updated))) return null;
       if (FR.state.seasons.length === 1 && FR.allMatches && !FR.allMatches().length) return null; // noch nichts eingetragen
       return FR.backup('Automatisch beim Öffnen');
@@ -161,21 +171,6 @@
       return typeof d === 'string' ? new Blob([d], { type: 'application/json' }) : d;
     });
   };
-  FR.deleteBackups = function (keys) {
-    return allBackups().then(function (list) {
-      return idb('readwrite', function (os) {
-        keys.forEach(function (k) { os.delete(k); });
-        return os.put(list.filter(function (m) { return keys.indexOf(m.key) < 0; }), BK_META);
-      });
-    });
-  };
-  // Neuer Name; eine automatische Sicherung wird damit zum eigenen Spielstand und bleibt, bis man sie löscht
-  FR.renameBackup = function (key, name) {
-    return allBackups().then(function (list) {
-      list.forEach(function (m) { if (m.key === key) { m.label = name; m.manual = true; } });
-      return idb('readwrite', function (os) { return os.put(list, BK_META); });
-    });
-  };
   // Browser bitten, den Speicher nicht von sich aus zu leeren
   FR.persistStorage = function () {
     var S = globalThis.navigator && navigator.storage;
@@ -183,25 +178,134 @@
     return S.persisted().then(function (p) { return p || S.persist(); }).catch(function () { return false; });
   };
 
-  // ---------- Mehrere Spielstände ----------
+  // ---------- Slots ----------
+  // Eintrag je Slot: { id: Schlüssel der Daten, nr: Platz, name, created, updated, season, seasons, where }
+  FR.SLOT_MAX = 10;
+  var FULL = 'Alle ' + FR.SLOT_MAX + ' Slots sind belegt. Lösche erst einen Spielstand.';
   function slotInfo(st) {
     var cur = st.seasons[st.seasons.length - 1];
-    return { updated: st.updated || '', season: cur.name, seasons: st.seasons.length };
+    return { updated: st.updated || new Date().toISOString(), season: cur.name, seasons: st.seasons.length, where: st === FR.state && FR.whereNow ? FR.whereNow(cur) : '' };
   }
+  // Wo die Saison steht
+  FR.whereNow = function (cur) {
+    var p = FR.progress(cur);
+    if (cur.status === 'closed' || p.done) return 'fertig gespielt';
+    if (!p.leagues && !p.cups.played) return 'noch nichts gespielt';
+    var c = FR.leagueCount(cur, 'BL');
+    return c.played === c.total ? 'Bundesliga fertig' : 'Bundesliga, ' + FR.currentMatchday(cur, 'BL') + '. Spieltag';
+  };
+  function freeNr(list) { for (var n = 1; ; n++) if (!list.some(function (x) { return x.nr === n; })) return n; }
+  function set(e, info) { for (var k in info) e[k] = info[k]; return e; }
   function upsert(list, id, info) {
     var e = list.filter(function (x) { return x.id === id; })[0];
-    if (!e) { e = { id: id, name: FR.pendingSlotName || (id === 'aktuell' ? 'Mein Spielstand' : 'Spielstand ' + (list.length + 1)), created: new Date().toISOString() }; list.push(e); }
-    FR.pendingSlotName = null;
-    for (var k in info) e[k] = info[k];
+    if (!e) { e = { id: id, nr: freeNr(list), name: 'Meine Fußballwelt', created: new Date().toISOString() }; list.push(e); }
+    set(e, info);
     return list;
   }
-  // Alle Spielstände, der aktive steht sicher drin
+  // Neuer Eintrag auf Platz nr (oder dem ersten freien); wirft, wenn alles belegt ist
+  function place(list, id, name, nr, info) {
+    if (list.length >= FR.SLOT_MAX) throw new Error(FULL);
+    if (!nr || nr > FR.SLOT_MAX || list.some(function (x) { return x.nr === nr; })) nr = freeNr(list);
+    list.push(set({ id: id, nr: nr, name: name, created: new Date().toISOString() }, info));
+    return list;
+  }
+  function newId() { return 'platz:' + Date.now() + '-' + Math.random().toString(36).slice(2, 6); }
+  // change() mit Fehlern aus fn: dann wird nichts geschrieben
+  function changeSlots(fn) {
+    var err = null;
+    return change(SLOTS, function (list, os) {
+      var copy = JSON.parse(JSON.stringify(list));
+      try { return fn(list, os) || list; } catch (e) { err = e; return copy; }
+    }).then(function () { if (err) throw err; });
+  }
+  // Einmal beim Start: den aktiven Slot eintragen, Plätze vergeben und früher von Hand gespeicherte Stände zu Slots machen
+  // (ihre Daten bleiben, wo sie sind). Gibt es mehr als 10, bleiben alle erhalten und stehen auf Platz 11 und folgende.
+  FR.prepareSlots = function () {
+    var info = slotInfo(FR.state);
+    return idb('readwrite', function (os) {
+      var rk = os.getAllKeys(), rs = os.get(SLOTS), rb = os.get(BK_META);
+      rb.onsuccess = function () {
+        var keys = rk.result, backs = rb.result || [], manual = backs.filter(function (m) { return m.manual && keys.indexOf(m.key) >= 0; });
+        var list = (rs.result || []).filter(function (x) { return x.id === FR.slot || keys.indexOf(x.id) >= 0; });
+        list = upsert(list, FR.slot, info);
+        list.sort(function (a, b) { return (b.id === FR.slot) - (a.id === FR.slot) || (a.nr || 99) - (b.nr || 99); });
+        manual.forEach(function (m) {
+          if (!list.some(function (x) { return x.id === m.key; })) list.push({ id: m.key, name: m.label, created: m.at, updated: m.at, season: m.season, seasons: m.seasons, where: '' });
+        });
+        list.forEach(function (x) { if (!x.nr) x.nr = freeNr(list); });
+        os.put(list, SLOTS);
+        if (manual.length) os.put(backs.filter(function (m) { return manual.indexOf(m) < 0; }), BK_META);
+      };
+      return rb;
+    }).catch(function () { /* ohne IndexedDB gibt es nur den einen Stand */ });
+  };
   FR.slotList = function () {
     return idb('readonly', function (os) { return os.get(SLOTS); }).then(function (l) { return l || []; }).catch(function () { return []; })
       .then(function (list) {
-        if (FR.state && !list.some(function (x) { return x.id === FR.slot; })) list = upsert(list, FR.slot, slotInfo(FR.state));
-        return list;
+        if (FR.state) list = upsert(list, FR.slot, slotInfo(FR.state));
+        return list.sort(function (a, b) { return a.nr - b.nr; });
       });
+  };
+  // Separat speichern: Kopie des jetzigen Stands in einen freien Slot; gespielt wird im bisherigen weiter
+  FR.saveCopy = function (name, nr) {
+    var info = slotInfo(FR.state), id = newId();
+    return pack(FR.stateJSON(FR.state)).then(function (data) {
+      return changeSlots(function (list, os) { place(list, id, name, nr, info); os.put(data, id); });
+    });
+  };
+  // Den jetzigen Stand in einen belegten Slot schreiben; dessen alter Stand kommt in seinen Zwischenspeicher
+  FR.overwriteSlot = function (id) {
+    if (id === FR.slot) return Promise.reject(new Error('Dieser Slot läuft gerade.'));
+    var info = slotInfo(FR.state);
+    return Promise.all([pack(FR.stateJSON(FR.state)), readRaw(id), FR.slotList()]).then(function (x) {
+      var e = x[2].filter(function (o) { return o.id === id; })[0];
+      if (!e) throw new Error('Diesen Spielstand gibt es nicht mehr.');
+      var meta = backupMeta('Vor dem Überschreiben', e, id);
+      return (x[1] ? change(BK_META, function (list, os) { os.put(x[1], meta.key); return addBackup(list, meta, os); }) : Promise.resolve()).then(function () {
+        return changeSlots(function (list, os) { os.put(x[0], id); upsert(list, id, info); });
+      });
+    });
+  };
+  // Einen Slot laden: erst den jetzigen fertig speichern, dann umschalten. use(stand) übernimmt den Stand im selben Moment,
+  // damit nie ein Stand im falschen Slot landet
+  FR.openSlot = function (id, use) {
+    clearTimeout(timer);
+    return FR.saveNow().then(function () { return readState(id); }).then(function (st) {
+      if (!FR.validState(st)) throw new Error('Dieser Spielstand ist beschädigt oder fehlt.');
+      return idb('readwrite', function (os) { return os.put(id, ACTIVE); }).then(function () { clearTimeout(timer); FR.slot = id; use(st); });
+    });
+  };
+  // Neues Spiel in einem freien Slot; make() legt den neuen Stand an
+  FR.newSlot = function (name, nr, make) {
+    var id = newId();
+    clearTimeout(timer);
+    return FR.saveNow().then(function () {
+      return changeSlots(function (list, os) { place(list, id, name, nr, { season: '', seasons: 1, updated: '' }); });
+    }).then(function () { return idb('readwrite', function (os) { return os.put(id, ACTIVE); }); })
+      .then(function () { clearTimeout(timer); FR.slot = id; make(); return FR.saveNow(); });
+  };
+  FR.renameSlot = function (id, name) {
+    return changeSlots(function (list) { list.forEach(function (x) { if (x.id === id) x.name = name; }); });
+  };
+  // Slots samt Zwischenspeicher löschen; der aktive bleibt immer
+  FR.deleteSlots = function (ids) {
+    ids = ids.filter(function (id) { return id !== FR.slot; });
+    return changeSlots(function (list, os) {
+      ids.forEach(function (id) { os.delete(id); });
+      return list.filter(function (x) { return ids.indexOf(x.id) < 0; });
+    }).then(function () {
+      return change(BK_META, function (list, os) {
+        return list.filter(function (m) { var gone = ids.indexOf(slotOf(m)) >= 0; if (gone) os.delete(m.key); return !gone; });
+      });
+    });
+  };
+  // Einen Eintrag aus dem Zwischenspeicher als eigenen Spielstand behalten (die Daten bleiben unter ihrem Schlüssel)
+  FR.keepBackup = function (key, name) {
+    return allBackups().then(function (all) {
+      var m = all.filter(function (x) { return x.key === key; })[0];
+      if (!m) throw new Error('Diese Sicherung gibt es nicht mehr.');
+      return changeSlots(function (list) { place(list, key, name, 0, { updated: m.at, season: m.season, seasons: m.seasons, where: m.where || '' }); });
+    }).then(function () { return change(BK_META, function (list) { return list.filter(function (x) { return x.key !== key; }); }); });
   };
 
   // Export als Datei (gepackt, falls möglich)

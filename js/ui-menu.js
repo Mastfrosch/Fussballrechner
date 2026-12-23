@@ -17,16 +17,19 @@
     var d = new Date(iso);
     return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
   }
-  // Gespeicherte Stände und automatische Sicherungen nachladen, sobald das Menü gezeigt wird
+  // Slots und ihre Zwischenspeicher nachladen, sobald das Menü gezeigt wird
   UI.refreshSaves = function () {
-    return FR.listBackups().then(function (l) {
-      UI.backupList = l;
-      if (globalThis.location && UI.route()[0] === 'menu') UI.render();
+    return Promise.all([FR.slotList(), FR.allBackups()]).then(function (x) {
+      UI.slots = x[0]; UI.backupList = x[1];
+      if (globalThis.location && UI.route()[0] === 'menu') UI.renderKeep();
     });
   };
+  function slotOf(id) { return (UI.slots || []).filter(function (x) { return x.id === id; })[0]; }
+  UI.slotName = function () { var s = slotOf(FR.slot); return s ? s.name : 'Meine Fußballwelt'; };
+  UI.saveMeta = function (key) { return slotOf(key) || (UI.backupList || []).filter(function (x) { return x.key === key; })[0]; };
 
   UI.pages.menu = function (route) {
-    if (!UI.menuFresh || !UI.backupList) { UI.menuFresh = true; UI.refreshSaves(); }
+    if (!UI.menuFresh || !UI.backupList || !UI.slots) { UI.menuFresh = true; UI.refreshSaves(); }
     return route[1] === 'speichern' ? savePage() : route[1] === 'einstellungen' ? settingsPage() : route[1] === 'wappen' ? crestPage() : route[1] === 'neu' ? newsPage() : mainMenu();
   };
 
@@ -34,7 +37,6 @@
   function fmTop(cur) {
     return '<div class="fm-top"><span class="brand-mark"></span><b>Fußballrechner</b><span class="fm-top-sub">Saison ' + esc(cur.name) + '</span></div>';
   }
-  function manual() { return (UI.backupList || []).filter(function (m) { return m.manual; }); }
   // Windows-App: Knöpfe zum Minimieren und Schließen in der Farbe der Leiste bzw. des Menüs
   UI.titleBar = function () {
     if (!globalThis.document || !globalThis.fetch || !/FussballrechnerApp/.test(navigator.userAgent)) return;
@@ -48,13 +50,13 @@
   function mainMenu() {
     var cur = FR.current(FR.state);
     clubColor();
-    var saves = manual();
+    var now = slotOf(FR.slot), used = (UI.slots || []).length;
     var item = function (open, close, label, sub, cls) { return open.replace('class="', 'class="fm-item ' + (cls || '')) + '<b>' + label + '</b><small>' + sub + '</small>' + close; };
-    var head = '<div class="fm-club"><span class="brand-mark"></span><span><b>Meine Fußballwelt</b><small>Saison ' + esc(cur.name) + '</small></span></div>';
+    var head = '<div class="fm-club"><span class="brand-mark"></span><span><b>' + esc(UI.slotName()) + '</b><small>' + (now ? 'Slot ' + now.nr + ' · ' : '') + 'Saison ' + esc(cur.name) + '</small></span></div>';
     return '<div class="menu-screen fm">' + fmTop(cur) + '<div class="fm-stage"><div class="fm-left">' + head + '<nav class="fm-nav">' +
         item('<a class="menu-continue" href="' + esc(UI.lastPage()) + '">', '</a>', 'Fortsetzen', 'Saison ' + esc(cur.name) + ' · weiter, wo du warst', 'main ') +
-        item('<a class="menu-item" href="#/menu/speichern">', '</a>', 'Speichern &amp; Laden', saves.length ? saves.length + ' gespeichert · zuletzt ' + esc(when(saves[0].at)) : 'Den Stand speichern und später wieder laden') +
-        item('<button class="menu-item" data-act="newWorld">', '</button>', 'Neues Spiel', 'Neue Fußballwelt; der jetzige Stand wird vorher gespeichert') +
+        item('<a class="menu-item" href="#/menu/speichern">', '</a>', 'Speichern &amp; Laden', used ? used + ' von ' + FR.SLOT_MAX + ' Slots belegt' : FR.SLOT_MAX + ' Slots für deine Spielstände') +
+        item('<button class="menu-item" data-act="newWorld">', '</button>', 'Neues Spiel', 'Neue Fußballwelt in einem freien Slot; der jetzige Stand bleibt in seinem') +
         item('<a class="menu-item" href="#/menu/einstellungen">', '</a>', 'Einstellungen', 'Aussehen, Datei, Testwerkzeuge') +
         item('<a class="menu-item" href="#/menu/wappen">', '</a>', 'Wappen', 'Kleiner Hintergrund je Verein') +
         (UI.installEvt ? item('<button class="menu-item" data-act="install">', '</button>', 'Als App installieren', 'Eigenes Fenster, Symbol in der Taskleiste') : '') +
@@ -63,53 +65,65 @@
       '</div></div>';
   }
   // Unterseite des Menüs: große Überschrift links, Inhalt in einer dunklen Fläche
-  function fmPage(title, body, side) {
-    return '<div class="menu-screen fm fm-sub' + (side ? ' fm-look' : '') + '">' + fmTop(FR.current(FR.state)) + '<div class="fm-stage"><div class="fm-left">' +
+  function fmPage(title, body, side, cls) {
+    return '<div class="menu-screen fm fm-sub' + (side ? ' fm-look' : '') + (cls ? ' ' + cls : '') + '">' + fmTop(FR.current(FR.state)) + '<div class="fm-stage"><div class="fm-left">' +
       '<div class="fm-back"><a class="fm-backlink" href="#/menu">‹ Hauptmenü</a><span class="note">Esc führt auch zurück</span></div>' +
       '<h1 class="fm-h1">' + esc(title) + '</h1><div class="fm-pages">' + body + '</div></div>' + (side || '') + '</div></div>';
   }
 
   // ---------- Speichern & Laden ----------
-  // Wo die Saison steht, für den vorgeschlagenen Namen
-  function whereNow(cur) {
-    var p = FR.progress(cur);
-    if (cur.status === 'closed' || p.done) return 'fertig gespielt';
-    if (!p.leagues && !p.cups.played) return 'noch nichts gespielt';
-    var c = FR.leagueCount(cur, 'BL');
-    return c.played === c.total ? 'Bundesliga fertig' : 'Bundesliga, ' + FR.currentMatchday(cur, 'BL') + '. Spieltag';
+  // Zehn Slots untereinander. Der laufende wird ständig überschrieben; „Separat speichern“ legt eine Kopie in einen freien Slot.
+  // Je Slot aufklappbar sein Zwischenspeicher (UI.opts.saveOpen). Ankreuzen (UI.opts.saveSel) zum Löschen mehrerer.
+  function saveSel() { var sel = UI.opts.saveSel || {}; return (UI.slots || []).filter(function (x) { return sel[x.id] && x.id !== FR.slot; }); }
+  function saveDefault() { var cur = FR.current(FR.state); return 'Saison ' + cur.name + ' · ' + FR.whereNow(cur); }
+  function isFull() { return (UI.slots || []).length >= FR.SLOT_MAX; }
+  function seasonsText(m) { return m.where || (m.seasons === 1 ? 'erste Saison' : m.seasons + '. Saison im Rechner'); }
+  function bkRow(m) {
+    var k = ' data-key="' + esc(m.key) + '"';
+    return '<div class="sv-bk"><div class="sv-name"><b>' + esc(m.label) + '</b><small>' + esc(when(m.at)) + '</small></div><div class="sv-info"><b>Saison ' + esc(m.season) + '</b><small>' + esc(seasonsText(m)) + '</small></div>' +
+      '<div class="sv-btns"><button class="btn small" data-act="bkKeep"' + k + (isFull() ? ' disabled title="Alle Slots sind belegt"' : ' title="Als eigenen Spielstand in einen freien Slot legen"') + '>In freien Slot</button>' +
+      '<button class="btn small" data-act="downloadBackup"' + k + ' title="Als Datei herunterladen">Datei</button><button class="btn small" data-act="bkLoad"' + k + '>Hierhin zurück</button></div></div>';
   }
-  // Oben den jetzigen Stand mit Namen ablegen, darunter eine Liste: eigene Spielstände oder automatische Sicherungen.
-  // Ankreuzen (UI.opts.saveSel) für das Löschen mehrerer auf einmal.
-  function saveTab() { return UI.opts.saveTab === 'auto' ? 'auto' : 'own'; }
-  function saveShown() { var auto = saveTab() === 'auto'; return (UI.backupList || []).filter(function (m) { return !m.manual === auto; }); }
-  function saveSel() { var sel = UI.opts.saveSel || {}; return saveShown().filter(function (m) { return sel[m.key]; }); }
-  function saveDefault() { var cur = FR.current(FR.state); return 'Saison ' + cur.name + ' · ' + whereNow(cur); }
-    function saveRow(m, on) {
-    var k = ' data-key="' + esc(m.key) + '"', auto = !m.manual;
-    return '<div class="sv-row' + (on ? ' on' : '') + '"><label class="sv-check"><input type="checkbox" data-act-change="savePick"' + k + (on ? ' checked' : '') + ' aria-label="' + esc(m.label) + ' auswählen"></label>' +
-      '<div class="sv-name"><b>' + esc(m.label) + '</b><small>' + esc(when(m.at)) + '</small></div>' +
-      '<div class="sv-info"><b>Saison ' + esc(m.season) + '</b><small>' + (m.seasons === 1 ? 'erste Saison' : m.seasons + '. Saison im Rechner') + '</small></div>' +
-      '<div class="sv-btns"><button class="btn small" data-act="saveRename"' + k + ' title="' + (auto ? 'Einen Namen geben und dauerhaft behalten' : 'Namen ändern') + '">' + (auto ? 'Behalten' : 'Umbenennen') + '</button>' +
+  function slotRow(x) {
+    var k = ' data-key="' + esc(x.id) + '"', run = x.id === FR.slot, on = !run && !!(UI.opts.saveSel || {})[x.id], open = (UI.opts.saveOpen || {})[x.id];
+    var bks = (UI.backupList || []).filter(function (m) { return (m.slot || 'aktuell') === x.id; });
+    return '<div class="sv-row' + (on ? ' on' : '') + (run ? ' run' : '') + '"><span class="sv-nr">' + x.nr + '</span>' +
+      (run ? '<span></span>' : '<label class="sv-check"><input type="checkbox" data-act-change="savePick"' + k + (on ? ' checked' : '') + ' aria-label="' + esc(x.name) + ' auswählen"></label>') +
+      '<div class="sv-name"><b>' + esc(x.name) + (run ? ' <i class="sv-tag">läuft</i>' : '') + '</b><small>' + esc(when(x.updated)) + (run ? ' · wird laufend überschrieben' : '') + '</small></div>' +
+      '<div class="sv-info"><b>Saison ' + esc(x.season) + '</b><small>' + esc(seasonsText(x)) + '</small></div>' +
+      '<div class="sv-btns"><button class="btn small" data-act="bkToggle"' + k + ' aria-expanded="' + !!open + '" title="Automatische Sicherungen dieses Slots">Zwischenspeicher ' + bks.length + (open ? ' ▴' : ' ▾') + '</button>' +
+      '<button class="btn small" data-act="slotRename"' + k + '>Umbenennen</button>' +
+      (run ? '' : '<button class="btn small" data-act="slotOver"' + k + ' title="Den laufenden Stand hier hineinschreiben">Überschreiben</button>') +
       '<button class="btn small" data-act="downloadBackup"' + k + ' title="Als Datei herunterladen">Datei</button>' +
-      '<button class="btn small pri" data-act="saveLoad"' + k + '>Laden</button></div></div>';
+      (run ? '<a class="btn small pri" href="' + esc(UI.lastPage()) + '">Weiter</a>' : '<button class="btn small pri" data-act="slotLoad"' + k + '>Laden</button>') + '</div></div>' +
+      (open ? '<div class="sv-bks">' + (bks.length ? bks.map(bkRow).join('') : '<div class="empty">Der Zwischenspeicher dieses Slots ist noch leer.</div>') + '</div>' : '');
+  }
+  function freeRow(nr) {
+    return '<div class="sv-row free"><span class="sv-nr">' + nr + '</span><span></span><div class="sv-name"><small>Frei</small></div><div class="sv-btns"><button class="btn small" data-act="slotCopy" data-nr="' + nr + '">Jetzigen Stand hier ablegen</button><button class="btn small" data-act="newWorld" data-nr="' + nr + '">Neues Spiel</button></div></div>';
   }
   function savePage() {
-    var all = UI.backupList || [], own = manual().length, tab = saveTab(), list = saveShown(), picked = saveSel(), sel = UI.opts.saveSel || {}, cur = FR.current(FR.state);
-    var tabs = [['own', 'Meine Spielstände', own], ['auto', 'Automatische Sicherungen', all.length - own]].map(function (t) {
-      return '<button data-act="saveTab" data-v="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '" aria-pressed="' + (t[0] === tab) + '">' + t[1] + ' <i>' + t[2] + '</i></button>'; }).join('');
-    var bar = list.length ? '<div class="sv-bar' + (picked.length ? ' on' : '') + '"><label class="sv-all"><input type="checkbox" data-act-change="savePickAll"' + (picked.length === list.length ? ' checked' : '') + '> Alle auswählen</label><span class="grow"></span>' +
+    var slots = UI.slots || [], picked = saveSel(), cur = FR.current(FR.state), rows = '', others = slots.filter(function (x) { return x.id !== FR.slot; }).length;
+    var last = slots.reduce(function (m, x) { return Math.max(m, x.nr); }, FR.SLOT_MAX);
+    for (var n = 1; n <= last; n++) {
+      var x = slots.filter(function (o) { return o.nr === n; })[0];
+      rows += x ? slotRow(x) : n <= FR.SLOT_MAX && slots.length < FR.SLOT_MAX ? freeRow(n) : '';
+    }
+    var bar = '<div class="sv-bar' + (picked.length ? ' on' : '') + '">' + (others ? '<label class="sv-all"><input type="checkbox" data-act-change="savePickAll"' + (picked.length === others ? ' checked' : '') + '> Alle auswählen</label>' : '') +
+      '<span class="note">' + slots.length + ' von ' + FR.SLOT_MAX + ' Slots belegt</span><span class="grow"></span>' +
       (picked.length ? '<span class="sv-n">' + picked.length + ' ausgewählt</span><button class="btn small" data-act="saveUnpick">Auswahl aufheben</button>' : '') +
-      '<button class="btn small danger" data-act="saveDelete"' + (picked.length ? '' : ' disabled title="Erst Spielstände ankreuzen"') + '>Löschen' + (picked.length ? ' (' + picked.length + ')' : '') + '</button></div>' : '';
+      (others ? '<button class="btn small danger" data-act="saveDelete"' + (picked.length ? '' : ' disabled title="Erst Spielstände ankreuzen"') + '>Löschen' + (picked.length ? ' (' + picked.length + ')' : '') + '</button>' : '') + '</div>';
     return fmPage('Speichern & Laden',
-      '<div class="fm-sec sv-now"><div class="sv-cur"><h3>Jetziger Stand</h3><b>Saison ' + esc(cur.name) + '</b><small>' + esc(whereNow(cur)) + ' · wird laufend von selbst gespeichert</small></div>' +
-        '<div class="sv-new"><label for="saveName">Unter eigenem Namen ablegen</label><div class="inline"><input class="field" id="saveName" data-filter="saveName" maxlength="60" placeholder="' + esc(saveDefault()) + '" value="' + esc(UI.opts.saveName || '') + '"><button class="btn pri" data-act="saveNow">Speichern</button></div></div></div>' +
-      '<div class="sv-tabs">' + tabs + '</div>' + bar +
-      (!UI.backupList ? '<div class="fm-sec"><div class="empty">Lade…</div></div>' : list.length ? '<div class="sv-list">' + list.map(function (m) { return saveRow(m, !!sel[m.key]); }).join('') + '</div>'
-        : '<div class="fm-sec"><div class="empty">' + (tab === 'auto' ? 'Noch keine Sicherung.' : 'Noch nichts gespeichert. Gib oben einen Namen ein und klicke auf „Speichern“.') + '</div></div>') +
-      (tab === 'auto' ? '<div class="fm-sec sv-foot"><p class="note">Entstehen vor jedem Saisonstart, vor „Alle Spiele simulieren“, vor dem Laden und einmal am Tag. Die neuesten 10 bleiben. „Behalten“ macht daraus einen eigenen Spielstand mit Namen.</p></div>' : ''));
+      '<div class="fm-sec sv-now"><div class="sv-cur"><h3>Läuft gerade</h3><b>' + esc(UI.slotName()) + '</b><small>Saison ' + esc(cur.name) + ' · ' + esc(FR.whereNow(cur)) + '</small></div>' +
+        '<div class="sv-new"><label for="saveName">Separat speichern: Kopie in einen freien Slot, du spielst hier weiter</label><div class="inline"><input class="field" id="saveName" data-filter="saveName" maxlength="60" placeholder="' + esc(saveDefault()) + '" value="' + esc(UI.opts.saveName || '') + '"><button class="btn pri" data-act="saveNow"' + (isFull() ? ' disabled title="Alle Slots sind belegt"' : '') + '>Speichern</button></div></div></div>' +
+      (!UI.slots ? '<div class="fm-sec"><div class="empty">Lade…</div></div>' : (slots.length > FR.SLOT_MAX ? '<div class="fm-sec"><p class="note">Du hast noch mehr als ' + FR.SLOT_MAX + ' Spielstände von früher. Sie bleiben alle, bis du sie löschst; neu speichern geht erst wieder mit einem freien Slot.</p></div>' : '') + bar + '<div class="sv-list">' + rows + '</div>') +
+      '<div class="fm-sec sv-foot"><p class="note">Zwischenspeicher: Jeder Slot sichert sich selbst vor jedem Saisonstart, vor dem Simulieren, vor dem Überschreiben und einmal am Tag. Je Slot bleiben die neuesten 10.</p></div>', '', 'fm-saves');
+  }
+  function fail(e) { UI.toast((e && e.message) || 'Das ging nicht'); return UI.refreshSaves(); }
+  function freshStart(msg) { return function (st) { UI.lastPage('#/start'); UI.replaceState(st, msg); }; }
+  function copyTo(name, nr) {
+    return FR.saveCopy(name, nr).then(function () { UI.opts.saveName = ''; UI.toast('Separat gespeichert: ' + name); return UI.refreshSaves(); }).catch(fail);
   }
   UI.filters.saveName = function (el) { UI.opts.saveName = el.value; };
-  UI.actions.saveTab = function (b) { UI.opts.saveTab = b.getAttribute('data-v'); UI.opts.saveSel = {}; UI.renderKeep(); };
   UI.actions.savePick = function (el) {
     var sel = UI.opts.saveSel = UI.opts.saveSel || {}, k = el.getAttribute('data-key');
     if (el.checked) sel[k] = 1; else delete sel[k];
@@ -118,61 +132,80 @@
   };
   UI.actions.savePickAll = function (el) {
     var sel = UI.opts.saveSel = {};
-    if (el.checked) saveShown().forEach(function (m) { sel[m.key] = 1; });
+    if (el.checked) (UI.slots || []).forEach(function (x) { if (x.id !== FR.slot) sel[x.id] = 1; });
     UI.renderKeep();
   };
   UI.actions.saveUnpick = function () { UI.opts.saveSel = {}; UI.renderKeep(); };
   UI.actions.saveNow = function () {
-    var inp = document.getElementById('saveName'), name = (inp && inp.value.trim()) || saveDefault();
-    FR.backup(name, true).then(function (m) {
-      UI.toast(m ? 'Gespeichert: ' + m.label : 'Speichern ging nicht');
-      if (m) { UI.opts.saveName = ''; UI.opts.saveTab = 'own'; UI.opts.saveSel = {}; }
-      return UI.refreshSaves();
-    });
+    if (isFull()) return;
+    var inp = document.getElementById('saveName');
+    copyTo((inp && inp.value.trim()) || saveDefault());
   };
   // Eingabetaste im Namensfeld speichert
   globalThis.document && document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target && e.target.id === 'saveName') { e.preventDefault(); UI.actions.saveNow(); }
   });
-  UI.actions.saveRename = function (b) {
-    var key = b.getAttribute('data-key'), m = (UI.backupList || []).filter(function (x) { return x.key === key; })[0];
-    if (!m) return;
-    UI.prompt(m.manual ? 'Spielstand umbenennen' : 'Sicherung behalten', 'Name', m.label, m.manual ? 'Umbenennen' : 'Behalten', function (name) {
-      FR.renameBackup(key, name).then(function () { UI.toast((m.manual ? 'Umbenannt: ' : 'Unter „Meine Spielstände“: ') + name); return UI.refreshSaves(); })
-        .catch(function () { UI.toast('Umbenennen ging nicht'); });
+  UI.actions.slotCopy = function (b) {
+    var nr = +b.getAttribute('data-nr');
+    UI.prompt('In Slot ' + nr + ' ablegen', 'Name', UI.opts.saveName || saveDefault(), 'Speichern', function (name) { copyTo(name, nr); });
+  };
+  UI.actions.bkToggle = function (b) {
+    var o = UI.opts.saveOpen = UI.opts.saveOpen || {}, k = b.getAttribute('data-key'); o[k] = !o[k]; UI.renderKeep();
+  };
+  UI.actions.slotRename = function (b) {
+    var x = slotOf(b.getAttribute('data-key')); if (!x) return;
+    UI.prompt('Spielstand umbenennen', 'Name', x.name, 'Umbenennen', function (name) {
+      FR.renameSlot(x.id, name).then(function () { UI.toast('Umbenannt: ' + name); return UI.refreshSaves(); }).catch(fail);
     });
   };
-  UI.actions.saveLoad = function (b) {
-    var key = b.getAttribute('data-key');
-    var m = (UI.backupList || []).filter(function (x) { return x.key === key; })[0];
-    if (!m) return;
-    UI.confirm('„' + m.label + '“ laden?', 'Der gespeicherte Stand (Saison ' + m.season + ') ersetzt den jetzigen. Der jetzige wird vorher automatisch gesichert.', 'Laden', function () {
-      FR.readBackup(key).then(function (st) {
-        return FR.backup('Vor dem Laden von „' + m.label + '“').then(function () { UI.lastPage('#/start'); UI.replaceState(st, '„' + m.label + '“ geladen'); });
-      }).catch(function (e) { UI.toast(e.message || 'Laden ging nicht'); });
+  UI.actions.slotOver = function (b) {
+    var x = slotOf(b.getAttribute('data-key')); if (!x) return;
+    UI.confirm('„' + x.name + '“ überschreiben?', 'Der laufende Stand (Saison ' + FR.current(FR.state).name + ') kommt in Slot ' + x.nr + '. Was dort steht, landet in dessen Zwischenspeicher.', 'Überschreiben', function () {
+      FR.overwriteSlot(x.id).then(function () { UI.toast('Slot ' + x.nr + ' überschrieben'); return UI.refreshSaves(); }).catch(fail);
+    });
+  };
+  // Laden braucht keine Rückfrage: der jetzige Stand bleibt in seinem Slot
+  UI.actions.slotLoad = function (b) {
+    var x = slotOf(b.getAttribute('data-key')); if (!x) return;
+    FR.openSlot(x.id, freshStart('„' + x.name + '“ geladen')).catch(fail);
+  };
+  UI.actions.bkKeep = function (b) {
+    var m = UI.saveMeta(b.getAttribute('data-key')); if (!m) return;
+    UI.prompt('In einen freien Slot legen', 'Name', m.label, 'Speichern', function (name) {
+      FR.keepBackup(m.key, name).then(function () { UI.toast('Eigener Spielstand: ' + name); return UI.refreshSaves(); }).catch(fail);
+    });
+  };
+  UI.actions.bkLoad = function (b) {
+    var m = UI.saveMeta(b.getAttribute('data-key')), x = m && slotOf(m.slot || 'aktuell'); if (!x) return;
+    UI.confirm('Zurück zu „' + m.label + '“?', 'Slot ' + x.nr + ' („' + x.name + '“) geht auf den Stand vom ' + when(m.at) + ' zurück. Was jetzt dort steht, kommt vorher in den Zwischenspeicher.', 'Zurückgehen', function () {
+      FR.readBackup(m.key).then(function (st) {
+        return (x.id === FR.slot ? Promise.resolve() : FR.openSlot(x.id, freshStart('Slot ' + x.nr + ' geladen'))).then(function () {
+          return FR.backup('Vor dem Zurückgehen');
+        }).then(function () { freshStart('Zurück zu „' + m.label + '“')(st); });
+      }).catch(fail);
     });
   };
   UI.actions.saveDelete = function () {
     var list = saveSel(), n = list.length;
     if (!n) return;
-    UI.confirm(n === 1 ? '„' + list[0].label + '“ löschen?' : n + ' Spielstände löschen?', (n === 1 ? '' : list.slice(0, 6).map(function (m) { return '„' + m.label + '“'; }).join(', ') + (n > 6 ? ' und ' + (n - 6) + ' weitere. ' : '. ')) + 'Das lässt sich nicht rückgängig machen. Dein jetziger Stand bleibt.', 'Löschen', function () {
-      FR.deleteBackups(list.map(function (m) { return m.key; })).then(function () { UI.opts.saveSel = {}; UI.toast(n === 1 ? 'Spielstand gelöscht' : n + ' Spielstände gelöscht'); return UI.refreshSaves(); })
-        .catch(function () { UI.toast('Löschen ging nicht'); });
+    UI.confirm(n === 1 ? '„' + list[0].name + '“ löschen?' : n + ' Spielstände löschen?', (n === 1 ? '' : list.map(function (x) { return '„' + x.name + '“'; }).join(', ') + '. ') + 'Auch der Zwischenspeicher ' + (n === 1 ? 'dieses Slots' : 'dieser Slots') + ' wird gelöscht, das lässt sich nicht rückgängig machen. Dein laufender Stand bleibt.', 'Löschen', function () {
+      FR.deleteSlots(list.map(function (x) { return x.id; })).then(function () { UI.opts.saveSel = {}; UI.toast(n === 1 ? 'Spielstand gelöscht' : n + ' Spielstände gelöscht'); return UI.refreshSaves(); }).catch(fail);
     });
   };
-  // Neues Spiel: jetzigen Stand speichern, dann neue Welt (Farben und Testwerkzeuge bleiben)
-  UI.actions.newWorld = function () {
-    var cur = FR.current(FR.state);
-    UI.confirm('Neues Spiel beginnen?', 'Alle Saisons und Ergebnisse beginnen von vorn. Der jetzige Stand wird vorher gespeichert und lässt sich unter „Speichern & Laden“ wieder laden.', 'Neu beginnen', function () {
-      var keep = FR.state.settings;
-      FR.backup('Vor „Neues Spiel“ · Saison ' + cur.name, true).then(function () {
+  // Neues Spiel in einem freien Slot; der jetzige Stand bleibt in seinem (Farben und Testwerkzeuge kommen mit)
+  UI.actions.newWorld = function (b) {
+    if (isFull()) { UI.toast('Alle ' + FR.SLOT_MAX + ' Slots sind belegt. Lösche erst einen Spielstand.'); UI.go('#/menu/speichern'); return; }
+    var nr = +(b.getAttribute('data-nr') || 0), keep = FR.state.settings;
+    UI.prompt('Neues Spiel', 'Name', 'Neue Fußballwelt', 'Neu beginnen', function (name) {
+      FR.newSlot(name, nr, function () {
         FR.newState();
-        ['menuColor', 'barColor', 'look', 'tools', 'start', 'wappen'].forEach(function (k) { if (keep[k] != null) FR.state.settings[k] = keep[k]; });
-        FR.saveNow();
-        UI.viewIdx = null; UI.opts = {}; UI.backupList = null;
+        ['menuColor', 'barColor', 'look', 'tools', 'start', 'wappen'].forEach(function (k) { if (keep[k] != null) FR.state.settings[k] = JSON.parse(JSON.stringify(keep[k])); });
+        UI.viewIdx = null; UI.opts = {}; UI.backupList = null; UI.menuFresh = false;
+      }).then(function () {
         UI.lastPage('#/start'); UI.go('#/start');
-        UI.toast('Neue Fußballwelt angelegt');
-      });
+        UI.toast('Neue Fußballwelt angelegt: ' + name);
+        return UI.refreshSaves();
+      }).catch(fail);
     });
   };
 
@@ -307,7 +340,7 @@
   function settingsPage() {
     var s = FR.state.settings, st = FR.state;
     return fmPage('Einstellungen',
-      lookSection() + '<div class="fm-sec"><h3>Datei</h3><p class="note">Den Stand als Datei sichern, zum Beispiel für einen anderen Rechner. Eine geladene Datei ersetzt den jetzigen Stand; der wird vorher gesichert.</p>' +
+      lookSection() + '<div class="fm-sec"><h3>Datei</h3><p class="note">Den Stand als Datei sichern, zum Beispiel für einen anderen Rechner. Eine geladene Datei ersetzt den Stand im laufenden Slot; der jetzige kommt vorher in dessen Zwischenspeicher.</p>' +
         '<div class="inline"><button class="btn pri" data-act="export">Als Datei sichern</button><button class="btn" data-act="import">Datei laden</button>' +
         '<input type="file" id="importFile" accept=".json,.gz,application/json,application/gzip" hidden></div></div>' +
       '<div class="fm-sec"><h3>Testwerkzeuge</h3><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Testwerkzeuge anzeigen</label>' +

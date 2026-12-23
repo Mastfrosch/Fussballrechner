@@ -305,11 +305,10 @@
         }).join('');
     }
     if (route[0] === 'laender') sub = '<a href="#/laender" class="' + (route[1] ? '' : 'on') + '">Vergleich</a><span class="sep"></span>' + FR.STATES.map(function (st) { return '<a href="#/laender/' + encodeURIComponent(st) + '" class="' + (route[1] === st ? 'on' : '') + '">' + esc(st) + '</a>'; }).join('');
-    var slot = UI.slots && UI.slots.length > 1 && UI.slotName ? '<span class="brand-slot">' + esc(UI.slotName()) + '</span>' : '';
     var canB = UI.nav.pos > 0, canF = UI.nav.pos < UI.nav.list.length - 1;
     return '<div class="top-row"><a class="brand" href="#/menu" title="Hauptmenü"><span class="brand-mark"></span></a>' +
       '<span class="hist-nav"><button class="hist-btn" data-act="navBack" title="Zurück (Alt + ←)"' + (canB ? '' : ' disabled') + '>‹</button>' +
-      '<button class="hist-btn" data-act="navFwd" title="Vor (Alt + →)"' + (canF ? '' : ' disabled') + '>›</button>' + slot + '</span>' +
+      '<button class="hist-btn" data-act="navFwd" title="Vor (Alt + →)"' + (canF ? '' : ' disabled') + '>›</button>' + '</span>' +
       '<nav class="mainnav">' + nav + '</nav>' +
       '<div class="top-tools">' + topButtons() + '<select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' +
       '<span class="save-dot" id="saveDot">gespeichert</span></div></div>' +

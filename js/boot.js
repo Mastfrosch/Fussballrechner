@@ -8,6 +8,7 @@
   FR.load().then(function (st) {
     if (FR.validState(st)) { FR.state = st; FR.invalidate(); FR.migrate(st); FR.invalidateAll(); }
     else { FR.newState(); FR.saveNow(); }
+    FR.prepareSlots().then(UI.refreshSaves);
     // Ohne Seitenangabe (App geöffnet) zuerst das Menü
     if (!location.hash || location.hash === '#' || location.hash === '#/') history.replaceState(null, '', '#/menu');
     UI.render();

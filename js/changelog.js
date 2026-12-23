@@ -3,6 +3,13 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '00:11', titel: '10 Slots für Spielstände', punkte: [
+      'Speichern & Laden hat jetzt 10 Slots; der laufende wird ständig überschrieben, die anderen bleiben, wie sie sind',
+      '„Separat speichern“ legt eine Kopie mit eigenem Namen in einen freien Slot, du spielst im bisherigen weiter',
+      'Jeder Slot hat seinen eigenen Zwischenspeicher mit den neuesten 10 automatischen Sicherungen; du kannst zurückgehen oder einen davon als eigenen Spielstand ablegen',
+      'Laden wechselt den Slot, ohne etwas zu verlieren; „Neues Spiel“ beginnt in einem freien Slot',
+      'Deine bisher von Hand gespeicherten Stände sind jetzt Slots'
+    ] },
     { d: '2026-12-23', t: '23:47', titel: 'Spielstände, Ausblick beim Ansehen, letzte Spieltage', punkte: [
       'Speichern & Laden neu: Namen direkt eingeben, Spielstände umbenennen, mehrere ankreuzen und auf einmal löschen',
       'Automatische Sicherungen haben einen eigenen Reiter; mit „Behalten“ wird eine zum eigenen Spielstand mit Namen',

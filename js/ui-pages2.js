@@ -964,15 +964,15 @@
   // Spielstand ersetzen (Datei, Sicherung): auffrischen und alles neu berechnen
   UI.replaceState = function (st, msg) {
     FR.state = st; FR.invalidate(); FR.migrate(st); FR.invalidateAll(); FR.saveNow();
-    UI.viewIdx = null; UI.opts = {}; UI.backupList = null;
-    UI.go('#/start'); UI.toast(msg);
+    UI.viewIdx = null; UI.opts = {}; UI.backupList = null; UI.menuFresh = false;
+    UI.go('#/start'); UI.toast(msg); UI.refreshSaves();
   };
   UI.actions.downloadBackup = function (b) {
     var key = b.getAttribute('data-key');
-    var m = (UI.backupList || []).filter(function (x) { return x.key === key; })[0] || { season: '', at: '' };
-    FR.backupBlob(key).then(function (blob) {
+    var m = UI.saveMeta(key) || { season: '', at: '' };
+    (key === FR.slot ? FR.saveNow() : Promise.resolve()).then(function () { return FR.backupBlob(key); }).then(function (blob) {
       var gz = blob.type !== 'application/json';
-      download(blob, 'fussballrechner-sicherung-' + m.season.replace('/', '-') + '-' + m.at.slice(0, 10) + (gz ? '.json.gz' : '.json'));
+      download(blob, 'fussballrechner-sicherung-' + m.season.replace('/', '-') + '-' + (m.at || m.updated || '').slice(0, 10) + (gz ? '.json.gz' : '.json'));
     }).catch(function (e) { UI.toast(e.message || 'Herunterladen ging nicht'); });
   };
   UI.actions.undoSeason = function () {
@@ -998,7 +998,7 @@
       var f = inp.files[0];
       if (!f) return;
       FR.importFile(f).then(function (st) {
-        UI.confirm('Spielstand ersetzen?', 'Der geladene Stand hat ' + st.seasons.length + ' Saisons. Dein aktueller Stand wird ersetzt, vorher aber im Browser gesichert.', 'Ersetzen', function () {
+        UI.confirm('Spielstand ersetzen?', 'Der geladene Stand hat ' + st.seasons.length + ' Saisons. Er ersetzt den Stand im laufenden Slot; der jetzige kommt vorher in dessen Zwischenspeicher.', 'Ersetzen', function () {
           FR.backup('Vor dem Laden einer Datei').then(function () { UI.replaceState(st, 'Spielstand geladen'); });
         });
       }).catch(function (e) { UI.toast(e.message || 'Datei nicht lesbar'); });
