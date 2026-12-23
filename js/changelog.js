@@ -3,6 +3,13 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-23', t: '20:19', titel: 'Bundesländer und Ligakarten', punkte: [
+      'Neu zwischen Vereine und Archiv: Bundesländer, mit Vergleich aller 16 Länder (Vereine je Liga, Meister, DFB-Pokal, DFL-Pokal, stärkster Verein, Ansehen, Ligaspiele der Saison)',
+      'Karte dazu: Wert auswählen, Klick auf ein Land öffnet es',
+      'Seite je Bundesland: Vereine in den Ligen mit Platz, Titel je Verein, Bilanz gegen die anderen Länder und Karte',
+      'Titel umschaltbar: Gesamt, Im Rechner, In echt (Landespokale zählen hier nicht)',
+      'Jede Liga hat wieder ihren Reiter Karte: Zoomen mit dem Mausrad, Verschieben mit der Maus, Klick auf ein Wappen öffnet den Verein'
+    ] },
     { d: '2026-12-23', t: '20:04', titel: 'Landespokale: zweite Prüfung', punkte: [
       'Fünf weitere Siege nachgetragen: SVGO Bremen (1958, 1966, 1975), SG Mülheim-Kärlich (1967) und SV Atlas Delmenhorst (1968)'
     ] },

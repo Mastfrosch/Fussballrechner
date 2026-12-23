@@ -122,6 +122,12 @@ Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regiona
 - Je Regionalliga möglichst gleichmäßig auf die Bundesländer verteilt: 3 Plätze bei 5 Ländern = je Land höchstens 1; 5 Plätze bei 2 Ländern = 3 und 2. Hat ein Land zu wenige Kandidaten, geht der Platz an die anderen. Gilt auch für „Rest auffüllen“ und „Jahr simulieren“.
 - Saisonabschluss: erst die Übersicht (Meister, Auf- und Absteiger), dann die Auswahl der Aufsteiger, unten die Pokalsieger (erste Zeile DFB- und DFL-Pokal). Auswahl: oben die vier Regionalligen mit ihrem Stand, darunter die Plätze und je Bundesland eine Spalte (Sortierung nach Ansehen oder Name, Suche). Ist kein Platz mehr frei, tauscht ein Klick gegen einen gewählten Verein.
 
+## Bundesländer und Karten
+
+- Bundesländer (zwischen Vereine und Archiv): Vergleich aller Länder mit Vereinen je Liga, Titeln (Meister, DFB-Pokal, DFL-Pokal; Gesamt, Im Rechner oder In echt; ohne Landespokale), stärkstem Verein, Ansehen und den Ligaspielen der gewählten Saison. Die Karte färbt die Länder nach dem gewählten Wert.
+- Seite je Land: Vereine in den Ligen, Titel je Verein (im Osten auch DDR-Meister und FDGB-Pokal, sie zählen nicht zu den Meistertiteln), Bilanz gegen die anderen Länder aus allen Ligaspielen im Rechner (`FR.stateStats`, `FR.stateDuels` in `js/karte.js`).
+- Reiter Karte in jeder Liga: Wappen am Standort (`koordinaten.js`), Umrisse aus `js/umrisse.js`. Regionalligen zeigen ihr Gebiet, die 4. Ligen ihre Hälfte, sonst ganz Deutschland.
+
 ## Statistik, Archiv und Rekorde
 
 - Titel zählen, sobald sie feststehen (Liga fertig gespielt, Endspiel entschieden), nicht erst nach dem Saisonwechsel. `node tools/test-stats.js` rechnet Tabellen, Bilanzen, Serien, Rekorde und Titel unabhängig aus den rohen Spielen nach.

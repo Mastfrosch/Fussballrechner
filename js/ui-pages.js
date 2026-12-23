@@ -93,7 +93,7 @@
   UI.actions.simCups = function () { FR.simCups(FR.current(FR.state)); UI.render(); };
 
   // ---------- Liga ----------
-  var LEAGUE_TABS = [['tabelle', 'Tabelle & Spieltag'], ['heimaus', 'Heim/Auswärts'], ['hinrueck', 'Hin-/Rückrunde'], ['kreuz', 'Kreuztabelle'], ['verlauf', 'Tabellenverlauf'], ['statistik', 'Statistik'], ['termine', 'Terminierung'], ['ewig', 'Ewige Tabelle'], ['historie', 'Meister & Historie']];
+  var LEAGUE_TABS = [['tabelle', 'Tabelle & Spieltag'], ['heimaus', 'Heim/Auswärts'], ['hinrueck', 'Hin-/Rückrunde'], ['kreuz', 'Kreuztabelle'], ['verlauf', 'Tabellenverlauf'], ['statistik', 'Statistik'], ['termine', 'Terminierung'], ['ewig', 'Ewige Tabelle'], ['karte', 'Karte'], ['historie', 'Meister & Historie']];
   UI.LEAGUE_TAB_KEYS = LEAGUE_TABS.map(function (t) { return t[0]; }).concat(['relegation']);
   // Relegation um die 4. Liga: eigener Reiter bei den Regionalligen, deren Zweite sie spielen
   UI.relTargetOf = function (lid) { return Object.keys(FR.RELEGATION).filter(function (t) { return FR.RELEGATION[t].indexOf(lid) >= 0; })[0] || null; };

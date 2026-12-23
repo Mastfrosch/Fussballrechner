@@ -275,7 +275,7 @@
   };
   UI.go = function (hash) { if (location.hash === hash) UI.render(); else location.hash = hash; };
 
-  var MAIN = [['start', 'Start'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['vereine', 'Vereine'],
+  var MAIN = [['start', 'Start'], ['liga', 'Ligen'], ['pokal', 'Pokale'], ['vereine', 'Vereine'], ['laender', 'Bundesländer'],
     ['archiv', 'Archiv'], ['ansehen', 'Ansehen'], ['abschluss', 'Saisonabschluss']];
 
   function headerHTML(route) {
@@ -304,6 +304,7 @@
           return '<a href="#/pokal/' + encodeURIComponent(st) + ct(st) + '" class="' + (route[1] === st ? 'on' : '') + '">' + esc(st) + '</a>';
         }).join('');
     }
+    if (route[0] === 'laender') sub = '<a href="#/laender" class="' + (route[1] ? '' : 'on') + '">Vergleich</a><span class="sep"></span>' + FR.STATES.map(function (st) { return '<a href="#/laender/' + encodeURIComponent(st) + '" class="' + (route[1] === st ? 'on' : '') + '">' + esc(st) + '</a>'; }).join('');
     var slot = UI.slots && UI.slots.length > 1 && UI.slotName ? '<span class="brand-slot">' + esc(UI.slotName()) + '</span>' : '';
     var canB = UI.nav.pos > 0, canF = UI.nav.pos < UI.nav.list.length - 1;
     return '<div class="top-row"><a class="brand" href="#/menu" title="Hauptmenü"><span class="brand-mark"></span></a>' +

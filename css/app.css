@@ -1291,6 +1291,39 @@ html.bar-light .lk-bar { color: #000; }
 .rep-ch .club-name, .pull-row .club-name, .pairing .club-name, .pairing .club-2l .club-name, .pairing .club-2l .club-name small, .rep-t .club-name, .rec-t .club-name, .quali .club-name, .quali-t .club-name, .rep-row .club-name, .t.top td.team .club-name, .lpw-c b, .card .pairing .club .club-name, .pairing .club-2l .club-name small .lvl, .why-pair .h, .why-pair .a, a.lc .row b.club-name { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
 .t.bil-t td.l { white-space: normal; }
 .rec-card .rec-t tbody tr:last-child td, .rec-card:not(.open) .rec-t td { border-bottom: 0; }
+/* Ligakarte: füllt den Platz unter den Reitern */
+.map-only { height: calc((100vh - 245px) / var(--z, 1)); min-height: 420px; }
+.map-only .map-fit { height: 100%; border-radius: calc(6px * var(--rk)); overflow: hidden; }
+.map-fit { position: relative; }
+.map-only .de-map { width: 100%; height: 100%; }
+.de-map { display: block; }
+.liga-map { touch-action: none; user-select: none; cursor: grab; }
+.liga-map.is-dragging, .liga-map.is-dragging .mk { cursor: grabbing; }
+.mk image { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.55)) drop-shadow(0 0 1px rgba(255,255,255,.7)); transform-box: fill-box; transform-origin: center; transition: transform .12s; }
+.mk:hover image, .mk:focus-visible image { transform: scale(1.35); }
+.map-zoom { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
+.map-zoom button { width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: calc(6px * var(--rk)); background: var(--card); color: var(--ink); font-size: calc(18px * var(--fs)); font-weight: 700; }
+.map-zoom button:hover { background: var(--soft); }
+/* Bundesländer: links Karte, rechts Tabellen */
+.land-grid { display: grid; grid-template-columns: minmax(360px, 560px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.land-main, .land-col { display: grid; gap: 14px; min-width: 0; }
+.land-side { position: sticky; top: 14px; }
+.land-side .note { margin: 0; padding: 0 14px 12px; }
+.land-map { display: block; width: 100%; max-height: calc((100vh - 290px) / var(--z, 1)); padding: 10px; box-sizing: border-box; }
+.land-map path { stroke: var(--card); stroke-width: 1.2; stroke-linejoin: round; }
+.land-map a:hover path, .land-map a:focus-visible path { stroke: var(--accent); stroke-width: 3; }
+.land-map .lbl { pointer-events: none; }
+.land-map text { font-family: var(--font); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.land-t .sep { border-left: 1px solid var(--line); }
+.land-t tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
+.land-kpi { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.land-3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.land-club-map .map-fit, .land-club-map .de-map { border-radius: calc(6px * var(--rk)); width: 100%; overflow: hidden; }
+@media (max-width: 1500px) { .land-3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } .land-club-map { grid-column: 1 / -1; max-width: 640px; } }
+@media (max-width: 1250px) { .land-grid, .land-3 { grid-template-columns: minmax(0, 1fr); } .land-side { position: static; } .land-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1700px) { .mainnav a { padding: 0 5px; } .subnav { flex-wrap: wrap; } .subnav a { padding: 9px 7px; } }
+/* Schmales Fenster: Bereiche in eigener Zeile, damit alle zu sehen sind */
+@media (max-width: 1470px) { .top-row { flex-wrap: wrap; height: auto; padding-top: 8px; row-gap: 0; } .mainnav { order: 9; flex: 1 0 100%; } .mainnav a { height: 38px; padding: 0 10px; } }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

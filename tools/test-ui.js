@@ -1,7 +1,7 @@
 // Oberflächentest ohne Browser: jede Seite als HTML erzeugen und auf Fehler prüfen.
 global.window = { scrollY: 0, scrollTo() {} };
-['../data.js', '../koordinaten.js', '../dfb-2026.js', '../js/historie.js', '../js/titel.js', '../js/start.js', '../js/farben.js', '../js/config.js', '../js/core.js', '../js/schedule.js',
-  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/store.js', '../js/ui-base.js', '../js/ui-sort.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/ui-start.js', '../js/changelog.js', '../js/ui-menu.js'].forEach(f => require(f));
+['../data.js', '../koordinaten.js', '../dfb-2026.js', '../js/historie.js', '../js/titel.js', '../js/umrisse.js', '../js/start.js', '../js/farben.js', '../js/config.js', '../js/core.js', '../js/schedule.js',
+  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/store.js', '../js/ui-base.js', '../js/ui-sort.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/karte.js', '../js/ui-start.js', '../js/changelog.js', '../js/ui-menu.js'].forEach(f => require(f));
 FR.save = function () {};
 FR.initTeams();
 const UI = FR.UI;
@@ -32,13 +32,13 @@ function allPages(tag) {
   const routes = [['start'], ['menu'], ['menu', 'speichern'], ['menu', 'einstellungen'], ['menu', 'neu'], ['vereine'], ['ansehen'], ['abschluss'],
     ['archiv'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'saison', String(s.year), 'RGN']];
   FR.LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
-  FR.LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'termine', 'ewig', 'historie', 'relegation'].forEach(t => routes.push(['liga', l.id, t])));
+  FR.LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'termine', 'ewig', 'karte', 'historie', 'relegation'].forEach(t => routes.push(['liga', l.id, t])));
   routes.push(['pokal', 'fda']);
   ['dfb', 'dfl', 'Bayern', 'Bremen', 'Berlin'].forEach(k => ['runden', 'termine', 'teilnehmer', 'quali', 'sieger', 'finaltag'].forEach(t => routes.push(['pokal', k, t])));
   ['dfb', 'dfl', 'Bayern', 'Berlin'].forEach(k => ['0', '1', '9'].forEach(r => routes.push(['pokal', k, 'runden', r])));
   ['dfb', 'dfl', 'Bayern', 'Bremen'].forEach(k => ['', '0', '3'].forEach(r => routes.push(['pokal', k, 'termine', r])));
   ids.forEach(id => ['uebersicht', 'spiele', 'bilanz', 'rekorde', 'erfolge', 'ansehen'].forEach(t => routes.push(['verein', id, t])));
-  routes.push(['verein', bay, 'bilanz', s.leagues.BL.teams[3]], ['verein', bay, 'gegner', s.leagues.BL.teams[3]], ['ansehen', 'aenderung'], ['ansehen', 'erklaerung'], ['menu', 'wappen']);
+  routes.push(['verein', bay, 'bilanz', s.leagues.BL.teams[3]], ['verein', bay, 'gegner', s.leagues.BL.teams[3]], ['laender'], ['ansehen', 'aenderung'], ['ansehen', 'erklaerung'], ['menu', 'wappen']);
   UI.opts.side = 'home'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'h2'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'all';
   routes.forEach(check);
   ['BL', 'L4NO', 'RGS', 'DFB', 'DFL', 'LP:Bayern', 'LP:Bremen'].forEach(sc => { UI.opts.recScope = sc; check(['archiv', 'rekorde']); });
