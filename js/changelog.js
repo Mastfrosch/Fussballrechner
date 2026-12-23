@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-23', t: '20:04', titel: 'Landespokale: zweite Prüfung', punkte: [
+      'Fünf weitere Siege nachgetragen: SVGO Bremen (1958, 1966, 1975), SG Mülheim-Kärlich (1967) und SV Atlas Delmenhorst (1968)'
+    ] },
     { d: '2026-12-23', t: '19:47', titel: 'Landespokale geprüft, 35 Siege nachgetragen', punkte: [
       'Alle Landespokalsieger mit einer zweiten Quelle verglichen: Die Siegerlisten stimmen',
       '19 Vereine bekommen Siege ihrer Vorgänger gutgeschrieben, z. B. Greifswalder FC (1993–1996), SC Konstanz-Wollmatingen, SpVgg Torgelow Ueckermünde, FC Sparta Bremerhaven, SG Neukirchen / Röllshausen; das zählt auch im Ansehen'

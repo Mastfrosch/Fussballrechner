@@ -56,6 +56,7 @@ const ALIAS = {
   'TSV Verden': 't346', 'Raspo Elmshorn': 't214', 'FC Bremerhaven': 't340', 'SV Mettlach': 't1917',
   'SC Neukirchen': 't1773', 'SpVgg Neckarsulm': 't2009', 'SG Wilmersdorf': 't1309', 'Hastedter TSV': 't326',
   'SpVgg Eintracht Höhr-Grenzhausen': 't1846', 'TSV Osterholz-Tenever': 't1043', 'TuSpo Ziegenhain': 't821', 'Wolfenbütteler SV': 't320',
+  'SGO Bremen': 't1044', 'SSV Mülheim': 't853', 'Roland Delmenhorst': 't131',
   'VfB Gießen': 't182',
   // ausdrücklich nicht derselbe Verein
   'Eintracht Haiger': '', 'Karlsruher FV': '', '1. FC Wolfsburg': '', 'ESC Ulm': '',
@@ -64,10 +65,10 @@ const ALIAS = {
   'Spandauer SV': '', 'SC Wacker 04 Berlin': '', 'FC Germania Friedrichsfeld': '', 'SV Saal a. d. Donau': '', 'ASV Landau': '',
   'SVN Zweibrücken': '', 'VfL Trier': '', 'Polizei SV Bremen': '', 'Wernigeröder SV Rot-Weiß': '',
   'SV Norden-Nordwest': '', 'Sportfreunde Herdorf': '', 'Fortuna Kottenheim': '',
-  'FC Germania Dattenfeld': '', 'TSV Germania Windeck': '', 'SKV Mörfelden': '', 'Olympia Lampertheim': '', 'Roland Delmenhorst': '',
+  'FC Germania Dattenfeld': '', 'TSV Germania Windeck': '', 'SKV Mörfelden': '', 'Olympia Lampertheim': '', 
   'Borussia Hannover': '', 'Friesen Hänigsen': '', 'RSV Würges': '', 'SG Westend Frankfurt': '', 'SpVgg Lindau 1919': '',
   'SpVgg Preußen Hameln': '', 'Magdeburger SV 90 Preußen': '', 'SC 07 Bad Neuenahr': '',
-  'SSV Mülheim': '', 'ESV Lok Cottbus': '', '1. FC Gera 03': '', 'FC 1911 Horchheim': ''
+  'ESV Lok Cottbus': '', '1. FC Gera 03': '', 'FC 1911 Horchheim': ''
 };
 
 const resolve = (name, miss) => {
