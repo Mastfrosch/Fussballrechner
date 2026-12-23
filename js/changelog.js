@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-23', t: '19:39', titel: 'Ligen nach Ansehen, Titel geprüft', punkte: [
+      'Neues Spiel: Alle Vereine sind nach ihrem Ansehen auf die Ligen verteilt, nicht mehr nach den echten Tabellen; der laufende Spielstand bleibt unverändert',
+      'Nationale Titel geprüft: Deutsche Meister, DDR-Meister, DFB-Pokal und FDGB-Pokal stimmen bei allen Vereinen, auch die Punkte im Ansehen'
+    ] },
     { d: '2026-12-23', t: '02:47', titel: 'Nichts mehr abgeschnitten, Erfolge neu', punkte: [
       'Überall: Buchstaben wie g und p sind unten nicht mehr abgeschnitten, lange Vereinsnamen brechen um statt mit „…“ zu enden',
       'Vereinsseite: Erfolge neu gestaltet, Kacheln mit der Gesamtzahl und alle Jahre getrennt nach Rechner und echt; die Titel oben im Kopf sind weg',

@@ -29,7 +29,7 @@ Deine eigene Fußballwelt: Du trägst alle Ergebnisse selbst ein, der Rechner f�
 
 In den Tabellen steht hinter den Vereinen, was sie in der Saison davor erreicht haben: (M) Meister der Bundesliga (spielt damit Champions League, daher kein extra (CL)), (CL) (EL) (ECL) Europapokal, (P) DFB-Pokalsieger (spielt Europa League, wenn er nicht über die Liga in die Champions League kommt), (Auf) Aufsteiger, (Ab) Absteiger; erst ab der zweiten Saison, also nach einer Saison im Rechner. Im DFB-Pokal steht nur (P), im Spielplan der Ligen nichts. Fährt man im Spielplan über ein Spiel, sind die beiden Vereine in der Tabelle hervorgehoben.
 
-Die erste Saison 2026/27 startet aus der realen Platzierung (Tabellen vom Dezember 2026). RB Leipzig und zweite Mannschaften sind nicht dabei, außer SSV Jeddeloh II. Greuther Fürth heißt SpVgg Fürth.
+Die erste Saison 2026/27 ist nach dem Ansehen eingeteilt (echte Geschichte bis 2025/26): Platz 1–20 der Rangliste Bundesliga, 21–40 2. Bundesliga, 41–60 3. Bundesliga, danach je Hälfte die nächsten 18 in die 4. Liga und je Regionalliga die nächsten 16 aus ihren Bundesländern; alle anderen sind Amateure. Das gilt für jedes neue Spiel, ein laufender Spielstand bleibt, wie er ist. RB Leipzig und zweite Mannschaften sind nicht dabei, außer SSV Jeddeloh II. Greuther Fürth heißt SpVgg Fürth.
 
 ## Spielplan und Eintragen
 
