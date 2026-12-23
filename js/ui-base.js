@@ -360,6 +360,8 @@
     var route = UI.route();
     // Einstellungen gibt es nur noch im Hauptmenü
     if (route[0] === 'einstellungen' && globalThis.history) { history.replaceState(null, '', '#/menu/einstellungen'); route = UI.route(); }
+    // „Gegner & Vergleich“ steht jetzt unter der Bilanz: alte Links umleiten
+    if (route[0] === 'verein' && route[2] === 'gegner' && globalThis.history) { history.replaceState(null, '', '#/verein/' + route[1] + '/bilanz' + (route[3] ? '/' + route[3] : '')); route = UI.route(); }
     // ohne Reiter: den zuletzt gewählten nehmen, wenn es ihn hier gibt
     var ok = TAB_OK[route[0]];
     if (ok && route[1] && !route[2] && UI.lastTab[route[0]] && UI.lastTab[route[0]] !== TAB_DEF[route[0]] && ok(route[1], UI.lastTab[route[0]]) && globalThis.history) {
@@ -376,7 +378,8 @@
     var main = document.getElementById('main');
     var menu = route[0] === 'menu';
     document.body.classList.toggle('menu-mode', menu);
-    // Farbe der Leiste oben (aus dem Spielstand)
+    // Aussehen und Farbe der Leiste oben (aus dem Spielstand)
+    if (UI.applyLook) UI.applyLook();
     var bar = UI.barColorHex ? UI.barColorHex() : '';
     if (UI.applyBar && UI.barApplied !== bar) { UI.barApplied = bar; UI.applyBar(); }
     if (UI.titleBar) UI.titleBar();
@@ -510,6 +513,7 @@
       (act === 'nv' ? 'Nach Verlängerung an/aus' : 'Elfmeterschießen eintragen') + '">' + esc(label) + '</button>';
   };
   function rerender() { var y = window.scrollY; UI.render(); window.scrollTo(0, y); }
+  UI.renderKeep = rerender;
   UI.actions.nv = function (b) { var k = koTarget(b.getAttribute('data-k')); k.flag(!k.nv); rerender(); };
   UI.actions.pens = function (b) { UI.penDialog(b.getAttribute('data-k')); };
   UI.penDialog = function (key) {
@@ -562,6 +566,8 @@
       var el = e.target;
       var f = el.getAttribute && el.getAttribute('data-filter');
       if (f && UI.filters[f]) UI.filters[f](el);
+      var k = el.getAttribute && el.getAttribute('data-look');
+      if (k) UI.lookInput(k, el);
     });
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act]');

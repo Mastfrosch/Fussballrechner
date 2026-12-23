@@ -1,4 +1,4 @@
-/* Fußballrechner – Farben (hell, nicht weiß).
+/* Fußballrechner – Farben und Aussehen (Standard hell, nicht weiß; eigene Wahl unter Hauptmenü → Einstellungen).
    Im Stylesheet stehen statt fester Farben Variablen, deren Name die Farbe auf weißem Grund nennt:
      --b-f1f4f8 Fläche, --l-c9d2dd Linie, --t-3d4a5c Schrift, --p-9b1c1c_fdecea Schrift auf einer getönten Fläche,
      --k-green-13 Farbe zu 13 % über der Kachel, --m-222222 / --mt-8a8a8a Fläche und Schrift im Hauptmenü.
@@ -7,11 +7,13 @@
 (function (FR) {
   'use strict';
   var F = FR.farben = {};
-  F.LISTE = [/*LISTE*/'b-9fd0b0', 'b-b9c3cf', 'b-b9c4d2', 'b-c9d1db', 'b-c9d2de', 'b-cfe0f6', 'b-d3dbe6', 'b-dbe3ee', 'b-dbe8f8', 'b-dcefe3', 'b-e1f3e8', 'b-e3e9f0', 'b-e4eefa', 'b-e6eaf0', 'b-e6ebf1', 'b-e6eefc', 'b-e8edf3', 'b-e8f6ef', 'b-e9edf2', 'b-eaf1fa', 'b-eef1f5', 'b-eef2f6', 'b-eef8f1', 'b-f1f4f8', 'b-f3e8fb', 'b-f6f7f9', 'b-f6f8fb', 'b-f8e3a6', 'b-f8fafc', 'b-fbd9b8', 'b-fbeceb', 'b-fbefc7', 'b-fbf1d4', 'b-fbfcfe', 'b-fdd9c2', 'b-fde2e0', 'b-fde3cc', 'b-fde9d6', 'b-fdecea', 'b-ffefc7', 'b-fff1cc', 'b-fff1e0', 'b-fff3e4', 'b-fff4ea', 'b-fff7e6', 'b-fff7ec', 'b-fff7ef', 'b-fffdf2', 'k-f2c200-16', 'k-f2c200-24', 'k-f2c200-28', 'k-f2c200-30', 'k-ff7a00-12', 'k-green-13', 'k-green-14', 'k-green-16', 'k-red-10', 'k-red-11', 'k-red-13', 'k-red-14', 'k-z-cl-13', 'k-z-ecl-13', 'k-z-el-13', 'l-b9c3cf', 'l-b9d8c3', 'l-c3cdd9', 'l-c4ceda', 'l-c9d2dd', 'l-c9d2de', 'l-c9dcf2', 'l-d5dce5', 'l-d5dce6', 'l-dfe5ec', 'l-e3e8ee', 'l-eef1f5', 'l-f1dfa6', 'l-ffd0a3', 'm-000000', 'm-0b0b0b', 'm-0d0d0d', 'm-111111', 'm-121212', 'm-141414', 'm-1b1b1b', 'm-1d1d1d', 'm-1e1e1e', 'm-222222', 'm-242424', 'm-262626', 'm-2c2c2c', 'm-343434', 'm-4a4a4a', 'mt-5a5a5a', 'mt-5f5f5f', 'mt-6d6d6d', 'mt-7a7a7a', 'mt-8a8a8a', 'mt-8f8f8f', 'mt-9a9a9a', 'mt-b5b5b5', 'mt-bdbdbd', 'mt-c9c9c9', 'mt-cfcfcf', 'mt-d1d1d1', 'mt-e8e8e8', 'mt-ececec', 'mt-ffffff', 'p-16643f_green-16', 'p-17673a_dcefe3', 'p-1d4f86_cfe0f6', 'p-1d4f86_dbe8f8', 'p-1f6b3e_e1f3e8', 'p-24578f_e4eefa', 'p-2b4f8a_e6eefc', 'p-3d4a5c_eef1f5', 'p-3d4a5c_eef2f6', 'p-3d4a5c_f6f8fb', 'p-4b5869_f6f7f9', 'p-4b596b_e6eaf0', 'p-4b596b_eef1f5', 'p-5a6778_f6f8fb', 'p-5b3a7a_f3e8fb', 'p-6a7686_eef1f5', 'p-6b4f00_f2c200-28', 'p-6b4f00_f8e3a6', 'p-6b4f00_fbefc7', 'p-7d5d07_fbf1d4', 'p-8a4300_fbd9b8', 'p-8a4300_fde3cc', 'p-8a5a00_fff1cc', 'p-8a5a00_fff7e6', 'p-9a4a00_fde9d6', 'p-9b1c1c_red-10', 'p-9b1c1c_red-13', 'p-9b1c1c_red-14', 'p-9b2c22_fde2e0', 'p-9b2c22_fdecea', 'p-a34e00_fff1e0', 'p-accent_fff4ea', 'p-mute_f1f4f8', 'p-mute_f6f8fb', 'p-red_fdecea', 't-1d3b6e', 't-237a43', 't-3aa66a', 't-3d4a5c', 't-4a5f7a', 't-4b5663', 't-4b596b', 't-6b7684', 't-6b7a8c', 't-7f93b2', 't-8a4300', 't-8e44ad', 't-9a4a00', 't-9aa6b4', 't-a07800', 't-a9b4c2', 't-aab4bf', 't-b02a58', 't-b08800', 't-b5c0cc', 't-b9c2cc', 't-c0392b', 't-c3cbd4', 't-c8d0d8', 't-e06400', 'x-accent', 'x-blue', 'x-green', 'x-red', 'x-z-cl', 'x-z-ecl', 'x-z-el'/*ENDE*/];
+  F.LISTE = [/*LISTE*/'b-9fd0b0', 'b-b9c3cf', 'b-b9c4d2', 'b-c9d1db', 'b-c9d2de', 'b-cfe0f6', 'b-d3dbe6', 'b-dbe3ee', 'b-dbe8f8', 'b-dcefe3', 'b-e1f3e8', 'b-e3e9f0', 'b-e4eefa', 'b-e6eaf0', 'b-e6ebf1', 'b-e6eefc', 'b-e8edf3', 'b-e8f6ef', 'b-e9edf2', 'b-eaf1fa', 'b-eef1f5', 'b-eef2f6', 'b-eef8f1', 'b-f1f4f8', 'b-f3e8fb', 'b-f6f7f9', 'b-f6f8fb', 'b-f8e3a6', 'b-f8fafc', 'b-fbd9b8', 'b-fbeceb', 'b-fbefc7', 'b-fbf1d4', 'b-fbfcfe', 'b-fdd9c2', 'b-fde2e0', 'b-fde3cc', 'b-fde9d6', 'b-fdecea', 'b-ffefc7', 'b-fff1cc', 'b-fff1e0', 'b-fff3e4', 'b-fff4ea', 'b-fff7e6', 'b-fff7ec', 'b-fff7ef', 'b-fffdf2', 'k-f2c200-16', 'k-f2c200-24', 'k-f2c200-28', 'k-f2c200-30', 'k-ff7a00-12', 'k-green-13', 'k-green-14', 'k-green-16', 'k-red-10', 'k-red-11', 'k-red-13', 'k-red-14', 'k-z-cl-13', 'k-z-ecl-13', 'k-z-el-13', 'l-b9c3cf', 'l-b9d8c3', 'l-c3cdd9', 'l-c4ceda', 'l-c9d2dd', 'l-c9d2de', 'l-c9dcf2', 'l-d5dce5', 'l-d5dce6', 'l-dfe5ec', 'l-e3e8ee', 'l-eef1f5', 'l-f1dfa6', 'l-ffd0a3', 'm-000000', 'm-0b0b0b', 'm-0d0d0d', 'm-111111', 'm-121212', 'm-141414', 'm-161616', 'm-1b1b1b', 'm-1d1d1d', 'm-1e1e1e', 'm-222222', 'm-242424', 'm-262626', 'm-2c2c2c', 'm-343434', 'm-4a4a4a', 'mt-5a5a5a', 'mt-5f5f5f', 'mt-6d6d6d', 'mt-7a7a7a', 'mt-8a8a8a', 'mt-8f8f8f', 'mt-9a9a9a', 'mt-b5b5b5', 'mt-bdbdbd', 'mt-c9c9c9', 'mt-cfcfcf', 'mt-d1d1d1', 'mt-e8e8e8', 'mt-ececec', 'mt-ffffff', 'p-16643f_green-16', 'p-17673a_dcefe3', 'p-1d4f86_cfe0f6', 'p-1d4f86_dbe8f8', 'p-1f6b3e_e1f3e8', 'p-24578f_e4eefa', 'p-2b4f8a_e6eefc', 'p-3d4a5c_eef1f5', 'p-3d4a5c_eef2f6', 'p-3d4a5c_f6f8fb', 'p-4b5869_f6f7f9', 'p-4b596b_e6eaf0', 'p-4b596b_eef1f5', 'p-5a6778_f6f8fb', 'p-5b3a7a_f3e8fb', 'p-6a7686_eef1f5', 'p-6b4f00_f2c200-28', 'p-6b4f00_f8e3a6', 'p-6b4f00_fbefc7', 'p-7d5d07_fbf1d4', 'p-8a4300_fbd9b8', 'p-8a4300_fde3cc', 'p-8a5a00_fff1cc', 'p-8a5a00_fff7e6', 'p-9a4a00_fde9d6', 'p-9b1c1c_red-10', 'p-9b1c1c_red-13', 'p-9b1c1c_red-14', 'p-9b2c22_fde2e0', 'p-9b2c22_fdecea', 'p-a34e00_fff1e0', 'p-accent_fff4ea', 'p-mute_f1f4f8', 'p-mute_f6f8fb', 'p-red_fdecea', 't-1d3b6e', 't-237a43', 't-3aa66a', 't-3d4a5c', 't-4a5f7a', 't-4b5663', 't-4b596b', 't-6b7684', 't-6b7a8c', 't-7f93b2', 't-8a4300', 't-8e44ad', 't-9a4a00', 't-9aa6b4', 't-a07800', 't-a9b4c2', 't-aab4bf', 't-b02a58', 't-b08800', 't-b5c0cc', 't-b9c2cc', 't-c0392b', 't-c3cbd4', 't-c8d0d8', 't-e06400', 'x-accent', 'x-blue', 'x-green', 'x-red', 'x-z-cl', 'x-z-ecl', 'x-z-el'/*ENDE*/];
   F.PALETTE = { green: '#1e8a4b', red: '#c33a2c', blue: '#2b6db0', violet: '#7656c2', amber: '#d98a00', accent: '#ff7a00', accent2: '#ffb000',
     navy: '#0e1f33', navy2: '#17324f', navy3: '#22466d', 'z-champ': '#d4a300', 'z-cl': '#2b6db0', 'z-el': '#e06400', 'z-ecl': '#17703f' };
   // bg = Seite, card = Kacheln und Tabellen, bar = Leiste oben, menu = Hauptmenü
-  F.TON = { bg: '#e2e7ed', card: '#f5f7f9', bar: '#f0f3f6', menu: '#e9edf2' };
+  F.FLAECHEN = /*FLAECHEN*/'.card, .btn, .btn:hover, .seg, .field, .t th, .t tbody tr:hover td, .t tr.mark td, .slot-head, .slot-head.k-top, .slot-head.k-reg, .slot-head.k-gleich, .st button, .comp-tag, .lc, .bar, .feed .ic, .club-hero .crest.xl, .chip, .dialog, .koflag, .koflag.need, .t tr.never-down td, .never-key, .t tr.real td, .t tr.grp th, .pt, .pt-tag, .pt-tag.rel, .pt-open, .slot, .row.z-champ, .row.z-gold, .row.z-cl, .row.z-el, .row.z-ecl, .row.z-up, .row.z-rel, .row.z-down, .rep-col .rep-row:nth-child(odd):not(.head), .tile, #main .t tr.hl td, .blk, .blk.on, .blk.next, .cv-bar, .termin-t td.miss, .miss-key, .termin-t th.k-top, .termin-t th.k-reg, .tchip, .tchip.k-top, .tchip.k-reg, .tchip.k-konf, .tchip.k-normal, .tchip.k-gleich, .ha.h, .ha.a, .ha.tri, .ctx, .ctx button:hover, .ctx .seg button, .ctx .ctx-m, .mini-head, .note-area, .why-pull, .why-head, .wbar, .wbar i, .wbar.km i, .rs, .rs-top, .rs-reg, .rs-new, .rs-fair, .rs-gleich, .rs-cap, .rs-swap, .pop, .hpts, .t.hist-top td.hc.first .hpts, .zchip, .zchip.z-up, .zchip.z-mid, .zchip.z-down, .hbar .hb-t, .dfl-entry, .dfl-entry.seeded, .opp-row:hover td, .wdl, .wdl i.d, .quote.q-good, .quote.q-mid, .quote.q-bad, .rep-split, .comp-tag.live, .pk-tab, .pk-cnt, .pk-tab.done .pk-cnt, .pk-tab.bad .pk-cnt, .pk-warn, .pk-slots, .pk-slot, .pk-slot.free span, .pk-slot button:hover, .pk-col-h, .pk, .pk:hover, .pk.on, .pk-m, .lpw, .club-hero.club-hero, .banner.banner, .club-hero.club-hero .badge:not(.gold), .banner.banner .btn:not(.pri), .t.hist.hist tr.sec:not(.real) td, .t.hist.hist tr.sec.real td, .wp-view'/*ENDE*/; // Bereiche mit Kachelfarbe
+  F.NORMAL = { bg: '#e2e7ed', card: '#f5f7f9', bar: '#f0f3f6', menu: '#e9edf2', accent: '#ff7a00' };
+  F.TON = F.NORMAL; // was gerade gilt
 
   function rgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
   function hex(c) { return '#' + c.map(function (v) { return ('0' + Math.max(0, Math.min(255, Math.round(v))).toString(16)).slice(-2); }).join(''); }
@@ -59,8 +61,8 @@
   var isHex = function (x) { return /^[0-9a-f]{6}$/.test(x); };
 
   // Alle Variablen für eine Kachelfarbe; pages = weitere Flächen, auf denen dieselbe Schrift steht
-  function vars(card, others, pal, orig) {
-    var ink = F.ink(card), on = [card].concat(others), v = { ink: ink, card: card };
+  function vars(card, others, pal, own) {
+    var ink = own ? F.readable(own, [card].concat(others), 4.6) : F.ink(card), on = [card].concat(others), v = { ink: ink, card: card };
     var txt = function (c, bgs, min) { return F.readable(c, bgs, min); };
     var bgOf = function (name) {
       if (isHex(name)) return tint(card, ink, '#' + name);
@@ -105,8 +107,60 @@
   }
   // Alle Variablen als CSS (steht fertig im Stylesheet)
   F.css = function () {
-    var c = F.TON;
+    var c = F.NORMAL;
     return block(':root', Object.assign({ bg: c.bg }, vars(c.card, [c.bg], F.PALETTE), menu(c.menu)), ';color-scheme:light');
+  };
+
+  // Schrift auf einer kräftigen Fläche: weiß, sonst fast schwarz
+  F.on = function (bg) { return contrast('#ffffff', bg) >= 3 || contrast('#ffffff', bg) >= contrast('#1b1206', bg) ? '#ffffff' : '#1b1206'; };
+
+  // ---------- Eigenes Aussehen (settings.look) ----------
+  // bg, card, ink, accent, menu: Farben · font: Schriftart · fs: Schriftgröße in % · rk: Ecken · sh: Schatten ·
+  // zeile: Zeilenhöhe der Tabellen · wk: Wappengröße in % · hg: Art des Hintergrunds · bild: wie stark das eigene Bild zu sehen ist
+  F.FONTS = {
+    opensans: ['Open Sans', "'Open Sans', system-ui, sans-serif"], segoe: ['Segoe UI', "'Segoe UI', system-ui, sans-serif"], arial: ['Arial', 'Arial, Helvetica, sans-serif'],
+    verdana: ['Verdana', 'Verdana, Geneva, sans-serif'], tahoma: ['Tahoma', 'Tahoma, Geneva, sans-serif'], trebuchet: ['Trebuchet MS', "'Trebuchet MS', sans-serif"],
+    calibri: ['Calibri', 'Calibri, Carlito, sans-serif'], bahn: ['Bahnschrift', "Bahnschrift, 'DIN Alternate', sans-serif"], georgia: ['Georgia', 'Georgia, serif'],
+    cambria: ['Cambria', 'Cambria, Georgia, serif'], times: ['Times New Roman', "'Times New Roman', Times, serif"], mono: ['Consolas', 'Consolas, monospace']
+  };
+  var okHex = function (x) { return /^#[0-9a-f]{6}$/i.test(x || ''); };
+  F.ton = function (l) {
+    var t = {}; Object.keys(F.NORMAL).forEach(function (k) { t[k] = okHex(l[k]) ? l[k].toLowerCase() : F.NORMAL[k]; });
+    if (!okHex(l.menu) && okHex(l.bg)) t.menu = t.bg;
+    if (okHex(l.card)) t.bar = t.card;
+    return t;
+  };
+  F.build = function (l) {
+    l = l || {};
+    var t = F.ton(l), own = okHex(l.ink) ? l.ink.toLowerCase() : '', out = '', v = {}, k;
+    if (['bg', 'card', 'ink', 'accent', 'menu'].some(function (x) { return okHex(l[x]); })) {
+      var pal = {}; for (k in F.PALETTE) pal[k] = F.PALETTE[k];
+      pal.accent = t.accent; if (t.accent !== F.NORMAL.accent) pal.accent2 = mix(t.accent, '#ffffff', 0.25);
+      var light = function (x) { return lum(F.ink(x)) > 0.5; }, split = light(t.bg) !== light(t.card);
+      var scheme = function (x) { return ';color-scheme:' + (light(x) ? 'dark' : 'light'); };
+      var page = split ? vars(t.bg, [], pal, own) : vars(t.card, [t.bg], pal, own);
+      if (split) page.card = t.card;
+      out += block(':root:root', Object.assign({ bg: t.bg, accent: pal.accent, accent2: pal.accent2,
+        'on-accent': t.accent === F.NORMAL.accent ? '#ffffff' : F.on(pal.accent), 'on-accent2': F.on(pal.accent2) }, page, menu(t.menu)), scheme(split ? t.bg : t.card));
+      // Seite dunkel und Kacheln hell oder umgekehrt: in den Kacheln gilt die andere Schriftfarbe
+      if (split) out += block(':where(' + F.FLAECHEN + ')', vars(t.card, [], pal, own), ';color:var(--ink)' + scheme(t.card));
+    }
+    var num = function (x, lo, hi) { return typeof x === 'number' && x >= lo && x <= hi; };
+    if (F.FONTS[l.font]) v.font = F.FONTS[l.font][1];
+    if (num(l.fs, 80, 125)) v.fs = l.fs / 100;
+    if (num(l.wk, 70, 130)) v.wk = l.wk / 100;
+    if (l.rk === 'eckig') v.rk = 0; else if (l.rk === 'rund') v.rk = 2.2;
+    if (l.sh === 'ohne') v.shadow = 'none'; else if (l.sh === 'stark') v.shadow = '0 2px 4px rgba(15, 30, 50, .14), 0 6px 18px rgba(15, 30, 50, .16)';
+    if (l.zeile === 'eng') v.zeile = '1px'; else if (l.zeile === 'weit') v.zeile = '7px';
+    if (l.hg === 'verlauf') v.hg = 'linear-gradient(160deg, ' + mix(t.bg, '#ffffff', 0.25) + ', ' + t.bg + ' 45%, ' + mix(t.bg, t.accent, 0.22) + ')';
+    else if (l.hg === 'streifen') { var s = mix(t.bg, F.ink(t.bg), 0.045); v.hg = 'repeating-linear-gradient(135deg, ' + s + ' 0 22px, transparent 22px 44px)'; }
+    else if (l.hg === 'rasen') { var g = mix(t.bg, F.ink(t.bg), 0.04); v.hg = 'repeating-linear-gradient(90deg, ' + g + ' 0 120px, transparent 120px 240px)'; }
+    else if (l.hg === 'bild') { var c = rgb(t.bg), a = 1 - (num(l.bild, 10, 50) ? l.bild : 35) / 100, q = 'rgba(' + c.join(',') + ',' + a.toFixed(2) + ')'; v.hg = 'linear-gradient(' + q + ',' + q + '), var(--bild, none)'; }
+    if (Object.keys(v).length) out += block(':root:root', v);
+    // Schrift direkt auf dem Bild: volle Schriftfarbe und ein Schein in der Hintergrundfarbe
+    if (l.hg === 'bild') out += '#main > .page-head, #main > .page-head .sub, #main > .tabs a, #main > .note, .dash-bar b, .dash-bar .note, .lk-page > h2, .lk-page > p{color:var(--ink);text-shadow:' + [1, 2, 3, 5, 8, 12].map(function (n) { return '0 0 ' + n + 'px ' + t.bg; }).join(',') + '}';
+    if (l.streifen) out += ':where(.card .t tbody tr:nth-child(even)) > td{background:var(--soft)}';
+    return out;
   };
 
   // Farbe für Linien und farbige Schrift, die im Skript entsteht

@@ -3,6 +3,12 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-23', t: '02:27', titel: 'Aussehen selbst einstellen', punkte: [
+      'Hauptmenü → Einstellungen → Aussehen: Farben, Hintergrund (auch Verlauf, Muster oder eigenes Bild), Schriftart und -größe, Ecken, Schatten, Zeilenhöhe und Wappengröße, mit Vorschau daneben',
+      'Start: „Ansehen + / −“ öffnet die ganze Liste aller Gewinner und Verlierer, mit Suche und Liga-Auswahl',
+      'Ewige Tabelle Bundesliga: Golden zählt nur noch der Rechner, nicht mehr die echte Geschichte',
+      'Vereinsseite neu geordnet: Übersicht, Spiele, Bilanz (jetzt mit Gegnern und direktem Vergleich), Rekorde & Serien, Erfolge, Ansehen'
+    ] },
     { d: '2026-12-22', t: '23:00', titel: 'Darkmode entfernt, Wappen nachgebessert', punkte: [
       'Der Darkmode und der Umschalter sind weg, es gibt nur noch das helle Aussehen',
       'Rund 100 Wappen nachgebessert: bei Bayer Leverkusen ist das Weiß an den Löwen weg, auch Köln, Bielefeld, Paderborn, Altona 93 und viele runde Wappen sind jetzt sauber',

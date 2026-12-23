@@ -760,12 +760,12 @@
   UI.leagueTabs.ewig = function (season, lid) {
     var rows = FR.eternalTable(lid);
     if (!rows.length) return '<div class="card"><div class="empty">Noch keine Daten.</div></div>';
-    // Bundesliga: wer noch nie abgestiegen ist (in echt und im Rechner), hat eine leicht goldene Zeile
+    // Bundesliga: wer im Rechner noch nie abgestiegen ist, hat eine leicht goldene Zeile
     var never = lid === 'BL' ? FR.blNeverDown() : {};
     var body = rows.map(function (r) {
-      return '<tr' + (never[r.id] ? ' class="never-down" title="Noch nie aus der Bundesliga abgestiegen"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td>' + r.j + '</td><td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td class="tgt">' + UI.tgt(r.tg, r.gt) + '</td><td>' + FR.signed(r.td) + '</td><td class="pts">' + r.pkt + '</td></tr>';
+      return '<tr' + (never[r.id] ? ' class="never-down" title="Im Rechner noch nie aus der Bundesliga abgestiegen"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td>' + r.j + '</td><td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td class="tgt">' + UI.tgt(r.tg, r.gt) + '</td><td>' + FR.signed(r.td) + '</td><td class="pts">' + r.pkt + '</td></tr>';
     }).join('');
-    return '<div class="card narrow"><div class="card-head"><h2>Ewige Tabelle ' + esc(FR.L[lid].name) + '</h2><span class="note">Alle Spielzeiten seit Start, drei Punkte pro Sieg. Die laufende Saison zählt mit.' + (lid === 'BL' ? ' <span class="never-key">Leicht golden</span>: noch nie aus der Bundesliga abgestiegen (seit 1963 in echt und im Rechner).' : '') + '</span></div><div class="card-body flush">' +
+    return '<div class="card narrow"><div class="card-head"><h2>Ewige Tabelle ' + esc(FR.L[lid].name) + '</h2><span class="note">Alle Spielzeiten seit Start, drei Punkte pro Sieg. Die laufende Saison zählt mit.' + (lid === 'BL' ? ' <span class="never-key">Leicht golden</span>: im Rechner noch nie aus der Bundesliga abgestiegen.' : '') + '</span></div><div class="card-body flush">' +
       '<table class="t sums ewig-t"><thead><tr><th>#</th><th class="l">Verein</th><th>Jahre</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th class="tgt" title="Tore und Gegentore">T/GT</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
   };
 

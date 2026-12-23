@@ -548,8 +548,7 @@
   // Ansehen: die größten Gewinner und Verlierer. Ist die Saison fertig gespielt, mit dem Start der nächsten; sonst die
   // Änderung beim letzten Saisonwechsel
   W.repdiff = { title: 'Ansehen + / −', w: 4, dw: 640, render: function (season, n) {
-    var done = season.status === 'closed' || FR.progress(season).done, before = FR.ansehenAt(done ? season.year : season.year - 1), after = done ? FR.ansehenPreview(season) : FR.ansehenAt(season.year);
-    var diffs = FR.TEAM_LIST.map(function (t) { return { id: t.id, a: after[t.id] || 0, d: Math.round((after[t.id] || 0) - (before[t.id] || 0)) }; });
+    var x = UI.repChanges(season);
     var count = n >= 8 ? 20 : 10, cols = n >= 8 ? 2 : 1;
     var half = function (title, cls, list) {
       var out = '';
@@ -558,9 +557,9 @@
       }).join('') + '</div>';
       return out;
     };
-    var up = diffs.filter(function (x) { return x.d > 0; }).sort(function (a, b) { return b.d - a.d; }).slice(0, count), down = diffs.filter(function (x) { return x.d < 0; }).sort(function (a, b) { return a.d - b.d; }).slice(0, count);
-    return card('Ansehen + / − <span class="muted small">' + (done ? 'mit dem Start von ' + FR.seasonName(season.year + 1) : 'durch die Saison ' + FR.seasonName(season.year - 1)) + '</span>',
-      '<div class="card-body flush"><div class="rep-cols c' + (n >= 8 ? 4 : n >= 4 ? 2 : 1) + '">' + half('▲ Gewinner', 'trend-up', up) + half('▼ Verlierer', 'trend-down', down) + '</div></div>');
+    var up = x.up.slice(0, count), down = x.down.slice(0, count);
+    return card('<a href="#/ansehen/aenderung">Ansehen + / −</a> <span class="muted small">' + x.when + '</span>',
+      '<div class="card-body flush"><div class="rep-cols c' + (n >= 8 ? 4 : n >= 4 ? 2 : 1) + '">' + half('▲ Gewinner', 'trend-up', up) + half('▼ Verlierer', 'trend-down', down) + '</div></div>', '<a class="btn small" href="#/ansehen/aenderung">Ganze Liste</a>');
   } };
 
   // Wie viele Einträge und Spalten: nach Breite

@@ -16,7 +16,13 @@ const stats = (h) => { const c = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)
 // Kräftige Fläche (bleibt, wie sie ist) oder helle Tönung (richtet sich nach der Kachel)?
 const solid = (h) => { const s = stats(h); return s.mx - s.mn < 26 ? s.avg < 170 : s.mn < 156; };
 const pale = (h) => F.contrast('#' + h, '#ffffff') < 1.9; // helle Schrift: steht auf dunkler Fläche
+// Stellschrauben: Schriftgröße, Ecken, Schriftart und Wappengröße lassen sich im Aussehen ändern
+css = css.replace(/font-size:\s*([\d.]+)px/g, 'font-size: calc($1px * var(--fs))')
+  .replace(/border-radius:\s*([^;}]+)/g, (q, v) => /calc|var|%/.test(v) ? q : 'border-radius: ' + v.replace(/(\d+)px/g, (z, n) => +n && +n <= 14 ? 'calc(' + n + 'px * var(--rk))' : z));
+const surfaces = [];
 css = css.replace(/([^{}]+)\{([^{}]*)\}/g, (all, sel, body) => {
+  if (/\.crest(?![\w-])/.test(sel)) body = body.replace(/((?:^|;)\s*(?:width|height|flex-basis|flex)\s*:\s*(?:0 0 )?)(\d+)px/g, '$1calc($2px * var(--wk))');
+  all = sel + '{' + body + '}';
   const s = sel.replace(/\/\*[\s\S]*?\*\//g, '').trim();
   if (!s || TOP.test(s) || /^@/.test(s)) return all;
   const isMenu = MENU.test(s);
@@ -31,13 +37,14 @@ css = css.replace(/([^{}]+)\{([^{}]*)\}/g, (all, sel, body) => {
     else if (/^(#fff(fff)?|var\(--card\))$/i.test(v)) bg = 'card';
     else if ((x = /^#[0-9a-f]{3,6}$/i.exec(v))) { if (solid(full(v))) dark = true; else bg = full(v); }
     else if (v === 'var(--soft)') bg = 'f6f8fb';
-    else if (v === 'var(--bg)' && s !== 'body' && s !== '.dv-page') bg = 'eef1f5';
+    else if (v === 'var(--bg)' && s !== 'body' && s !== '.lk-page') bg = 'eef1f5';
     else if ((x = /^color-mix\(in srgb,\s*(?:#([0-9a-f]{6})|var\(--([\w-]+)\))\s+(\d+)%,\s*#fff\)$/i.exec(v))) bg = (x[1] || x[2]) + '-' + x[3];
     else if (/^var\(--accent\)$/.test(v)) { dark = true; acc = 1; }
     else if (/^var\(--accent2\)$/.test(v)) { dark = true; acc = 2; }
     else if (/^(none|transparent|inherit)/.test(v)) { /* nichts */ }
     else if (!/repeating/.test(v)) dark = true;
   });
+  if ((bg || /background[^;]*var\(--card\)/.test(body)) && !isMenu && !/::|:where/.test(s)) surfaces.push(...s.split(/,(?![^(]*\))/).map(x => x.trim()));
   const out = decl.map((d) => {
     const m = /^(\s*(?:\/\*[\s\S]*?\*\/\s*)*)([\w-]+)(\s*:\s*)([\s\S]+)$/.exec(d);
     if (!m) return d;
@@ -57,7 +64,7 @@ css = css.replace(/([^{}]+)\{([^{}]*)\}/g, (all, sel, body) => {
     const isText = prop === 'color' || (prop === 'fill');
     if (/^background/.test(prop)) {
       v = v.replace(/color-mix\(in srgb,\s*(?:#([0-9a-f]{6})|var\(--([\w-]+)\))\s+(\d+)%,\s*#fff\)/gi, (q, a, b, p) => 'var(--k-' + (a || b) + '-' + p + ')');
-      if (/^var\(--bg\)$/.test(v.trim()) && s !== 'body' && s !== '.dv-page') v = 'var(--b-eef1f5)';
+      if (/^var\(--bg\)$/.test(v.trim()) && s !== 'body' && s !== '.lk-page') v = 'var(--b-eef1f5)';
       if (!/linear-gradient\((9|1)/.test(v) || !/navy/.test(v)) v = v.replace(HEX, h => { const x = full(h); return x === 'ffffff' ? 'var(--card)' : solid(x) ? h : 'var(--b-' + x + ')'; });
     } else if (isText) {
       if (acc === 1) return m[1] + prop + m[3] + v.replace(/^#fff$/, 'var(--on-accent)');
@@ -87,7 +94,8 @@ const names = new Set();
 const scan = (t) => { for (const m of t.matchAll(/var\(--((?:b|l|t|k|p|x|m|mt)-[\w-]+)/g)) names.add(m[1]); };
 scan(css); fs.readdirSync(path.join(root, 'js')).filter(f => /^ui-/.test(f)).forEach(f => scan(fs.readFileSync(path.join(root, 'js', f), 'utf8')));
 const list = [...names].sort();
-js = js.replace(/\/\*LISTE\*\/[\s\S]*?\/\*ENDE\*\//, () => '/*LISTE*/' + list.map(n => "'" + n + "'").join(', ') + '/*ENDE*/');
+js = js.replace(/\/\*LISTE\*\/[\s\S]*?\/\*ENDE\*\//, () => '/*LISTE*/' + list.map(n => "'" + n + "'").join(', ') + '/*ENDE*/')
+  .replace(/\/\*FLAECHEN\*\/[\s\S]*?\/\*ENDE\*\//, () => '/*FLAECHEN*/' + JSON.stringify([...new Set(surfaces)].join(', ')).replace(/'/g, "\\'").replace(/^"|"$/g, "'").replace(/\\"/g, '"') + '/*ENDE*/');
 fs.writeFileSync(JS, js);
 eval(js);
 css += A + '\n:root { --on-accent: #ffffff; --on-accent2: #1d1300; }\n' + globalThis.FR.farben.css().replace(/([{;])(?=--|color)/g, '$1\n  ').replace(/}$/, ';\n}\n');

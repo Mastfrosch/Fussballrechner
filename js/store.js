@@ -141,6 +141,9 @@
       return FR.backup('Automatisch beim Öffnen');
     });
   };
+  // eigenes Hintergrundbild: liegt neben dem Spielstand, nicht darin (sonst würde jede Sicherung groß)
+  FR.saveImage = function (blob) { return idb('readwrite', function (os) { return blob ? os.put(blob, 'bild') : os.delete('bild'); }); };
+  FR.loadImage = function () { return readRaw('bild').catch(function () { return null; }); };
   function readRaw(key) { return idb('readonly', function (os) { return os.get(key); }); }
   FR.readBackup = function (key) {
     return readRaw(key).then(function (d) {
