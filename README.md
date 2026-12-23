@@ -124,7 +124,7 @@ Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regiona
 
 ## Bundesländer und Karten
 
-- Bundesländer (zwischen Vereine und Archiv): Vergleich aller Länder mit Vereinen je Liga, Titeln (Meister, DFB-Pokal, DFL-Pokal; Gesamt, Im Rechner oder In echt; ohne Landespokale), stärkstem Verein, Ansehen und den Ligaspielen der gewählten Saison. Die Karte färbt die Länder nach dem gewählten Wert.
+- Bundesländer (zwischen Vereine und Archiv): Vergleich aller Länder mit Vereinen je Liga, Titeln (Meister, DFB-Pokal, DFL-Pokal; Gesamt, Im Rechner oder In echt; ohne Landespokale), stärkstem Verein, Ansehen und den Ligaspielen der gewählten Saison. Die Karte färbt die Länder nach dem gewählten Wert; ein Klick auf ein Land zeigt rechts statt „Stärkster Verein“ seine Top 10 nach Ansehen.
 - Seite je Land: Vereine in den Ligen, Titel je Verein (im Osten auch DDR-Meister und FDGB-Pokal, sie zählen nicht zu den Meistertiteln), Bilanz gegen die anderen Länder aus allen Ligaspielen im Rechner (`FR.stateStats`, `FR.stateDuels` in `js/karte.js`).
 - Reiter Karte in jeder Liga: Wappen am Standort (`koordinaten.js`), Umrisse aus `js/umrisse.js`. Regionalligen zeigen ihr Gebiet, die 4. Ligen ihre Hälfte, sonst ganz Deutschland.
 

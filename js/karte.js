@@ -183,17 +183,19 @@
   };
   var METRICS = [['n', 'Vereine in den Ligen'], ['BL', 'Bundesligisten'], ['dm', 'Deutsche Meister'], ['dfb', 'DFB-Pokalsiege'], ['dfl', 'DFL-Pokalsiege'], ['rep', 'Ansehen']];
   var LABEL_AT = { Brandenburg: [13.6, 51.75], Berlin: [13.4, 52.5], Niedersachsen: [9.3, 52.75], Bremen: [8.75, 53.12], Hamburg: [10.02, 53.55], 'Schleswig-Holstein': [9.7, 54.25], 'Rheinland-Pfalz': [7.4, 49.95], Saarland: [6.95, 49.38], Hessen: [9.0, 50.6], 'Mecklenburg-Vorpommern': [12.6, 53.75], 'Sachsen-Anhalt': [11.7, 51.95], Bayern: [11.4, 48.9], 'Baden-Württemberg': [9.05, 48.55], 'Nordrhein-Westfalen': [7.55, 51.5], Sachsen: [13.3, 51.05], 'Thüringen': [11.0, 50.9] };
-  // Länder je dunkler, desto höher der Wert; Klick öffnet das Land
+  // Länder je dunkler, desto höher der Wert; Klick wählt das Land aus (rechts seine Top 10 nach Ansehen)
   function valueMap(rows, metric, on) {
     var feats = features(null), px = projection(feats, 560, 700, 8), max = Math.max.apply(null, rows.map(function (r) { return r[metric]; })) || 1, mix = FR.farben.mix;
     var small = { Berlin: 1, Bremen: 1, Hamburg: 1, Saarland: 1 };
     var byName = {}; rows.forEach(function (r) { byName[r.st] = r; });
     // Stadtstaaten zuletzt, damit sie über dem Land drumherum liegen
     feats = feats.slice().sort(function (a, b) { return (small[a.properties.name] || 0) - (small[b.properties.name] || 0); });
+    // das gewählte Land davor, damit sein Rand ganz zu sehen ist (die Stadtstaaten bleiben obenauf)
+    if (on && !small[on]) feats.sort(function (a, b) { var r = function (f) { var n = f.properties.name; return small[n] ? 2 : n === on ? 1 : 0; }; return r(a) - r(b); });
     var shape = '', text = '';
     feats.forEach(function (f) {
       var s = f.properties.name, v = byName[s][metric], t = v / max, q = px(LABEL_AT[s][0], LABEL_AT[s][1]);
-      shape += '<a href="#/laender/' + encodeURIComponent(s) + '" class="' + (on === s ? 'on' : '') + '" aria-label="' + esc(s + ': ' + FR.fmt(v)) + '"><title>' + esc(s + ': ' + FR.fmt(v)) + '</title><path fill="' + mix('#e3edf8', '#0f3f78', Math.pow(t, 0.7)) + '" d="' + pathOf(f, px) + '"/></a>';
+      shape += '<a href="#/laender" data-act="landPick" data-v="' + esc(s) + '" class="' + (on === s ? 'on' : '') + '" aria-label="' + esc(s + ': ' + FR.fmt(v)) + '"><title>' + esc(s + ': ' + FR.fmt(v)) + '</title><path fill="' + mix('#e3edf8', '#0f3f78', Math.pow(t, 0.7)) + '" d="' + pathOf(f, px) + '"/></a>';
       text += '<text x="' + q[0].toFixed(1) + '" y="' + q[1].toFixed(1) + '" fill="' + (Math.pow(t, 0.7) > 0.45 ? '#ffffff' : '#10233a') + '" font-size="' + (small[s] ? 12 : metric === 'rep' ? 15 : 20) + '">' + (metric === 'rep' ? Math.round(v / 1000) + 'k' : FR.fmt(v)) + '</text>';
     });
     return '<svg class="land-map" viewBox="0 0 560 700" role="group" aria-label="Deutschlandkarte"><g>' + shape + '</g><g class="lbl">' + text + '</g></svg>';
@@ -201,6 +203,18 @@
   function seg(act, list, val) { return '<span class="seg">' + list.map(function (x) { return '<button data-act="' + act + '" data-v="' + x[0] + '" class="' + (x[0] === val ? 'on' : '') + '" aria-pressed="' + (x[0] === val) + '">' + x[1] + '</button>'; }).join('') + '</span>'; }
   UI.actions.landScope = function (b) { UI.opts.landScope = b.getAttribute('data-v'); UI.renderKeep(); };
   UI.actions.landMetric = function (el) { UI.opts.landMetric = el.value; UI.renderKeep(); };
+  UI.actions.landPick = function (b, e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var v = b.getAttribute('data-v'); UI.opts.landPick = UI.opts.landPick === v ? '' : v; UI.renderKeep();
+  };
+  // Die zehn Vereine eines Landes mit dem meisten Ansehen, auch Amateure
+  function top10(season, st) {
+    var rep = FR.ansehenAt(season.year);
+    var ids = FR.TEAM_LIST.filter(function (t) { return t.bl === st; }).map(function (t) { return t.id; }).sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); }).slice(0, 10);
+    return '<div class="card"><div class="card-head"><h2>Stärkste Vereine</h2><span class="note">' + esc(st) + ' · Top 10 nach Ansehen</span><span class="grow"></span><button class="btn small" data-act="landPick" data-v="' + esc(st) + '" title="Auswahl aufheben" aria-label="Auswahl aufheben">✕</button></div><div class="card-body flush"><table class="t"><thead><tr><th>#</th><th class="l">Verein</th><th class="l">Liga</th><th>Ansehen</th></tr></thead><tbody>' + ids.map(function (id, i) {
+      var l = FR.leagueOf(season, id);
+      return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(id) + '</td><td class="l">' + (l ? esc(FR.L[l].name) : 'Amateure') + '</td><td class="num" data-sort="' + Math.round(rep[id] || 0) + '"><b>' + FR.fmt(rep[id] || 0) + '</b></td></tr>'; }).join('') + '</tbody></table></div><a class="btn land-open" href="#/laender/' + encodeURIComponent(st) + '">' + esc(st) + ' öffnen</a></div>';
+  }
   function landLink(s) { return '<a href="#/laender/' + encodeURIComponent(s) + '"><b>' + esc(s) + '</b></a>'; }
   function cell(v, cls) { return '<td class="num' + (cls || '') + '">' + (v ? FR.fmt(v) : '<span class="muted">–</span>') + '</td>'; }
   function ppg(r) { return r.sp ? ((r.s * 3 + r.u) / r.sp).toFixed(2).replace('.', ',') : '–'; }
@@ -211,18 +225,18 @@
     return st ? landPage(season, st) : overview(season);
   };
   function overview(season) {
-    var sc = scope(), rows = FR.stateStats(season, sc), metric = UI.opts.landMetric || 'n';
+    var sc = scope(), rows = FR.stateStats(season, sc), metric = UI.opts.landMetric || 'n', pick = FR.STATES.indexOf(UI.opts.landPick) >= 0 ? UI.opts.landPick : '';
     var list = rows.slice().sort(function (a, b) { return b.n - a.n || b.BL - a.BL || b.rep - a.rep; }), sum = {};
     ['n', 'BL', 'BL2', 'BL3', 'L4', 'RG', 'dm', 'dfb', 'dfl'].forEach(function (k) { sum[k] = rows.reduce(function (a, r) { return a + r[k]; }, 0); });
     var t1 = '<div class="card"><div class="card-head"><h2>Vergleich</h2><span class="note">Vereine in den Ligen ' + season.name + ' und Titel</span><span class="grow"></span>' + seg('landScope', SCOPES, sc) + '</div><div class="card-body flush"><table class="t land-t"><thead><tr><th class="l">Bundesland</th>' +
-      GROUPS.map(function (g) { return '<th title="' + g[2] + '">' + g[1] + '</th>'; }).join('') + '<th>Vereine</th><th class="sep">Meister</th><th>DFB-Pokal</th><th>DFL-Pokal</th><th class="l sep">Stärkster Verein</th><th>Ansehen</th></tr></thead><tbody>' + list.map(function (r) {
-        return '<tr><td class="l">' + landLink(r.st) + '</td>' + GROUPS.map(function (g) { return cell(r[g[0]]); }).join('') + '<td class="num"><b>' + r.n + '</b></td>' + cell(r.dm, ' sep') + cell(r.dfb) + cell(r.dfl) + '<td class="l sep team">' + (r.top ? UI.club(r.top) : '–') + '</td><td class="num" data-sort="' + Math.round(r.rep) + '">' + FR.fmt(r.rep) + '</td></tr>';
-      }).join('') + '</tbody><tfoot><tr><td class="l">Gesamt</td>' + GROUPS.map(function (g) { return '<td class="num">' + sum[g[0]] + '</td>'; }).join('') + '<td class="num">' + sum.n + '</td><td class="num sep">' + sum.dm + '</td><td class="num">' + sum.dfb + '</td><td class="num">' + sum.dfl + '</td><td class="sep"></td><td></td></tr></tfoot></table></div></div>';
+      GROUPS.map(function (g) { return '<th title="' + g[2] + '">' + g[1] + '</th>'; }).join('') + '<th>Vereine</th><th class="sep">Meister</th><th>DFB-Pokal</th><th>DFL-Pokal</th>' + (pick ? '' : '<th class="l sep">Stärkster Verein</th>') + '<th' + (pick ? ' class="sep"' : '') + '>Ansehen</th></tr></thead><tbody>' + list.map(function (r) {
+        return '<tr' + (r.st === pick ? ' class="mark"' : '') + '><td class="l">' + landLink(r.st) + '</td>' + GROUPS.map(function (g) { return cell(r[g[0]]); }).join('') + '<td class="num"><b>' + r.n + '</b></td>' + cell(r.dm, ' sep') + cell(r.dfb) + cell(r.dfl) + (pick ? '' : '<td class="l sep team">' + (r.top ? UI.club(r.top) : '–') + '</td>') + '<td class="num' + (pick ? ' sep' : '') + '" data-sort="' + Math.round(r.rep) + '">' + FR.fmt(r.rep) + '</td></tr>';
+      }).join('') + '</tbody><tfoot><tr><td class="l">Gesamt</td>' + GROUPS.map(function (g) { return '<td class="num">' + sum[g[0]] + '</td>'; }).join('') + '<td class="num">' + sum.n + '</td><td class="num sep">' + sum.dm + '</td><td class="num">' + sum.dfb + '</td><td class="num">' + sum.dfl + '</td>' + (pick ? '' : '<td class="sep"></td>') + '<td' + (pick ? ' class="sep"' : '') + '></td></tr></tfoot></table></div></div>';
     var perf = rows.slice().sort(function (a, b) { return (b.sp ? (b.s * 3 + b.u) / b.sp : -1) - (a.sp ? (a.s * 3 + a.u) / a.sp : -1) || b.sp - a.sp; });
     var t2 = '<div class="card"><div class="card-head"><h2>Ligaspiele ' + season.name + '</h2><span class="note">Alle Ligen zusammen, sortiert nach Punkten je Spiel</span></div><div class="card-body flush">' + (!rows.some(function (r) { return r.sp; }) ? '<div class="empty">In dieser Saison ist noch kein Ligaspiel gespielt.</div>' : '<table class="t"><thead><tr><th>#</th><th class="l">Bundesland</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>T/GT</th><th>Diff</th><th>Pkt je Spiel</th></tr></thead><tbody>' + perf.map(function (r, i) {
       return '<tr><td class="pos">' + (r.sp ? i + 1 : '–') + '</td><td class="l">' + landLink(r.st) + '</td><td class="num">' + r.sp + '</td><td class="num">' + r.s + '</td><td class="num">' + r.u + '</td><td class="num">' + r.nl + '</td><td class="num">' + UI.tgt(r.tg, r.gt) + '</td>' + diff(r.tg - r.gt) + '<td class="num"><b>' + ppg(r) + '</b></td></tr>'; }).join('') + '</tbody></table>') + '</div></div>';
     return '<div class="page-head"><h1>Bundesländer</h1><span class="sub">' + season.name + '</span></div><div class="land-grid"><div class="card land-side"><div class="card-head"><h2>Karte</h2><span class="grow"></span><select class="field" data-act-change="landMetric" aria-label="Was die Karte zeigt">' +
-      METRICS.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === metric ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' + valueMap(rows, metric) + '<p class="note">Je dunkler, desto mehr. Klick auf ein Land öffnet es.</p></div><div class="land-main">' + t1 + t2 + '</div></div>';
+      METRICS.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === metric ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' + valueMap(rows, metric, pick) + '<p class="note">Je dunkler, desto mehr. Klick auf ein Land zeigt rechts seine Top 10 nach Ansehen.</p></div><div class="land-main">' + (pick ? '<div class="land-top">' + t1 + top10(season, pick) + '</div>' : t1) + t2 + '</div></div>';
   }
   function landPage(season, st) {
     var sc = scope(), rows = FR.stateStats(season, sc), me = rows.filter(function (r) { return r.st === st; })[0], rep = FR.ansehenAt(season.year);

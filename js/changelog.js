@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-23', t: '20:38', titel: 'Bundesländer: Top 10 je Land', punkte: [
+      'Klick auf ein Bundesland in der Karte zeigt rechts seine zehn Vereine mit dem meisten Ansehen, mit Liga',
+      'Nochmal klicken oder ✕ hebt die Auswahl auf; die Seite des Landes öffnet sich über den Namen in der Tabelle, die Leiste oben oder den Knopf unter der Liste'
+    ] },
     { d: '2026-12-23', t: '20:19', titel: 'Bundesländer und Ligakarten', punkte: [
       'Neu zwischen Vereine und Archiv: Bundesländer, mit Vergleich aller 16 Länder (Vereine je Liga, Meister, DFB-Pokal, DFL-Pokal, stärkster Verein, Ansehen, Ligaspiele der Saison)',
       'Karte dazu: Wert auswählen, Klick auf ein Land öffnet es',
