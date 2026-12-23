@@ -162,26 +162,7 @@
     FR.titleSplit().forEach(function (r) { var x = by[FR.team(r.id).bl]; if (!x) return; var t = titlesOf(r, sc || 'all'); x.dm += t.dm; x.dfb += t.dfb; x.dfl += t.dfl; });
     return FR.STATES.map(function (s) { return by[s]; });
   };
-  // Duelle der Länder: alle Ligaspiele im Rechner zwischen Vereinen verschiedener Bundesländer
-  function duelsOf(season) {
-    var out = {};
-    var add = function (a, b, x, y) { var k = a + '|' + b, d = out[k] || (out[k] = [0, 0, 0, 0, 0]); d[x > y ? 0 : x === y ? 1 : 2]++; d[3] += x; d[4] += y; };
-    FR.LEAGUES.forEach(function (l) { FR.leagueGames(season, l.id).forEach(function (g) {
-      var a = FR.team(g.h).bl, b = FR.team(g.a).bl;
-      if (g.hg == null || a === b) return;
-      add(a, b, g.hg, g.ag); add(b, a, g.ag, g.hg);
-    }); });
-    return out;
-  }
-  FR.stateDuels = function (st) {
-    var sum = {};
-    FR.state.seasons.forEach(function (s) {
-      var d = s.status === 'closed' ? FR.perm('landduell:' + s.year, function () { return duelsOf(s); }) : duelsOf(s);
-      FR.STATES.forEach(function (o) { var x = d[st + '|' + o]; if (x) { var t = sum[o] || (sum[o] = [0, 0, 0, 0, 0]); x.forEach(function (v, i) { t[i] += v; }); } });
-    });
-    return Object.keys(sum).map(function (o) { var t = sum[o]; return { st: o, sp: t[0] + t[1] + t[2], s: t[0], u: t[1], n: t[2], tg: t[3], gt: t[4] }; }).sort(function (a, b) { return b.sp - a.sp || a.st.localeCompare(b.st, 'de'); });
-  };
-  var METRICS = [['n', 'Vereine in den Ligen'], ['BL', 'Bundesligisten'], ['dm', 'Deutsche Meister'], ['dfb', 'DFB-Pokalsiege'], ['dfl', 'DFL-Pokalsiege'], ['rep', 'Ansehen']];
+  var METRICS = [['n', 'Vereine in den Ligen'], ['BL', 'Bundesligisten'], ['dm', 'Deutsche Meister'], ['dfb', 'DFB-Pokalsiege'], ['dfl', 'DFL-Pokalsiege'], ['rep', 'Ansehen aller Vereine']];
   var LABEL_AT = { Brandenburg: [13.6, 51.75], Berlin: [13.4, 52.5], Niedersachsen: [9.3, 52.75], Bremen: [8.75, 53.12], Hamburg: [10.02, 53.55], 'Schleswig-Holstein': [9.7, 54.25], 'Rheinland-Pfalz': [7.4, 49.95], Saarland: [6.95, 49.38], Hessen: [9.0, 50.6], 'Mecklenburg-Vorpommern': [12.6, 53.75], 'Sachsen-Anhalt': [11.7, 51.95], Bayern: [11.4, 48.9], 'Baden-Württemberg': [9.05, 48.55], 'Nordrhein-Westfalen': [7.55, 51.5], Sachsen: [13.3, 51.05], 'Thüringen': [11.0, 50.9] };
   // Länder je dunkler, desto höher der Wert; Klick wählt das Land aus (rechts seine Top 10 nach Ansehen)
   function valueMap(rows, metric, on) {
@@ -225,13 +206,13 @@
     return st ? landPage(season, st) : overview(season);
   };
   function overview(season) {
-    var sc = scope(), rows = FR.stateStats(season, sc), metric = UI.opts.landMetric || 'n', pick = FR.STATES.indexOf(UI.opts.landPick) >= 0 ? UI.opts.landPick : '';
+    var sc = scope(), rows = FR.stateStats(season, sc), rep = FR.ansehenAt(season.year), metric = UI.opts.landMetric || 'n', pick = FR.STATES.indexOf(UI.opts.landPick) >= 0 ? UI.opts.landPick : '';
     var list = rows.slice().sort(function (a, b) { return b.n - a.n || b.BL - a.BL || b.rep - a.rep; }), sum = {};
     ['n', 'BL', 'BL2', 'BL3', 'L4', 'RG', 'dm', 'dfb', 'dfl'].forEach(function (k) { sum[k] = rows.reduce(function (a, r) { return a + r[k]; }, 0); });
     var t1 = '<div class="card"><div class="card-head"><h2>Vergleich</h2><span class="note">Vereine in den Ligen ' + season.name + ' und Titel</span><span class="grow"></span>' + seg('landScope', SCOPES, sc) + '</div><div class="card-body flush"><table class="t land-t"><thead><tr><th class="l">Bundesland</th>' +
-      GROUPS.map(function (g) { return '<th title="' + g[2] + '">' + g[1] + '</th>'; }).join('') + '<th>Vereine</th><th class="sep">Meister</th><th>DFB-Pokal</th><th>DFL-Pokal</th>' + (pick ? '' : '<th class="l sep">Stärkster Verein</th>') + '<th' + (pick ? ' class="sep"' : '') + '>Ansehen</th></tr></thead><tbody>' + list.map(function (r) {
-        return '<tr' + (r.st === pick ? ' class="mark"' : '') + '><td class="l">' + landLink(r.st) + '</td>' + GROUPS.map(function (g) { return cell(r[g[0]]); }).join('') + '<td class="num"><b>' + r.n + '</b></td>' + cell(r.dm, ' sep') + cell(r.dfb) + cell(r.dfl) + (pick ? '' : '<td class="l sep team">' + (r.top ? UI.club(r.top) : '–') + '</td>') + '<td class="num' + (pick ? ' sep' : '') + '" data-sort="' + Math.round(r.rep) + '">' + FR.fmt(r.rep) + '</td></tr>';
-      }).join('') + '</tbody><tfoot><tr><td class="l">Gesamt</td>' + GROUPS.map(function (g) { return '<td class="num">' + sum[g[0]] + '</td>'; }).join('') + '<td class="num">' + sum.n + '</td><td class="num sep">' + sum.dm + '</td><td class="num">' + sum.dfb + '</td><td class="num">' + sum.dfl + '</td>' + (pick ? '' : '<td class="sep"></td>') + '<td' + (pick ? ' class="sep"' : '') + '></td></tr></tfoot></table></div></div>';
+      GROUPS.map(function (g) { return '<th title="' + g[2] + '">' + g[1] + '</th>'; }).join('') + '<th>Vereine</th><th class="sep">Meister</th><th>DFB-Pokal</th><th>DFL-Pokal</th>' + (pick ? '' : '<th class="l sep">Stärkster Verein</th><th title="Ansehen dieses Vereins">Ansehen</th>') + '</tr></thead><tbody>' + list.map(function (r) {
+        return '<tr' + (r.st === pick ? ' class="mark"' : '') + '><td class="l">' + landLink(r.st) + '</td>' + GROUPS.map(function (g) { return cell(r[g[0]]); }).join('') + '<td class="num"><b>' + r.n + '</b></td>' + cell(r.dm, ' sep') + cell(r.dfb) + cell(r.dfl) + (pick ? '' : '<td class="l sep team">' + (r.top ? UI.club(r.top) : '–') + '</td><td class="num" data-sort="' + Math.round(rep[r.top] || 0) + '">' + FR.fmt(rep[r.top] || 0) + '</td>') + '</tr>';
+      }).join('') + '</tbody><tfoot><tr><td class="l">Gesamt</td>' + GROUPS.map(function (g) { return '<td class="num">' + sum[g[0]] + '</td>'; }).join('') + '<td class="num">' + sum.n + '</td><td class="num sep">' + sum.dm + '</td><td class="num">' + sum.dfb + '</td><td class="num">' + sum.dfl + '</td>' + (pick ? '' : '<td class="sep"></td><td></td>') + '</tr></tfoot></table></div></div>';
     var perf = rows.slice().sort(function (a, b) { return (b.sp ? (b.s * 3 + b.u) / b.sp : -1) - (a.sp ? (a.s * 3 + a.u) / a.sp : -1) || b.sp - a.sp; });
     var t2 = '<div class="card"><div class="card-head"><h2>Ligaspiele ' + season.name + '</h2><span class="note">Alle Ligen zusammen, sortiert nach Punkten je Spiel</span></div><div class="card-body flush">' + (!rows.some(function (r) { return r.sp; }) ? '<div class="empty">In dieser Saison ist noch kein Ligaspiel gespielt.</div>' : '<table class="t"><thead><tr><th>#</th><th class="l">Bundesland</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>T/GT</th><th>Diff</th><th>Pkt je Spiel</th></tr></thead><tbody>' + perf.map(function (r, i) {
       return '<tr><td class="pos">' + (r.sp ? i + 1 : '–') + '</td><td class="l">' + landLink(r.st) + '</td><td class="num">' + r.sp + '</td><td class="num">' + r.s + '</td><td class="num">' + r.u + '</td><td class="num">' + r.nl + '</td><td class="num">' + UI.tgt(r.tg, r.gt) + '</td>' + diff(r.tg - r.gt) + '<td class="num"><b>' + ppg(r) + '</b></td></tr>'; }).join('') + '</tbody></table>') + '</div></div>';
@@ -251,14 +232,11 @@
     var titles = FR.titleSplit().filter(function (x) { return FR.team(x.id).bl === st; }).map(function (x) { var t = titlesOf(x, sc); t.id = x.id; t.old = sc === 'calc' ? 0 : x.real.ddr; t.fdgb = sc === 'calc' ? 0 : x.real.fdgb; return t; })
       .filter(function (t) { return t.dm + t.dfb + t.dfl + t.old + t.fdgb; }).sort(function (a, b) { return b.dm - a.dm || b.dfb - a.dfb || b.dfl - a.dfl || b.old - a.old || b.fdgb - a.fdgb; });
     var ddr = titles.some(function (t) { return t.old || t.fdgb; });
-    var duels = FR.stateDuels(st);
     return '<div class="page-head"><h1>' + esc(st) + '</h1><span class="sub">' + season.name + '</span><span class="grow"></span><a class="btn" href="#/laender">Alle Bundesländer</a></div>' +
-      '<div class="kpi land-kpi">' + kpi('n', 'Vereine in den Ligen') + kpi('BL', 'Bundesligisten') + kpi('dm', 'Deutsche Meister') + kpi('dfb', 'DFB-Pokalsiege') + kpi('dfl', 'DFL-Pokalsiege') + kpi('rep', 'Ansehen') + '</div>' +
+      '<div class="kpi land-kpi">' + kpi('n', 'Vereine in den Ligen') + kpi('BL', 'Bundesligisten') + kpi('dm', 'Deutsche Meister') + kpi('dfb', 'DFB-Pokalsiege') + kpi('dfl', 'DFL-Pokalsiege') + kpi('rep', 'Ansehen aller Vereine') + '</div>' +
       '<div class="land-3"><div class="card"><div class="card-head"><h2>Vereine in den Ligen</h2></div><div class="card-body flush">' + (ids.length ? '<table class="t"><thead><tr><th>Platz</th><th class="l">Verein</th><th>Sp</th><th>Pkt</th><th>Ansehen</th></tr></thead><tbody>' + leagues + '</tbody></table>' : '<div class="empty">In dieser Saison kein Verein in den Ligen.</div>') + '</div></div>' +
       '<div class="land-col"><div class="card"><div class="card-head"><h2>Titel</h2><span class="grow"></span>' + seg('landScope', SCOPES, sc) + '</div><div class="card-body flush">' + (titles.length ? '<table class="t"><thead><tr><th class="l">Verein</th><th>Meister</th><th>DFB-Pokal</th><th>DFL-Pokal</th>' + (ddr ? '<th>DDR-Meister</th><th>FDGB-Pokal</th>' : '') + '</tr></thead><tbody>' + titles.map(function (t) {
-        return '<tr><td class="l team">' + UI.club(t.id) + '</td>' + cell(t.dm) + cell(t.dfb) + cell(t.dfl) + (ddr ? cell(t.old) + cell(t.fdgb) : '') + '</tr>'; }).join('') + '</tbody></table>' : '<div class="empty">Noch kein Titel.</div>') + '</div></div>' +
-      '<div class="card"><div class="card-head"><h2>Gegen andere Bundesländer</h2><span class="note">Alle Ligaspiele im Rechner</span></div><div class="card-body flush">' + (duels.length ? '<table class="t"><thead><tr><th class="l">Bundesland</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>T/GT</th><th>Diff</th><th>Pkt je Spiel</th></tr></thead><tbody>' + duels.map(function (r) {
-        return '<tr><td class="l">' + landLink(r.st) + '</td><td class="num">' + r.sp + '</td><td class="num">' + r.s + '</td><td class="num">' + r.u + '</td><td class="num">' + r.n + '</td><td class="num">' + UI.tgt(r.tg, r.gt) + '</td>' + diff(r.tg - r.gt) + '<td class="num"><b>' + ppg(r) + '</b></td></tr>'; }).join('') + '</tbody></table>' : '<div class="empty">Noch kein Spiel gespielt.</div>') + '</div></div></div>' +
+        return '<tr><td class="l team">' + UI.club(t.id) + '</td>' + cell(t.dm) + cell(t.dfb) + cell(t.dfl) + (ddr ? cell(t.old) + cell(t.fdgb) : '') + '</tr>'; }).join('') + '</tbody></table>' : '<div class="empty">Noch kein Titel.</div>') + '</div></div></div>' +
       '<div class="card land-club-map">' + UI.clubMap(ids, st, [st]) + '</div></div>';
   }
 })(globalThis.FR = globalThis.FR || {});

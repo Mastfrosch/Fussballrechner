@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-23', t: '20:44', titel: 'Zahlen mittig, Bundesländer aufgeräumt', punkte: [
+      'In allen Tabellen stehen die Zahlen mittig unter ihrer Überschrift',
+      'Bundesländer: neben „Stärkster Verein“ steht jetzt das Ansehen dieses Vereins (vorher die Summe aller Vereine des Landes)',
+      'Bundesländer: „Gegen andere Bundesländer“ entfernt'
+    ] },
     { d: '2026-12-23', t: '20:38', titel: 'Bundesländer: Top 10 je Land', punkte: [
       'Klick auf ein Bundesland in der Karte zeigt rechts seine zehn Vereine mit dem meisten Ansehen, mit Liga',
       'Nochmal klicken oder ✕ hebt die Auswahl auf; die Seite des Landes öffnet sich über den Namen in der Tabelle, die Leiste oben oder den Knopf unter der Liste'
