@@ -53,9 +53,8 @@
   // Kurzname für enge Spalten
   FR.shortName = function (id) {
     var n = FR.nameOf(id);
-    var s = n.replace(/^(1\.\s)?(FC|SV|VfB|VfL|TSV|SC|FSV|SSV|SpVgg|BSC|TuS|SG|BSV|SGV|DSC|KSV|MSV|VfR|FV|TSG|SSV)\s/, '')
+    return n.replace(/^(1\.\s)?(FC|SV|VfB|VfL|TSV|SC|FSV|SSV|SpVgg|BSC|TuS|SG|BSV|SGV|DSC|KSV|MSV|VfR|FV|TSG|SSV)\s/, '')
       .replace(/^\d{2}\s/, '').replace(/\s(0\d|\d{2}|\d{4})$/, '').replace(/^Borussia Mönchengladbach$/, "M'gladbach");
-    return s.length > 22 ? s.slice(0, 21) + '…' : s;
   };
 
   // ---------- Saisonname ----------

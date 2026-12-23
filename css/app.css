@@ -115,7 +115,7 @@ html.bar-light .subnav .sep { background: rgba(0,0,0,.2); }
 .crest.xl { width: calc(88px * var(--wk)); height: calc(88px * var(--wk)); flex-basis: calc(88px * var(--wk)); }
 .club { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; }
 .club:hover .club-name { color: var(--x-blue); }
-.club-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.club-name { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Tabellen */
 table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -257,7 +257,7 @@ td.pair { width: 62%; }
 .pairing .pc { display: flex; flex-direction: column; align-items: center; min-width: 48px; }
 .pairing .pc b { font-size: calc(15px * var(--fs)); font-variant-numeric: tabular-nums; }
 .pairing .pc small { font-size: calc(11px * var(--fs)); color: var(--mute); white-space: nowrap; }
-.pairing .club-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pairing .club-name { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Tabelle links, Spieltag rechts, beide gleich groß */
 .twin { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
@@ -282,7 +282,7 @@ td.pair { width: 62%; }
 .t td.small { font-size: calc(12px * var(--fs)); }
 .t.top td.team { width: 100%; max-width: 0; }
 .t.top td.team .club { max-width: 100%; }
-.t.top .club-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t.top .club-name { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 
 /* n.V. / i.E. über dem Ergebnis im Pokal und im Rückspiel der Relegation */
 .koflag { height: 15px; padding: 0 6px; border: 1px solid var(--l-d5dce5); border-radius: calc(8px * var(--rk)); background: var(--card); color: var(--t-9aa6b4); font: inherit; font-size: calc(10px * var(--fs)); font-weight: 700; line-height: 13px; cursor: pointer; white-space: nowrap; }
@@ -833,7 +833,7 @@ body.dash-dragging { cursor: grabbing; }
 .mini-game { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: calc(13px * var(--fs)); }
 .mini-game .h, .mini-game .a { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .mini-game .h { justify-content: flex-end; }
-.mini-game .club-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.mini-game .club-name { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .mini-game .crest { width: calc(20px * var(--wk)); height: calc(20px * var(--wk)); flex: none; }
 .mini-game b { min-width: 36px; text-align: center; font-variant-numeric: tabular-nums; }
 .note-area { display: block; width: 100%; min-height: 160px; box-sizing: border-box; padding: 12px 14px; border: 0; border-radius: 0 0 var(--r) var(--r); outline: none; resize: none; background: var(--b-fffdf2); color: var(--ink); font: inherit; font-size: calc(14px * var(--fs)); line-height: 1.5; }
@@ -844,7 +844,7 @@ body.dash-dragging { cursor: grabbing; }
 .kpi-strip.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kpi-strip > div { display: flex; flex-direction: column; min-width: 0; }
 .kpi-strip b { font-size: calc(16px * var(--fs)); line-height: 1.2; }
-.kpi-strip span { font-size: calc(11px * var(--fs)); color: var(--mute); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kpi-strip span { min-width: 0; font-size: calc(11px * var(--fs)); color: var(--mute); font-weight: 700; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 /* Warum so terminiert? */
 .why-card .card-head select.field { width: auto; min-width: 170px; }
 .why-grid { display: grid; grid-template-columns: 330px minmax(0, 1fr); }
@@ -856,7 +856,7 @@ body.dash-dragging { cursor: grabbing; }
 .why-leg .lg-a::before { background: #7f93b2; } .why-leg .lg-s::before { background: #3aa66a; }
 .pull-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) 110px 28px; align-items: center; gap: 6px; padding: 2px 0; font-size: calc(12px * var(--fs)); }
 .pull-row .crest { width: calc(18px * var(--wk)); height: calc(18px * var(--wk)); }
-.pull-row .club-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.pull-row .club-name { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .pull-row .bars { display: flex; flex-direction: column; gap: 2px; }
 .pull-row .bars i { display: block; height: 5px; border-radius: calc(3px * var(--rk)); min-width: 2px; }
 .pull-row .bars i.a { background: #7f93b2; } .pull-row .bars i.s { background: #3aa66a; }
@@ -865,7 +865,7 @@ body.dash-dragging { cursor: grabbing; }
 .why-row { display: grid; grid-template-columns: minmax(260px, 1.3fr) 150px 150px minmax(0, 2fr); align-items: center; gap: 12px; padding: 6px 14px; border-bottom: 1px solid var(--line); font-size: calc(12.5px * var(--fs)); }
 .why-head { font-size: calc(11px * var(--fs)); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--p-mute_f6f8fb); background: var(--soft); }
 .why-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; font-weight: 700; }
-.why-pair .h, .why-pair .a { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.why-pair .h, .why-pair .a { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; }
 .why-pair .h { justify-content: flex-end; }
 .why-pair .crest { width: calc(20px * var(--wk)); height: calc(20px * var(--wk)); flex: none; }
 .why-pair .vs { color: var(--mute); }
@@ -918,7 +918,7 @@ body.dash-dragging { cursor: grabbing; }
 .t.hist-top td.hc { overflow: hidden; }
 .hplace { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
 .hplace .club { min-width: 0; }
-.hplace .club-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hplace .club-name { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 .hpts { flex: none; font-size: calc(12px * var(--fs)); font-weight: 700; color: var(--p-mute_f1f4f8); background: var(--b-f1f4f8); border-radius: calc(10px * var(--rk)); padding: 1px 7px; }
 .t.hist-top td.hc.first .hpts { background: var(--k-f2c200-28); color: var(--p-6b4f00_f2c200-28); }
 
@@ -1004,7 +1004,7 @@ body.dash-dragging { cursor: grabbing; }
 .rep-top .card-head .rep-rank { margin-left: 10px; padding: 2px 10px; border-radius: calc(12px * var(--rk)); background: var(--navy2); color: #fff; font-weight: 800; font-size: calc(13px * var(--fs)); }
 .rep-split { display: flex; height: 34px; border-radius: calc(8px * var(--rk)); overflow: hidden; background: var(--b-e8edf3); }
 .rep-split i { display: flex; align-items: center; justify-content: center; height: 100%; min-width: 2px; }
-.rep-split i span { color: #fff; font-style: normal; font-weight: 800; font-size: calc(12px * var(--fs)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
+.rep-split i span { min-width: 0; color: #fff; font-style: normal; font-weight: 800; font-size: calc(12px * var(--fs)); white-space: nowrap; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; padding: 0 6px; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
 .rep-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; font-size: calc(13px * var(--fs)); }
 .rep-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .rep-legend > span > i { width: 12px; height: 12px; border-radius: calc(3px * var(--rk)); display: inline-block; }
@@ -1022,7 +1022,7 @@ body.dash-dragging { cursor: grabbing; }
 /* Start, Ligen: Tordifferenz vor den Punkten; kleinere Kachel: engere Zeilen, 4 + 4 bleiben */
 .lc .row .dif { margin-left: auto; min-width: 34px; text-align: right; font-size: calc(12px * var(--fs)); color: var(--mute); font-variant-numeric: tabular-nums; }
 .lc .row .dif + .num { margin-left: 0; min-width: 26px; text-align: right; }
-.lc .row .club-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc .row .club-name { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 /* Rekorde: nur der Rekord, ein Klick zeigt die Top 10 */
 .rec-card { cursor: pointer; }
 .rec-card:not(.open) .rec-t tbody tr:nth-child(n+2) { display: none; }
@@ -1038,8 +1038,8 @@ body.dash-dragging { cursor: grabbing; }
 .pairing .club-name { min-width: 0; }
 .fm-nav .fm-item.main { gap: 6px; }
 .legend .nt .muted { white-space: nowrap; }
-.game .home, .game .away { min-width: 0; max-width: 100%; overflow: hidden; }
-.pairing .ph, .pairing .pa { overflow: hidden; }
+.game .home, .game .away { min-width: 0; max-width: 100%; overflow-x: clip; }
+.pairing .ph, .pairing .pa { overflow-x: clip; }
 
 /* Startseite: Größe der ganzen Seite; Ligen als Pyramide (5 oben, 4 Regionalligen darunter), kompakte Zeilen */
 .dash-size { display: inline-flex; align-items: center; gap: 6px; }
@@ -1090,7 +1090,7 @@ body.dash-dragging { cursor: grabbing; }
 .pk-slot.free span { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--b-e3e9f0); }
 .pk-slot button { border: 0; background: transparent; font-size: calc(20px * var(--fs)); line-height: 1; color: var(--mute); padding: 4px 6px; border-radius: calc(5px * var(--rk)); } .pk-slot button:hover { background: var(--b-fdecea); color: var(--p-red_fdecea); }
 .pk-n { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
-.pk-n b, .pk-n small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pk-n small { color: var(--mute); font-size: calc(12px * var(--fs)); }
+.pk-n b, .pk-n small { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; } .pk-n small { color: var(--mute); font-size: calc(12px * var(--fs)); }
 .pk-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 14px; } .pk-tools .field { width: 260px; }
 .pk-cols { display: grid; gap: 12px; padding: 0 14px 14px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .pk-cols.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pk-cols.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1111,8 +1111,8 @@ body.dash-dragging { cursor: grabbing; }
 .cup-card .cup-still { flex: 1 1 auto; }
 .cup-card { display: flex; flex-direction: column; } .cup-card > .card-body { flex: 1 1 auto; }
 /* lange Namen mit Zeilen darunter: mit … kürzen statt abschneiden */
-.pairing .club-2l .club-name, .game .club-2l .club-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pairing .club-2l .club-name small, .game .club-2l .club-name small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.pairing .club-2l .club-name, .game .club-2l .club-name { min-width: 0; display: block; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
+.pairing .club-2l .club-name small, .game .club-2l .club-name small { min-width: 0; display: block; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; }
 /* Start: Ansehen + / − */
 .rep-cols.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .rep-row .rd { width: 62px; flex: none; text-align: right; font-size: calc(13px * var(--fs)); font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -1126,12 +1126,12 @@ body.dash-dragging { cursor: grabbing; }
 .lp-wins { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
 .lpw { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 9px 12px 10px; background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); color: var(--ink); }
 .lpw:hover { box-shadow: 0 0 0 2px var(--accent) inset, var(--shadow); }
-.lpw h3 { font-size: calc(13.5px * var(--fs)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lpw h3 { min-width: 0; font-size: calc(13.5px * var(--fs)); overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 .lpw-r { display: flex; justify-content: space-between; gap: 6px; font-size: calc(12px * var(--fs)); color: var(--mute); white-space: nowrap; }
 .lpw .bar { margin: 0; }
 .lpw-c, .lpw-left { display: flex; align-items: center; gap: 8px; height: 34px; margin-top: 3px; min-width: 0; }
 .lpw-c span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.lpw-c small { font-size: calc(10.5px * var(--fs)); color: var(--mute); } .lpw-c b { font-size: calc(12.5px * var(--fs)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lpw-c small { font-size: calc(10.5px * var(--fs)); color: var(--mute); } .lpw-c b { min-width: 0; font-size: calc(12.5px * var(--fs)); overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 .lpw-c.win small { color: var(--t-a07800); font-weight: 700; }
 .lpw-left { gap: 2px; justify-content: space-between; } .lpw-left .crest { width: calc(18px * var(--wk)); height: calc(18px * var(--wk)); flex-basis: calc(18px * var(--wk)); }
 .w2.fixed > .w-in > .kpi-strip { display: grid; }
@@ -1183,7 +1183,7 @@ img.crest.g-bg, .club-hero img.crest.xl.g-bg.g-bg { box-sizing: border-box; padd
 .wp-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .fm .wp-row { display: grid; grid-template-columns: minmax(0, 1fr) 290px; align-items: center; gap: 18px; padding: 6px 0; border-bottom: 1px solid var(--m-1e1e1e); content-visibility: auto; contain-intrinsic-size: auto 61px; }
 .fm .wp-head { font-size: calc(12px * var(--fs)); font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--mt-9a9a9a); content-visibility: visible; }
-.wp-name { min-width: 0; } .wp-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wp-name { min-width: 0; } .wp-name b { min-width: 0; display: block; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 .fm .wp-name small { font-size: calc(12px * var(--fs)); color: var(--mt-8f8f8f); }
 .wp-side { display: flex; align-items: center; gap: 12px; }
 .wp-view { background: var(--card); display: flex; align-items: center; gap: 10px; padding: 4px 10px; border-radius: calc(8px * var(--rk)); border: 1px solid rgba(128, 128, 128, .35); }
@@ -1226,25 +1226,71 @@ html.bar-light .lk-bar { color: #000; }
 .lk-more p { margin: 0 0 10px; }
 .lk-more > * { vertical-align: middle; }
 @media (max-width: 1180px) { .fm-look .fm-stage { flex-direction: column; } .lk-view { order: -1; position: static; margin: 20px 0 0; width: 100%; box-sizing: border-box; flex: none; } .fm-look .fm-left { padding-top: 0; } }
-/* Erfolge: Titel, Anzahl, Saisons */
-.ers { display: grid; gap: 14px; max-width: 1100px; margin: 0 auto; }
-.ers-t { table-layout: fixed; }
-.ers-t td:first-child { width: 260px; font-weight: 700; white-space: normal; }
-.ers-t td.num { width: 60px; }
+/* Erfolge: oben Kacheln je Titel, darunter Rechner und echt nebeneinander mit den Jahren */
+.ers { display: grid; gap: 16px; }
+.er-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.er-tile { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-left: 5px solid var(--l-c9d2dd); }
+.er-tile.gold { border-left-color: #e0ab00; }
+.er-tile > b { font-size: calc(30px * var(--fs)); line-height: 1.1; min-width: 1.2em; text-align: center; font-variant-numeric: tabular-nums; }
+.er-tile > span { font-weight: 700; min-width: 0; }
+.er-tile small { display: block; font-size: calc(12px * var(--fs)); font-weight: 400; color: var(--mute); }
+.er-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .er-sides { grid-template-columns: minmax(0, 1fr); } }
+.er-row { display: flex; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.er-row:last-child { border-bottom: 0; }
+.er-row > div { min-width: 0; }
+.er-n { flex: none; min-width: 34px; height: 34px; padding: 0 6px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 17px; background: var(--b-e8edf3); font-weight: 800; }
+.er-row.gold .er-n { background: #f2c200; color: #1b1206; }
+.er-row.fin b { color: var(--mute); }
+.er-ys { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.er-y { padding: 2px 8px; border-radius: calc(5px * var(--rk)); background: var(--b-eef2f6); font-size: calc(12.5px * var(--fs)); font-variant-numeric: tabular-nums; }
+.er-y small { color: var(--mute); }
 /* Ansehen + / −: ganze Liste */
 .rep-ch-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); align-items: start; }
 .rep-ch td.team { width: 48%; max-width: 0; }
 .rep-ch .club { max-width: 100%; }
-.rep-ch .club-name { overflow: hidden; text-overflow: ellipsis; }
+.rep-ch .club-name { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; }
 .card-head h3 > a { color: inherit; }
 .card-head h3 > a:hover { text-decoration: underline; }
 .opp-l { display: grid; gap: 14px; align-content: start; min-width: 0; }
-.opp-l .card.narrow { max-width: none; width: 100%; box-sizing: border-box; }
+.opp-l .opp-list { max-height: clamp(260px, 38vh, 460px); }
+.opp-cmp { scroll-margin: 14px; min-width: 0; }
 .opp-r { min-width: 0; }
-.opp-r > .card { position: sticky; top: 66px; max-height: calc(100vh - 80px); overflow-y: auto; }
-@media (max-width: 1250px) { .opp-r { order: -1; } .opp-r > .card { position: static; max-height: 460px; } }
+.opp-r .card.narrow { max-width: none; }
 .lk-x[hidden] { display: none; }
 .card-head .note { margin-top: 0; margin-bottom: 0; }
+/* Rekorde: eine Zeile je Rekord, alle untereinander, Spalten überall gleich */
+.rec-list { max-width: 1400px; margin: 0 auto; }
+.rec-card { display: grid; grid-template-columns: 300px minmax(0, 1fr) 90px; align-items: start; gap: 0 14px; padding: 6px 16px; border-bottom: 1px solid var(--line); }
+.rec-card:last-child { border-bottom: 0; }
+.rec-card:hover, .rec-card.open { background: var(--b-f6f8fb); }
+.rec-card h3 { font-size: calc(14px * var(--fs)); padding: 9px 0; }
+.rec-card .rec-more { padding: 10px 0; text-align: right; white-space: nowrap; }
+.rec-card .empty { padding: 9px 0; text-align: left; }
+.rec-t { table-layout: fixed; }
+.rec-t td { height: 32px; }
+.rec-t tbody tr:hover td { background: transparent; }
+.rec-t td.pos { width: 44px; }
+.rec-t td.team, .rec-t td.pair { width: auto; max-width: none; }
+.rec-t td.rec-i { width: 290px; }
+.rec-t td.num { width: 110px; }
+.rec-t.tally th:not(.l), .rec-t.tally td:not(.l):not(.pos) { width: 80px; }
+.rec-t.tally th:first-child { width: 44px; }
+.rec-card:not(.open) .rec-t.tally thead { display: table-header-group; }
+@media (max-width: 1300px) { .rec-card { grid-template-columns: minmax(0, 1fr) 90px; } .rec-card .rec-b { grid-column: 1 / -1; grid-row: 2; } .rec-t td.rec-i { width: 250px; } }
+/* Rangliste: so breit wie ihr Inhalt, ohne Schieberegler */
+.rep-wide { width: max-content; min-width: min(100%, 1300px); max-width: 100%; margin: 0 auto; }
+/* Saisonabschluss: Namen immer ganz, Spalten so breit wie nötig */
+.pt { max-width: 620px; }
+.pt-body { display: flex; justify-content: space-between; }
+.pt-col { flex: 1 1 auto; min-width: 0; }
+.pt.am .pt-col { flex: 1; }
+.pt-row { height: auto; min-height: 27px; }
+.pt-row .club-name, .pk-n b { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+/* Lange Namen brechen um, statt gekürzt zu werden */
+.rep-ch .club-name, .pull-row .club-name, .pairing .club-name, .pairing .club-2l .club-name, .pairing .club-2l .club-name small, .rep-t .club-name, .rec-t .club-name, .quali .club-name, .quali-t .club-name, .rep-row .club-name, .t.top td.team .club-name, .lpw-c b, .card .pairing .club .club-name, .pairing .club-2l .club-name small .lvl, .why-pair .h, .why-pair .a, a.lc .row b.club-name { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.t.bil-t td.l { white-space: normal; }
+.rec-card .rec-t tbody tr:last-child td, .rec-card:not(.open) .rec-t td { border-bottom: 0; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

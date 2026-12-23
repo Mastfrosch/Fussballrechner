@@ -3,6 +3,14 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-23', t: '02:47', titel: 'Nichts mehr abgeschnitten, Erfolge neu', punkte: [
+      'Überall: Buchstaben wie g und p sind unten nicht mehr abgeschnitten, lange Vereinsnamen brechen um statt mit „…“ zu enden',
+      'Vereinsseite: Erfolge neu gestaltet, Kacheln mit der Gesamtzahl und alle Jahre getrennt nach Rechner und echt; die Titel oben im Kopf sind weg',
+      'Vereinsseite, Bilanz: links alle Gegner und darunter der direkte Vergleich, rechts die Bilanz nach Wettbewerb',
+      'Saisonabschluss: Übersicht steht über der Auswahl der Aufsteiger, kein Landespokal mehr bei den Vereinen, Pokalsieger beginnen mit DFB- und DFL-Pokal',
+      'Archiv, Rekorde: alle Rekorde untereinander mit vollen Namen',
+      'Ansehen, Rangliste: breit genug, kein Schieberegler mehr'
+    ] },
     { d: '2026-12-23', t: '02:27', titel: 'Aussehen selbst einstellen', punkte: [
       'Hauptmenü → Einstellungen → Aussehen: Farben, Hintergrund (auch Verlauf, Muster oder eigenes Bild), Schriftart und -größe, Ecken, Schatten, Zeilenhöhe und Wappengröße, mit Vorschau daneben',
       'Start: „Ansehen + / −“ öffnet die ganze Liste aller Gewinner und Verlierer, mit Suche und Liga-Auswahl',
