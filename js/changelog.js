@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '03:25', titel: 'DFB-Pokal: Töpfe nach der Vorsaison', punkte: [
+      'Im Amateurtopf sind jetzt Platz 13 bis 20 der 2. Bundesliga, Platz 1 bis 8 der 3. Bundesliga und die 16 aus den Landespokalen, alles nach der Vorsaison',
+      'Die laufende Saison wird beim Öffnen berichtigt, in allen Spielen der 1. Runde ohne Ergebnis'
+    ] },
     { d: '2026-12-24', t: '03:21', titel: 'Vereinsinfo Ansehen: Landespokal', punkte: [
       'Die Spalte Landespokal ist in der Zusammensetzung immer zu sehen, auch wenn der Verein nur die 1. Runde erreicht hat (0 Punkte) oder ein Freilos hatte'
     ] },

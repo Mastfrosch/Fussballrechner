@@ -80,6 +80,10 @@ for (let k = 0; k < N; k++) {
     if (f.size !== 64 || r1.size !== 64) fails.push(s.name + ' DFB Teilnehmer ' + f.size + ' / ' + r1.size);
     // dazu alle 40 der Vorsaison (auch die Absteiger) und die besten 8 der 3. Bundesliga
     if (k > 0) ['BL', 'BL2', 'BL3'].forEach(l => FR.table(st.seasons[k - 1], l).slice(0, l === 'BL3' ? 8 : 20).forEach(r => { if (!f.has(r.id)) fails.push(s.name + ' DFB ohne ' + FR.nameOf(r.id) + ' (Vorsaison ' + l + ', Platz ' + r.pl + ')'); }));
+    // Amateurtopf (Heimteams der 1. Runde): Platz 13-20 der 2. und 1-8 der 3. Bundesliga der Vorsaison, dazu 16 über die Landespokale
+    if (k > 0) { const am = new Set(s.cups.dfb.rounds[0].ties.map(t => t.h)), pv = st.seasons[k - 1];
+      const soll = FR.table(pv, 'BL2').slice(12).concat(FR.table(pv, 'BL3').slice(0, 8)).map(r => r.id), pro = FR.table(pv, 'BL').concat(FR.table(pv, 'BL2').slice(0, 12)).map(r => r.id);
+      if (soll.some(id => !am.has(id)) || pro.some(id => am.has(id)) || am.size !== 32) fails.push(s.name + ' DFB Töpfe falsch'); }
     if (k === 0) window.FR_DFB_2627.ids.forEach(id => { if (!f.has(id)) fails.push('DFB 2026/27 ohne ' + FR.nameOf(id)); });
     else ['BL', 'BL2'].forEach(l => s.leagues[l].teams.forEach(id => { if (!f.has(id) || !r1.has(id)) fails.push(s.name + ' DFB ohne ' + FR.nameOf(id) + ' (' + l + ')'); })); }
   const plan = FR.transitionPlan(s);

@@ -255,9 +255,18 @@
   // DFB-Pokal: stärkste Vereine nach Liga, bei gleicher Liga nach Ansehen
   FR.dfbSort = function (season, teams, rep) {
     rep = rep || FR.ansehenAt(season.year);
-    return teams.slice().sort(function (a, b) {
-      return FR.levelOf(season, a) - FR.levelOf(season, b) || (rep[b] || 0) - (rep[a] || 0);
-    });
+    // nach der Vorsaison: Ligahöhe, dann Platz; vor der ersten Saison im Rechner das echte 2025/26. Wer dort nicht in einer
+    // Liga bis zur 3. stand, kommt danach, nach Ansehen
+    var prev = FR.state.seasons.filter(function (x) { return x.year === season.year - 1; })[0], pl = {};
+    if (prev) FR.LEAGUES.forEach(function (l) { if (l.level <= 3) FR.table(prev, l.id).forEach(function (r) { pl[r.id] = l.level * 100 + r.pl; }); });
+    else {
+      var H = (globalThis.window || globalThis).FR_HIST;
+      teams.forEach(function (id) {
+        var h = H && (H.rows[id] || []).filter(function (r) { return r[0] === season.year - 1; })[0];
+        if (h && h[1] <= 3) pl[id] = h[1] * 100 + h[2];
+      });
+    }
+    return teams.slice().sort(function (a, b) { return (pl[a] || 999) - (pl[b] || 999) || (rep[b] || 0) - (rep[a] || 0); });
   };
   // Töpfe der 1. Runde: Profitopf (die besten 32) und Amateurtopf, aus der echten Auslosung, sonst neu berechnet
   FR.dfbPots = function (season, cup) {
@@ -586,12 +595,13 @@
   };
 
   // Laufende Saison auf das richtige Teilnehmerfeld bringen: Wer nicht hineingehört, macht in der 1. Runde Platz für den, der
-  // fehlt. Nur in Spielen ohne Ergebnis und solange die 2. Runde nicht gelost ist. cup.f: 2 = Feld stimmt, 1 = zum Teil.
+  // fehlt. Nur in Spielen ohne Ergebnis und solange die 2. Runde nicht gelost cup.f: 3 = Feld und Töpfe stimmen, 1 = zum Teil
+  // (2 = Feld stimmt, Töpfe noch nach der neuen Liga).
   FR.fixDfbField = function (season, prev) {
     var cup = season.cups.dfb;
-    if (!cup || cup.f === 2 || season.status === 'closed' || cup.rounds.length !== 1) return 0;
+    if (!cup || cup.f === 3 || season.status === 'closed' || cup.rounds.length !== 1) return 0;
     var rep = FR.ansehenAt(season.year), want = FR.dfbField(season, prev, rep), ties = cup.rounds[0].ties, n = 0;
-    var missing = FR.dfbSort(season, want.filter(function (id) { return cup.teams.indexOf(id) < 0; }), rep), need = missing.length;
+    var missing = FR.dfbSort(season, want.filter(function (id) { return cup.teams.indexOf(id) < 0; }), rep);
     cup.teams.filter(function (id) { return want.indexOf(id) < 0; }).forEach(function (out) {
       var t = ties.filter(function (x) { return x.h === out || x.a === out; })[0];
       if (!missing.length || !t || t.hg != null || t.ag != null) return;
@@ -600,7 +610,17 @@
       cup.teams[cup.teams.indexOf(out)] = id;
       n++;
     });
-    if (n === need) cup.f = 2; else if (n) cup.f = 1;
+    // Töpfe: wer im falschen steht, tauscht mit einem Verein aus dem anderen (im Spiel steht der Amateurtopf vorn)
+    var pro = {}, wrongAm = [], wrongPro = [];
+    FR.dfbSort(season, cup.teams, rep).slice(0, cup.teams.length / 2).forEach(function (id) { pro[id] = 1; });
+    var bad = function () { return ties.filter(function (t) { return pro[t.h] || !pro[t.a]; }).length; };
+    ties.forEach(function (t) {
+      if (t.hg != null || t.ag != null) return;
+      if (pro[t.h]) wrongAm.push(t);
+      if (!pro[t.a]) wrongPro.push(t);
+    });
+    for (var k = 0; k < Math.min(wrongAm.length, wrongPro.length); k++) { var x = wrongAm[k].h; wrongAm[k].h = wrongPro[k].a; wrongPro[k].a = x; n++; }
+    if (!missing.length && !bad()) cup.f = 3; else if (n) cup.f = cup.f || 1;
     // ist noch gar nichts gespielt, die Anstoßzeiten mit den neuen Paarungen verteilen
     if (n && ties.every(function (t) { return t.hg == null && t.ag == null; })) FR.timeCupRound(cup, cup.rounds[0].name, ties, rep, 0);
     return n;
@@ -609,7 +629,7 @@
   FR.setupCups = function (season, prev, rep, cal) {
     cal = cal || FR.buildCalendar();
     var dfbTeams = FR.dfbField(season, prev, rep);
-    season.cups.dfb = { key: 'dfb', name: 'DFB-Pokal', f: 2, teams: dfbTeams, names: DFB_ROUNDS.slice(),
+    season.cups.dfb = { key: 'dfb', name: 'DFB-Pokal', f: 3, teams: dfbTeams, names: DFB_ROUNDS.slice(),
       weeks: cal.dfb.slice(), rounds: [] };
     season.cups.dfb.rounds.push(FR.drawRound(season, season.cups.dfb, dfbTeams, 0));
     if (cal.dfl && cal.dfl.length === DFL_ROUNDS.length) {
