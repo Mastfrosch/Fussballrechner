@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '01:08', titel: 'Pokale: kein Sprung ins Finale mehr', punkte: [
+      'Ist das Halbfinale entschieden, wird das Finale wie bisher gleich ausgelost, aber die Seite bleibt beim Halbfinale stehen; das gilt für alle Pokale',
+      'Der Knopf „Zum Finale“ führt weiter, sobald es feststeht'
+    ] },
     { d: '2026-12-24', t: '00:11', titel: '10 Slots für Spielstände', punkte: [
       'Speichern & Laden hat jetzt 10 Slots; der laufende wird ständig überschrieben, die anderen bleiben, wie sie sind',
       '„Separat speichern“ legt eine Kopie mit eigenem Namen in einen freien Slot, du spielst im bisherigen weiter',

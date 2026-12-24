@@ -397,13 +397,13 @@
     FR.cupList(season).forEach(function (cup) {
       var n = cup.rounds.length, last = cup.rounds[n - 1];
       if (!last) return;
-      if (last.name === 'Halbfinale' && FR.cupRoundDone(last)) { FR.drawNext(season, cup.key); FR.autoFinal = { key: cup.key, ri: n }; any = true; return; }
+      if (last.name === 'Halbfinale' && FR.cupRoundDone(last)) { FR.drawNext(season, cup.key); any = true; return; }
       if (last.name !== 'Finale' || n < 2 || cup.rounds[n - 2].name !== 'Halbfinale') return;
       var fin = last.ties[0], hf = cup.rounds[n - 2];
       if (!fin || fin.hg != null || fin.ag != null) return;
       if (!FR.cupRoundDone(hf)) { cup.rounds.pop(); any = true; return; }
       var w = FR.cupEntrants(cup, n - 1);
-      if (w.indexOf(fin.h) < 0 || w.indexOf(fin.a) < 0) { cup.rounds[n - 1] = FR.drawRound(season, cup, w, n - 1); FR.autoFinal = { key: cup.key, ri: n - 1 }; any = true; }
+      if (w.indexOf(fin.h) < 0 || w.indexOf(fin.a) < 0) { cup.rounds[n - 1] = FR.drawRound(season, cup, w, n - 1); any = true; }
     });
     FR.timeFinaltag(season);
     return any;

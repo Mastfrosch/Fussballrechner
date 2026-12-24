@@ -961,15 +961,19 @@
     // eine Runde, umschaltbar wie die Spieltage (Standard: die aktuelle)
     var editable = FR.editable(season), nR = cup.rounds.length;
     var ri = route[3] != null && route[3] !== '' ? Math.max(0, Math.min(nR - 1, +route[3])) : nR - 1;
-    if (FR.autoFinal && FR.autoFinal.key === key && cup.rounds[FR.autoFinal.ri]) {
-      ri = FR.autoFinal.ri; FR.autoFinal = null;
-      try { history.replaceState(null, '', base + '/runden/' + ri); } catch (e) { /* egal */ }
+    // Beim Eintragen bleibt die Runde stehen, auch wenn das Finale inzwischen ausgelost ist; erst wer die Seite neu öffnet
+    // oder selbst weiterblättert, sieht die nächste
+    var pin = UI.cupPin;
+    if (route[3] == null || route[3] === '') {
+      if (pin && pin.key === key && pin.year === season.year && pin.ri === nR - 2) ri = pin.ri;
+      UI.cupPin = { key: key, year: season.year, ri: ri };
     }
     var rounds = '';
     if (nR) {
       var r = cup.rounds[ri], last = ri === nR - 1, done = FR.cupRoundDone(r), btns = '';
       if (editable && last && !r.ties.some(function (t) { return t.hg != null; })) btns += '<button class="btn small" data-act="redraw" data-key="' + esc(key) + '">Neu auslosen</button>';
       if (editable && last && done && r.name !== 'Finale') btns += '<button class="btn small pri" data-act="drawNext" data-key="' + esc(key) + '">' + esc(cup.names[ri + 1]) + ' auslosen</button>';
+      if (!last && done && r.name === 'Halbfinale' && cup.rounds[ri + 1].name === 'Finale') btns += '<a class="btn small pri" href="' + base + '/runden/' + (ri + 1) + '">Zum Finale ›</a>';
       if (editable && last && FR.state.settings.tools && !done) btns += '<button class="btn small" data-act="simRound" data-key="' + esc(key) + '">Auswürfeln</button>';
       var opts = cup.names.map(function (nm, i) {
         var rd = cup.rounds[i], fin = rd && FR.cupRoundDone(rd);
@@ -1088,8 +1092,10 @@
     }).join('') + '</div></div>' : '';
     return info + list + open;
   };
+  if (globalThis.addEventListener) globalThis.addEventListener('hashchange', function () { UI.cupPin = null; });
   UI.actions.drawNext = function (b) {
     var key = b.getAttribute('data-key');
+    UI.cupPin = null;
     FR.drawNext(FR.current(FR.state), key); FR.invalidate(); FR.save();
     if (/^#\/pokal\//.test(location.hash)) location.hash = '#/pokal/' + encodeURIComponent(key) + '/runden'; // neue Runde zeigen
     UI.render(); UI.toast('Ausgelost');
