@@ -75,6 +75,10 @@ for (let k = 0; k < N; k++) {
     }));
     if (k === 0) { const lv = ids => JSON.stringify(ids.reduce((o, id) => (o[FR.leagueOf(s, id)] = (o[FR.leagueOf(s, id)] || 0) + 1, o), {})); console.log('DFL 1. Runde', lv([].concat(...dfl.rounds[0].ties.map(t => [t.h, t.a]))), 'Freilos', lv(dfl.rounds[0].byes), '· Sieger', FR.nameOf(FR.cupChampion(dfl))); }
   }
+  // DFB-Pokal: 64 verschiedene Teilnehmer, darunter alle aus der 1. und 2. Bundesliga, alle auch in der 1. Runde
+  { const f = new Set(s.cups.dfb.teams), r1 = new Set([].concat(...s.cups.dfb.rounds[0].ties.map(t => [t.h, t.a])));
+    if (f.size !== 64 || r1.size !== 64) fails.push(s.name + ' DFB Teilnehmer ' + f.size + ' / ' + r1.size);
+    ['BL', 'BL2'].forEach(l => s.leagues[l].teams.forEach(id => { if (!f.has(id) || !r1.has(id)) fails.push(s.name + ' DFB ohne ' + FR.nameOf(id) + ' (' + l + ')'); })); }
   const plan = FR.transitionPlan(s);
   FR.autoPicks(s);
   const ns = FR.nextSeason(st);

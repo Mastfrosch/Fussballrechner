@@ -480,8 +480,14 @@
     var add = function (id) { if (id && FR.TEAMS[id] && !has[id] && field.length < 64) { has[id] = 1; field.push(id); } };
     var pros = season.leagues.BL.teams.concat(season.leagues.BL2.teams);
     if (!prev) {
-      ((globalThis.window || globalThis).FR_DFB_2627 || { ids: [] }).ids.forEach(add);
-      pros.slice().sort(byStrength(season, rep)).forEach(add);
+      // Erste Saison: alle aus der 1. und 2. Bundesliga des Rechners, dazu das reale Feld 2026/27. Passt es nicht ganz hinein,
+      // fallen die schwächsten weg, die real über die Liga dabei waren; Landespokalsieger und Nachrücker bleiben
+      var R = (globalThis.window || globalThis).FR_DFB_2627 || { ids: [], via: {} };
+      pros.forEach(add);
+      var viaLand = function (id) { var v = (R.via || {})[id]; return !!v && v[0] !== 'liga'; };
+      var more = R.ids.filter(function (id) { return !has[id]; });
+      more.filter(viaLand).forEach(add);
+      more.filter(function (id) { return !viaLand(id); }).sort(byStrength(season, rep)).forEach(add);
     } else {
       pros.forEach(add);
       // 40 aus der 1. und 2. Bundesliga, die besten 8 der 3. Bundesliga, die 16 Landespokalsieger (keine zweiten Startplätze;
@@ -556,6 +562,7 @@
           return set(id, v[0], part[0], win ? m[2] : part[1], win ? win.id : '', o);
         }
         if (real[id] && h && h[1] <= 2) return set(id, 'liga', (h[1] === 1 ? 'Bundesliga ' : '2. Bundesliga ') + FR.seasonName(season.year - 1) + ', Platz ' + h[2], '', '', o);
+        ['BL', 'BL2'].forEach(function (lid) { if (season.leagues[lid].teams.indexOf(id) >= 0) set(id, 'liga', FR.L[lid].name + ' ' + season.name, '', '', o || 999); });
         set(id, 'nach', real[id] ? 'reales Teilnehmerfeld' : 'für einen Verein, den es im Rechner nicht gibt');
       });
       return out;
