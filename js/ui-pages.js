@@ -140,9 +140,9 @@
       if (pk.bl && bi === bl.length - 1 && openIn(bl[bi - 1][0], bl[bi - 1][1])) blkOk = false; // die letzten beiden erst nach dem Block davor
       var openD = openIn(md - 1, md), openB = openIn(bl[bi][0], bl[bi][1]), bName = bl[bi][0] + 1 + '.–' + bl[bi][1] + '. Spieltag';
       tools = UI.terminButton(season, lid) +
-        '<button class="btn small" data-act="simDay" data-lid="' + lid + '" data-md="' + md + '"' + (openD ? ' title="Alle offenen Spiele des ' + md + '. Spieltags auswürfeln (reiner Zufall)"' : ' disabled title="Alle Spiele sind gespielt"') + '>Spieltag simulieren</button>' +
-        '<button class="btn small" data-act="simBlock" data-lid="' + lid + '" data-from="' + (bl[bi][0] + 1) + '" data-to="' + bl[bi][1] + '"' +
-        (!openB ? ' disabled title="Alle Spiele des Blocks (' + bName + ') sind gespielt"' : !blkOk ? ' disabled title="Der Block ' + bName + ' kann erst simuliert werden, wenn der Block davor fertig ist"' : ' title="Alle offenen Spiele des Blocks ' + bName + ' auswürfeln (reiner Zufall)"') + '>Spielblock simulieren</button>';
+        (UI.simOn('day') ? '<button class="btn small" data-act="simDay" data-lid="' + lid + '" data-md="' + md + '"' + (openD ? ' title="Alle offenen Spiele des ' + md + '. Spieltags auswürfeln (reiner Zufall)"' : ' disabled title="Alle Spiele sind gespielt"') + '>Spieltag simulieren</button>' : '') +
+        (UI.simOn('block') ? '<button class="btn small" data-act="simBlock" data-lid="' + lid + '" data-from="' + (bl[bi][0] + 1) + '" data-to="' + bl[bi][1] + '"' +
+        (!openB ? ' disabled title="Alle Spiele des Blocks (' + bName + ') sind gespielt"' : !blkOk ? ' disabled title="Der Block ' + bName + ' kann erst simuliert werden, wenn der Block davor fertig ist"' : ' title="Alle offenen Spiele des Blocks ' + bName + ' auswürfeln (reiner Zufall)"') + '>Spielblock simulieren</button>' : '');
       var any = days[md - 1].some(function (m) { return m[2] != null || m[3] != null; });
       tools += '<button class="btn small" data-act="clearDay" data-lid="' + lid + '" data-md="' + md + '"' + (any ? '' : ' disabled title="Noch keine Ergebnisse eingetragen"') + '>Spieltag leeren</button>';
     }
@@ -991,7 +991,7 @@
       if (editable && last && !r.ties.some(function (t) { return t.hg != null; })) btns += '<button class="btn small" data-act="redraw" data-key="' + esc(key) + '">Neu auslosen</button>';
       if (editable && last && done && r.name !== 'Finale') btns += '<button class="btn small pri" data-act="drawNext" data-key="' + esc(key) + '">' + esc(cup.names[ri + 1]) + ' auslosen</button>';
       if (!last && done && r.name === 'Halbfinale' && cup.rounds[ri + 1].name === 'Finale') btns += '<a class="btn small pri" href="' + base + '/runden/' + (ri + 1) + '">Zum Finale ›</a>';
-      if (editable && last && FR.state.settings.tools && !done) btns += '<button class="btn small" data-act="simRound" data-key="' + esc(key) + '">Auswürfeln</button>';
+      if (editable && last && UI.simOn('round') && !done) btns += '<button class="btn small" data-act="simRound" data-key="' + esc(key) + '">Auswürfeln</button>';
       var opts = cup.names.map(function (nm, i) {
         var rd = cup.rounds[i], fin = rd && FR.cupRoundDone(rd);
         return '<option value="' + base + '/runden/' + i + '"' + (i === ri ? ' selected' : '') + (rd ? '' : ' disabled') + '>' + esc(nm) + (fin ? ' ✓' : rd ? '' : ' (noch nicht ausgelost)') + '</option>';

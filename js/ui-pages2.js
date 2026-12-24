@@ -1009,7 +1009,13 @@
       UI.toast('Zurück in der Saison ' + prev.name);
     });
   };
-  UI.actions.tools = function (el) { FR.state.settings.tools = el.checked; FR.save(); UI.render(); };
+  // Knöpfe zum Simulieren: einer (data-k) oder alle
+  UI.actions.simToggle = function (el) {
+    var k = el.getAttribute('data-k'), sim = {};
+    UI.SIM_BUTTONS.forEach(function (b) { sim[b[0]] = k === '*' || k === b[0] ? el.checked : UI.simOn(b[0]); });
+    FR.state.settings.sim = sim; FR.save(); UI.renderKeep();
+    var again = document.querySelector('[data-act-change="simToggle"][data-k="' + k + '"]'); if (again) again.focus({ preventScroll: true });
+  };
   UI.actions['export'] = function () {
     FR.exportBlob().then(function (blob) {
       var gz = blob.type !== 'application/json';

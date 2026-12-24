@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '03:42', titel: 'Knöpfe zum Simulieren ein und aus', punkte: [
+      'Hauptmenü → Einstellungen: Jeden Knopf zum Simulieren einzeln oder alle auf einmal ein- und ausschalten'
+    ] },
     { d: '2026-12-24', t: '03:29', titel: 'Pokale: 1. Runde selbst auslosen', punkte: [
       'Zum Saisonstart stehen in allen Pokalen nur die Teilnehmer fest; die 1. Runde (oder Vorrunde) kommt erst mit „Auslosen“',
       'DFB- und DFL-Pokal lassen sich auch auf der Startseite auslosen, die Landespokale einzeln oder alle auf einmal'

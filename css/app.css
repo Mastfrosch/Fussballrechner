@@ -1388,6 +1388,14 @@ html.bar-light .lk-bar { color: #000; }
 .quali-c td.win .club-name { font-weight: 600; font-size: calc(13.5px * var(--fs)); }
 .quali-c td.win .crest { width: calc(22px * var(--wk)); height: calc(22px * var(--wk)); flex-basis: calc(22px * var(--wk)); }
 .quali-c td.lg { width: 1%; text-align: right; white-space: nowrap; padding-right: 14px; }
+/* Einstellungen: Knöpfe zum Simulieren ein und aus */
+.sim-list { display: grid; margin-top: 10px; }
+.sim-row { display: flex; align-items: center; gap: 12px; padding: 9px 2px; border-top: 1px solid var(--m-1e1e1e); cursor: pointer; }
+.sim-row.all { border-top: 0; }
+.sim-row:not(.all) { padding-left: 28px; }
+.sim-row input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); cursor: pointer; }
+.sim-row b { display: block; font-size: calc(14.5px * var(--fs)); }
+.sim-row small { display: block; margin-top: 1px; font-size: calc(12.5px * var(--fs)); color: var(--mt-8f8f8f); }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

@@ -315,11 +315,19 @@
       (sub ? '<nav class="subnav">' + sub + '</nav>' : '');
   }
 
+  // Knöpfe zum Simulieren, einzeln ein- und ausschaltbar (Hauptmenü → Einstellungen), gespeichert in settings.sim.
+  // Ohne eigene Wahl: die ersten vier an, die anderen wie das frühere Häkchen „Testwerkzeuge“ (settings.tools)
+  UI.SIM_BUTTONS = [['all', 'Alle Spiele simulieren', 'Leiste oben'], ['year', 'Jahr simulieren', 'Leiste oben'], ['day', 'Spieltag simulieren', 'Spieltag einer Liga'], ['block', 'Spielblock simulieren', 'Spieltag einer Liga'],
+    ['round', 'Auswürfeln', 'laufende Runde eines Pokals'], ['start', 'Ganze Saison, nur Ligen, Pokale auswürfeln', 'unten auf der Startseite']];
+  UI.simOn = function (key) {
+    var s = FR.state.settings, v = s.sim && s.sim[key];
+    return v != null ? v : key === 'round' || key === 'start' ? !!s.tools : true;
+  };
   // Kopfleiste: alle offenen Spiele simulieren, in die neue Saison (erst wenn alles gespielt ist)
   function topButtons() {
     var cur = FR.current(FR.state), done = FR.progress(cur).done;
-    return '<button class="top-btn" data-act="simAll"' + (done ? ' disabled title="Alle Spiele sind gespielt"' : '') + '>Alle Spiele simulieren</button>' +
-      '<button class="top-btn" data-act="simYear" title="Zum Testen: Saison auswürfeln, Aufsteiger automatisch wählen und direkt in die neue Saison">Jahr simulieren</button>' +
+    return (UI.simOn('all') ? '<button class="top-btn" data-act="simAll"' + (done ? ' disabled title="Alle Spiele sind gespielt"' : '') + '>Alle Spiele simulieren</button>' : '') +
+      (UI.simOn('year') ? '<button class="top-btn" data-act="simYear" title="Zum Testen: Saison auswürfeln, Aufsteiger automatisch wählen und direkt in die neue Saison">Jahr simulieren</button>' : '') +
       '<button class="top-btn pri" data-act="toNext"' + (done ? '' : ' disabled title="Geht erst, wenn alle Spiele gespielt sind"') + '>In die neue Saison</button>';
   }
   // Was man angeklickt hat, bleibt: der Reiter beim Wechsel der Liga, des Pokals oder des Vereins, und in der Leiste oben

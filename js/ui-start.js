@@ -57,7 +57,7 @@
     }).join('');
     var hint = '<div class="dash-bar"><span class="dash-size"><button class="btn small" data-act="dashZoom" data-d="-0.05" title="Alles kleiner">−</button><b id="dashPct">' + Math.round(pageZ * 100) + ' %</b><button class="btn small" data-act="dashZoom" data-d="0.05" title="Alles größer">+</button>' +
       '<button class="btn small' + (FR.state.settings.startZoom === 'fit' ? ' pri' : '') + '" data-act="dashZoom" data-d="fit" title="So groß, dass alles auf eine Seite passt">Auf eine Seite</button></span><span class="grow"></span><span class="note">Kacheln ziehen, wohin du willst · Ecke unten rechts: Größe · Rechtsklick: hinzufügen, Breite, entfernen</span></div>';
-    var tools = FR.state.settings.tools ? '<div class="card" style="margin-top:16px"><div class="card-head"><h3>Testwerkzeuge</h3></div><div class="card-body inline">' +
+    var tools = UI.simOn('start') ? '<div class="card" style="margin-top:16px"><div class="card-head"><h3>Simulieren</h3></div><div class="card-body inline">' +
       '<button class="btn" data-act="simSeason">Ganze Saison auswürfeln</button><button class="btn" data-act="simLeagues">Nur Ligen auswürfeln</button><button class="btn" data-act="simCups">Pokale auswürfeln</button>' +
       '<span class="note">Würfelt alle offenen Spiele zufällig aus, ohne Vereinsstärke. Nur zum Testen.</span></div></div>' : '';
     return banner + hint + '<div class="dash2" style="height:' + (lastHeight || 600) + 'px;zoom:' + pageZ + '">' + (tiles || '<div class="dash-empty">Rechtsklick, um Kacheln hinzuzufügen.</div>') + '</div>' + tools;

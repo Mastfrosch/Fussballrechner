@@ -57,7 +57,7 @@
         item('<a class="menu-continue" href="' + esc(UI.lastPage()) + '">', '</a>', 'Fortsetzen', 'Saison ' + esc(cur.name) + ' · weiter, wo du warst', 'main ') +
         item('<a class="menu-item" href="#/menu/speichern">', '</a>', 'Speichern &amp; Laden', used ? used + ' von ' + FR.SLOT_MAX + ' Slots belegt' : FR.SLOT_MAX + ' Slots für deine Spielstände') +
         item('<button class="menu-item" data-act="newWorld">', '</button>', 'Neues Spiel', 'Neue Fußballwelt in einem freien Slot; der jetzige Stand bleibt in seinem') +
-        item('<a class="menu-item" href="#/menu/einstellungen">', '</a>', 'Einstellungen', 'Aussehen, Datei, Testwerkzeuge') +
+        item('<a class="menu-item" href="#/menu/einstellungen">', '</a>', 'Einstellungen', 'Aussehen, Datei, Knöpfe zum Simulieren') +
         item('<a class="menu-item" href="#/menu/wappen">', '</a>', 'Wappen', 'Kleiner Hintergrund je Verein') +
         (UI.installEvt ? item('<button class="menu-item" data-act="install">', '</button>', 'Als App installieren', 'Eigenes Fenster, Symbol in der Taskleiste') : '') +
       '</nav><div class="fm-foot">' + (appVersion() ? 'Windows-App ' + esc(appVersion()) + (appStand() ? ' · Stand ' + esc(appStand()) : '') : 'Fußballrechner · eigene Fußballwelt') + '</div></div>' +
@@ -192,14 +192,14 @@
       FR.deleteSlots(list.map(function (x) { return x.id; })).then(function () { UI.opts.saveSel = {}; UI.toast(n === 1 ? 'Spielstand gelöscht' : n + ' Spielstände gelöscht'); return UI.refreshSaves(); }).catch(fail);
     });
   };
-  // Neues Spiel in einem freien Slot; der jetzige Stand bleibt in seinem (Farben und Testwerkzeuge kommen mit)
+  // Neues Spiel in einem freien Slot; der jetzige Stand bleibt in seinem (Farben und die Knöpfe zum Simulieren kommen mit)
   UI.actions.newWorld = function (b) {
     if (isFull()) { UI.toast('Alle ' + FR.SLOT_MAX + ' Slots sind belegt. Lösche erst einen Spielstand.'); UI.go('#/menu/speichern'); return; }
     var nr = +(b.getAttribute('data-nr') || 0), keep = FR.state.settings;
     UI.prompt('Neues Spiel', 'Name', 'Neue Fußballwelt', 'Neu beginnen', function (name) {
       FR.newSlot(name, nr, function () {
         FR.newState();
-        ['menuColor', 'barColor', 'look', 'tools', 'start', 'wappen'].forEach(function (k) { if (keep[k] != null) FR.state.settings[k] = JSON.parse(JSON.stringify(keep[k])); });
+        ['menuColor', 'barColor', 'look', 'tools', 'sim', 'start', 'wappen'].forEach(function (k) { if (keep[k] != null) FR.state.settings[k] = JSON.parse(JSON.stringify(keep[k])); });
         UI.viewIdx = null; UI.opts = {}; UI.backupList = null; UI.menuFresh = false;
       }).then(function () {
         UI.lastPage('#/start'); UI.go('#/start');
@@ -337,19 +337,20 @@
   }
 
   // ---------- Einstellungen ----------
+  function simSection() {
+    var on = UI.SIM_BUTTONS.filter(function (b) { return UI.simOn(b[0]); }).length, n = UI.SIM_BUTTONS.length;
+    var sw = function (k, checked, name, where, cls) { return '<label class="sim-row' + (cls || '') + '"><input type="checkbox" data-act-change="simToggle" data-k="' + k + '"' + (checked ? ' checked' : '') + '><span><b>' + name + '</b><small>' + where + '</small></span></label>'; };
+    return '<div class="fm-sec"><h3>Knöpfe zum Simulieren</h3><p class="note">Sie würfeln Ergebnisse rein zufällig aus. Was hier aus ist, wird im Rechner nicht angezeigt; Ergebnisse ändern sich dadurch nicht.</p><div class="sim-list">' +
+      sw('*', on === n, 'Alle Knöpfe', on === n ? 'alle an' : on ? on + ' von ' + n + ' an' : 'alle aus', ' all') +
+      UI.SIM_BUTTONS.map(function (b) { return sw(b[0], UI.simOn(b[0]), esc(b[1]), esc(b[2])); }).join('') + '</div></div>';
+  }
   function settingsPage() {
-    var s = FR.state.settings, st = FR.state;
+    var st = FR.state;
     return fmPage('Einstellungen',
       lookSection() + '<div class="fm-sec"><h3>Datei</h3><p class="note">Den Stand als Datei sichern, zum Beispiel für einen anderen Rechner. Eine geladene Datei ersetzt den Stand im laufenden Slot; der jetzige kommt vorher in dessen Zwischenspeicher.</p>' +
         '<div class="inline"><button class="btn pri" data-act="export">Als Datei sichern</button><button class="btn" data-act="import">Datei laden</button>' +
         '<input type="file" id="importFile" accept=".json,.gz,application/json,application/gzip" hidden></div></div>' +
-      '<div class="fm-sec"><h3>Testwerkzeuge</h3><label class="inline"><input type="checkbox" data-act-change="tools"' + (s.tools ? ' checked' : '') + '> Testwerkzeuge anzeigen</label>' +
-        '<p class="note">Würfelt Ergebnisse zufällig aus, ohne Vereinsstärke, nur zum Ausprobieren. Mit dem Häkchen erscheinen:</p><ul class="fm-list">' +
-        '<li><b>Start:</b> Karte „Testwerkzeuge“ mit „Ganze Saison auswürfeln“, „Nur Ligen auswürfeln“ und „Pokale auswürfeln“</li>' +
-        '<li><b>Pokalrunde:</b> Knopf „Auswürfeln“ für die offenen Spiele der aktuellen Runde</li>' +
-        '<li>„Spieltag simulieren“ und „Spielblock simulieren“ beim Spieltag einer Liga gibt es immer, auch ohne Häkchen</li>' +
-        '<li><b>Saisonabschluss:</b> Knopf „Automatisch (Test)“, der die Aufsteiger aus den Amateurligen nach Ansehen wählt</li></ul>' +
-        '<p class="note">Sonst ändert sich nichts: Eingetragene Ergebnisse, Tabellen und Spielstand bleiben, wie sie sind.</p></div>' +
+      simSection() +
       (FR.canUndoSeason(st) ? '<div class="fm-sec"><h3>Saisonwechsel zurücknehmen</h3><p class="note">In der Saison ' + esc(FR.current(st).name) + ' ist noch nichts eingetragen. Du kannst zurück in den Saisonabschluss der Saison ' + esc(st.seasons[st.seasons.length - 2].name) + '.</p>' +
         '<div class="inline"><button class="btn" data-act="undoSeason">Zurücknehmen</button></div></div>' : '') +
       '<div class="fm-sec"><p class="note">Gestartet am ' + esc((st.created || '').slice(0, 10).split('-').reverse().join('.')) + ' · ' + st.seasons.length + (st.seasons.length === 1 ? ' Saison' : ' Saisons') + ' · ' + FR.fmt(FR.allMatches().length) + ' Spiele' +
