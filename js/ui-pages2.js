@@ -349,7 +349,7 @@
     var landZero = function (r) {
       if (r.real) return '';
       var s = FR.state.seasons.filter(function (x) { return x.year === r.year; })[0], cup = s && s.cups.land && s.cups.land[bl];
-      if (!cup || cup.teams.indexOf(id) < 0) return '';
+      if (!cup || !cup.rounds.length || cup.teams.indexOf(id) < 0) return '';
       return FR.cupReach(cup)[id] || 'Freilos';
     };
     var fw = function (w) { return '×' + (Math.round(w * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 }); };

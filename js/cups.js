@@ -378,10 +378,13 @@
   FR.drawNext = function (season, key) {
     var cup = FR.cupByKey(season, key);
     var last = cup.rounds[cup.rounds.length - 1];
-    if (!last || !FR.cupRoundDone(last) || last.name === 'Finale') return false;
+    // ohne Runde: die erste auslosen; sonst erst, wenn die letzte fertig ist
+    if (last ? !FR.cupRoundDone(last) || last.name === 'Finale' : cup.teams.length < 2) return false;
     cup.rounds.push(FR.drawRound(season, cup, FR.cupEntrants(cup, cup.rounds.length), cup.rounds.length));
     return true;
   };
+  // Landespokale, deren 1. Runde noch nicht gelost ist
+  FR.undrawnLand = function (season) { return FR.cupList(season).filter(function (c) { return FR.isLand(c) && !c.rounds.length; }); };
   // Heimrecht prüfen (offene Spiele): DFB-Pokal bis zum Halbfinale Amateurtopf zu Hause gegen Profis, Landespokal
   // immer die niedrigere Liga zu Hause, auch im Finale. Gespielte Spiele bleiben, wie sie sind.
   FR.fixHomeRights = function (season) {
@@ -626,16 +629,15 @@
     return n;
   };
 
+  // Zum Saisonstart stehen nur die Teilnehmer fest; die 1. Runde lost der Nutzer aus (FR.drawNext)
   FR.setupCups = function (season, prev, rep, cal) {
     cal = cal || FR.buildCalendar();
     var dfbTeams = FR.dfbField(season, prev, rep);
     season.cups.dfb = { key: 'dfb', name: 'DFB-Pokal', f: 3, teams: dfbTeams, names: DFB_ROUNDS.slice(),
       weeks: cal.dfb.slice(), rounds: [] };
-    season.cups.dfb.rounds.push(FR.drawRound(season, season.cups.dfb, dfbTeams, 0));
     if (cal.dfl && cal.dfl.length === DFL_ROUNDS.length) {
       var dflTeams = FR.dflField(season, prev, rep);
       season.cups.dfl = { key: 'dfl', name: 'DFL-Pokal', v: 5, teams: dflTeams, names: DFL_ROUNDS.slice(), weeks: cal.dfl.slice(), rounds: [] };
-      season.cups.dfl.rounds.push(FR.drawRound(season, season.cups.dfl, dflTeams, 0));
     }
     season.cups.land = {};
     FR.STATES.forEach(function (st) {
@@ -651,7 +653,6 @@
       var cup = { key: st, name: 'Landespokal ' + st, v: 2, teams: teams, names: names, weeks: weeks, rounds: [] };
       // Gelost ins Teilnehmerfeld (große Länder): merken für die Teilnehmerliste
       if (teams.lucky) cup.lucky = teams.lucky.slice();
-      cup.rounds.push(FR.drawRound(season, cup, teams, 0));
       season.cups.land[st] = cup;
     });
   };

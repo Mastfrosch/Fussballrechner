@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '03:29', titel: 'Pokale: 1. Runde selbst auslosen', punkte: [
+      'Zum Saisonstart stehen in allen Pokalen nur die Teilnehmer fest; die 1. Runde (oder Vorrunde) kommt erst mit „Auslosen“',
+      'DFB- und DFL-Pokal lassen sich auch auf der Startseite auslosen, die Landespokale einzeln oder alle auf einmal'
+    ] },
     { d: '2026-12-24', t: '03:25', titel: 'DFB-Pokal: Töpfe nach der Vorsaison', punkte: [
       'Im Amateurtopf sind jetzt Platz 13 bis 20 der 2. Bundesliga, Platz 1 bis 8 der 3. Bundesliga und die 16 aus den Landespokalen, alles nach der Vorsaison',
       'Die laufende Saison wird beim Öffnen berichtigt, in allen Spielen der 1. Runde ohne Ergebnis'

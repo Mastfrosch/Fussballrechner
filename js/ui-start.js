@@ -483,9 +483,11 @@
       body = '<div class="cup-champ">' + UI.crest(champ) + '<div><span>Pokalsieger ' + esc(season.name) + '</span><a href="#/verein/' + champ + '">' + esc(FR.nameOf(champ)) + '</a></div></div>';
     }
     if (!r) {
-      body = '<div class="cup-round"><b>Noch nicht ausgelost</b><span class="muted">' + esc(cup.names[0]) + '</span></div>';
-    } else {
-      if (!champ) {
+      body = '<div class="cup-round"><div class="cup-line"><b>' + esc(cup.names[0]) + '</b><span class="muted">noch nicht ausgelost</span><span class="grow"></span>' +
+        (FR.editable(season) ? '<button class="btn small pri" data-act="drawNext" data-key="' + esc(cup.key) + '">' + esc(cup.names[0]) + ' auslosen</button>' : '') + '</div></div>';
+    }
+    {
+      if (r && !champ) {
       var done = r.ties.filter(function (t) { return FR.cupWinner(t); }).length;
       var draw = FR.cupRoundDone(r) && cup.names[ri + 1] && FR.editable(season)
         ? '<button class="btn small pri" data-act="drawNext" data-key="' + esc(cup.key) + '">' + esc(cup.names[ri + 1]) + ' auslosen</button>' : '';

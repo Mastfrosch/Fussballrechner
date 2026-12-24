@@ -296,7 +296,7 @@
       var guard = 0;
       while (guard++ < 10) {
         var r = cup.rounds[cup.rounds.length - 1];
-        r.ties.forEach(function (t) { if (!FR.cupWinner(t)) simTie(t, rnd); });
+        if (r) r.ties.forEach(function (t) { if (!FR.cupWinner(t)) simTie(t, rnd); });
         if (!FR.drawNext(season, cup.key)) break;
       }
     });

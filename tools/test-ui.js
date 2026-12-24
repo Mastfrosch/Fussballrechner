@@ -59,6 +59,13 @@ allPages('Saison 1 leer');
   UI.bumpGoal(k, '', 'a', -1); UI.bumpGoal(k, '', 'a', -1);
   if (m[2] !== null || m[3] !== null) fails.push('Leeren: ' + m[2] + ':' + m[3]);
   // Pokal: Endergebnis, n.V.-Schalter, Elfmeterschießen
+  // Saisonstart: noch nichts gelost; dann auslosen, die Landespokale alle auf einmal
+  if (FR.cupList(s).some(c => c.rounds.length)) fails.push('1. Runde schon gelost');
+  FR.cupList(s).filter(c => !FR.isLand(c)).forEach(c => FR.drawNext(s, c.key));
+  if (FR.undrawnLand(s).length !== 16) fails.push('Landespokale offen');
+  FR.undrawnLand(s).forEach(c => FR.drawNext(s, c.key)); FR.invalidate();
+  if (FR.cupList(s).some(c => c.rounds.length !== 1) || FR.drawNext(s, 'dfb')) fails.push('Auslosen');
+  allPages('Saison 1 ausgelost');
   const t = s.cups.dfb.rounds[0].ties[0];
   const c = 'C|dfb|0|0';
   UI.bumpGoal(c, '', 'h', 1); UI.bumpGoal(c, '', 'a', 1);

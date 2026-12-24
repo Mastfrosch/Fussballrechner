@@ -952,7 +952,7 @@
         var pot = function (title, list, note) {
           return '<div class="card"><div class="card-head"><h2>' + title + '</h2><span class="tag">' + list.length + ' Vereine</span><span class="note">' + note + '</span></div><div class="card-body pot-groups">' + groups(list) + '</div></div>';
         };
-        return head + '<div class="grid pots">' + pot('Profitopf', pots.pro, 'Die besten ' + pots.pro.length + ' nach Liga, bei gleicher Liga nach Ansehen.') +
+        return head + '<div class="grid pots">' + pot('Profitopf', pots.pro, 'Die besten ' + pots.pro.length + ' nach der Vorsaison: Bundesliga, dann die 2. Bundesliga nach Platz.') +
           pot('Amateurtopf', pots.am, 'Alle übrigen. In der 1. Runde trifft jeder auf einen Verein aus dem Profitopf und hat Heimrecht.') + '</div>';
       }
       if (key === 'dfl') return head + '<p class="note">Alle ' + cup.teams.length + ' Vereine, die in der Saison ' + esc(season.name) + ' in der Bundesliga bis zu den beiden 4. Ligen spielen. In welcher Runde jeder einsteigt, steht unter Qualifikation.</p><div class="card"><div class="card-body pot-groups">' + groups(cup.teams) + '</div></div>';
@@ -977,6 +977,15 @@
       UI.cupPin = { key: key, year: season.year, ri: ri };
     }
     var rounds = '';
+    if (!nR) {
+      // Saisonstart: noch nichts gelost
+      var many = FR.isLand(cup) ? FR.undrawnLand(season).length : 0, P0 = key === 'dfb' ? FR.dfbPots(season, cup) : null;
+      var crests = function (title, ids) { return '<div class="card-body byes"><b>' + title + '</b> <span class="muted">' + ids.length + '</span><div class="bye-list">' + ids.map(function (id) { return '<a href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id) + '</a>'; }).join('') + '</div></div>'; };
+      rounds = '<div class="card round"><div class="card-head"><h2>' + esc(cup.names[0]) + '</h2><span class="tag">noch nicht ausgelost</span><span class="grow"></span>' +
+        (editable && many > 1 ? '<button class="btn small" data-act="drawLand">Alle ' + many + ' Landespokale auslosen</button>' : '') +
+        (editable ? '<button class="btn small pri" data-act="drawNext" data-key="' + esc(key) + '">' + esc(cup.names[0]) + ' auslosen</button>' : '') + '</div>' +
+        (P0 ? crests('Profitopf', P0.pro) + crests('Amateurtopf', P0.am) : crests('Teilnehmer', cup.teams)) + '</div>';
+    }
     if (nR) {
       var r = cup.rounds[ri], last = ri === nR - 1, done = FR.cupRoundDone(r), btns = '';
       if (editable && last && !r.ties.some(function (t) { return t.hg != null; })) btns += '<button class="btn small" data-act="redraw" data-key="' + esc(key) + '">Neu auslosen</button>';
@@ -1004,7 +1013,7 @@
         return 'Vorrunde: die letzten ' + pl.pre + '. 1. Runde: deren Sieger und die nächsten ' + pl.r1 + '. 2. Runde: deren Sieger und die besten ' + pl.top + ', ab dort ' + FR.DFL.second + ' Vereine. Gelost wird frei; der Verein aus der niedrigeren Liga wird zuerst gezogen und hat Heimrecht, bei gleicher Liga wer zuerst gezogen wird.';
       })() : 'In der 1. Runde spielen die ' + (cup.teams.length - FR.DFL.second) * 2 + ' nach der Platzierung schlechtesten, die besten ' + FR.dflSeeded(cup.teams.length) + ' haben Freilos, ab der 2. Runde sind es 64. Gelost wird frei; der Verein aus der niedrigeren Liga wird zuerst gezogen und hat Heimrecht, bei gleicher Liga wer zuerst gezogen wird.') +
       ' Ist das Halbfinale gespielt, steht das Finale fest. Finale neutral. ' + (cup.v >= 4 ? 'Termine wie im DFB-Pokal: 1. Runde am Wochenende, dann unter der Woche, Finale am Samstag.' : 'Alle Runden unter der Woche.') + '</p>' :
-      key === 'dfb' ? '<p class="note">1. Runde: Profitopf (die 32 stärksten, Liga, dann Ansehen) gegen Amateurtopf. Bis zum Halbfinale werden die Amateure (Amateurtopf) zuerst gelost, möglichst gegen einen Profi, und haben immer Heimrecht; Amateur gegen Amateur und Profi gegen Profi: Zufall. Ist das Halbfinale gespielt, steht das Finale fest. Finale neutral in Berlin (zählt weder als Heim- noch als Auswärtsspiel). Topspiele: die Paarungen mit dem meisten Ansehen; regional: kürzeste Anreise.</p>' :
+      key === 'dfb' ? '<p class="note">1. Runde: Profitopf (die besten 32 der Vorsaison) gegen Amateurtopf. Bis zum Halbfinale werden die Amateure (Amateurtopf) zuerst gelost, möglichst gegen einen Profi, und haben immer Heimrecht; Amateur gegen Amateur und Profi gegen Profi: Zufall. Ist das Halbfinale gespielt, steht das Finale fest. Finale neutral in Berlin (zählt weder als Heim- noch als Auswärtsspiel). Topspiele: die Paarungen mit dem meisten Ansehen; regional: kürzeste Anreise.</p>' :
       '<p class="note">Die niedrigere Liga hat immer Heimrecht (Amateure, dann Regionalliga, 4. Liga …), auch im Finale; bei gleicher Liga entscheidet das Los. ' +
       (cup.v >= 2 ? 'Bis zum Achtelfinale am Wochenende, Viertel- und Halbfinale unter der Woche, das Finale am Finaltag der Amateure (alle Endspiele am selben Samstag, siehe FdA). ' : '1. Runde am Wochenende, danach unter der Woche, das Finale am Finaltag der Amateure. ') +
       'Ist das Halbfinale gespielt, steht das Finale fest. Der Sieger spielt in der nächsten Saison im DFB-Pokal.</p>';
@@ -1058,8 +1067,10 @@
     var rep = FR.ansehenAt(season.year), lucky = {}, rank = {};
     (cup.lucky || []).forEach(function (id) { lucky[id] = 1; });
     cup.teams.forEach(function (id, i) { rank[id] = i + 1; });
-    var r0 = cup.rounds[0], vor = cup.names[0] === 'Vorrunde', bye = {};
-    if (vor && r0) (r0.byes || []).forEach(function (id) { bye[id] = 1; });
+    var r0 = cup.rounds[0], vor = cup.names[0] === 'Vorrunde', bye = {}, P2 = 1;
+    while (P2 * 2 <= cup.teams.length) P2 *= 2;
+    // Freilose stehen schon vor der Auslosung fest: die Letzten der Rangfolge spielen die Vorrunde
+    if (vor) (r0 ? r0.byes || [] : cup.teams.slice(0, 2 * P2 - cup.teams.length)).forEach(function (id) { bye[id] = 1; });
     var start = function (id) { return !vor ? '' : bye[id] ? '<span class="muted">Freilos</span>' : '<b>Vorrunde</b>'; };
     var ways = [
       ['Über die Liga', 'Alle Vereine ab der 3. Bundesliga abwärts, nach Liga, bei gleicher Liga nach Ansehen.', cup.teams.filter(function (id) { return FR.leagueOf(season, id); })],
@@ -1106,6 +1117,13 @@
     FR.drawNext(FR.current(FR.state), key); FR.invalidate(); FR.save();
     if (/^#\/pokal\//.test(location.hash)) location.hash = '#/pokal/' + encodeURIComponent(key) + '/runden'; // neue Runde zeigen
     UI.render(); UI.toast('Ausgelost');
+  };
+  // 1. Runde aller Landespokale, die noch nicht gelost sind
+  UI.actions.drawLand = function () {
+    var s = FR.current(FR.state), list = FR.undrawnLand(s);
+    UI.cupPin = null;
+    list.forEach(function (c) { FR.drawNext(s, c.key); });
+    FR.invalidate(); FR.save(); UI.render(); UI.toast(list.length + ' Landespokale ausgelost');
   };
   UI.actions.redraw = function (b) { FR.redraw(FR.current(FR.state), b.getAttribute('data-key')); FR.invalidate(); FR.save(); UI.render(); UI.toast('Neu ausgelost'); };
   UI.actions.simRound = function (b) {
