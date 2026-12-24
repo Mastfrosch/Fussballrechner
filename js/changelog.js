@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '01:14', titel: 'Spielplan der Vereine: farbige Ergebnisse', punkte: [
+      'Im Spielplan eines Vereins ist das Ergebnis grün, grau oder rot hinterlegt; S, U und N am Rand sind weg'
+    ] },
     { d: '2026-12-24', t: '01:13', titel: 'Pokale: Zeile entfernt', punkte: [
       'Die Zeile „Noch auszulosen“ über den Runden ist weg'
     ] },

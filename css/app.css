@@ -1367,6 +1367,9 @@ html.bar-light .lk-bar { color: #000; }
 .fm-pages .sv-foot .note, .fm-pages .sv-bar .note { margin: 0; }
 .fm-pages .btn[disabled] { opacity: .45; }
 @media (max-width: 1250px) { .sv-now { grid-template-columns: minmax(0, 1fr); } .sv-row { grid-template-columns: 52px 26px minmax(0, 1fr) 190px; row-gap: 8px; } .sv-row:not(.free) .sv-btns { grid-column: 3 / -1; flex-wrap: wrap; justify-content: flex-start; } .sv-bk { grid-template-columns: minmax(0, 1fr) 190px; row-gap: 6px; } .sv-bk .sv-btns { grid-column: 1 / -1; justify-content: flex-start; } }
+/* Spielplan des Vereins: Ergebnis grün (Sieg), grau (Unentschieden) oder rot (Niederlage); die leere Spalte rechts hält die Paarung mittig */
+.club-games .pairing .pc b.pg-s { min-width: 52px; padding: 3px 8px; box-sizing: border-box; }
+@media (max-width: 1150px) { .club-games-t .c-res { width: 0; } .club-games-t td:last-child { padding: 0; } }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{
