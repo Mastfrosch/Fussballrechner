@@ -919,9 +919,14 @@
       var card = function (w) {
         var list = am.filter(function (id) { return (via[id] || { t: 'nach' }).t === w[0]; });
         if (!list.length) return '';
-        return '<div class="card"><div class="card-head"><h2>' + w[1] + '</h2><span class="tag">' + list.length + '</span></div><div class="card-body flush"><table class="t quali-t"><tbody>' + list.map(function (id) {
+        // über die Liga nach dem Abschluss der Vorsaison, über den Landespokal nach Bundesland
+        list.sort(function (a, b) { var x = via[a] || {}, y = via[b] || {}; return (w[0] === 'liga' ? (x.o || 9999) - (y.o || 9999) : 0) || (x.d || '').localeCompare(y.d || '', 'de') || FR.nameOf(a).localeCompare(FR.nameOf(b), 'de'); });
+        return '<div class="card"><div class="card-head"><h2>' + w[1] + '</h2><span class="tag">' + list.length + '</span></div><div class="card-body flush"><table class="t quali-t quali-c"><tbody>' + list.map(function (id) {
           var v = via[id] || {}, lid = FR.leagueOf(season, id);
-          return '<tr><td class="l team">' + UI.club(id) + '</td><td class="l det">' + esc(v.d || '') + (v.n ? '<small class="muted">' + esc(v.n) + '</small>' : '') + '</td><td><span class="comp-tag">' + esc(lid ? FR.L[lid].short : FR.amName(id)) + '</span></td></tr>';
+          // unter dem Namen der Weg; beim Finalisten daneben mit Wappen der Sieger, für den er nachrückt
+          return '<tr><td class="l team">' + UI.clubLines(id, [esc(v.d || '') + (v.n && !v.w ? ' · ' + esc(v.n) : '')]) + '</td>' +
+            (w[0] === 'finale' ? '<td class="l team win">' + (v.w ? UI.clubLines(v.w, ['Sieger, ' + esc(v.n)]) : '') + '</td>' : '') +
+            '<td class="lg"><span class="comp-tag" title="' + esc(lid ? FR.L[lid].name : FR.amName(id)) + '">' + esc(lid ? FR.L[lid].short : 'Amateure') + '</span></td></tr>';
         }).join('') + '</tbody></table></div></div>';
       };
       return head + '<p class="note">Die ' + am.length + ' Vereine aus dem Amateurtopf und wie sie in den Pokal gekommen sind. Rechts die Liga, in der sie jetzt spielen.</p><div class="grid quali">' +

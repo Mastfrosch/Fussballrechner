@@ -538,7 +538,9 @@
     var idx = FR.state.seasons.indexOf(season), prev = idx > 0 ? FR.state.seasons[idx - 1] : null;
     var inField = {};
     cup.teams.forEach(function (id) { inField[id] = 1; });
-    var set = function (id, t, d, n) { if (inField[id] && !out[id]) out[id] = { t: t, d: d, n: n || '' }; };
+    // w = der Landespokalsieger, für den der Finalist nachrückt, n = Text dazu
+    // o = Reihenfolge in der Liste: Abschluss der Vorsaison (Ligahöhe * 100 + Platz)
+    var set = function (id, t, d, n, w, o) { if (inField[id] && !out[id]) out[id] = { t: t, d: d, n: n || '', w: w || '', o: o || 0 }; };
     if (!prev) {
       var R = (globalThis.window || globalThis).FR_DFB_2627 || { ids: [], via: {} };
       var real = {};
@@ -546,18 +548,26 @@
       var H = (globalThis.window || globalThis).FR_HIST;
       cup.teams.forEach(function (id) {
         var v = (R.via || {})[id];
-        if (v) { var part = v[1].split(' – '); return set(id, v[0], part[0], part[1]); }
         var h = H && (H.rows[id] || []).filter(function (r) { return r[0] === season.year - 1; })[0];
-        if (real[id] && h && h[1] <= 2) return set(id, 'liga', (h[1] === 1 ? 'Bundesliga ' : '2. Bundesliga ') + FR.seasonName(season.year - 1));
+        var o = h ? h[1] * 100 + h[2] : 0;
+        if (v) {
+          var part = v[1].split(' – '), m = /^Sieger (.+?) (schon .*dabei)$/.exec(part[1] || '');
+          var win = m && FR.TEAM_LIST.filter(function (t) { var nm = FR.nameOf(t.id); return nm === m[1] || nm.slice(-m[1].length - 1) === ' ' + m[1]; })[0];
+          return set(id, v[0], part[0], win ? m[2] : part[1], win ? win.id : '', o);
+        }
+        if (real[id] && h && h[1] <= 2) return set(id, 'liga', (h[1] === 1 ? 'Bundesliga ' : '2. Bundesliga ') + FR.seasonName(season.year - 1) + ', Platz ' + h[2], '', '', o);
         set(id, 'nach', real[id] ? 'reales Teilnehmerfeld' : 'für einen Verein, den es im Rechner nicht gibt');
       });
       return out;
     }
-    season.leagues.BL.teams.forEach(function (id) { set(id, 'liga', FR.L.BL.name + ' ' + season.name); });
-    season.leagues.BL2.teams.forEach(function (id) { set(id, 'liga', FR.L.BL2.name + ' ' + season.name); });
+    var before = {};
+    FR.LEAGUES.forEach(function (l) { FR.table(prev, l.id).forEach(function (r) { before[r.id] = { o: l.level * 100 + r.pl, n: 'Vorsaison ' + l.name + ', Platz ' + r.pl }; }); });
+    ['BL', 'BL2'].forEach(function (lid) {
+      season.leagues[lid].teams.forEach(function (id) { var b = before[id] || { o: 999, n: '' }; set(id, 'liga', FR.L[lid].name + ' ' + season.name, b.n, '', b.o); });
+    });
     var n = Object.keys(out).length;
     FR.table(prev, 'BL3').forEach(function (r) {
-      if (n < 48 && inField[r.id] && !out[r.id]) { set(r.id, 'liga', FR.L.BL3.name + ' ' + prev.name + ', Platz ' + r.pl); n++; }
+      if (n < 48 && inField[r.id] && !out[r.id]) { set(r.id, 'liga', FR.L.BL3.name + ' ' + prev.name + ', Platz ' + r.pl, '', '', 300 + r.pl); n++; }
     });
     FR.STATES.forEach(function (st) {
       var lc = prev.cups.land && prev.cups.land[st];
@@ -566,7 +576,7 @@
       [champ, fin].forEach(function (id) {
         if (got >= 1 || !id || !inField[id] || out[id]) return;
         if (id === champ) set(id, 'sieger', st);
-        else set(id, 'finale', st, 'Sieger ' + FR.nameOf(champ) + ' schon dabei');
+        else set(id, 'finale', st, 'schon dabei', champ);
         got++;
       });
     });

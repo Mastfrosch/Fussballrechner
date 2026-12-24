@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '03:10', titel: 'DFB-Pokal: Qualifikation übersichtlicher', punkte: [
+      'Über das Landespokal-Finale: Der Sieger, der schon dabei ist, steht mit Wappen neben dem Nachrücker',
+      '„Über die Liga“ ist nach dem Abschluss der Vorsaison sortiert, die Landespokale nach Bundesland',
+      'Bundesland oder Ligaplatz stehen klein unter dem Vereinsnamen, die Liga rechts'
+    ] },
     { d: '2026-12-24', t: '02:59', titel: 'Relegation: Gesamtergebnis', punkte: [
       'Unter dem Rückspiel steht klein auch das Gesamtergebnis aus beiden Spielen'
     ] },
