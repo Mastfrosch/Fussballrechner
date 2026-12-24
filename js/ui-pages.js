@@ -124,7 +124,7 @@
     md = Math.max(1, Math.min(days.length, md));
     UI.opts[mdKey] = md;
     var left = '<div class="card"><div class="card-head"><h2>Tabelle</h2></div>' +
-      '<div class="card-body flush">' + UI.table(season, lid, rows, { form: true, rep: true }) + '</div>' + UI.legendFor(lid, UI.tagLegend(season, rows.map(function (r) { return r.id; }))) + '</div>';
+      '<div class="card-body flush">' + UI.table(season, lid, rows, { form: true, rep: true }) + '</div>' + UI.legendFor(lid, UI.tagLegend(season, rows.map(function (r) { return r.id; })), season) + '</div>';
     var list = UI.leagueDayGames(season, lid, md);
     var opts = days.map(function (d, i) {
       var done = d.every(FR.played);

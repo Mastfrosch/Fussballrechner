@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '15:15', titel: 'Regionalligen: Ausgang der Relegation in der Tabelle', punkte: [
+      'Ist die Relegation entschieden, ist Platz 2 grün, wenn der Verein aufgestiegen ist, sonst ein normaler Platz; vorher bleibt er gelb'
+    ] },
     { d: '2026-12-24', t: '14:07', titel: 'n.V. wird nicht mehr mitgeschleppt', punkte: [
       '„n.V.“ ist immer da; bei Unentschieden wird daraus wie gewohnt „i.E.“',
       'Ein gedrücktes „n.V.“ ist weg, sobald es unentschieden stand, zum Beispiel auf dem Weg von 2:1 zu 2:3'

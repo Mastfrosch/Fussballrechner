@@ -53,6 +53,10 @@
     if (!planMemo[k]) planMemo = {}, planMemo[k] = FR.transitionPlan(season);
     return planMemo[k];
   };
+  // Ist die Relegation einer Regionalliga entschieden?
+  UI.relDone = function (season, lid) {
+    return Object.keys(FR.RELEGATION).some(function (t) { return FR.RELEGATION[t].indexOf(lid) >= 0 && !!FR.tieWinner((season.relegation || {})[t]); });
+  };
   UI.zonesFor = function (season, lid, rows) {
     var out = {};
     var z = FR.ZONES[lid];
@@ -71,7 +75,8 @@
     }
     var plan = UI.planFor(season);
     plan.moves.forEach(function (m) { if (m.from === lid) out[m.id] = m.type === 'up' ? 'up' : 'down'; });
-    if (FR.L[lid].level === 5) rows.forEach(function (r) { if (r.pl === 2 && !out[r.id]) out[r.id] = 'rel'; });
+    // Platz 2: gelb, solange die Relegation offen ist; danach grün (Aufsteiger, aus dem Plan) oder ein normaler Platz
+    if (FR.L[lid].level === 5 && !UI.relDone(season, lid)) rows.forEach(function (r) { if (r.pl === 2 && !out[r.id]) out[r.id] = 'rel'; });
     return out;
   };
   // Kennzeichen aus der Saison davor: (M) Meister (spielt CL), (CL) (EL) (ECL) Europapokal, (P) Pokalsieger, (Auf) (Ab)
@@ -88,13 +93,13 @@
     var l = TAG_ORDER.filter(function (t) { return used[t]; });
     return l.length ? '<span class="nt">' + l.map(function (t) { return '<i class="tg tg-' + t.toLowerCase() + '">(' + t + ')</i> ' + TAG_NAME[t]; }).join(' · ') + ' <span class="muted">(Saison davor)</span></span>' : '';
   };
-  UI.legendFor = function (lid, news) {
+  UI.legendFor = function (lid, news, season) {
     var l = FR.L[lid];
     var items = [];
     if (lid === 'BL') items = [['var(--z-champ)', 'Meister'], ['var(--z-cl)', 'Champions League'], ['var(--z-el)', 'Europa League'], ['var(--z-ecl)', 'Conference League'], ['var(--red)', 'Abstieg']];
     else if (l.level <= 3) items = [['var(--green)', 'Aufstieg'], ['var(--red)', 'Abstieg']];
     else if (l.level === 4) items = [['var(--green)', 'Aufstieg'], ['var(--red)', 'Abstieg (Anzahl hängt von der 3. Bundesliga ab)']];
-    else items = [['var(--green)', 'Aufstieg'], ['var(--amber)', 'Relegation zur 4. Liga'], ['var(--red)', 'Abstieg in die Amateurligen (Anzahl je nach Saison)']];
+    else items = [['var(--green)', 'Aufstieg']].concat(season && UI.relDone(season, lid) ? [] : [['var(--amber)', 'Relegation zur 4. Liga']], [['var(--red)', 'Abstieg in die Amateurligen (Anzahl je nach Saison)']]);
     return '<div class="legend">' + items.map(function (i) { return '<span style="--c:' + i[0] + '">' + esc(i[1]) + '</span>'; }).join('') +
       (news || '') + '</div>';
   };
