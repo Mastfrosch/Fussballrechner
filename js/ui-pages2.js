@@ -308,10 +308,15 @@
     for (var y = 2001; y < FR.state.seasons[0].year; y++) hist.push({ name: FR.seasonName(y), short: String(y).slice(2), v: FR.ansehenOf(id, y), real: true });
     var series = FR.ansehenSeries(id, FR.state.seasons.map(function (s) { return s.year; }));
     FR.state.seasons.forEach(function (s, i) { hist.push({ name: s.name, short: String(s.year).slice(2), v: series[i] }); });
+    // Laufende Saison, Stand jetzt: eigene Zeile oben in der Tabelle und das Ansehen, das daraus zur nächsten Saison würde
+    var prog = FR.progress(season), started = season.status === 'closed' || prog.leagues > 0 || prog.cups.played > 0;
+    var ahead = started ? FR.ansehenPreview(season) : null, next = ahead ? ahead[id] || 0 : null, nextName = FR.seasonName(season.year + 1);
+    var liveLines = started ? FR.ansehenPreviewLines(id, season).filter(function (l) { return !l.real && l.year === season.year; }) : [];
+    if (started) hist.push({ name: nextName + ', Stand jetzt', short: String(season.year + 1).slice(2), v: next, live: true });
     var max = Math.max.apply(null, hist.map(function (h) { return h.v; }).concat([1]));
     var bars = '<div class="rep-bars">' + hist.map(function (h) {
-      return '<div title="' + h.name + ': ' + FR.fmt(h.v) + (h.real ? ' (real)' : '') + '"><i class="' + (h.real ? 'real' : '') + '" style="height:' + Math.max(2, 150 * h.v / max) + 'px"></i><span>' + h.short + '</span></div>';
-    }).join('') + '</div><p class="note" style="padding:0 14px">Grau: Ansehen zu Beginn der realen Saisons, orange: im Rechner.</p>';
+      return '<div title="' + h.name + ': ' + FR.fmt(h.v) + (h.real ? ' (real)' : '') + '"><i class="' + (h.real ? 'real' : h.live ? 'live' : '') + '" style="height:' + Math.max(2, 150 * h.v / max) + 'px"></i><span>' + h.short + '</span></div>';
+    }).join('') + '</div><p class="note" style="padding:0 14px">Grau: Ansehen zu Beginn der realen Saisons, orange: im Rechner' + (started ? ', gestreift: Ausblick auf ' + nextName + ', Stand jetzt' : '') + '.</p>';
     // Eine Zeile je Saison, oben die Bereiche: Liga, Europapokal, DFB-Pokal, Landespokal, Titel
     var COLS = [['liga', 'Liga'], ['euro', 'Europapokal'], ['dfb', 'DFB-Pokal'], ['dfl', 'DFL-Pokal'], ['land', 'Landespokal'], ['titel', 'Titel']];
     var short = function (l) {
@@ -323,19 +328,26 @@
       if (l.kind === 'dfl') return t.replace(/^DFL-Pokal: /, '');
       return t.replace('Deutscher Meister', 'Meister').replace('-Titel', '').replace(/^Titel Landespokal.*/, 'Landespokal');
     };
-    var rowsBy = {}, order = [];
-    lines.forEach(function (l) {
-      if (!(l.val > 0)) return;
-      var sn = l.sn || FR.seasonName(l.year), key = l.year + '|' + sn + '|' + (l.real ? 1 : 0);
-      var r = rowsBy[key];
-      if (!r) { r = rowsBy[key] = { year: l.year, sn: sn, real: l.real, cells: {}, val: 0, w: null, tw: null }; order.push(r); }
-      (r.cells[l.kind] = r.cells[l.kind] || []).push(l);
-      r.val += l.val;
-      if (l.title) r.tw = l.w; else if (r.w == null) r.w = l.w;
-    });
-    var used = COLS.filter(function (c) { return order.some(function (r) { return r.cells[c[0]]; }); });
+    var bySeason = function (list) {
+      var rowsBy = {}, order = [];
+      list.forEach(function (l) {
+        if (!(l.val > 0)) return;
+        var sn = l.sn || FR.seasonName(l.year), key = l.year + '|' + sn + '|' + (l.real ? 1 : 0);
+        var r = rowsBy[key];
+        if (!r) { r = rowsBy[key] = { year: l.year, sn: sn, real: l.real, cells: {}, val: 0, w: null, tw: null }; order.push(r); }
+        (r.cells[l.kind] = r.cells[l.kind] || []).push(l);
+        r.val += l.val;
+        if (l.title) r.tw = l.w; else if (r.w == null) r.w = l.w;
+      });
+      return order;
+    };
+    var order = bySeason(lines), live = bySeason(liveLines)[0] || null;
+    if (live) live.live = true;
+    var all = live ? [live].concat(order) : order;
+    var used = COLS.filter(function (c) { return all.some(function (r) { return r.cells[c[0]]; }); });
     var fw = function (w) { return '×' + (Math.round(w * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 }); };
-    var body = order.map(function (r) {
+    var maxRow = Math.max.apply(null, all.map(function (r) { return r.val; }).concat([1])), C = UI.REP_COLORS;
+    var body = all.map(function (r) {
       var tds = used.map(function (c) {
         var ls = r.cells[c[0]];
         if (!ls) return '<td class="l muted">–</td>';
@@ -343,30 +355,34 @@
         return '<td class="l"><span class="rep-what">' + esc(ls.map(short).join(', ')) + '</span> <b>' + UI.num1(pts) + '</b></td>';
       }).join('');
       var w = r.w != null ? fw(r.w) + (r.tw != null && r.tw !== r.w ? ' <span class="muted">· Titel ' + fw(r.tw) + '</span>' : '') : fw(r.tw);
-      return '<tr' + (r.real ? ' class="real"' : '') + '><td class="l nowrap">' + esc(r.sn) + (r.real ? ' <span class="comp-tag">real</span>' : '') + '</td>' + tds + '<td class="nowrap">' + w + '</td><td class="pts">' + UI.num1(r.val) + '</td></tr>';
-    }).join('');
-    var head = '<tr><th class="l">Saison</th>' + used.map(function (c) { return '<th class="l">' + c[1] + '</th>'; }).join('') + '<th>Gewicht</th><th class="l">Anteil</th><th>Wert</th></tr>';
-    // Aufteilung als Bild: ein Balken über alles, je Bereich eine Farbe; dazu je Saison ein kleiner Balken
-    var C = UI.REP_COLORS, byKind = {}, realSum = 0;
-    lines.forEach(function (l) { if (l.val > 0) { byKind[l.kind] = (byKind[l.kind] || 0) + l.val; if (l.real) realSum += l.val; } });
-    var segs = COLS.filter(function (c) { return byKind[c[0]] > 0; });
-    var pct = function (v) { return total ? Math.round(1000 * v / total) / 10 : 0; };
-    var rank = FR.ansehenRanking(season.year).filter(function (r) { return r.id === id; })[0];
-    var split = '<div class="card rep-top"><div class="card-head"><h2>Ansehen</h2><span class="grow"></span><span class="rep-total">' + FR.fmt(total) + '</span>' + (rank ? '<span class="rep-rank">Rang ' + rank.rank + '</span>' : '') + '</div><div class="card-body">' +
-      '<div class="rep-split">' + segs.map(function (c) { var v = byKind[c[0]]; return '<i style="width:' + pct(v) + '%;background:' + C[c[0]] + '" title="' + c[1] + ': ' + FR.fmt(v) + ' (' + pct(v).toLocaleString('de-DE') + ' %)">' + (pct(v) >= 7 ? '<span>' + c[1] + '</span>' : '') + '</i>'; }).join('') + '</div>' +
-      '<div class="rep-legend">' + segs.map(function (c) { var v = byKind[c[0]]; return '<span><i style="background:' + C[c[0]] + '"></i>' + c[1] + ' <b>' + FR.fmt(v) + '</b> <span class="muted">' + pct(v).toLocaleString('de-DE') + ' %</span></span>'; }).join('') + '</div>' +
-      (total ? '<p class="note">' + (realSum > 0 ? 'Davon aus echten Saisons ' + FR.fmt(realSum) + ' (' + pct(realSum).toLocaleString('de-DE') + ' %), aus dem Rechner ' + FR.fmt(total - realSum) + '. ' : '') + 'Neuere Saisons zählen mehr (Gewicht).</p>' : '') + '</div></div>';
-    var maxRow = Math.max.apply(null, order.map(function (r) { return r.val; }).concat([1]));
-    body = order.map(function (r, i) {
-      var tr = body.split('</tr>')[i] + '';
       var bar = '<td class="l"><span class="rep-mini" style="width:' + Math.max(2, Math.round(100 * r.val / maxRow)) + '%">' + used.map(function (c) {
         var v = (r.cells[c[0]] || []).reduce(function (x, l) { return x + l.val; }, 0);
         return v > 0 ? '<i style="flex:' + v + ';background:' + C[c[0]] + '"></i>' : '';
       }).join('') + '</span></td>';
-      return tr.replace(/<td class="pts">/, bar + '<td class="pts">') + '</tr>';
+      return '<tr' + (r.real ? ' class="real"' : r.live ? ' class="live"' : '') + '><td class="l nowrap">' + esc(r.sn) + (r.real ? ' <span class="comp-tag">real</span>' : r.live ? ' <span class="comp-tag now" title="Läuft noch; zählt erst mit dem Start von ' + nextName + '">Stand jetzt</span>' : '') + '</td>' + tds + '<td class="nowrap">' + w + '</td>' + bar + '<td class="pts">' + UI.num1(r.val) + '</td></tr>';
     }).join('');
-    return split + '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Zusammensetzung je Saison</h2><span class="grow"></span><b>' + FR.fmt(total) + '</b></div><div class="card-body flush scroll-y rep-comp"><table class="t"><thead>' + head + '</thead><tbody>' +
-        (body || '<tr><td class="empty" colspan="' + (used.length + 4) + '">Noch kein Ansehen.</td></tr>') + '</tbody></table></div></div>' +
+    if (!started) body = '<tr class="live"><td class="l nowrap">' + esc(season.name) + ' <span class="comp-tag now">Stand jetzt</span></td><td class="l muted" colspan="' + (used.length + 3) + '">Noch nichts gespielt</td></tr>' + body;
+    var head = '<tr><th class="l">Saison</th>' + used.map(function (c) { return '<th class="l">' + c[1] + '</th>'; }).join('') + '<th>Gewicht</th><th class="l">Anteil</th><th>Wert</th></tr>';
+    // Aufteilung als Bild: ein Balken über alles, je Bereich eine Farbe; dazu je Saison ein kleiner Balken
+    var byKind = {}, realSum = 0;
+    lines.forEach(function (l) { if (l.val > 0) { byKind[l.kind] = (byKind[l.kind] || 0) + l.val; if (l.real) realSum += l.val; } });
+    var segs = COLS.filter(function (c) { return byKind[c[0]] > 0; });
+    var pct = function (v) { return total ? Math.round(1000 * v / total) / 10 : 0; };
+    var rank = FR.ansehenRanking(season.year).filter(function (r) { return r.id === id; })[0];
+    // Ausblick: was die laufende Saison bringt und was ältere Saisons an Gewicht verlieren
+    var ahead_ = function () {
+      if (!started) return '';
+      var d = Math.round(next) - Math.round(total), plus = Math.round(live ? live.val : 0), fade = plus - d;
+      var rk = FR.TEAM_LIST.filter(function (t) { return (ahead[t.id] || 0) > next; }).length + 1;
+      return '<div class="rep-next"><span>Zur Saison ' + nextName + ', Stand jetzt</span><b>' + FR.fmt(next) + '</b><b class="' + (d > 0 ? 'trend-up' : d < 0 ? 'trend-down' : 'muted') + '">' + FR.signed(d) + '</b><span class="rep-rank">Rang ' + rk + '</span>' +
+        '<span class="note">' + esc(season.name) + ' bringt +' + FR.fmt(plus) + (fade > 0 ? ', ältere Saisons verlieren ' + FR.fmt(fade) : '') + '. Ändert sich mit jedem Ergebnis.</span></div>';
+    };
+    var split = '<div class="card rep-top"><div class="card-head"><h2>Ansehen</h2><span class="grow"></span><span class="rep-total">' + FR.fmt(total) + '</span>' + (rank ? '<span class="rep-rank">Rang ' + rank.rank + '</span>' : '') + '</div><div class="card-body">' +
+      '<div class="rep-split">' + segs.map(function (c) { var v = byKind[c[0]]; return '<i style="width:' + pct(v) + '%;background:' + C[c[0]] + '" title="' + c[1] + ': ' + FR.fmt(v) + ' (' + pct(v).toLocaleString('de-DE') + ' %)">' + (pct(v) >= 7 ? '<span>' + c[1] + '</span>' : '') + '</i>'; }).join('') + '</div>' +
+      '<div class="rep-legend">' + segs.map(function (c) { var v = byKind[c[0]]; return '<span><i style="background:' + C[c[0]] + '"></i>' + c[1] + ' <b>' + FR.fmt(v) + '</b> <span class="muted">' + pct(v).toLocaleString('de-DE') + ' %</span></span>'; }).join('') + '</div>' +
+      (total ? '<p class="note">' + (realSum > 0 ? 'Davon aus echten Saisons ' + FR.fmt(realSum) + ' (' + pct(realSum).toLocaleString('de-DE') + ' %), aus dem Rechner ' + FR.fmt(total - realSum) + '. ' : '') + 'Neuere Saisons zählen mehr (Gewicht).</p>' : '') + ahead_() + '</div></div>';
+    return split + '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Zusammensetzung je Saison</h2><span class="grow"></span>' + (live ? '<span class="note">ohne die laufende Saison</span>' : '') + '<b>' + FR.fmt(total) + '</b></div><div class="card-body flush scroll-y rep-comp"><table class="t"><thead>' + head + '</thead><tbody>' +
+        body + '</tbody></table></div></div>' +
       '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Ansehen zu Saisonbeginn</h2></div>' + bars + '<p class="note" style="padding:0 14px 10px">Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, Pokalrunden und Titel. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga und DFB-Pokal-Endspiele den Grundwert 0,25. Titel verblassen langsamer und behalten 0,4. Real zählen die Ligahistorie ab 2000/01, alle Deutschen Meister und DDR-Meister, DFB- und FDGB-Pokal-Endspiele und Landespokalsiege. Eine Saison zählt erst, wenn die nächste gestartet ist.</p>' + '</div>';
   };
 

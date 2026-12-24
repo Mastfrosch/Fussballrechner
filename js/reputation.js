@@ -238,6 +238,11 @@
     lines.sort(function (a, b) { return b.year - a.year || b.pts - a.pts; });
     return lines;
   };
+  // Dieselben Zeilen als Vorschau: als wäre die laufende Saison mit den jetzigen Ständen zu Ende
+  FR.ansehenPreviewLines = function (id, season) {
+    extraSeason = season;
+    try { return FR.ansehenLines(id, season.year + 1); } finally { extraSeason = null; }
+  };
   // Ansehen eines Vereins zu mehreren Saisonbeginnen auf einmal (gleich wie ansehenOf je Jahr, aber ohne alles neu zu sammeln)
   FR.ansehenSeries = function (id, years) {
     var lines = (realLines()[id] || []).slice();

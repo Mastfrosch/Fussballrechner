@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '01:16', titel: 'Vereinsinfo Ansehen: laufende Saison', punkte: [
+      'Die laufende Saison steht jetzt oben in der Zusammensetzung, mit dem Stand jetzt',
+      'Darüber steht, welches Ansehen und welcher Rang sich daraus zur nächsten Saison ergäben'
+    ] },
     { d: '2026-12-24', t: '01:14', titel: 'Spielplan der Vereine: farbige Ergebnisse', punkte: [
       'Im Spielplan eines Vereins ist das Ergebnis grün, grau oder rot hinterlegt; S, U und N am Rand sind weg'
     ] },
