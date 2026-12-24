@@ -344,12 +344,21 @@
     var order = bySeason(lines), live = bySeason(liveLines)[0] || null;
     if (live) live.live = true;
     var all = live ? [live].concat(order) : order;
-    var used = COLS.filter(function (c) { return all.some(function (r) { return r.cells[c[0]]; }); });
+    // alle Bereiche immer zeigen, damit keiner zu fehlen scheint; im Landespokal auch die Runden ohne Punkte (1. Runde, Freilos)
+    var used = COLS, bl = FR.team(id).bl;
+    var landZero = function (r) {
+      if (r.real) return '';
+      var s = FR.state.seasons.filter(function (x) { return x.year === r.year; })[0], cup = s && s.cups.land && s.cups.land[bl];
+      if (!cup || cup.teams.indexOf(id) < 0) return '';
+      return FR.cupReach(cup)[id] || 'Freilos';
+    };
     var fw = function (w) { return '×' + (Math.round(w * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 }); };
     var maxRow = Math.max.apply(null, all.map(function (r) { return r.val; }).concat([1])), C = UI.REP_COLORS;
     var body = all.map(function (r) {
       var tds = used.map(function (c) {
         var ls = r.cells[c[0]];
+        var zero = !ls && c[0] === 'land' ? landZero(r) : '';
+        if (zero) return '<td class="l"><span class="rep-what">' + esc(zero) + '</span> <b>0</b></td>';
         if (!ls) return '<td class="l muted">–</td>';
         var pts = ls.reduce(function (s, l) { return s + l.pts; }, 0);
         return '<td class="l"><span class="rep-what">' + esc(ls.map(short).join(', ')) + '</span> <b>' + UI.num1(pts) + '</b></td>';
@@ -383,7 +392,7 @@
       (total ? '<p class="note">' + (realSum > 0 ? 'Davon aus echten Saisons ' + FR.fmt(realSum) + ' (' + pct(realSum).toLocaleString('de-DE') + ' %), aus dem Rechner ' + FR.fmt(total - realSum) + '. ' : '') + 'Neuere Saisons zählen mehr (Gewicht).</p>' : '') + ahead_() + '</div></div>';
     return split + '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Zusammensetzung je Saison</h2><span class="grow"></span>' + (live ? '<span class="note">ohne die laufende Saison</span>' : '') + '<b>' + FR.fmt(total) + '</b></div><div class="card-body flush scroll-y rep-comp"><table class="t"><thead>' + head + '</thead><tbody>' +
         body + '</tbody></table></div></div>' +
-      '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Ansehen zu Saisonbeginn</h2></div>' + bars + '<p class="note" style="padding:0 14px 10px">Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, Pokalrunden und Titel. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga und DFB-Pokal-Endspiele den Grundwert 0,25. Titel verblassen langsamer und behalten 0,4. Real zählen die Ligahistorie ab 2000/01, alle Deutschen Meister und DDR-Meister, DFB- und FDGB-Pokal-Endspiele und Landespokalsiege. Eine Saison zählt erst, wenn die nächste gestartet ist.</p>' + '</div>';
+      '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Ansehen zu Saisonbeginn</h2></div>' + bars + '<p class="note" style="padding:0 14px 10px">Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, die Runden in DFB-Pokal, DFL-Pokal und Landespokal (ab der 2. Runde) und Titel. Am Landespokal nehmen nur Vereine ab der 3. Bundesliga abwärts teil. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga und DFB-Pokal-Endspiele den Grundwert 0,25. Titel verblassen langsamer und behalten 0,4. Real zählen die Ligahistorie ab 2000/01, alle Deutschen Meister und DDR-Meister, DFB- und FDGB-Pokal-Endspiele und Landespokalsiege. Eine Saison zählt erst, wenn die nächste gestartet ist.</p>' + '</div>';
   };
 
   // ---------- Archiv ----------

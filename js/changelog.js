@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '03:21', titel: 'Vereinsinfo Ansehen: Landespokal', punkte: [
+      'Die Spalte Landespokal ist in der Zusammensetzung immer zu sehen, auch wenn der Verein nur die 1. Runde erreicht hat (0 Punkte) oder ein Freilos hatte'
+    ] },
     { d: '2026-12-24', t: '03:16', titel: 'DFB-Pokal: Absteiger der 2. Bundesliga dabei', punkte: [
       'Behoben: Die letzten drei der 2. Bundesliga fehlten in der nächsten Saison im DFB-Pokal. Jetzt zählt wie in echt die abgelaufene Saison: alle 40 aus 1. und 2. Bundesliga und die besten 8 der 3. Bundesliga',
       'In der ersten Saison 2026/27 gilt das echte Teilnehmerfeld, weil dort 2025/26 die Vorsaison ist',
