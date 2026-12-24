@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '02:32', titel: 'Bundesländer: Ligaspiele entfernt', punkte: [
+      'Die Tabelle „Ligaspiele“ auf der Seite Bundesländer ist weg'
+    ] },
     { d: '2026-12-24', t: '01:16', titel: 'Vereinsinfo Ansehen: laufende Saison', punkte: [
       'Die laufende Saison steht jetzt oben in der Zusammensetzung, mit dem Stand jetzt',
       'Darüber steht, welches Ansehen und welcher Rang sich daraus zur nächsten Saison ergäben'

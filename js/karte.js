@@ -147,16 +147,9 @@
   }
   FR.stateStats = function (season, sc) {
     var by = {}, rep = FR.ansehenAt(season.year);
-    FR.STATES.forEach(function (s) { by[s] = { st: s, n: 0, dm: 0, dfb: 0, dfl: 0, rep: 0, sp: 0, s: 0, u: 0, nl: 0, tg: 0, gt: 0, clubs: {} }; GROUPS.forEach(function (g) { by[s][g[0]] = 0; }); });
+    FR.STATES.forEach(function (s) { by[s] = { st: s, n: 0, dm: 0, dfb: 0, dfl: 0, rep: 0, clubs: {} }; GROUPS.forEach(function (g) { by[s][g[0]] = 0; }); });
     FR.LEAGUES.forEach(function (l) {
       season.leagues[l.id].teams.forEach(function (id) { var x = by[FR.team(id).bl]; if (x) { x.n++; x[groupOf(l.id)]++; (x.clubs[l.id] = x.clubs[l.id] || []).push(id); } });
-      FR.leagueGames(season, l.id).forEach(function (g) {
-        if (g.hg == null) return;
-        [[g.h, g.hg, g.ag], [g.a, g.ag, g.hg]].forEach(function (z) {
-          var x = by[FR.team(z[0]).bl]; if (!x) return;
-          x.sp++; x.tg += z[1]; x.gt += z[2]; if (z[1] > z[2]) x.s++; else if (z[1] === z[2]) x.u++; else x.nl++;
-        });
-      });
     });
     FR.TEAM_LIST.forEach(function (t) { var x = by[t.bl], v = rep[t.id] || 0; if (!x) return; x.rep += v; });
     FR.titleSplit().forEach(function (r) { var x = by[FR.team(r.id).bl]; if (!x) return; var t = titlesOf(r, sc || 'all'); x.dm += t.dm; x.dfb += t.dfb; x.dfl += t.dfl; });
@@ -201,8 +194,6 @@
   }
   function landLink(s) { return '<a href="#/laender/' + encodeURIComponent(s) + '"><b>' + esc(s) + '</b></a>'; }
   function cell(v, cls) { return '<td class="num' + (cls || '') + '">' + (v ? FR.fmt(v) : '<span class="muted">–</span>') + '</td>'; }
-  function ppg(r) { return r.sp ? ((r.s * 3 + r.u) / r.sp).toFixed(2).replace('.', ',') : '–'; }
-  function diff(d) { return '<td class="num ' + (d > 0 ? 'trend-up' : d < 0 ? 'trend-down' : '') + '">' + FR.signed(d) + '</td>'; }
 
   UI.pages.laender = function (route) {
     var season = UI.viewSeason(), st = FR.STATES.indexOf(route[1]) >= 0 ? route[1] : '';
@@ -216,11 +207,8 @@
       GROUPS.map(function (g) { return '<th title="' + g[2] + '">' + g[1] + '</th>'; }).join('') + '<th>Vereine</th><th class="sep">Meister</th><th>DFB-Pokal</th><th>DFL-Pokal</th></tr></thead><tbody>' + list.map(function (r) {
         return '<tr' + (r.st === pick ? ' class="mark"' : '') + '><td class="l">' + landLink(r.st) + '</td>' + GROUPS.map(function (g) { return cell(r[g[0]]); }).join('') + '<td class="num"><b>' + r.n + '</b></td>' + cell(r.dm, ' sep') + cell(r.dfb) + cell(r.dfl) + '</tr>';
       }).join('') + '</tbody><tfoot><tr><td class="l">Gesamt</td>' + GROUPS.map(function (g) { return '<td class="num">' + sum[g[0]] + '</td>'; }).join('') + '<td class="num">' + sum.n + '</td><td class="num sep">' + sum.dm + '</td><td class="num">' + sum.dfb + '</td><td class="num">' + sum.dfl + '</td></tr></tfoot></table></div></div>';
-    var perf = rows.slice().sort(function (a, b) { return (b.sp ? (b.s * 3 + b.u) / b.sp : -1) - (a.sp ? (a.s * 3 + a.u) / a.sp : -1) || b.sp - a.sp; });
-    var t2 = '<div class="card"><div class="card-head"><h2>Ligaspiele ' + season.name + '</h2><span class="note">Alle Ligen zusammen, sortiert nach Punkten je Spiel</span></div><div class="card-body flush">' + (!rows.some(function (r) { return r.sp; }) ? '<div class="empty">In dieser Saison ist noch kein Ligaspiel gespielt.</div>' : '<table class="t"><thead><tr><th>#</th><th class="l">Bundesland</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>T/GT</th><th>Diff</th><th>Pkt je Spiel</th></tr></thead><tbody>' + perf.map(function (r, i) {
-      return '<tr><td class="pos">' + (r.sp ? i + 1 : '–') + '</td><td class="l">' + landLink(r.st) + '</td><td class="num">' + r.sp + '</td><td class="num">' + r.s + '</td><td class="num">' + r.u + '</td><td class="num">' + r.nl + '</td><td class="num">' + UI.tgt(r.tg, r.gt) + '</td>' + diff(r.tg - r.gt) + '<td class="num"><b>' + ppg(r) + '</b></td></tr>'; }).join('') + '</tbody></table>') + '</div></div>';
     return '<div class="page-head"><h1>Bundesländer</h1><span class="sub">' + season.name + '</span></div><div class="land-grid"><div class="card land-side"><div class="card-head"><h2>Karte</h2><span class="grow"></span><select class="field" data-act-change="landMetric" aria-label="Was die Karte zeigt">' +
-      METRICS.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === metric ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' + valueMap(rows, metric, pick) + '<p class="note">Je dunkler, desto mehr. Klick auf ein Land zeigt rechts seine Top 10 nach Ansehen.</p></div><div class="land-main">' + '<div class="land-top">' + t1 + strongest(season, pick) + '</div>' + t2 + '</div></div>';
+      METRICS.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === metric ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' + valueMap(rows, metric, pick) + '<p class="note">Je dunkler, desto mehr. Klick auf ein Land zeigt rechts seine Top 10 nach Ansehen.</p></div><div class="land-main">' + '<div class="land-top">' + t1 + strongest(season, pick) + '</div></div></div>';
   }
   function landPage(season, st) {
     var sc = scope(), rows = FR.stateStats(season, sc), me = rows.filter(function (r) { return r.st === st; })[0], rep = FR.ansehenAt(season.year);
