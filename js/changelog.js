@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '01:13', titel: 'Pokale: Zeile entfernt', punkte: [
+      'Die Zeile „Noch auszulosen“ über den Runden ist weg'
+    ] },
     { d: '2026-12-24', t: '01:08', titel: 'Pokale: kein Sprung ins Finale mehr', punkte: [
       'Ist das Halbfinale entschieden, wird das Finale wie bisher gleich ausgelost, aber die Seite bleibt beim Halbfinale stehen; das gilt für alle Pokale',
       'Der Knopf „Zum Finale“ führt weiter, sobald es feststeht'

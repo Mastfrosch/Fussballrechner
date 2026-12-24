@@ -985,7 +985,6 @@
       var byes = r.byes && r.byes.length ? '<div class="card-body byes"><b>Freilos</b> <span class="muted">' + r.byes.length + ' Vereine steigen in der ' + esc(cup.names[ri + 1] || 'nächsten Runde') + ' ein' + (key === 'dfl' && cup.v === 2 && ri === 0 ? ', die besten ' + FR.dflPlan(cup.teams.length).top + ' erst in der ' + esc(cup.names[2]) : '') + '</span><div class="bye-list">' + r.byes.map(function (id) { return '<a href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id) + '</a>'; }).join('') + '</div></div>' : '';
       rounds = '<div class="card round"><div class="card-head">' + nav + '<span class="tag">' + r.ties.filter(function (t) { return FR.cupWinner(t); }).length + ' von ' + r.ties.length + ' entschieden</span><span class="grow"></span>' + btns + '</div><div class="' + cls + '">' + UI.cupRoundGames(season, cup, ri) + '</div>' + byes + '</div>';
     }
-    var upcoming = cup.rounds.length < cup.names.length ? '<p class="note">Noch auszulosen: ' + cup.names.slice(cup.rounds.length).map(esc).join(', ') + '</p>' : '';
     var rule = key === 'dfl' ? '<p class="note">Alle Vereine der Bundesliga bis zu den beiden 4. Ligen der laufenden Saison, in Rangfolge genau nach der letzten Saison (siehe Qualifikation). ' + (cup.v >= 5 ? (function () {
         var top = FR.dflSeeded(cup.teams.length);
         return esc(cup.names[0]) + ': die letzten ' + (cup.teams.length - top) + ', die besten ' + top + ' haben Freilos; ab der ' + esc(cup.names[1]) + ' sind es ' + FR.DFL.second + '. Gelost wird komplett zufällig: Jeder kann jeden bekommen, wer zuerst gezogen wird, hat Heimrecht.';
@@ -1001,7 +1000,7 @@
       '<p class="note">Die niedrigere Liga hat immer Heimrecht (Amateure, dann Regionalliga, 4. Liga …), auch im Finale; bei gleicher Liga entscheidet das Los. ' +
       (cup.v >= 2 ? 'Bis zum Achtelfinale am Wochenende, Viertel- und Halbfinale unter der Woche, das Finale am Finaltag der Amateure (alle Endspiele am selben Samstag, siehe FdA). ' : '1. Runde am Wochenende, danach unter der Woche, das Finale am Finaltag der Amateure. ') +
       'Ist das Halbfinale gespielt, steht das Finale fest. Der Sieger spielt in der nächsten Saison im DFB-Pokal.</p>';
-    return head + upcoming + rounds + rule;
+    return head + rounds + rule;
   };
   // DFL-Pokal: Rangfolge nach Platzierung (Liga der Saison, dann Platz der Vorsaison); die besten haben Freilos,
   // die übrigen spielen die 1. Runde
