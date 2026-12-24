@@ -509,21 +509,17 @@
     return { h: t.h, a: t.a, nv: !!t.nv, ph: t.ph, pa: t.pa, level: t.hg != null && t.ag != null && t.hg === t.ag, played: t.hg != null && t.ag != null,
       flag: function (v) { FR.setCupFlag(season, p[1], +p[2], +p[3], v); }, pens: function (ph, pa) { FR.setCupPens(season, p[1], +p[2], +p[3], ph, pa); } };
   }
-  // Schalter über dem Ergebnis. Bei Gleichstand: n.V. (an/aus) und i.E. (öffnet das Elfmeterschießen). Fällt danach die
-  // Entscheidung, bleibt ein gedrücktes n.V. stehen; ohne Gleichstand und ungedrückt ist nichts zu sehen (nur der Platz bleibt).
+  // Schalter über dem Ergebnis: n.V. (an/aus) ist immer da; bei Gleichstand wird daraus i.E. (öffnet das Elfmeterschießen)
+  // und ein gedrücktes n.V. fällt weg (FR.setCupPair, FR.setRelegationResult)
   UI.koFlag = function (key, o, editable) {
     // o: {level, nv, ph, pa}
-    var pens = o.level && o.ph != null && o.pa != null, list = [];
-    if (pens) list.push(['pens', o.ph + ':' + o.pa + ' i.E.', 'on']);
-    else {
-      if (o.level || o.nv) list.push(['nv', 'n.V.', o.nv ? 'on' : '']);
-      if (o.level) list.push(['pens', 'i.E.', 'need']);
-    }
-    if (!editable) return list.filter(function (x) { return x[2] === 'on'; }).map(function (x) { return '<span class="koflag on">' + esc(x[1]) + '</span>'; }).join('');
-    if (!list.length) return '<span class="koflag leer" aria-hidden="true">n.V.</span>';
-    return '<span class="koflags">' + list.map(function (x) {
-      return '<button type="button" class="koflag ' + x[2] + '" data-act="' + x[0] + '" data-k="' + esc(key) + '" title="' + (x[0] === 'nv' ? 'Nach Verlängerung an/aus' : 'Elfmeterschießen eintragen') + '">' + esc(x[1]) + '</button>';
-    }).join('') + '</span>';
+    var pens = o.ph != null && o.pa != null;
+    var label, cls, act;
+    if (o.level) { label = pens ? o.ph + ':' + o.pa + ' i.E.' : 'i.E.'; cls = pens ? 'on' : 'need'; act = 'pens'; }
+    else { label = 'n.V.'; cls = o.nv ? 'on' : ''; act = 'nv'; }
+    if (!editable) return cls === 'on' ? '<span class="koflag on">' + esc(label) + '</span>' : '';
+    return '<button type="button" class="koflag ' + cls + '" data-act="' + act + '" data-k="' + esc(key) + '" title="' +
+      (act === 'nv' ? 'Nach Verlängerung an/aus' : 'Elfmeterschießen eintragen') + '">' + esc(label) + '</button>';
   };
   function rerender() { var y = window.scrollY; UI.render(); window.scrollTo(0, y); }
   UI.renderKeep = rerender;

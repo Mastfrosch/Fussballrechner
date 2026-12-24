@@ -1399,10 +1399,6 @@ html.bar-light .lk-bar { color: #000; }
 /* Endspiele: der Verlierer blasser, weil die Reihenfolge wie im Spiel ist */
 .pairing .lost .club-name { font-weight: 400; }
 .pairing .lost > :first-child, .pairing .lost .club { opacity: .62; }
-/* Pokal: n.V. und i.E. nebeneinander */
-.koflags { display: inline-flex; justify-content: center; gap: 2px; margin: 0 -14px; }
-.koflags .koflag { padding: 0 5px; }
-.koflag.leer { visibility: hidden; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

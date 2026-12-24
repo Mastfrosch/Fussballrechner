@@ -3,10 +3,12 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
-    { d: '2026-12-24', t: '13:58', titel: 'Endspiele wie gespielt, n.V. bei Unentschieden', punkte: [
-      'Siegerlisten und Saisonabschluss: Das Endspiel steht so da, wie es gespielt wurde (2:5 bleibt 2:5), auch in allen bisherigen Saisons; der Sieger steht kräftig, der Verlierer blasser',
-      '„n.V.“ lässt sich jetzt bei Unentschieden drücken, neben „i.E.“; fällt danach das entscheidende Tor, bleibt es stehen',
-      'Steht es nicht unentschieden und „n.V.“ ist nicht gedrückt, verschwindet der Knopf'
+    { d: '2026-12-24', t: '14:07', titel: 'n.V. wird nicht mehr mitgeschleppt', punkte: [
+      '„n.V.“ ist immer da; bei Unentschieden wird daraus wie gewohnt „i.E.“',
+      'Ein gedrücktes „n.V.“ ist weg, sobald es unentschieden stand, zum Beispiel auf dem Weg von 2:1 zu 2:3'
+    ] },
+    { d: '2026-12-24', t: '13:58', titel: 'Endspiele wie gespielt', punkte: [
+      'Siegerlisten und Saisonabschluss: Das Endspiel steht so da, wie es gespielt wurde (2:5 bleibt 2:5), auch in allen bisherigen Saisons; der Sieger steht kräftig, der Verlierer blasser'
     ] },
     { d: '2026-12-24', t: '03:44', titel: 'Simulieren statt Auswürfeln', punkte: [
       '„Auswürfeln“ heißt jetzt überall „simulieren“, zum Beispiel „Pokalrunde simulieren“; das Auslosen der Pokale gehört nicht zu den Schaltern und bleibt immer da'

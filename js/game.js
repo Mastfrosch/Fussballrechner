@@ -210,10 +210,11 @@
   FR.setRelegationResult = function (season, target, leg, hg, ag) {
     if (!FR.editable(season)) return;
     var tie = season.relegation[target];
+    var was = FR.tieNeedsExtra(tie);
     tie.legs[leg][2] = num(hg); tie.legs[leg][3] = num(ag);
     tie.ext = tie.ext || {};
     if (!FR.tieNeedsExtra(tie)) { delete tie.ext.ph; delete tie.ext.pa; }
-    if (!FR.played(tie.legs[1])) delete tie.ext.nv;
+    if (was || !FR.played(tie.legs[1]) || FR.tieNeedsExtra(tie)) delete tie.ext.nv;
     changed(season);
   };
   FR.setRelegationFlag = function (season, target, nv) {
@@ -240,9 +241,10 @@
   FR.setCupPair = function (season, key, ri, ti, pre, h, a) {
     var t = cupTie(season, key, ri, ti);
     if (!t) return;
+    var was = t.hg != null && t.hg === t.ag; // n.V. gilt nur für den Stand, bei dem es gedrückt wurde: ein Gleichstand löscht es
     t.hg = num(h); t.ag = num(a);
     if (t.hg == null || t.ag == null || t.hg !== t.ag) { delete t.ph; delete t.pa; }
-    if (t.hg == null || t.ag == null) delete t.nv;
+    if (was || t.hg == null || t.ag == null || t.hg === t.ag) delete t.nv;
     changed(season);
   };
   FR.setCupFlag = function (season, key, ri, ti, nv) {

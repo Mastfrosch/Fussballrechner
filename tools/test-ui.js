@@ -73,7 +73,14 @@ allPages('Saison 1 leer');
   FR.setCupPens(s, 'dfb', 0, 0, 5, 4);
   if (FR.cupWinner(t) !== t.h || FR.cupScore(t) !== '1:1, 5:4 i.E.') fails.push('i.E.: ' + FR.cupScore(t));
   UI.bumpGoal(c, '', 'h', 1);
-  if (t.ph != null || FR.cupWinner(t) !== t.h || FR.cupScore(t) !== '2:1 n.V.') fails.push('Pokal n.V.: ' + JSON.stringify(t));
+  if (t.ph != null || FR.cupWinner(t) !== t.h || FR.cupScore(t) !== '2:1' || t.nv) fails.push('Pokal n.V. nach Gleichstand: ' + JSON.stringify(t));
+  // n.V. gedrückt: bleibt bei 3:1, fällt beim Weg über 3:3 zu 3:4 weg
+  FR.setCupFlag(s, 'dfb', 0, 0, true);
+  UI.bumpGoal(c, '', 'h', 1);
+  if (FR.cupScore(t) !== '3:1 n.V.') fails.push('n.V. bleibt: ' + FR.cupScore(t));
+  UI.bumpGoal(c, '', 'a', 1); UI.bumpGoal(c, '', 'a', 1); UI.bumpGoal(c, '', 'a', 1);
+  if (FR.cupScore(t) !== '3:4') fails.push('n.V. weg nach Gleichstand: ' + FR.cupScore(t));
+  UI.bumpGoal(c, '', 'a', -1); UI.bumpGoal(c, '', 'a', -1); UI.bumpGoal(c, '', 'a', -1); UI.bumpGoal(c, '', 'h', -1);
   FR.setCupFlag(s, 'dfb', 0, 0, false);
   if (FR.cupScore(t) !== '2:1') fails.push('n.V. aus: ' + FR.cupScore(t));
   UI.bumpGoal(c, '', 'h', -1); UI.bumpGoal(c, '', 'h', -1); UI.bumpGoal(c, '', 'a', -1); UI.bumpGoal(c, '', 'h', -1);
