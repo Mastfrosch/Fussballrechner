@@ -318,7 +318,7 @@
   // Knöpfe zum Simulieren, einzeln ein- und ausschaltbar (Hauptmenü → Einstellungen), gespeichert in settings.sim.
   // Ohne eigene Wahl: die ersten vier an, die anderen wie das frühere Häkchen „Testwerkzeuge“ (settings.tools)
   UI.SIM_BUTTONS = [['all', 'Alle Spiele simulieren', 'Leiste oben'], ['year', 'Jahr simulieren', 'Leiste oben'], ['day', 'Spieltag simulieren', 'Spieltag einer Liga'], ['block', 'Spielblock simulieren', 'Spieltag einer Liga'],
-    ['round', 'Auswürfeln', 'laufende Runde eines Pokals'], ['start', 'Ganze Saison, nur Ligen, Pokale auswürfeln', 'unten auf der Startseite']];
+    ['round', 'Pokalrunde simulieren', 'Spiele der laufenden Runde eines Pokals'], ['start', 'Ganze Saison, nur Ligen, nur Pokale simulieren', 'unten auf der Startseite']];
   UI.simOn = function (key) {
     var s = FR.state.settings, v = s.sim && s.sim[key];
     return v != null ? v : key === 'round' || key === 'start' ? !!s.tools : true;

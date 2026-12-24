@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '03:44', titel: 'Simulieren statt Auswürfeln', punkte: [
+      '„Auswürfeln“ heißt jetzt überall „simulieren“, zum Beispiel „Pokalrunde simulieren“; das Auslosen der Pokale gehört nicht zu den Schaltern und bleibt immer da'
+    ] },
     { d: '2026-12-24', t: '03:42', titel: 'Knöpfe zum Simulieren ein und aus', punkte: [
       'Hauptmenü → Einstellungen: Jeden Knopf zum Simulieren einzeln oder alle auf einmal ein- und ausschalten'
     ] },

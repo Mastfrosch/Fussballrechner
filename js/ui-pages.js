@@ -91,7 +91,7 @@
     return '<div class="card">' + head + '<div class="games">' + rows + '</div>' + res + '</div>';
   };
 
-  UI.actions.simSeason = function () { FR.simSeason(FR.current(FR.state)); UI.render(); UI.toast('Saison ausgewürfelt'); };
+  UI.actions.simSeason = function () { FR.simSeason(FR.current(FR.state)); UI.render(); UI.toast('Saison simuliert'); };
   UI.actions.simLeagues = function () { var s = FR.current(FR.state); FR.simLeagues(s); FR.simRelegation(s); UI.render(); };
   UI.actions.simCups = function () { FR.simCups(FR.current(FR.state)); UI.render(); };
 
@@ -991,7 +991,7 @@
       if (editable && last && !r.ties.some(function (t) { return t.hg != null; })) btns += '<button class="btn small" data-act="redraw" data-key="' + esc(key) + '">Neu auslosen</button>';
       if (editable && last && done && r.name !== 'Finale') btns += '<button class="btn small pri" data-act="drawNext" data-key="' + esc(key) + '">' + esc(cup.names[ri + 1]) + ' auslosen</button>';
       if (!last && done && r.name === 'Halbfinale' && cup.rounds[ri + 1].name === 'Finale') btns += '<a class="btn small pri" href="' + base + '/runden/' + (ri + 1) + '">Zum Finale ›</a>';
-      if (editable && last && UI.simOn('round') && !done) btns += '<button class="btn small" data-act="simRound" data-key="' + esc(key) + '">Auswürfeln</button>';
+      if (editable && last && UI.simOn('round') && !done) btns += '<button class="btn small" data-act="simRound" data-key="' + esc(key) + '" title="Alle offenen Spiele dieser Runde simulieren (reiner Zufall)">Pokalrunde simulieren</button>';
       var opts = cup.names.map(function (nm, i) {
         var rd = cup.rounds[i], fin = rd && FR.cupRoundDone(rd);
         return '<option value="' + base + '/runden/' + i + '"' + (i === ri ? ' selected' : '') + (rd ? '' : ' disabled') + '>' + esc(nm) + (fin ? ' ✓' : rd ? '' : ' (noch nicht ausgelost)') + '</option>';

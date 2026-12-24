@@ -340,7 +340,7 @@
   function simSection() {
     var on = UI.SIM_BUTTONS.filter(function (b) { return UI.simOn(b[0]); }).length, n = UI.SIM_BUTTONS.length;
     var sw = function (k, checked, name, where, cls) { return '<label class="sim-row' + (cls || '') + '"><input type="checkbox" data-act-change="simToggle" data-k="' + k + '"' + (checked ? ' checked' : '') + '><span><b>' + name + '</b><small>' + where + '</small></span></label>'; };
-    return '<div class="fm-sec"><h3>Knöpfe zum Simulieren</h3><p class="note">Sie würfeln Ergebnisse rein zufällig aus. Was hier aus ist, wird im Rechner nicht angezeigt; Ergebnisse ändern sich dadurch nicht.</p><div class="sim-list">' +
+    return '<div class="fm-sec"><h3>Knöpfe zum Simulieren</h3><p class="note">Sie füllen offene Spiele mit zufälligen Ergebnissen. Was hier aus ist, wird im Rechner nicht angezeigt. Die Knöpfe zum Auslosen der Pokale bleiben immer da.</p><div class="sim-list">' +
       sw('*', on === n, 'Alle Knöpfe', on === n ? 'alle an' : on ? on + ' von ' + n + ' an' : 'alle aus', ' all') +
       UI.SIM_BUTTONS.map(function (b) { return sw(b[0], UI.simOn(b[0]), esc(b[1]), esc(b[2])); }).join('') + '</div></div>';
   }
