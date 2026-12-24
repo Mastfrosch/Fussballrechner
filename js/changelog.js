@@ -3,8 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
-    { d: '2026-12-24', t: '03:13', titel: 'DFB-Pokal: alle Zweitligisten dabei', punkte: [
-      'Behoben: In der ersten Saison konnte ein Verein der 2. Bundesliga im DFB-Pokal fehlen, weil das echte Teilnehmerfeld 2026/27 genommen wurde. Neue Spiele haben jetzt immer alle 40 Vereine der 1. und 2. Bundesliga dabei'
+    { d: '2026-12-24', t: '03:16', titel: 'DFB-Pokal: Absteiger der 2. Bundesliga dabei', punkte: [
+      'Behoben: Die letzten drei der 2. Bundesliga fehlten in der nächsten Saison im DFB-Pokal. Jetzt zählt wie in echt die abgelaufene Saison: alle 40 aus 1. und 2. Bundesliga und die besten 8 der 3. Bundesliga',
+      'In der ersten Saison 2026/27 gilt das echte Teilnehmerfeld, weil dort 2025/26 die Vorsaison ist',
+      'Die laufende Saison wird beim Öffnen berichtigt, solange die Spiele der 1. Runde noch kein Ergebnis haben; Ergebnisse bleiben unverändert'
     ] },
     { d: '2026-12-24', t: '03:10', titel: 'DFB-Pokal: Qualifikation übersichtlicher', punkte: [
       'Über das Landespokal-Finale: Der Sieger, der schon dabei ist, steht mit Wappen neben dem Nachrücker',

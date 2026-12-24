@@ -75,10 +75,13 @@ for (let k = 0; k < N; k++) {
     }));
     if (k === 0) { const lv = ids => JSON.stringify(ids.reduce((o, id) => (o[FR.leagueOf(s, id)] = (o[FR.leagueOf(s, id)] || 0) + 1, o), {})); console.log('DFL 1. Runde', lv([].concat(...dfl.rounds[0].ties.map(t => [t.h, t.a]))), 'Freilos', lv(dfl.rounds[0].byes), '· Sieger', FR.nameOf(FR.cupChampion(dfl))); }
   }
-  // DFB-Pokal: 64 verschiedene Teilnehmer, darunter alle aus der 1. und 2. Bundesliga, alle auch in der 1. Runde
+  // DFB-Pokal: 64 verschiedene Teilnehmer, alle auch in der 1. Runde; in der ersten Saison das reale Feld
   { const f = new Set(s.cups.dfb.teams), r1 = new Set([].concat(...s.cups.dfb.rounds[0].ties.map(t => [t.h, t.a])));
     if (f.size !== 64 || r1.size !== 64) fails.push(s.name + ' DFB Teilnehmer ' + f.size + ' / ' + r1.size);
-    ['BL', 'BL2'].forEach(l => s.leagues[l].teams.forEach(id => { if (!f.has(id) || !r1.has(id)) fails.push(s.name + ' DFB ohne ' + FR.nameOf(id) + ' (' + l + ')'); })); }
+    // dazu alle 40 der Vorsaison (auch die Absteiger) und die besten 8 der 3. Bundesliga
+    if (k > 0) ['BL', 'BL2', 'BL3'].forEach(l => FR.table(st.seasons[k - 1], l).slice(0, l === 'BL3' ? 8 : 20).forEach(r => { if (!f.has(r.id)) fails.push(s.name + ' DFB ohne ' + FR.nameOf(r.id) + ' (Vorsaison ' + l + ', Platz ' + r.pl + ')'); }));
+    if (k === 0) window.FR_DFB_2627.ids.forEach(id => { if (!f.has(id)) fails.push('DFB 2026/27 ohne ' + FR.nameOf(id)); });
+    else ['BL', 'BL2'].forEach(l => s.leagues[l].teams.forEach(id => { if (!f.has(id) || !r1.has(id)) fails.push(s.name + ' DFB ohne ' + FR.nameOf(id) + ' (' + l + ')'); })); }
   const plan = FR.transitionPlan(s);
   FR.autoPicks(s);
   const ns = FR.nextSeason(st);

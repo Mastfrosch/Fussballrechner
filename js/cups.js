@@ -480,19 +480,15 @@
     var add = function (id) { if (id && FR.TEAMS[id] && !has[id] && field.length < 64) { has[id] = 1; field.push(id); } };
     var pros = season.leagues.BL.teams.concat(season.leagues.BL2.teams);
     if (!prev) {
-      // Erste Saison: alle aus der 1. und 2. Bundesliga des Rechners, dazu das reale Feld 2026/27. Passt es nicht ganz hinein,
-      // fallen die schwächsten weg, die real über die Liga dabei waren; Landespokalsieger und Nachrücker bleiben
-      var R = (globalThis.window || globalThis).FR_DFB_2627 || { ids: [], via: {} };
-      pros.forEach(add);
-      var viaLand = function (id) { var v = (R.via || {})[id]; return !!v && v[0] !== 'liga'; };
-      var more = R.ids.filter(function (id) { return !has[id]; });
-      more.filter(viaLand).forEach(add);
-      more.filter(function (id) { return !viaLand(id); }).sort(byStrength(season, rep)).forEach(add);
+      // Erste Saison: die Vorsaison ist das echte 2025/26, also das reale Feld 2026/27; freie Plätze (Vereine, die es im
+      // Rechner nicht gibt) nach Liga und Ansehen
+      ((globalThis.window || globalThis).FR_DFB_2627 || { ids: [] }).ids.forEach(add);
+      pros.slice().sort(byStrength(season, rep)).forEach(add);
     } else {
-      pros.forEach(add);
-      // 40 aus der 1. und 2. Bundesliga, die besten 8 der 3. Bundesliga, die 16 Landespokalsieger (keine zweiten Startplätze;
+      // Wie in echt zählt die abgelaufene Saison: alle 40 aus der 1. und 2. Bundesliga (auch die Absteiger), die besten 8 der
+      // 3. Bundesliga (darunter die Aufsteiger), die 16 Landespokalsieger (keine zweiten Startplätze;
       // ist der Sieger schon dabei, rückt der Finalist nach)
-      FR.table(prev, 'BL3').forEach(function (r) { if (field.length < 48 && !has[r.id]) add(r.id); });
+      ['BL', 'BL2', 'BL3'].forEach(function (lid) { FR.table(prev, lid).forEach(function (r) { if (field.length < 48) add(r.id); }); });
       FR.STATES.forEach(function (st) {
         var cup = prev.cups.land && prev.cups.land[st];
         var picks = cup ? [FR.cupChampion(cup), FR.cupFinalist(cup)] : [];
@@ -562,19 +558,17 @@
           return set(id, v[0], part[0], win ? m[2] : part[1], win ? win.id : '', o);
         }
         if (real[id] && h && h[1] <= 2) return set(id, 'liga', (h[1] === 1 ? 'Bundesliga ' : '2. Bundesliga ') + FR.seasonName(season.year - 1) + ', Platz ' + h[2], '', '', o);
-        ['BL', 'BL2'].forEach(function (lid) { if (season.leagues[lid].teams.indexOf(id) >= 0) set(id, 'liga', FR.L[lid].name + ' ' + season.name, '', '', o || 999); });
         set(id, 'nach', real[id] ? 'reales Teilnehmerfeld' : 'für einen Verein, den es im Rechner nicht gibt');
       });
       return out;
     }
-    var before = {};
-    FR.LEAGUES.forEach(function (l) { FR.table(prev, l.id).forEach(function (r) { before[r.id] = { o: l.level * 100 + r.pl, n: 'Vorsaison ' + l.name + ', Platz ' + r.pl }; }); });
-    ['BL', 'BL2'].forEach(function (lid) {
-      season.leagues[lid].teams.forEach(function (id) { var b = before[id] || { o: 999, n: '' }; set(id, 'liga', FR.L[lid].name + ' ' + season.name, b.n, '', b.o); });
-    });
-    var n = Object.keys(out).length;
-    FR.table(prev, 'BL3').forEach(function (r) {
-      if (n < 48 && inField[r.id] && !out[r.id]) { set(r.id, 'liga', FR.L.BL3.name + ' ' + prev.name + ', Platz ' + r.pl, '', '', 300 + r.pl); n++; }
+    // Frühere Saisons (ohne cup.f): statt der Absteiger aus der 2. Bundesliga waren mehr Vereine aus der 3. Bundesliga dabei
+    var n = 0, now = season.leagues.BL.teams.concat(season.leagues.BL2.teams);
+    FR.LEAGUES.filter(function (l) { return l.level <= 3; }).forEach(function (l) {
+      FR.table(prev, l.id).forEach(function (r) {
+        if (n >= 48 || !inField[r.id] || (l.level < 3 && !cup.f && now.indexOf(r.id) < 0)) return;
+        set(r.id, 'liga', l.name + ' ' + prev.name + ', Platz ' + r.pl, '', '', l.level * 100 + r.pl); n++;
+      });
     });
     FR.STATES.forEach(function (st) {
       var lc = prev.cups.land && prev.cups.land[st];
@@ -591,10 +585,31 @@
     return out;
   };
 
+  // Laufende Saison auf das richtige Teilnehmerfeld bringen: Wer nicht hineingehört, macht in der 1. Runde Platz für den, der
+  // fehlt. Nur in Spielen ohne Ergebnis und solange die 2. Runde nicht gelost ist. cup.f: 2 = Feld stimmt, 1 = zum Teil.
+  FR.fixDfbField = function (season, prev) {
+    var cup = season.cups.dfb;
+    if (!cup || cup.f === 2 || season.status === 'closed' || cup.rounds.length !== 1) return 0;
+    var rep = FR.ansehenAt(season.year), want = FR.dfbField(season, prev, rep), ties = cup.rounds[0].ties, n = 0;
+    var missing = FR.dfbSort(season, want.filter(function (id) { return cup.teams.indexOf(id) < 0; }), rep), need = missing.length;
+    cup.teams.filter(function (id) { return want.indexOf(id) < 0; }).forEach(function (out) {
+      var t = ties.filter(function (x) { return x.h === out || x.a === out; })[0];
+      if (!missing.length || !t || t.hg != null || t.ag != null) return;
+      var id = missing.shift();
+      if (t.h === out) t.h = id; else t.a = id;
+      cup.teams[cup.teams.indexOf(out)] = id;
+      n++;
+    });
+    if (n === need) cup.f = 2; else if (n) cup.f = 1;
+    // ist noch gar nichts gespielt, die Anstoßzeiten mit den neuen Paarungen verteilen
+    if (n && ties.every(function (t) { return t.hg == null && t.ag == null; })) FR.timeCupRound(cup, cup.rounds[0].name, ties, rep, 0);
+    return n;
+  };
+
   FR.setupCups = function (season, prev, rep, cal) {
     cal = cal || FR.buildCalendar();
     var dfbTeams = FR.dfbField(season, prev, rep);
-    season.cups.dfb = { key: 'dfb', name: 'DFB-Pokal', teams: dfbTeams, names: DFB_ROUNDS.slice(),
+    season.cups.dfb = { key: 'dfb', name: 'DFB-Pokal', f: 2, teams: dfbTeams, names: DFB_ROUNDS.slice(),
       weeks: cal.dfb.slice(), rounds: [] };
     season.cups.dfb.rounds.push(FR.drawRound(season, season.cups.dfb, dfbTeams, 0));
     if (cal.dfl && cal.dfl.length === DFL_ROUNDS.length) {

@@ -148,7 +148,7 @@
         });
       });
       if (cupV) { season.cupRules = FR.CUP_RULES; FR.syncFinals(season); }
-      if (season.status !== 'closed') { FR.fixHomeRights(season); FR.timeFinaltag(season); }
+      if (season.status !== 'closed') { FR.fixDfbField(season, st.seasons[st.seasons.indexOf(season) - 1] || null); FR.fixHomeRights(season); FR.timeFinaltag(season); }
       Object.keys(season.relegation || {}).forEach(function (k) { season.relegation[k].legs.forEach(function (m) { if (m.length < 7) m[6] = 'top'; }); });
       // früheres Modell mit eigenem Ergebnis nach Verlängerung (eh/ea) umstellen
       FR.cupList(season).forEach(function (cup) {
