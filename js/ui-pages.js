@@ -850,7 +850,7 @@
     var full = function (label, inner) { return '<tr><td class="l">' + label + '</td><td class="pair" colspan="3">' + inner + '</td></tr>'; };
     // Topf-Farben (Profi/Amateur) im DFB-Pokal nur für die letzten 30 Endspiele: ältere bräuchten das Ansehen jeder Saison
     var calc = wins.map(function (w, i) { return full(w.name, UI.finalPairing(w, dfb && i >= 30)); }).join('');
-    var real = '', note = 'Nur im Rechner.', realNote = '';
+    var real = '', note = 'Das Endspiel, wie es gespielt wurde; der Sieger steht kräftig da.', realNote = '';
     if (dfb) {
       var by = {};
       R.dfb.forEach(function (f) { (by[f[0]] = by[f[0]] || {}).d = f; });
@@ -868,7 +868,7 @@
         '<tr class="sub"><th class="l">Saison</th><th class="c">DFB-Pokal</th><th class="l split">Spielzeit</th><th class="c">FDGB-Pokal (DDR)</th></tr>' +
         both.map(function (y) { var e = by[y]; return '<tr><td class="l">' + lab(y) + '</td>' + (e.d ? half(e.d) : none) + (e.f ? '<td class="l split">' + esc(e.f[1]) + '</td>' + half(e.f) : '<td class="split"></td>' + none) + '</tr>'; }).join('') +
         sec('Tschammerpokal ' + lab(older[older.length - 1]) + '–' + lab(older[0]) + ', Vorläufer des DFB-Pokals (vom DFB mitgezählt)') + older.map(dfbRow).join('');
-      note = 'Real seit 1935. Ergebnis aus Sicht des Siegers, bei Elfmeterschießen nur dessen Tore. Vereine, die es im Rechner nicht gibt, stehen ohne Wappen da.';
+      note = 'Im Rechner steht das Endspiel, wie es gespielt wurde, der Sieger kräftig. Real seit 1935: links der Sieger, Ergebnis aus seiner Sicht, bei Elfmeterschießen nur dessen Tore. Vereine, die es im Rechner nicht gibt, stehen ohne Wappen da.';
       realNote = 'Real: DFB-Pokal und FDGB-Pokal';
     } else if (land && LAND_VERBAND[key]) {
       note = 'Den Landespokal ' + esc(key) + ' gibt es in echt nicht (dort die Verbandspokale ' + LAND_VERBAND[key].join(', ') + '), er zählt als eigener, neuer Titel. Nur im Rechner.';
@@ -883,7 +883,7 @@
         realNote = 'Real: Landespokalsieger';
       }
     }
-    var table = '<table class="t hist cuphist nosort"><colgroup><col class="ch-s"><col><col class="ch-s"><col></colgroup><thead><tr><th class="l">Saison</th><th class="c" colspan="3">Sieger – Finalgegner</th></tr></thead><tbody>' +
+    var table = '<table class="t hist cuphist nosort"><colgroup><col class="ch-s"><col><col class="ch-s"><col></colgroup><thead><tr><th class="l">Saison</th><th class="c" colspan="3">Endspiel</th></tr></thead><tbody>' +
       sec('Im Rechner') + (calc || '<tr><td class="l muted" colspan="4">Noch kein Pokalsieger im Rechner.</td></tr>') + real + '</tbody></table>';
     var rows = UI.cupCounts(key, wins).filter(function (r) { return r.calc + r.real > 0; }).sort(function (a, b) {
       return (b.calc + b.real) - (a.calc + a.real) || b.calc - a.calc || a.name.localeCompare(b.name, 'de');

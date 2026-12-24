@@ -213,6 +213,7 @@
     tie.legs[leg][2] = num(hg); tie.legs[leg][3] = num(ag);
     tie.ext = tie.ext || {};
     if (!FR.tieNeedsExtra(tie)) { delete tie.ext.ph; delete tie.ext.pa; }
+    if (!FR.played(tie.legs[1])) delete tie.ext.nv;
     changed(season);
   };
   FR.setRelegationFlag = function (season, target, nv) {
@@ -241,6 +242,7 @@
     if (!t) return;
     t.hg = num(h); t.ag = num(a);
     if (t.hg == null || t.ag == null || t.hg !== t.ag) { delete t.ph; delete t.pa; }
+    if (t.hg == null || t.ag == null) delete t.nv;
     changed(season);
   };
   FR.setCupFlag = function (season, key, ri, ti, nv) {

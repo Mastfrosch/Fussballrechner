@@ -189,16 +189,16 @@
     return '<span class="pairing"><span class="ph">' + UI.realClub(hName, hId) + '</span><span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span><span class="pa">' + UI.realClub(aName, aId) + '</span></span>';
   };
   // Endspiel in den Siegerlisten, in allen Pokalen gleich: unter dem Namen Bundesland und Liga der Saison (im DFB-Pokal
-  // in der Farbe des Topfs)
+  // in der Farbe des Topfs). Reihenfolge und Ergebnis wie im Spiel, der Verlierer blasser
   UI.finalPairing = function (w, noPots) {
-    var sc = UI.splitScore(FR.cupScoreFor(w.tie, w.id));
-    if (!w.season || !w.cup) return UI.pairing(w.id, w.fin, sc[0], { extra: sc[1] });
+    var sc = UI.splitScore(FR.cupScore(w.tie)), h = w.tie.h, a = w.tie.a;
+    if (!w.season || !w.cup) return UI.pairing(h, a, sc[0], { extra: sc[1] });
     var pots = UI.potOf && !noPots ? UI.potOf(w.season, w.cup) : null;
     var side = function (id, home) {
       var lg = UI.leagueLabel(w.season, id, pots);
-      return '<span class="' + (home ? 'ph' : 'pa') + ' lgside">' + UI.clubLines(id, [esc(FR.team(id).bl || ''), lg]) + '</span>';
+      return '<span class="' + (home ? 'ph' : 'pa') + ' lgside' + (id === w.id ? '' : ' lost') + '">' + UI.clubLines(id, [esc(FR.team(id).bl || ''), lg]) + '</span>';
     };
-    return '<span class="pairing">' + side(w.id, true) + '<span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span>' + side(w.fin, false) + '</span>';
+    return '<span class="pairing">' + side(h, true) + '<span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span>' + side(a, false) + '</span>';
   };
   // Liga eines Vereins in einer Saison, klein; im DFB-Pokal dunkelblau (Profitopf) oder orange (Amateurtopf)
   UI.leagueLabel = function (season, id, pots) {
@@ -509,16 +509,21 @@
     return { h: t.h, a: t.a, nv: !!t.nv, ph: t.ph, pa: t.pa, level: t.hg != null && t.ag != null && t.hg === t.ag, played: t.hg != null && t.ag != null,
       flag: function (v) { FR.setCupFlag(season, p[1], +p[2], +p[3], v); }, pens: function (ph, pa) { FR.setCupPens(season, p[1], +p[2], +p[3], ph, pa); } };
   }
-  // Schalter über dem Ergebnis: n.V. (an/aus); bei Gleichstand i.E. (öffnet das Elfmeterschießen)
+  // Schalter über dem Ergebnis. Bei Gleichstand: n.V. (an/aus) und i.E. (öffnet das Elfmeterschießen). Fällt danach die
+  // Entscheidung, bleibt ein gedrücktes n.V. stehen; ohne Gleichstand und ungedrückt ist nichts zu sehen (nur der Platz bleibt).
   UI.koFlag = function (key, o, editable) {
     // o: {level, nv, ph, pa}
-    var pens = o.ph != null && o.pa != null;
-    var label, cls, act;
-    if (o.level) { label = pens ? o.ph + ':' + o.pa + ' i.E.' : 'i.E.'; cls = pens ? 'on' : 'need'; act = 'pens'; }
-    else { label = 'n.V.'; cls = o.nv ? 'on' : ''; act = 'nv'; }
-    if (!editable) return cls === 'on' ? '<span class="koflag on">' + esc(label) + '</span>' : '';
-    return '<button type="button" class="koflag ' + cls + '" data-act="' + act + '" data-k="' + esc(key) + '" title="' +
-      (act === 'nv' ? 'Nach Verlängerung an/aus' : 'Elfmeterschießen eintragen') + '">' + esc(label) + '</button>';
+    var pens = o.level && o.ph != null && o.pa != null, list = [];
+    if (pens) list.push(['pens', o.ph + ':' + o.pa + ' i.E.', 'on']);
+    else {
+      if (o.level || o.nv) list.push(['nv', 'n.V.', o.nv ? 'on' : '']);
+      if (o.level) list.push(['pens', 'i.E.', 'need']);
+    }
+    if (!editable) return list.filter(function (x) { return x[2] === 'on'; }).map(function (x) { return '<span class="koflag on">' + esc(x[1]) + '</span>'; }).join('');
+    if (!list.length) return '<span class="koflag leer" aria-hidden="true">n.V.</span>';
+    return '<span class="koflags">' + list.map(function (x) {
+      return '<button type="button" class="koflag ' + x[2] + '" data-act="' + x[0] + '" data-k="' + esc(key) + '" title="' + (x[0] === 'nv' ? 'Nach Verlängerung an/aus' : 'Elfmeterschießen eintragen') + '">' + esc(x[1]) + '</button>';
+    }).join('') + '</span>';
   };
   function rerender() { var y = window.scrollY; UI.render(); window.scrollTo(0, y); }
   UI.renderKeep = rerender;
