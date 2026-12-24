@@ -75,10 +75,13 @@
     var rows = UI.slotList(tie.legs.map(function (m, i) {
       var o = { h: m[0], a: m[1], hg: m[2], ag: m[3], key: 'R|' + target + '|' + i, editable: editable, tag: i ? 'Rückspiel' : 'Hinspiel' };
       if (i === 1) {
-        // Rückspiel: oben n.V./i.E., unten das Hinspiel
+        // Rückspiel: oben n.V./i.E., unten klein das Hinspiel und das Gesamtergebnis, beides aus Sicht des Heimteams
         var x = tie.ext || {};
         o.flag = UI.koFlag(o.key, { level: FR.tieNeedsExtra(tie), nv: x.nv, ph: x.ph, pa: x.pa }, editable);
-        if (FR.played(tie.legs[0])) o.bottom = 'Hinspiel ' + tie.legs[0][3] + ':' + tie.legs[0][2];
+        if (FR.played(tie.legs[0])) {
+          var l1 = tie.legs[0];
+          o.bottom = 'Hinspiel ' + l1[3] + ':' + l1[2] + (FR.played(m) ? '\nGesamt ' + (m[2] + l1[3]) + ':' + (m[3] + l1[2]) : '');
+        }
       }
       return { n: i, wd: m[4], time: m[5], kind: m[6] || '', html: UI.gameRow(o) };
     }));

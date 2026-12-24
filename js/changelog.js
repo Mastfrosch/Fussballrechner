@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-24', t: '02:59', titel: 'Relegation: Gesamtergebnis', punkte: [
+      'Unter dem Rückspiel steht klein auch das Gesamtergebnis aus beiden Spielen'
+    ] },
     { d: '2026-12-24', t: '02:32', titel: 'Bundesländer: Ligaspiele entfernt', punkte: [
       'Die Tabelle „Ligaspiele“ auf der Seite Bundesländer ist weg'
     ] },
