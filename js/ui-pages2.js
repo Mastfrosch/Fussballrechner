@@ -530,8 +530,9 @@
   UI.REP_COLORS = { liga: '#2f6db3', euro: '#1f9d6b', dfb: '#ff7a00', dfl: '#d6336c', land: '#e0a800', titel: '#8e44ad' };
   UI.pages.ansehen = function (route) {
     var tab = route[1] === 'erklaerung' || route[1] === 'aenderung' ? route[1] : '';
-    var season = FR.current(FR.state), f = UI.opts.repFilter || '';
-    var opts = [['', tab ? 'Alle Vereine' : 'Top 300']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]);
+    var season = FR.current(FR.state), byPl = tab === 'aenderung' && UI.opts.repBy === 'platz', f = UI.opts.repFilter || '';
+    if (f === 'ALLE' && !byPl) f = '';
+    var opts = [['', tab && !byPl ? 'Alle Vereine' : 'Top 300']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]).concat(byPl ? [['ALLE', 'Alle Vereine']] : []);
     var tools = tab === 'erklaerung' ? '' : '<input class="field" placeholder="Verein suchen" data-filter="rep" style="width:220px"><select class="field" data-act-change="repFilter">' +
       opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
     return '<div class="page-head"><h1>Ansehen</h1><span class="sub">Stand zu Beginn der Saison ' + season.name + '</span><span class="grow"></span>' + tools + '</div>' +
@@ -552,27 +553,44 @@
   UI.actions.repWhen = function (b) { UI.opts.repWhen = b.getAttribute('data-v'); UI.renderKeep(); };
   UI.repChanges = function (season) {
     var next = UI.repMode(season) === 'next', p = FR.progress(season), done = season.status === 'closed' || p.done;
-    if (next && !done && !p.leagues && !p.cups.played) return { up: [], down: [], empty: true, when: 'Stand jetzt' };
+    if (next && !done && !p.leagues && !p.cups.played) return { all: [], up: [], down: [], empty: true, when: 'Stand jetzt' };
     var before = FR.ansehenAt(next ? season.year : season.year - 1), after = next ? FR.ansehenPreview(season) : FR.ansehenAt(season.year);
     var diffs = FR.TEAM_LIST.map(function (t) { return { id: t.id, b: before[t.id] || 0, a: after[t.id] || 0, d: Math.round((after[t.id] || 0) - (before[t.id] || 0)) }; });
-    return { up: diffs.filter(function (x) { return x.d > 0; }).sort(function (a, b) { return b.d - a.d || b.a - a.a; }), down: diffs.filter(function (x) { return x.d < 0; }).sort(function (a, b) { return a.d - b.d || b.a - a.a; }),
+    return { all: diffs, up: diffs.filter(function (x) { return x.d > 0; }).sort(function (a, b) { return b.d - a.d || b.a - a.a; }), down: diffs.filter(function (x) { return x.d < 0; }).sort(function (a, b) { return a.d - b.d || b.a - a.a; }),
       live: next && !done, pct: p.leaguesTotal ? Math.floor(100 * p.leagues / p.leaguesTotal) : 0,
       when: next ? (done ? 'mit dem Start von ' + FR.seasonName(season.year + 1) : 'Stand jetzt') : 'durch die Saison ' + FR.seasonName(season.year - 1) };
   };
+  UI.actions.repBy = function (b) { UI.opts.repBy = b.getAttribute('data-v'); UI.renderKeep(); };
+  // Dieselben zwei Stände nach Plätzen: wer hat wie viele Plätze gewonnen oder verloren (Reihenfolge wie in der Rangliste).
+  // Ohne Auswahl nur, wer vorher oder jetzt unter den ersten 300 ist; weit unten springen Vereine schnell um Hunderte Plätze
+  function repPlaces(x, f) {
+    var ranks = function (k) {
+      var m = {};
+      x.all.slice().sort(function (a, b) { return b[k] - a[k] || FR.nameOf(a.id).localeCompare(FR.nameOf(b.id), 'de'); }).forEach(function (r, i) { m[r.id] = i + 1; });
+      return m;
+    };
+    var b = ranks('b'), a = ranks('a');
+    var list = x.all.filter(function (r) { return (r.b > 0 || r.a > 0) && (f || b[r.id] <= 300 || a[r.id] <= 300); })
+      .map(function (r) { return { id: r.id, rb: b[r.id], ra: a[r.id], d: b[r.id] - a[r.id], a: r.a }; });
+    return { up: list.filter(function (r) { return r.d > 0; }).sort(function (p, q) { return q.d - p.d || p.ra - q.ra; }), down: list.filter(function (r) { return r.d < 0; }).sort(function (p, q) { return p.d - q.d || p.ra - q.ra; }) };
+  }
   function repChanges(season, f) {
-    var x = UI.repChanges(season);
+    var x = UI.repChanges(season), places = UI.opts.repBy === 'platz';
+    if (places && !x.empty) { var pl = repPlaces(x, f); x.up = pl.up; x.down = pl.down; }
+    if (f === 'ALLE') f = '';
     var half = function (title, cls, list) {
       list.forEach(function (r, i) { r.pl = i + 1; });
       list = list.filter(function (r) { var l = FR.leagueOf(season, r.id); return !f || (f === 'AM' ? !l : l === f); });
       return '<div class="card"><div class="card-head"><h2 class="' + cls + '">' + title + '</h2><span class="muted">' + FR.fmt(list.length) + '</span><span class="grow"></span><span class="note">' + x.when + '</span></div><div class="card-body flush">' +
-        (list.length ? '<table class="t rep-ch"><thead><tr><th>#</th><th class="l">Verein</th><th class="l">Liga</th><th>Vorher</th><th>Nachher</th><th>Änderung</th></tr></thead><tbody>' + list.map(function (r) {
+        (list.length ? '<table class="t rep-ch"><thead><tr><th>#</th><th class="l">Verein</th><th class="l">Liga</th>' + (places ? '<th title="Platz in der Rangliste vorher">Platz vorher</th><th title="' + (x.live ? 'Platz in der Rangliste, Stand jetzt' : 'Platz in der Rangliste danach') + '">Platz jetzt</th><th>Plätze</th>' : '<th>Vorher</th><th>Nachher</th><th>Änderung</th>') + '</tr></thead><tbody>' + list.map(function (r) {
           var lid = FR.leagueOf(season, r.id);
-          return '<tr data-name="' + esc(FR.nameOf(r.id).toLowerCase()) + '"><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="l muted">' + esc(lid ? FR.L[lid].name : FR.amName(r.id)) + '</td><td data-sort="' + Math.round(r.b) + '">' + FR.fmt(r.b) + '</td><td data-sort="' + Math.round(r.a) + '">' + FR.fmt(r.a) + '</td><td class="' + cls + '" data-sort="' + r.d + '"><b>' + (r.d > 0 ? '+' : '−') + FR.fmt(Math.abs(r.d)) + '</b></td></tr>';
+          return '<tr data-name="' + esc(FR.nameOf(r.id).toLowerCase()) + '"><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="l muted">' + esc(lid ? FR.L[lid].name : FR.amName(r.id)) + '</td>' + (places ? '<td class="num">' + FR.fmt(r.rb) + '</td><td class="num"><b>' + FR.fmt(r.ra) + '</b></td><td class="num ' + cls + '" data-sort="' + r.d + '"><b>' + (r.d > 0 ? '▲ ' : '▼ ') + FR.fmt(Math.abs(r.d)) + '</b></td></tr>' : '<td data-sort="' + Math.round(r.b) + '">' + FR.fmt(r.b) + '</td><td data-sort="' + Math.round(r.a) + '">' + FR.fmt(r.a) + '</td><td class="' + cls + '" data-sort="' + r.d + '"><b>' + (r.d > 0 ? '+' : '−') + FR.fmt(Math.abs(r.d)) + '</b></td></tr>');
         }).join('') + '</tbody></table>' : '<div class="empty">Keine Vereine.</div>') + '</div></div>';
     };
-    var bar = '<div class="rep-when">' + UI.repSwitch(season) + '<span class="note">' + (x.live ? 'Zwischenstand nach ' + x.pct + ' % der Ligaspiele: so sähe es aus, wenn die Saison mit den jetzigen Tabellen und Pokalständen enden würde. Ändert sich mit jedem Ergebnis.' : '') + '</span></div>';
+    var by = '<span class="seg">' + [['', 'Nach Ansehen'], ['platz', 'Nach Plätzen']].map(function (o) { var on = (o[0] === 'platz') === places; return '<button data-act="repBy" data-v="' + o[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + o[1] + '</button>'; }).join('') + '</span>';
+    var bar = '<div class="rep-when">' + UI.repSwitch(season) + by + '<span class="note">' + (x.live ? 'Zwischenstand nach ' + x.pct + ' % der Ligaspiele: so sähe es aus, wenn die Saison mit den jetzigen Tabellen und Pokalständen enden würde. Ändert sich mit jedem Ergebnis.' : '') + '</span></div>';
     if (x.empty) return bar + '<div class="card"><div class="empty">In der Saison ' + season.name + ' ist noch nichts gespielt. Mit den ersten Ergebnissen steht hier der Ausblick auf ' + FR.seasonName(season.year + 1) + '.</div></div>';
-    return bar + '<div class="grid rep-ch-grid">' + half('▲ Gewinner', 'trend-up', x.up) + half('▼ Verlierer', 'trend-down', x.down) + '</div>';
+    return bar + '<div class="grid rep-ch-grid">' + half(places ? '▲ Plätze gutgemacht' : '▲ Gewinner', 'trend-up', x.up) + half(places ? '▼ Plätze verloren' : '▼ Verlierer', 'trend-down', x.down) + '</div>';
   }
   // Platzveränderung zur Vorsaison: Pfeil mit kleiner Zahl
   UI.rankMove = function (now, prev) {

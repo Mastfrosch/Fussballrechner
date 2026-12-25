@@ -1399,6 +1399,10 @@ html.bar-light .lk-bar { color: #000; }
 /* Endspiele: der Verlierer blasser, weil die Reihenfolge wie im Spiel ist */
 .pairing .lost .club-name { font-weight: 400; }
 .pairing .lost > :first-child, .pairing .lost .club { opacity: .62; }
+/* Ewige Tabelle: wer gerade in der Liga spielt */
+.t.ewig-t th.now, .t.ewig-t td.now { width: 104px; }
+.ewig-t tr.now-out .club-name { font-weight: 400; }
+.ewig-t tr.now-out .crest { opacity: .6; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

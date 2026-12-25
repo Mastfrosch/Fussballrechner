@@ -383,6 +383,11 @@
     cup.rounds.push(FR.drawRound(season, cup, FR.cupEntrants(cup, cup.rounds.length), cup.rounds.length));
     return true;
   };
+  // Titelverteidiger: Sieger desselben Pokals in der Saison davor (im Rechner), sonst null
+  FR.cupHolder = function (season, key) {
+    var prev = FR.state.seasons.filter(function (x) { return x.year === season.year - 1; })[0], cup = prev && FR.cupByKey(prev, key);
+    return cup ? FR.cupChampion(cup) : null;
+  };
   // Landespokale, deren 1. Runde noch nicht gelost ist
   FR.undrawnLand = function (season) { return FR.cupList(season).filter(function (c) { return FR.isLand(c) && !c.rounds.length; }); };
   // Heimrecht prüfen (offene Spiele): DFB-Pokal bis zum Halbfinale Amateurtopf zu Hause gegen Profis, Landespokal
