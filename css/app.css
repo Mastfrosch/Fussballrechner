@@ -1408,6 +1408,8 @@ html.bar-light .lk-bar { color: #000; }
 .ewig-t tr.now-out .crest { opacity: .6; }
 .bye-list a:has(.stags) { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; }
 .bye-list .stags { margin: 0; }
+/* Spielplan auf der Vereinsseite: der eigene Verein leuchtet leicht */
+.pairing .me { padding: 2px 8px; margin: -2px -8px; border-radius: calc(8px * var(--rk)); background: rgba(255, 122, 0, .13); box-shadow: 0 0 9px 1px rgba(255, 122, 0, .28); }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

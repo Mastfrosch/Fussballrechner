@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-25', t: '18:32', titel: 'Spielplan der Vereine: Verein hervorgehoben', punkte: [
+      'Im Spielplan auf der Vereinsseite leuchtet der Verein selbst leicht, so sieht man sofort, ob er daheim oder auswärts spielt'
+    ] },
     { d: '2026-12-25', t: '17:45', titel: 'Ewige Tabelle: Zuletzt in Worten', punkte: [
       '„Zuletzt“ steht jetzt als „letzte Saison“, „vor 2 Jahren“ und so weiter da, mit der Saison dahinter'
     ] },

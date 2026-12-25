@@ -179,7 +179,9 @@
   UI.pairing = function (h, a, score, o) {
     o = o || {};
     var side = function (id) { return o.lines && o.lines[id] ? UI.clubLines(id, o.lines[id]) : UI.club(id, o); };
-    return '<span class="pairing"><span class="ph">' + side(h) + '</span><span class="pc"><b' + (o.res ? ' class="pg-s ' + o.res + '" title="' + { S: 'Sieg', U: 'Unentschieden', N: 'Niederlage' }[o.res] + '"' : '') + '>' + esc(score) + '</b>' + (o.extra ? '<small>' + esc(o.extra) + '</small>' : '') + '</span><span class="pa">' + side(a) + '</span></span>';
+    // o.me: dieser Verein leuchtet leicht (Spielplan auf der Vereinsseite)
+    var me = function (id) { return o.me === id ? ' me' : ''; };
+    return '<span class="pairing"><span class="ph' + me(h) + '">' + side(h) + '</span><span class="pc"><b' + (o.res ? ' class="pg-s ' + o.res + '" title="' + { S: 'Sieg', U: 'Unentschieden', N: 'Niederlage' }[o.res] + '"' : '') + '>' + esc(score) + '</b>' + (o.extra ? '<small>' + esc(o.extra) + '</small>' : '') + '</span><span class="pa' + me(a) + '">' + side(a) + '</span></span>';
   };
 
   // Ergebnis teilen: "1:1, 4:3 i.E." -> groß "1:1", klein "4:3 i.E."
