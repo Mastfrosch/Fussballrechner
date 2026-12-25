@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-25', t: '17:45', titel: 'Ewige Tabelle: Zuletzt in Worten', punkte: [
+      '„Zuletzt“ steht jetzt als „letzte Saison“, „vor 2 Jahren“ und so weiter da, mit der Saison dahinter'
+    ] },
     { d: '2026-12-25', t: '17:32', titel: 'Ewige Tabelle: Zuletzt', punkte: [
       'Hinter den Punkten steht, in welcher Saison der Verein zuletzt in der Liga gespielt hat'
     ] },
