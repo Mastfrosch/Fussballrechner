@@ -773,14 +773,17 @@
     var never = lid === 'BL' ? FR.blNeverDown() : {};
     // wo der Verein in der laufenden Saison spielt; wer in dieser Liga ist, steht kräftig da
     var cur = FR.current(FR.state), here = 0;
+    // letzte Saison des Vereins in dieser Liga
+    var names = {};
+    FR.state.seasons.forEach(function (s) { names[s.year] = s.name; });
     var body = rows.map(function (r) {
       var now = FR.leagueOf(cur, r.id), on = now === lid;
       if (on) here++;
       var cls = (never[r.id] ? 'never-down ' : '') + (on ? 'now-in' : 'now-out');
-      return '<tr class="' + cls + '"' + (never[r.id] ? ' title="Im Rechner noch nie aus der Bundesliga abgestiegen"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="now" data-sort="' + (now ? FR.LEAGUES.map(function (l) { return l.id; }).indexOf(now) : 99) + '"><span class="comp-tag' + (on ? ' now' : '') + '">' + esc(now ? FR.L[now].short : 'Amateure') + '</span></td><td>' + r.j + '</td><td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td class="tgt">' + UI.tgt(r.tg, r.gt) + '</td><td>' + FR.signed(r.td) + '</td><td class="pts">' + r.pkt + '</td></tr>';
+      return '<tr class="' + cls + '"' + (never[r.id] ? ' title="Im Rechner noch nie aus der Bundesliga abgestiegen"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="now" data-sort="' + (now ? FR.LEAGUES.map(function (l) { return l.id; }).indexOf(now) : 99) + '"><span class="comp-tag' + (on ? ' now' : '') + '">' + esc(now ? FR.L[now].short : 'Amateure') + '</span></td><td>' + r.j + '</td><td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td class="tgt">' + UI.tgt(r.tg, r.gt) + '</td><td>' + FR.signed(r.td) + '</td><td class="pts">' + r.pkt + '</td><td class="last" data-sort="' + r.last + '">' + names[r.last] + '</td></tr>';
     }).join('');
     return '<div class="card narrow"><div class="card-head"><h2>Ewige Tabelle ' + esc(FR.L[lid].name) + '</h2><span class="note">Alle Spielzeiten seit Start, drei Punkte pro Sieg. Die laufende Saison zählt mit. Kräftig: spielt ' + cur.name + ' in dieser Liga (' + here + ').' + (lid === 'BL' ? ' <span class="never-key">Leicht golden</span>: im Rechner noch nie aus der Bundesliga abgestiegen.' : '') + '</span></div><div class="card-body flush">' +
-      '<table class="t sums ewig-t"><thead><tr><th>#</th><th class="l">Verein</th><th class="now" title="Liga in der laufenden Saison ' + cur.name + '">Aktuell</th><th>Jahre</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th class="tgt" title="Tore und Gegentore">T/GT</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
+      '<table class="t sums ewig-t"><thead><tr><th>#</th><th class="l">Verein</th><th class="now" title="Liga in der laufenden Saison ' + cur.name + '">Aktuell</th><th>Jahre</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th class="tgt" title="Tore und Gegentore">T/GT</th><th>Diff</th><th>Pkt</th><th class="last" title="Letzte Saison in dieser Liga">Zuletzt</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
   };
 
   UI.leagueTabs.historie = function (season, lid, route) {

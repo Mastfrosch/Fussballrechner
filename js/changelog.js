@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-25', t: '17:32', titel: 'Ewige Tabelle: Zuletzt', punkte: [
+      'Hinter den Punkten steht, in welcher Saison der Verein zuletzt in der Liga gespielt hat'
+    ] },
     { d: '2026-12-25', t: '15:00', titel: 'Ansehen nach Plätzen, Titelverteidiger, Ewige Tabelle', punkte: [
       'Ansehen + / −: Umschalter „Nach Plätzen“ zeigt, wer wie viele Plätze gutgemacht oder verloren hat, mit Platz vorher und Platz jetzt',
       'Landespokale: (P) steht wie im DFB-Pokal hinter dem Sieger der Saison davor, wenn er wieder dabei ist, auch bei den Freilosen',

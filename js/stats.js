@@ -191,7 +191,7 @@
         var tab = FR.table(s, lid), done = !!champOf(s, lid);
         tab.forEach(function (r) {
           var x = rows[r.id] || (rows[r.id] = { id: r.id, j: 0, sp: 0, s: 0, u: 0, n: 0, tg: 0, gt: 0, pkt: 0, best: 99, titles: 0 });
-          x.j++; x.sp += r.sp; x.s += r.s; x.u += r.u; x.n += r.n; x.tg += r.tg; x.gt += r.gt; x.pkt += r.pkt;
+          x.j++; x.last = Math.max(x.last || 0, s.year); x.sp += r.sp; x.s += r.s; x.u += r.u; x.n += r.n; x.tg += r.tg; x.gt += r.gt; x.pkt += r.pkt;
           if (done) { x.best = Math.min(x.best, r.pl); if (r.pl === 1) x.titles++; }
         });
       });
