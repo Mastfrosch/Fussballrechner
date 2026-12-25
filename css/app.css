@@ -1403,6 +1403,8 @@ html.bar-light .lk-bar { color: #000; }
 .t.ewig-t th.now, .t.ewig-t td.now { width: 104px; }
 .ewig-t tr.now-out .club-name { font-weight: 400; }
 .ewig-t tr.now-out .crest { opacity: .6; }
+.bye-list a:has(.stags) { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; }
+.bye-list .stags { margin: 0; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

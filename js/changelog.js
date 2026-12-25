@@ -5,7 +5,7 @@
   FR.CHANGELOG = [
     { d: '2026-12-25', t: '15:00', titel: 'Ansehen nach Plätzen, Titelverteidiger, Ewige Tabelle', punkte: [
       'Ansehen + / −: Umschalter „Nach Plätzen“ zeigt, wer wie viele Plätze gutgemacht oder verloren hat, mit Platz vorher und Platz jetzt',
-      'Landespokale: (P) steht wie im DFB-Pokal hinter dem Sieger der Saison davor, wenn er wieder dabei ist',
+      'Landespokale: (P) steht wie im DFB-Pokal hinter dem Sieger der Saison davor, wenn er wieder dabei ist, auch bei den Freilosen',
       'Ewige Tabelle: Spalte „Aktuell“ zeigt, wo der Verein gerade spielt; wer in der Liga ist, steht kräftig da'
     ] },
     { d: '2026-12-24', t: '15:15', titel: 'Regionalligen: Ausgang der Relegation in der Tabelle', punkte: [
