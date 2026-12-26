@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-26', t: '21:09', titel: 'Bilanz: Elfmeterschießen in der Relegation', punkte: [
+      'Endet das Rückspiel unentschieden, zählt das Elfmeterschießen in der Bilanz als Sieg oder Niederlage, wie schon in allen Pokalen'
+    ] },
     { d: '2026-12-26', t: '20:21', titel: 'Wieder das alte Aussehen', punkte: [
       'Das neue Aussehen ist wieder weg, alles sieht aus wie vorher',
       'Die Einstellung für die Spalten der Ligatabelle bleibt'

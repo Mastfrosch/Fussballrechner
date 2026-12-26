@@ -29,7 +29,8 @@
         if (!FR.played(m)) return;
         var rec = { y: season.year, c: 'REL', lid: target, cn: 'Relegation ' + FR.L[target].name, rd: i ? 'Rückspiel' : 'Hinspiel', wk: (season.relWeeks || [998, 999])[i], d: m[4], t: m[5],
           h: m[0], a: m[1], hg: m[2], ag: m[3], w: m[2] > m[3] ? m[0] : m[3] > m[2] ? m[1] : null };
-        if (i === 1 && tie.ext) { rec.nv = !!tie.ext.nv || tie.ext.ph != null; rec.ph = tie.ext.ph; rec.pa = tie.ext.pa; rec.tieW = winner; }
+        if (i === 1 && tie.ext) { rec.nv = !!tie.ext.nv || tie.ext.ph != null; rec.ph = tie.ext.ph; rec.pa = tie.ext.pa; rec.tieW = winner;
+          if (rec.w == null && rec.ph != null) rec.w = winner; } // unentschiedenes Rückspiel: das Elfmeterschießen entscheidet, wie im Pokal
         out.push(rec);
       });
     });

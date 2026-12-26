@@ -170,7 +170,7 @@
       season.decider[k].forEach(function (t) { if (t.h === id || t.a === id) league.push({ wk: FR.deciderWeek(season, k), d: t.d, t: t.t, rd: 'Entscheidungsspiel', h: t.h, a: t.a, hg: t.hg, ag: t.ag, w: FR.cupWinner(t), n: true, extra: t.ph != null ? t.ph + ':' + t.pa + ' i.E.' : t.nv ? 'n.V.' : '' }); });
     });
     Object.keys(season.relegation || {}).forEach(function (k) {
-      season.relegation[k].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) league.push({ wk: season.relWeeks[i], d: m[4], t: m[5], tag: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3], extra: i && season.relegation[k].ext ? (season.relegation[k].ext.ph != null ? season.relegation[k].ext.ph + ':' + season.relegation[k].ext.pa + ' i.E.' : 'n.V.') : '' }); });
+      season.relegation[k].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) league.push({ wk: season.relWeeks[i], d: m[4], t: m[5], tag: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3], w: i && m[2] === m[3] && (season.relegation[k].ext || {}).ph != null ? FR.tieWinner(season.relegation[k]) : null, extra: i && season.relegation[k].ext ? (season.relegation[k].ext.ph != null ? season.relegation[k].ext.ph + ':' + season.relegation[k].ext.pa + ' i.E.' : 'n.V.') : '' }); });
     });
     var cups = [];
     FR.cupList(season).forEach(function (cup) {
@@ -232,7 +232,7 @@
       var r = FR.resultFor(m, id), b = m.n ? neutral : r.home ? home : away; // DFB-Pokalfinale: neutral, weder Heim noch Auswärts
       b.sp++; b.tg += r.gf; b.gt += r.ga; if (r.res === 'S') b.s++; else if (r.res === 'U') b.u++; else b.n++;
     });
-    return '<div class="card narrow"><div class="card-head"><h2>Bilanz nach Wettbewerb</h2><span class="note">Im Pokal zählt ein Elfmeterschießen als Sieg bzw. Niederlage.</span></div><div class="card-body flush"><table class="t sums bil-t"><thead><tr><th class="l">Wettbewerb</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th class="tgt" title="Tore und Gegentore">T/GT</th><th>Diff</th><th>Siegquote</th></tr></thead><tbody>' +
+    return '<div class="card narrow"><div class="card-head"><h2>Bilanz nach Wettbewerb</h2><span class="note">Ein Elfmeterschießen zählt als Sieg bzw. Niederlage.</span></div><div class="card-body flush"><table class="t sums bil-t"><thead><tr><th class="l">Wettbewerb</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th class="tgt" title="Tore und Gegentore">T/GT</th><th>Diff</th><th>Siegquote</th></tr></thead><tbody>' +
       sum.map(function (r) { return row(r.name, r); }).join('') + row('Gesamt', tot, true) + row('davon Heim', home, true) + row('davon Auswärts', away) + (neutral.sp ? row('davon neutral (Finale)', neutral) : '') + '</tbody></table></div></div>';
   }
   // Bilanz als kleiner Balken: Siege grün, Unentschieden grau, Niederlagen rot; dazu die Siegquote
