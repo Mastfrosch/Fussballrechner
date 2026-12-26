@@ -149,7 +149,7 @@
     // o: {h, a, hg, ag, key, editable, extra, winner, tag, hin, flag (HTML über dem Ergebnis), bottom (Text darunter statt km)}
     var hw = o.winner && o.winner === o.h, aw = o.winner && o.winner === o.a, mk = o.marks || {};
     var clubOf = function (id) { return o.lines && o.lines[id] ? UI.clubLines(id, o.lines[id]) : o.noState ? UI.club(id) : UI.clubSub(id); };
-    return '<div class="game' + (o.hg != null ? ' done' : '') + '" data-h="' + o.h + '" data-a="' + o.a + '">' +
+    return '<div class="game' + (o.hg != null ? ' done' : '') + '" style="--ch:' + FR.clubColor(o.h) + ';--ca:' + FR.clubColor(o.a) + '" data-h="' + o.h + '" data-a="' + o.a + '">' +
       '<span class="home' + (hw ? ' winner' : aw ? ' loser' : '') + '">' + (mk[o.h] || '') + clubOf(o.h) + '</span>' +
       '<span class="res">' + UI.scoreBox(o.key, o.hg, o.ag, o.editable, '', { hin: o.hin, km: o.neutral ? null : FR.km(o.h, o.a), top: o.flag, bottom: o.bottom }) + '</span>' +
       '<span class="away' + (aw ? ' winner' : hw ? ' loser' : '') + '">' + clubOf(o.a) + (mk[o.a] || '') + (o.tag ? ' <span class="tag">' + esc(o.tag) + '</span>' : '') + '</span>' +

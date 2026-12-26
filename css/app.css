@@ -1,13 +1,16 @@
 /* Fußballrechner – Gestaltung. Dunkle Kopfleiste wie ein Sportportal, helle Karten, kompakte Tabellen. */
 @font-face { font-family: 'Open Sans'; src: url('../fonts/open-sans-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Open Sans'; src: url('../fonts/open-sans-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Sofia Sans Anzeige'; src: url('../fonts/sofia-500.woff2') format('woff2'); font-weight: 400 500; font-display: swap; size-adjust: 112%; }
+@font-face { font-family: 'Sofia Sans Anzeige'; src: url('../fonts/sofia-600.woff2') format('woff2'); font-weight: 600; font-display: swap; size-adjust: 112%; }
+@font-face { font-family: 'Sofia Sans Anzeige'; src: url('../fonts/sofia-700.woff2') format('woff2'); font-weight: 700 900; font-display: swap; size-adjust: 112%; }
 :root {
   --bg: #eef1f5; --card: #fff; --ink: #142030; --mute: #607080; --line: #e1e6ed; --soft: #f6f8fb;
-  --navy: #0e1f33; --navy2: #17324f; --navy3: #22466d; --accent: #ff7a00; --accent2: #ffb000;
+  --navy: #0e1f33; --navy2: #17324f; --navy3: #22466d; --accent: #cf2028; --accent2: #ffb000;
   --green: #1e8a4b; --red: #c33a2c; --blue: #2b6db0; --violet: #7656c2; --amber: #d98a00;
   /* Bundesliga oben: Meister golden, Champions League blau, Europa League orange, Conference League dunkelgrün */
   --z-champ: #d4a300; --z-cl: #2b6db0; --z-el: #e06400; --z-ecl: #17703f;
-  --font: 'Open Sans', system-ui, sans-serif; --fs: 1; --rk: 1; --wk: 1; --zeile: 3px;
+  --font: 'Sofia Sans Anzeige', 'Open Sans', system-ui, sans-serif; --fs: 1; --rk: 1; --wk: 1; --zeile: 3px;
   --r: calc(6px * var(--rk)); --shadow: 0 1px 2px rgba(15, 30, 50, .06), 0 2px 8px rgba(15, 30, 50, .05);
 }
 * { box-sizing: border-box; }
@@ -1155,11 +1158,11 @@ html.wco .fm-top :is(button, a) { -webkit-app-region: no-drag; }
 .fm-news a.menu-news:hover, .fm-news a.menu-news:focus-visible { border-color: var(--club-hi, var(--accent)); outline: none; }
 .fm-news .news-all { flex: none; font-size: calc(12.5px * var(--fs)); font-weight: 700; color: var(--club-hi, var(--accent)); }
 /* Vereinskopf, Hinweisbalken und Zwischenzeilen: getönte Kachel statt Dunkelblau, passt zum Rest */
-.club-hero.club-hero, .banner.banner { background: linear-gradient(100deg, color-mix(in srgb, var(--blue) 20%, var(--card)), color-mix(in srgb, var(--blue) 8%, var(--card))); color: var(--ink); box-shadow: var(--shadow); }
+.club-hero.club-hero, .banner.banner { background: var(--silber); color: var(--ink); border: 1px solid var(--rahmen); box-shadow: var(--shadow); }
 .club-hero.club-hero :is(small, .facts, .muted) { color: var(--mute); } .club-hero.club-hero .facts b { color: var(--ink); }
 .club-hero.club-hero .badge:not(.gold) { background: var(--card); color: var(--ink); }
 .banner.banner .btn:not(.pri) { background: var(--card); border-color: var(--line); color: var(--ink); }
-.t.hist.hist tr.sec:not(.real) td { background: color-mix(in srgb, var(--blue) 20%, var(--card)); color: var(--ink); }
+.t.hist.hist tr.sec:not(.real) td { background: color-mix(in srgb, var(--mute) 34%, var(--card)); color: var(--ink); }
 .t.hist.hist tr.sec.real td { background: color-mix(in srgb, var(--mute) 22%, var(--card)); color: var(--ink); }
 
 .pick { background: transparent; border-color: transparent; }
@@ -1411,92 +1414,158 @@ html.bar-light .lk-bar { color: #000; }
 /* Spielplan auf der Vereinsseite: der eigene Verein steht fett, der Gegner normal */
 .club-games .pairing .club-name { font-weight: 500; }
 .club-games .pairing .me .club-name { font-weight: 800; }
+
+/* ---------- Aussehen im Stil einer Spielstandsanzeige ----------
+   Silberne Zeilen und Balken, schwarze Köpfe, Zahlen im roten, an den Seiten gewölbten Kästchen, schmale Großbuchstaben.
+   --silber und --kasten rechnet js/farben.js aus der Kachel- und der Akzentfarbe aus. */
+:root { --schwarz: linear-gradient(#1c1c1a, #2e2e2c 45%, #232322); --r: calc(3px * var(--rk)); --rahmen: #85868b; }
+#top { background-image: linear-gradient(rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 60%); }
+#top .subnav { background: var(--silber); border-bottom: 1px solid var(--rahmen); }
+#top .subnav a, #top .subnav a.on, #top .subnav a:hover { color: var(--ink); }
+#top .subnav .sep { background: var(--line); }
+.page-head h1, .card-head h2, .card-head h3 { text-transform: uppercase; font-weight: 600; }
+.page-head h1 { font-size: calc(29px * var(--fs)); }
+.card { border: 1px solid var(--rahmen); }
+.card-head { background: var(--silber); border-bottom: 1px solid var(--rahmen); }
+.btn.pri, .top-btn.pri { background: var(--kasten); border-color: color-mix(in srgb, var(--accent) 65%, #000); }
+.seg button.on { background: var(--schwarz); color: #fff; }
+#main .t th { background: var(--schwarz); color: #f3f3f3; border-color: #111; }
+#main table.t thead tr:last-child th:hover, #main table.t th.sort-1, #main table.t th.sort-2 { background: var(--schwarz); color: #fff; }
+#main table.t th.sort-1::after, #main table.t th.sort-2::after { color: var(--t-ffd35a); }
+#main .t th a { color: inherit; }
+.t tbody td { background: var(--silber); border-bottom: 1px solid var(--l-aeb1b7); }
+.t tbody tr:hover td { background: var(--silber); }
+.t tbody tr:hover td { box-shadow: inset 0 0 0 99px rgba(120, 130, 150, .1); }
+#main .t .club-name, .game .club-name, .pairing .club-name { text-transform: uppercase; font-weight: 600; }
+#main .t .club-name small, .game .club-name small, .pairing .club-name small { text-transform: none; }
+.t td.pts { position: relative; isolation: isolate; background: var(--silber); color: #fff; font-weight: 700; }
+.t td.pts::before { content: ''; position: absolute; z-index: -1; top: 1px; bottom: 1px; left: 50%; width: 42px; margin-left: -21px; background: var(--kasten); border-radius: 4px / 50%; }
+.games { background: var(--b-dfe1e5); }
+.game { gap: 8px; margin: 3px 10px; padding: 0 !important; min-height: 48px; border: 1px solid #7f8389; border-radius: calc(2px * var(--rk)); background: var(--silber); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); overflow: hidden; }
+.game:last-child { border-bottom: 1px solid #7f8389; }
+.game .home { align-self: stretch; justify-self: stretch; padding-left: 8px; border-left: 10px solid var(--ch, #8a8d93); }
+.game .away { align-self: stretch; justify-self: stretch; padding-right: 8px; border-right: 10px solid var(--ca, #8a8d93); }
+.sv { display: flex; align-items: center; justify-content: center; height: 27px; min-width: 58px; padding: 0 7px; box-sizing: border-box; border-radius: 5px / 50%; background: var(--kasten); color: #fff; font-size: calc(19px * var(--fs)); font-weight: 700; line-height: 1; }
+.sv.open { background: radial-gradient(ellipse 62% 95% at 50% 48%, #a5a8ae 0%, #96999f 45%, #7f8288 100%); color: #fff; }
+.sv.small { height: 22px; min-width: 42px; }
+.st button { border-color: #9a9ca2; background: var(--silber); }
+.slot-head { background: var(--schwarz); color: #fff; border: 0; padding: 1px 14px; }
+.slot-head.k-top { background: var(--schwarz); color: #ffd35a; }
+.slot-head.k-reg { background: var(--schwarz); color: #a9cdf6; }
+.slot-head.k-gleich { background: var(--schwarz); color: #ffc190; }
+.pairing .pc b:not(.pg-s) { display: flex; align-items: center; justify-content: center; height: 22px; min-width: 44px; padding: 0 6px; box-sizing: border-box; border-radius: 4px / 50%; background: var(--kasten); color: #fff; }
+.club-hero.club-hero { border-left: 14px solid var(--ch, #8a8d93); }
+.club-hero h1 { text-transform: uppercase; font-weight: 600; }
+.t td.pts::before { width: min(42px, calc(100% - 4px)); margin-left: 0; transform: translateX(-50%); }
+.t.hist td.pts + td { padding-left: 16px; }
+.lc { border: 1px solid var(--rahmen); }
+.lc h3 { margin: -12px -14px 8px; padding: 6px 14px; background: var(--silber); border-bottom: 1px solid var(--rahmen); border-radius: var(--r) var(--r) 0 0; text-transform: uppercase; font-weight: 600; }
+.league-cards.pyr .lc h3 { margin: -8px -12px 5px; padding: 5px 12px; }
+.core .km { height: auto; min-height: 13px; }
+.game .core { padding: 1px 0; }
+.t tr td.pts:not(.wert) { color: #fff; }
+.t td.pts.wert { color: inherit; }
+.t td.pts.wert::before { content: none; }
+.pt { border: 1px solid var(--rahmen); border-radius: var(--r); }
+.pt-head { padding: 7px 14px; background: var(--silber); border-bottom: 1px solid var(--rahmen); text-transform: uppercase; }
+.pt-lv { background: var(--schwarz); }
+.lpw { border: 1px solid var(--rahmen); }
+.lpw h3 { margin: -9px -12px 2px; padding: 5px 12px; background: var(--silber); border-bottom: 1px solid var(--rahmen); text-transform: uppercase; font-weight: 600; }
+.twin .md-card .game { margin-top: 2px; margin-bottom: 2px; }
+.twin .md-card .sv { height: 25px; }
+.twin .md-card .core small { height: 13px; min-height: 13px; }
+@media (max-width: 1600px) { .twin .t.lt th, .twin .t.lt td { padding-left: 5px; padding-right: 5px; } }
+.koflag.on { background: var(--schwarz); border-color: #242422; color: #fff; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{
-  --bg:#e2e7ed;
+  --bg:#dfe1e5;
   --ink:#142030;
-  --card:#f5f7f9;
-  --soft:#eff1f4;
-  --line:#e0e2e6;
-  --mute:#5c646e;
-  --b-9fd0b0:#abd4bc;
-  --b-b9c3cf:#cbcfd4;
-  --b-b9c4d2:#ccd0d4;
-  --b-c9d1db:#cdd1d5;
-  --b-c9d2de:#ced2d6;
-  --b-cfe0f6:#c7d9f1;
-  --b-d3dbe6:#d6d9dd;
-  --b-dbe3ee:#dde0e4;
-  --b-dbe8f8:#d2e1f3;
-  --b-dcefe3:#dee1e4;
-  --b-e1f3e8:#e2e5e8;
-  --b-e3e9f0:#e2e5e8;
-  --b-e4eefa:#e7e9ec;
-  --b-e6eaf0:#e3e6e9;
-  --b-e6ebf1:#e4e6e9;
-  --b-e6eefc:#e8eaed;
-  --b-e8edf3:#e5e8eb;
-  --b-e8f6ef:#e7eaec;
-  --b-e9edf2:#e5e8eb;
-  --b-eaf1fa:#e9ecee;
-  --b-eef1f5:#e9ebee;
-  --b-eef2f6:#eaecef;
-  --b-eef8f1:#eaecef;
-  --b-f1f4f8:#eceef1;
-  --b-f3e8fb:#eaecef;
-  --b-f6f7f9:#eef1f3;
-  --b-f6f8fb:#eff1f4;
-  --b-f8e3a6:#f2dea2;
-  --b-f8fafc:#f1f3f5;
-  --b-fbd9b8:#f4d3b4;
-  --b-fbeceb:#e8ebee;
-  --b-fbefc7:#f3e9c2;
-  --b-fbf1d4:#f3eacf;
-  --b-fbfcfe:#f3f5f7;
-  --b-fdd9c2:#f5d3bd;
-  --b-fde2e0:#f4dbdb;
-  --b-fde3cc:#f5ddc7;
-  --b-fde9d6:#f5e2d1;
-  --b-fdecea:#e9ebee;
-  --b-ffefc7:#f7e9c2;
-  --b-fff1cc:#f7ebc7;
-  --b-fff1e0:#f6eadb;
-  --b-fff3e4:#f6ecdf;
-  --b-fff4ea:#eceef1;
-  --b-fff7e6:#ebeef0;
-  --b-fff7ec:#edeff2;
-  --b-fff7ef:#eef0f3;
-  --b-fffdf2:#f1f3f5;
-  --k-f2c200-16:#f5efd1;
-  --k-f2c200-24:#f4eabd;
-  --k-f2c200-28:#f4e8b3;
-  --k-f2c200-30:#f4e7ae;
-  --k-ff7a00-12:#f6e8db;
-  --k-green-13:#d9e9e2;
-  --k-green-14:#d7e8e1;
-  --k-green-16:#d3e6dd;
-  --k-red-10:#f0e4e5;
-  --k-red-11:#f0e2e2;
-  --k-red-13:#efdede;
-  --k-red-14:#eedddc;
-  --k-z-cl-13:#dbe5f0;
-  --k-z-ecl-13:#d8e5e1;
-  --k-z-el-13:#f2e4d9;
-  --l-b9c3cf:#cbcfd4;
-  --l-b9d8c3:#b2d2bf;
-  --l-c3cdd9:#c9cdd2;
-  --l-c4ceda:#caced3;
-  --l-c9d2dd:#ced2d6;
-  --l-c9d2de:#ced2d6;
-  --l-c9dcf2:#c1d6ed;
-  --l-d5dce5:#d7dade;
-  --l-d5dce6:#d7dade;
-  --l-dfe5ec:#dee1e5;
-  --l-e3e8ee:#e1e4e7;
-  --l-eef1f5:#e9ebee;
-  --l-f1dfa6:#ebdaa2;
-  --l-ffd0a3:#f9cb9f;
+  --card:#f1f2f4;
+  --soft:#ebedef;
+  --line:#dcdee1;
+  --mute:#5a626d;
+  --silber:linear-gradient(#fdfdfe 0%, #fbfbfc 42%, #eaebed 66%, #d4d5d7 92%, #c6c6c8 100%);
+  --kasten:radial-gradient(ellipse 62% 95% at 50% 48%, #d23037 0%, #cf2028 45%, #a61a20 82%, #8d161b 100%);
+  --b-9fd0b0:#b7d7c4;
+  --b-b9c3cf:#c8cbd0;
+  --b-b9c4d2:#c9ccd0;
+  --b-c9d1db:#cacdd1;
+  --b-c9d2de:#cbced2;
+  --b-cfe0f6:#c4d5ed;
+  --b-d3dbe6:#d3d5d9;
+  --b-dbe3ee:#dadcdf;
+  --b-dbe8f8:#cfddee;
+  --b-dcefe3:#dadce0;
+  --b-dfe1e5:#d8dadd;
+  --b-e1f3e8:#dee0e3;
+  --b-e3e9f0:#dee0e3;
+  --b-e4eefa:#e3e5e7;
+  --b-e6eaf0:#dfe1e4;
+  --b-e6ebf1:#e0e2e5;
+  --b-e6eefc:#e4e6e8;
+  --b-e8edf3:#e2e3e6;
+  --b-e8f6ef:#e3e5e8;
+  --b-e9edf2:#e2e3e6;
+  --b-eaf1fa:#e5e7ea;
+  --b-eef1f5:#e5e7e9;
+  --b-eef2f6:#e6e7ea;
+  --b-eef8f1:#e6e8ea;
+  --b-f1f4f8:#e8e9ec;
+  --b-f3e8fb:#e6e7ea;
+  --b-f6f7f9:#eaecee;
+  --b-f6f8fb:#ebedef;
+  --b-f8e3a6:#efdb9f;
+  --b-f8fafc:#edeef0;
+  --b-fbd9b8:#f1d0b0;
+  --b-fbeceb:#e5e6e9;
+  --b-fbefc7:#f0e5be;
+  --b-fbf1d4:#efe6cb;
+  --b-fbfcfe:#eff0f2;
+  --b-fdd9c2:#f2cfba;
+  --b-fde2e0:#f1d7d6;
+  --b-fde3cc:#f2d9c3;
+  --b-fde9d6:#f1decd;
+  --b-fdecea:#e5e6e9;
+  --b-ffefc7:#f4e5be;
+  --b-fff1cc:#f4e7c3;
+  --b-fff1e0:#f3e6d6;
+  --b-fff3e4:#f2e7da;
+  --b-fff4ea:#e8e9ec;
+  --b-fff7e6:#e7e9ec;
+  --b-fff7ec:#e9ebed;
+  --b-fff7ef:#eaebee;
+  --b-fffdf2:#edeef0;
+  --k-f2c200-16:#f1eacd;
+  --k-f2c200-24:#f1e6b9;
+  --k-f2c200-28:#f1e5b0;
+  --k-f2c200-30:#f1e4ab;
+  --k-ff7a00-12:#f3e4d7;
+  --k-green-13:#d6e4de;
+  --k-green-14:#d3e3dc;
+  --k-green-16:#cfe1d9;
+  --k-red-10:#ece0e0;
+  --k-red-11:#ecdede;
+  --k-red-13:#ebdada;
+  --k-red-14:#ebd8d8;
+  --k-z-cl-13:#d7e1eb;
+  --k-z-ecl-13:#d5e1dc;
+  --k-z-el-13:#efe0d4;
+  --l-aeb1b7:#c6c9ce;
+  --l-b9c3cf:#c8cbd0;
+  --l-b9d8c3:#bcd6c6;
+  --l-c3cdd9:#c6c9ce;
+  --l-c4ceda:#c7cacf;
+  --l-c9d2dd:#cbcdd2;
+  --l-c9d2de:#cbced2;
+  --l-c9dcf2:#bed2e9;
+  --l-d5dce5:#d3d6da;
+  --l-d5dce6:#d4d6da;
+  --l-dfe5ec:#dbdde0;
+  --l-e3e8ee:#dddfe3;
+  --l-eef1f5:#e5e7e9;
+  --l-f1dfa6:#e8d69f;
+  --l-ffd0a3:#f6c89c;
   --p-16643f_green-16:#16643f;
   --p-17673a_dcefe3:#17673a;
   --p-1d4f86_cfe0f6:#1d4f86;
@@ -1528,70 +1597,71 @@ html.bar-light .lk-bar { color: #000; }
   --p-9b2c22_fde2e0:#9b2c22;
   --p-9b2c22_fdecea:#9b2c22;
   --p-a34e00_fff1e0:#a34e00;
-  --p-accent_fff4ea:#a64f00;
-  --p-mute_f1f4f8:#5c646e;
-  --p-mute_f6f8fb:#5c646e;
+  --p-accent_fff4ea:#c51e26;
+  --p-mute_f1f4f8:#5a626d;
+  --p-mute_f6f8fb:#5a626d;
   --p-red_fdecea:#b9372a;
   --t-1d3b6e:#1d3b6e;
-  --t-237a43:#217440;
+  --t-237a43:#206e3c;
   --t-3aa66a:#266c45;
   --t-3d4a5c:#142030;
   --t-4a5f7a:#4a5f7a;
   --t-4b5663:#273241;
-  --t-4b596b:#2b3645;
-  --t-6b7684:#4b5461;
-  --t-6b7a8c:#4e5764;
-  --t-7f93b2:#59677d;
+  --t-4b596b:#2b3644;
+  --t-6b7684:#4a5360;
+  --t-6b7a8c:#4d5662;
+  --t-7f93b2:#536074;
   --t-8a4300:#8a4300;
-  --t-8e44ad:#8e44ad;
+  --t-8e44ad:#8741a4;
   --t-9a4a00:#9a4a00;
-  --t-9aa6b4:#666e79;
-  --t-a07800:#806000;
-  --t-a9b4c2:#6a727d;
-  --t-aab4bf:#6a727d;
+  --t-9aa6b4:#646c77;
+  --t-a07800:#785a00;
+  --t-a9b4c2:#69707b;
+  --t-aab4bf:#69707b;
   --t-b02a58:#b02a58;
   --t-b08800:#7b5f00;
-  --t-b5c0cc:#6d7580;
-  --t-b9c2cc:#6e7680;
-  --t-c0392b:#b63629;
-  --t-c3cbd4:#707882;
-  --t-c8d0d8:#717983;
+  --t-b5c0cc:#6c737e;
+  --t-b9c2cc:#6c747e;
+  --t-c0392b:#ad3327;
+  --t-c3cbd4:#6e7680;
+  --t-c8d0d8:#6f7781;
   --t-e06400:#9d4600;
-  --x-accent:#bf5c00;
-  --x-blue:#2968a7;
-  --x-green:#1a7540;
-  --x-red:#b9372a;
-  --x-z-cl:#2968a7;
+  --t-ffd35a:#735f29;
+  --x-accent:#cf2028;
+  --x-blue:#27629e;
+  --x-green:#186e3c;
+  --x-red:#b03428;
+  --x-z-cl:#27629e;
   --x-z-ecl:#17703f;
-  --x-z-el:#a84b00;
-  --m-000000:#e9edf2;
-  --m-0b0b0b:#e2e6eb;
-  --m-0d0d0d:#e0e5ea;
-  --m-111111:#dee2e8;
-  --m-121212:#dde1e7;
-  --m-141414:#dce0e6;
-  --m-161616:#dadfe5;
-  --m-1b1b1b:#d7dce2;
-  --m-1d1d1d:#d6dae0;
-  --m-1e1e1e:#d5dae0;
-  --m-222222:#d2d7dd;
-  --m-242424:#d1d6dc;
-  --m-262626:#d0d5db;
-  --m-2c2c2c:#ccd1d7;
-  --m-343434:#c6ccd2;
-  --m-4a4a4a:#b8bdc5;
-  --mt-5a5a5a:#53565c;
-  --mt-5f5f5f:#585c61;
-  --mt-6d6d6d:#565c62;
-  --mt-7a7a7a:#555a62;
-  --mt-8a8a8a:#555c66;
-  --mt-8f8f8f:#525962;
-  --mt-9a9a9a:#535b66;
-  --mt-b5b5b5:#434d5b;
-  --mt-bdbdbd:#3b4654;
-  --mt-c9c9c9:#303b4a;
-  --mt-cfcfcf:#2b3645;
-  --mt-d1d1d1:#293443;
+  --x-z-el:#9d4600;
+  --m-000000:#e4e6e9;
+  --m-0b0b0b:#dddfe3;
+  --m-0d0d0d:#dcdee1;
+  --m-111111:#d9dbdf;
+  --m-121212:#d8dbdf;
+  --m-141414:#d7dadd;
+  --m-161616:#d6d8dc;
+  --m-1b1b1b:#d2d5d9;
+  --m-1d1d1d:#d1d4d8;
+  --m-1e1e1e:#d0d3d8;
+  --m-222222:#ced1d5;
+  --m-242424:#cdd0d4;
+  --m-262626:#cbced3;
+  --m-2c2c2c:#c7cbcf;
+  --m-343434:#c2c6cb;
+  --m-4a4a4a:#b4b8be;
+  --mt-5a5a5a:#515459;
+  --mt-5f5f5f:#4f5256;
+  --mt-6d6d6d:#4e5258;
+  --mt-7a7a7a:#53585f;
+  --mt-8a8a8a:#4e545c;
+  --mt-8f8f8f:#50565f;
+  --mt-9a9a9a:#515863;
+  --mt-b5b5b5:#424b59;
+  --mt-bdbdbd:#3a4552;
+  --mt-c9c9c9:#303a49;
+  --mt-cfcfcf:#2a3544;
+  --mt-d1d1d1:#283342;
   --mt-e8e8e8:#142030;
   --mt-ececec:#142030;
   --mt-ffffff:#142030;

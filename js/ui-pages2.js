@@ -53,7 +53,7 @@
     var lid = FR.leagueOf(season, id);
     var rank = FR.ansehenRanking(season.year).filter(function (r) { return r.id === id; })[0];
     var row = (lid ? FR.table(season, lid).filter(function (r) { return r.id === id; })[0] : null);
-    var hero = '<div class="club-hero">' + UI.crest(id, 'xl') + '<div style="flex:1;min-width:0"><h1>' + esc(t.name) + '</h1><div class="facts">' +
+    var hero = '<div class="club-hero" style="--ch:' + FR.clubColor(id) + '">' + UI.crest(id, 'xl') + '<div style="flex:1;min-width:0"><h1>' + esc(t.name) + '</h1><div class="facts">' +
       '<span>Liga<b>' + esc(lid ? FR.L[lid].name : FR.amName(id)) + (row ? ' · ' + row.pl + '. Platz' : '') + '</b></span>' +
       '<span>Bundesland<b>' + esc(t.bl || '–') + '</b></span><span>Stadion<b>' + esc(t.stadium || '–') + '</b></span>' +
       '<span>Ansehen<b>' + FR.fmt(rank ? rank.v : 0) + ' · Rang ' + (rank ? rank.rank : '–') + '</b></span></div></div></div>';
@@ -378,7 +378,7 @@
         var v = (r.cells[c[0]] || []).reduce(function (x, l) { return x + l.val; }, 0);
         return v > 0 ? '<i style="flex:' + v + ';background:' + C[c[0]] + '"></i>' : '';
       }).join('') + '</span></td>';
-      return '<tr' + (r.real ? ' class="real"' : r.live ? ' class="live"' : '') + '><td class="l nowrap">' + esc(r.sn) + (r.real ? ' <span class="comp-tag">real</span>' : r.live ? ' <span class="comp-tag now" title="Läuft noch; zählt erst mit dem Start von ' + nextName + '">Stand jetzt</span>' : '') + '</td>' + tds + '<td class="nowrap">' + w + '</td>' + bar + '<td class="pts">' + UI.num1(r.val) + '</td></tr>';
+      return '<tr' + (r.real ? ' class="real"' : r.live ? ' class="live"' : '') + '><td class="l nowrap">' + esc(r.sn) + (r.real ? ' <span class="comp-tag">real</span>' : r.live ? ' <span class="comp-tag now" title="Läuft noch; zählt erst mit dem Start von ' + nextName + '">Stand jetzt</span>' : '') + '</td>' + tds + '<td class="nowrap">' + w + '</td>' + bar + '<td class="pts wert">' + UI.num1(r.val) + '</td></tr>';
     }).join('');
     if (!started) body = '<tr class="live"><td class="l nowrap">' + esc(season.name) + ' <span class="comp-tag now">Stand jetzt</span></td><td class="l muted" colspan="' + (used.length + 3) + '">Noch nichts gespielt</td></tr>' + body;
     var head = '<tr><th class="l">Saison</th>' + used.map(function (c) { return '<th class="l">' + c[1] + '</th>'; }).join('') + '<th>Gewicht</th><th class="l">Anteil</th><th>Wert</th></tr>';

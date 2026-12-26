@@ -273,7 +273,7 @@
       '<h4>Hintergrund</h4>' + lkRow('Art', lkSeg('hg')) +
       (l.hg === 'bild' ? lkRow('Bild', '<button class="btn" data-act="lookFile">Bild wählen</button><input type="file" id="lookFile" accept="image/*" data-act-change="lookImage" hidden><span class="note">Bleibt auf diesem Rechner, steckt nicht in der Datei-Sicherung</span>') + lkRow('Sichtbarkeit', lkRange('bild', 10, 50, 35, 5)) : '') +
       '<h4>Schrift</h4>' + lkRow('Schriftart', '<select class="field" data-act-change="lookFont">' + Object.keys(FR.farben.FONTS).map(function (k) {
-        var f = FR.farben.FONTS[k], v = k === 'opensans' ? '' : k;
+        var f = FR.farben.FONTS[k], v = k === 'anzeige' ? '' : k;
         return '<option value="' + v + '" style="font-family:' + esc(f[1]) + '"' + ((l.font || '') === v ? ' selected' : '') + '>' + esc(f[0]) + (v ? '' : ' (Standard)') + '</option>'; }).join('') + '</select>') +
       lkRow('Größe', lkRange('fs', 90, 115, 100, 5)) +
       '<h4>Kacheln und Tabellen</h4>' + lkRow('Ecken', lkSeg('rk')) + lkRow('Schatten', lkSeg('sh')) + lkRow('Zeilenhöhe', lkSeg('zeile')) + lkRow('Wappen', lkRange('wk', 80, 120, 100, 5)) +

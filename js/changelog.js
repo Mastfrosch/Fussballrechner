@@ -3,6 +3,12 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-26', t: '20:02', titel: 'Neues Aussehen', punkte: [
+      'Der ganze Rechner im Stil einer Spielstandsanzeige aus dem Fernsehen: silberne Zeilen, schwarze Köpfe, schmale Großbuchstaben, Rot statt Orange',
+      'Tabellen: Punkte im roten Kästchen',
+      'Spiele in Liga und Pokal: jedes Spiel ein silberner Balken mit den Vereinsfarben an den Seiten und dem Ergebnis im roten Kästchen; offene Spiele sind grau',
+      'Farben und Schrift lassen sich weiter unter Einstellungen ändern, auch zurück auf Open Sans'
+    ] },
     { d: '2026-12-26', t: '15:30', titel: 'Punktgleichheit wie in der echten Bundesliga', punkte: [
       'In allen Ligen: Tordifferenz, Tore, direkter Vergleich, Auswärtstore im direkten Vergleich, alle Auswärtstore, zuletzt ein Entscheidungsspiel auf neutralem Platz',
       'Das Entscheidungsspiel erscheint über der Tabelle, sobald die Liga fertig ist und zwei Vereine in allem gleich sind; Verlängerung und Elfmeterschießen wie im Pokal'
