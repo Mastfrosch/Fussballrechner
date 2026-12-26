@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-26', t: '07:10', titel: 'Vereinsinfo: Saisonrekorde ohne Platz', punkte: [
+      'Hinter den Saisonrekorden stehen nur noch Saison und Liga'
+    ] },
     { d: '2026-12-26', t: '07:08', titel: 'Vereinsinfo: Saisonrekorde vollständig', punkte: [
       'Immer als Paar, erst das Meiste, darunter das Wenigste: Punkte, Siege, Unentschieden, Niederlagen, Tore, Gegentore, dazu beste und schlechteste Tordifferenz',
       'Es zählen nur fertig gespielte Saisons; vorher konnte die angefangene Saison als „Wenigste Punkte“ dastehen'

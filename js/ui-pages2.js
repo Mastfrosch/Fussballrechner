@@ -291,7 +291,7 @@
     var seasons = FR.clubSeasons(id).filter(function (r) { return r.sp && (!r.live || FR.leagueDone(FR.state.seasons.filter(function (x) { return x.year === r.y; })[0], r.lid)); });
     var sbest = function (title, fn, desc, fmt, sep) {
       var b = seasons.slice().sort(function (a, c) { return desc ? fn(c) - fn(a) : fn(a) - fn(c); })[0];
-      return '<tr' + (sep ? ' class="sep-top"' : '') + '><td class="l"><b>' + title + '</b></td><td class="num"><b>' + (b ? (fmt || String)(fn(b)) : '–') + '</b></td><td class="l muted">' + (b ? b.name + ' · ' + esc(b.league) + ' · ' + b.pl + '. Platz' : '') + '</td></tr>';
+      return '<tr' + (sep ? ' class="sep-top"' : '') + '><td class="l"><b>' + title + '</b></td><td class="num"><b>' + (b ? (fmt || String)(fn(b)) : '–') + '</b></td><td class="l muted">' + (b ? b.name + ' · ' + esc(b.league) : '') + '</td></tr>';
     };
     // immer paarweise: das Meiste und darunter das Wenigste
     var pairs = [['Punkte', 'pkt'], ['Siege', 's'], ['Unentschieden', 'u'], ['Niederlagen', 'nn'], ['Tore', 'tg'], ['Gegentore', 'gt']].map(function (x, n) {
