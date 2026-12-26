@@ -1,4 +1,4 @@
-/* Vereinsfarben für die Streifen an den Spielen: aus den Wappen gelesen, bekannte Vereine von Hand berichtigt. */
+/* Vereinsfarben für den Streifen auf der Vereinsseite: aus den Wappen gelesen, bekannte Vereine von Hand berichtigt. */
 (function (FR) {
   'use strict';
   FR.VEREINSFARBEN = {

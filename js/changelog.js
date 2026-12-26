@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-26', t: '20:05', titel: 'Spiele ohne Farbstreifen', punkte: [
+      'Die Vereinsfarben am Rand der Spiele sind weg, in Liga und Pokal'
+    ] },
     { d: '2026-12-26', t: '20:02', titel: 'Neues Aussehen', punkte: [
       'Der ganze Rechner im Stil einer Spielstandsanzeige aus dem Fernsehen: silberne Zeilen, schwarze Köpfe, schmale Großbuchstaben, Rot statt Orange',
       'Tabellen: Punkte im roten Kästchen',

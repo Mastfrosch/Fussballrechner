@@ -1443,8 +1443,8 @@ html.bar-light .lk-bar { color: #000; }
 .games { background: var(--b-dfe1e5); }
 .game { gap: 8px; margin: 3px 10px; padding: 0 !important; min-height: 48px; border: 1px solid #7f8389; border-radius: calc(2px * var(--rk)); background: var(--silber); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); overflow: hidden; }
 .game:last-child { border-bottom: 1px solid #7f8389; }
-.game .home { align-self: stretch; justify-self: stretch; padding-left: 8px; border-left: 10px solid var(--ch, #8a8d93); }
-.game .away { align-self: stretch; justify-self: stretch; padding-right: 8px; border-right: 10px solid var(--ca, #8a8d93); }
+.game .home { align-self: stretch; justify-self: stretch; padding-left: 12px; }
+.game .away { align-self: stretch; justify-self: stretch; padding-right: 12px; }
 .sv { display: flex; align-items: center; justify-content: center; height: 27px; min-width: 58px; padding: 0 7px; box-sizing: border-box; border-radius: 5px / 50%; background: var(--kasten); color: #fff; font-size: calc(19px * var(--fs)); font-weight: 700; line-height: 1; }
 .sv.open { background: radial-gradient(ellipse 62% 95% at 50% 48%, #a5a8ae 0%, #96999f 45%, #7f8288 100%); color: #fff; }
 .sv.small { height: 22px; min-width: 42px; }
