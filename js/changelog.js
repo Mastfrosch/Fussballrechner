@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-26', t: '20:21', titel: 'Wieder das alte Aussehen', punkte: [
+      'Das neue Aussehen ist wieder weg, alles sieht aus wie vorher',
+      'Die Einstellung für die Spalten der Ligatabelle bleibt'
+    ] },
     { d: '2026-12-26', t: '20:19', titel: 'Ligatabelle anpassen', punkte: [
       'Hauptmenü → Einstellungen → Ligatabelle: Spalten mit der Maus verschieben und einzeln ausblenden, mit Vorschau',
       'Gilt für alle Ligen, auch Heim/Auswärts und Hin-/Rückrunde; „Standard“ stellt alles zurück'
