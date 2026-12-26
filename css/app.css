@@ -153,7 +153,6 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .game .away { justify-self: start; min-width: 0; display: flex; align-items: center; gap: 6px; }
 .game .home .club { flex-direction: row-reverse; }
 .game .res { display: flex; align-items: center; justify-content: center; }
-.game.done .club-name { font-weight: 700; }
 /* Anstoßzeit als Kopf über dem ersten Spiel; Topspiel golden, regional blau */
 .slot-head { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 3px 14px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: calc(12px * var(--fs)); color: var(--p-3d4a5c_f6f8fb); }
 .slot-head b { font-weight: 700; }
@@ -670,7 +669,10 @@ td.rkpos { white-space: nowrap; }
 .tg-auf { color: var(--x-green); } .tg-ab { color: var(--x-red); }
 .legend .nt .tg { margin-left: 4px; }
 /* Spiel überfahren: die beiden Vereine in der Tabelle hervorheben */
-#main .t tr.hl td { background: var(--b-ffefc7); }
+/* Maus über einem Spiel: beide Vereine in der Tabelle schwarz wie die Anstoßzeile */
+#main .t tr.hl td { background: var(--schwarz); color: #fff; border-bottom-color: #111; }
+#main .t tr.hl td :is(.club-name, .muted, a) { color: #fff; }
+#main .t tr.hl td .tg { color: var(--gold); }
 
 /* Terminierung */
 .slot-head.k-offen { background: repeating-linear-gradient(135deg, var(--b-f6f8fb) 0 8px, var(--b-eef1f5) 8px 16px); color: var(--mute); }
@@ -1418,7 +1420,7 @@ html.bar-light .lk-bar { color: #000; }
 /* ---------- Aussehen im Stil einer Spielstandsanzeige ----------
    Silberne Zeilen und Balken, schwarze Köpfe, Zahlen im roten, an den Seiten gewölbten Kästchen, schmale Großbuchstaben.
    --silber und --kasten rechnet js/farben.js aus der Kachel- und der Akzentfarbe aus. */
-:root { --schwarz: linear-gradient(#1c1c1a, #2e2e2c 45%, #232322); --r: calc(3px * var(--rk)); --rahmen: #85868b; }
+:root { --gold: #ffd35a; --schwarz: linear-gradient(#1c1c1a, #2e2e2c 45%, #232322); --r: calc(3px * var(--rk)); --rahmen: #85868b; }
 #top { background-image: linear-gradient(rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 60%); }
 #top .subnav { background: var(--silber); border-bottom: 1px solid var(--rahmen); }
 #top .subnav a, #top .subnav a.on, #top .subnav a:hover { color: var(--ink); }
@@ -1446,7 +1448,7 @@ html.bar-light .lk-bar { color: #000; }
 .game .home { align-self: stretch; justify-self: stretch; padding-left: 12px; }
 .game .away { align-self: stretch; justify-self: stretch; padding-right: 12px; }
 .sv { display: flex; align-items: center; justify-content: center; height: 27px; min-width: 58px; padding: 0 7px; box-sizing: border-box; border-radius: 5px / 50%; background: var(--kasten); color: #fff; font-size: calc(19px * var(--fs)); font-weight: 700; line-height: 1; }
-.sv.open { background: radial-gradient(ellipse 62% 95% at 50% 48%, #a5a8ae 0%, #96999f 45%, #7f8288 100%); color: #fff; }
+.sv.open { color: #fff; font-weight: 700; }
 .sv.small { height: 22px; min-width: 42px; }
 .st button { border-color: #9a9ca2; background: var(--silber); }
 .slot-head { background: var(--schwarz); color: #fff; border: 0; padding: 1px 14px; }
@@ -1527,7 +1529,6 @@ html.bar-light .lk-bar { color: #000; }
   --b-fde3cc:#f2d9c3;
   --b-fde9d6:#f1decd;
   --b-fdecea:#e5e6e9;
-  --b-ffefc7:#f4e5be;
   --b-fff1cc:#f4e7c3;
   --b-fff1e0:#f3e6d6;
   --b-fff3e4:#f2e7da;

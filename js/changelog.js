@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-26', t: '20:08', titel: 'Offene Spiele und Hervorhebung', punkte: [
+      'Offene Spiele haben dasselbe rote Kästchen wie gespielte',
+      'Maus über einem Spiel: die beiden Vereine stehen in der Tabelle schwarz mit weißer Schrift'
+    ] },
     { d: '2026-12-26', t: '20:05', titel: 'Spiele ohne Farbstreifen', punkte: [
       'Die Vereinsfarben am Rand der Spiele sind weg, in Liga und Pokal'
     ] },
