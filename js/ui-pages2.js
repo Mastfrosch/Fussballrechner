@@ -261,7 +261,10 @@
       var games = h.list.map(function (m) {
         var sep = m.y !== lastY ? '<tr class="ssep"><td colspan="2"><span>' + FR.seasonName(m.y) + '</span></td></tr>' : '';
         lastY = m.y;
-        return sep + UI.matchLine({ rd: FR.compLabel(m) + ' · ' + m.rd, h: m.h, a: m.a, hg: m.hg, ag: m.ag, nv: m.nv, ph: m.ph, pa: m.pa });
+        // Pokalspiele: Bundesland und damalige Liga unter den Namen, wie überall im Pokal
+        var ms = m.ck ? FR.state.seasons.filter(function (x) { return x.year === m.y; })[0] : null, lines = null;
+        if (ms) { lines = {}; var pots = UI.potOf(ms, FR.cupByKey(ms, m.ck)); [m.h, m.a].forEach(function (x) { lines[x] = [esc(FR.team(x).bl || ''), UI.leagueLabel(ms, x, pots)]; }); }
+        return sep + UI.matchLine({ rd: FR.compLabel(m) + ' · ' + m.rd, h: m.h, a: m.a, hg: m.hg, ag: m.ag, nv: m.nv, ph: m.ph, pa: m.pa, lines: lines });
       }).join('');
       right = '<div class="card"><div class="card-head"><h2>' + esc(FR.shortName(id)) + ' gegen ' + esc(FR.shortName(opp)) + '</h2><span class="grow"></span><a class="btn small" href="#/verein/' + opp + '/bilanz/' + id + '">Umdrehen</a></div>' +
         '<div class="kpi" style="padding:12px 14px 0"><div class="card"><b>' + s.sp + '</b><span>Spiele</span></div><div class="card"><b class="trend-up">' + s.s + '</b><span>Siege</span></div><div class="card"><b>' + s.u + '</b><span>Unentschieden</span></div><div class="card"><b class="trend-down">' + s.n + '</b><span>Niederlagen</span></div></div>' +

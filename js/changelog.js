@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-26', t: '21:30', titel: 'Bilanz: Pokalspiele mit Bundesland und Liga', punkte: [
+      'Im direkten Vergleich stehen bei Pokalspielen Bundesland und damalige Liga unter den Vereinen, wie im Pokal selbst'
+    ] },
     { d: '2026-12-26', t: '21:09', titel: 'Bilanz: Elfmeterschießen in der Relegation', punkte: [
       'Endet das Rückspiel unentschieden, zählt das Elfmeterschießen in der Bilanz als Sieg oder Niederlage, wie schon in allen Pokalen'
     ] },
