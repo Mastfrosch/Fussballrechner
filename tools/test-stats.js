@@ -13,6 +13,7 @@ FR.invalidateAll();
 const raw = [];
 st.seasons.forEach(s => {
   FR.LEAGUES.forEach(l => s.leagues[l.id].days.forEach((d, di) => d.forEach(m => raw.push({ y: s.year, k: l.id, md: di + 1, h: m[0], a: m[1], hg: m[2], ag: m[3], w: m[2] > m[3] ? m[0] : m[3] > m[2] ? m[1] : null }))));
+  Object.keys(s.decider || {}).forEach(l => s.decider[l].forEach(t => raw.push({ y: s.year, k: 'ENT', h: t.h, a: t.a, hg: t.hg, ag: t.ag, ph: t.ph, w: FR.cupWinner(t), n: true })));
   Object.keys(s.relegation).forEach(t => s.relegation[t].legs.forEach(m => raw.push({ y: s.year, k: 'REL', h: m[0], a: m[1], hg: m[2], ag: m[3], w: m[2] > m[3] ? m[0] : m[3] > m[2] ? m[1] : null })));
   const cups = [['DFB', s.cups.dfb], ['DFL', s.cups.dfl]].concat(Object.keys(s.cups.land).map(k => ['LP:' + k, s.cups.land[k]]));
   cups.forEach(([k, c]) => c.rounds.forEach((r, ri) => r.ties.forEach(t => {

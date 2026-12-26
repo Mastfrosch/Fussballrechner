@@ -25,7 +25,9 @@
     else { r.n++; r.form.push('N'); }
   }
 
-  // Tabelle. opts: {side:'all'|'home'|'away', from, to (Spieltage), games}
+  // Tabelle. opts: {side:'all'|'home'|'away', from, to (Spieltage), dec: Entscheidungsspiele, ties: Liste, in die Gruppen völlig
+  // gleicher Vereine geschrieben werden}. Reihenfolge wie in der Bundesliga: Punkte, Tordifferenz, Tore, direkter Vergleich (Punkte,
+  // Tordifferenz), Auswärtstore im direkten Vergleich, alle Auswärtstore, Entscheidungsspiel auf neutralem Platz.
   FR.computeTable = function (teams, games, opts) {
     opts = opts || {};
     var side = opts.side || 'all', from = opts.from || 1, to = opts.to || 999;
@@ -58,11 +60,22 @@
         used.forEach(function (g) {
           if (mini[g.h] && mini[g.a]) { book(mini[g.h], g.hg, g.ag, false); book(mini[g.a], g.ag, g.hg, true); }
         });
-        group.sort(function (a, b) {
+        var full = function (a, b) {
           var x = mini[a.id], y = mini[b.id];
-          return y.pkt - x.pkt || (y.tg - y.gt) - (x.tg - x.gt) || y.ag - x.ag || b.ag - a.ag ||
-            seed[a.id] - seed[b.id]; // zuletzt: Reihenfolge der Startaufstellung
-        });
+          return y.pkt - x.pkt || (y.tg - y.gt) - (x.tg - x.gt) || y.ag - x.ag || b.ag - a.ag;
+        };
+        // bis das Entscheidungsspiel gespielt ist, gilt die Reihenfolge der Startaufstellung
+        group.sort(function (a, b) { return full(a, b) || seed[a.id] - seed[b.id]; });
+        if (opts.dec || opts.ties) for (var p = 0, q; p < group.length; p = q) {
+          for (q = p + 1; q < group.length && full(group[p], group[q]) === 0;) q++;
+          if (q - p < 2) continue;
+          var same = group.slice(p, q), wins = {};
+          if (opts.ties) opts.ties.push(same.map(function (r) { return r.id; }));
+          same.forEach(function (r) { wins[r.id] = 0; });
+          (opts.dec || []).forEach(function (t) { var w = FR.cupWinner(t); if (w && wins[t.h] != null && wins[t.a] != null) wins[w]++; });
+          same.sort(function (a, b) { return wins[b.id] - wins[a.id] || seed[a.id] - seed[b.id]; });
+          for (var z = p; z < q; z++) group[z] = same[z - p];
+        }
       }
       out = out.concat(group);
       i = j;
@@ -75,9 +88,9 @@
     var pack = season.leagues[lid];
     if (!pack) return [];
     if (season.status === 'closed' && !opts && FR.perm) {
-      return FR.perm('tab:' + season.year + ':' + lid, function () { return FR.computeTable(pack.teams, FR.leagueGames(season, lid)); });
+      return FR.perm('tab:' + season.year + ':' + lid, function () { return FR.computeTable(pack.teams, FR.leagueGames(season, lid), { dec: FR.deciders(season, lid) }); });
     }
-    return FR.computeTable(pack.teams, FR.leagueGames(season, lid), opts);
+    return FR.computeTable(pack.teams, FR.leagueGames(season, lid), opts || { dec: FR.deciders(season, lid) });
   };
 
   FR.leagueCount = function (season, lid) {
@@ -85,7 +98,35 @@
     season.leagues[lid].days.forEach(function (d) { d.forEach(function (m) { n++; if (FR.played(m)) p++; }); });
     return { played: p, total: n };
   };
-  FR.leagueDone = function (season, lid) { var c = FR.leagueCount(season, lid); return c.played === c.total; };
+  // Fertig: alle Ligaspiele gespielt und, falls nötig, das Entscheidungsspiel entschieden
+  FR.leagueDone = function (season, lid) { var c = FR.leagueCount(season, lid); return c.played === c.total && FR.deciders(season, lid).every(FR.cupWinner); };
+
+  // ---------- Entscheidungsspiel ----------
+  // Sind Vereine am Saisonende in allen Kriterien gleich, spielen sie auf neutralem Platz um den besseren Platz (bei drei oder vier
+  // Vereinen jeder gegen jeden). season.decider = { Liga: [{h, a, hg, ag, nv, ph, pa, d, t}] }; zählt nicht für Punkte und Tore der Tabelle.
+  FR.deciders = function (season, lid) { return (season.decider && season.decider[lid]) || []; };
+  FR.syncDeciders = function (season) {
+    var all = {};
+    FR.LEAGUES.forEach(function (l) {
+      var c = FR.leagueCount(season, l.id), ties = [], old = FR.deciders(season, l.id), list = [];
+      if (c.played !== c.total) return;
+      FR.computeTable(season.leagues[l.id].teams, FR.leagueGames(season, l.id), { ties: ties });
+      ties.forEach(function (g) {
+        if (g.length > 4) return; // nur mit erfundenen Ergebnissen möglich: Startaufstellung
+        for (var i = 0; i < g.length; i++) for (var j = i + 1; j < g.length; j++) {
+          var was = old.filter(function (t) { return (t.h === g[i] && t.a === g[j]) || (t.h === g[j] && t.a === g[i]); })[0];
+          list.push(was || { h: g[i], a: g[j], hg: null, ag: null, d: 'Di', t: '20:30' });
+        }
+      });
+      if (list.length) all[l.id] = list;
+    });
+    if (Object.keys(all).length) season.decider = all; else delete season.decider;
+  };
+  FR.openDeciders = function (season) {
+    return FR.LEAGUES.map(function (l) { return l.id; }).filter(function (lid) { return !FR.deciders(season, lid).every(FR.cupWinner); });
+  };
+  // Woche des Entscheidungsspiels: nach dem letzten Spieltag, vor der Relegation
+  FR.deciderWeek = function (season, lid) { var w = season.leagues[lid].weeks; return (w ? w[w.length - 1] : season.leagues[lid].days.length) + 0.5; };
 
   // Letzter Spieltag, an dem schon gespielt wurde (für die Startansicht)
   FR.currentMatchday = function (season, lid) {
@@ -118,6 +159,7 @@
 
   // Relegation anlegen bzw. auffrischen, sobald beide Regionalligen fertig sind.
   FR.syncRelegation = function (season) {
+    FR.syncDeciders(season);
     season.relegation = season.relegation || {};
     Object.keys(FR.RELEGATION).forEach(function (target) {
       var pair = FR.RELEGATION[target];
@@ -151,7 +193,7 @@
     var leagues = 0, leaguesTotal = 0;
     FR.LEAGUES.forEach(function (l) { var c = FR.leagueCount(season, l.id); leagues += c.played; leaguesTotal += c.total; });
     var cups = FR.cupProgress ? FR.cupProgress(season) : { played: 0, total: 0, done: true };
-    var allLeagues = leagues === leaguesTotal;
+    var allLeagues = leagues === leaguesTotal && !FR.openDeciders(season).length;
     var rel = allLeagues && FR.relegationDone(season);
     return { leagues: leagues, leaguesTotal: leaguesTotal, cups: cups, relegation: rel,
       done: allLeagues && rel && cups.done };

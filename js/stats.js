@@ -15,6 +15,13 @@
           h: g.h, a: g.a, hg: g.hg, ag: g.ag, w: g.hg > g.ag ? g.h : g.ag > g.hg ? g.a : null });
       });
     });
+    Object.keys(season.decider || {}).forEach(function (lid) {
+      season.decider[lid].forEach(function (t) {
+        if (t.hg == null) return;
+        out.push({ y: season.year, c: 'ENT', lid: lid, cn: 'Entscheidungsspiel ' + FR.L[lid].name, rd: 'Entscheidungsspiel', wk: FR.deciderWeek(season, lid), d: t.d, t: t.t,
+          h: t.h, a: t.a, hg: t.hg, ag: t.ag, nv: !!t.nv || t.ph != null, ph: t.ph, pa: t.pa, w: FR.cupWinner(t), n: true });
+      });
+    });
     Object.keys(season.relegation || {}).forEach(function (target) {
       var tie = season.relegation[target];
       var winner = FR.tieWinner(tie);
@@ -78,13 +85,16 @@
     var res = m.w === id ? 'S' : m.w == null ? 'U' : 'N';
     return { home: home, opp: home ? m.a : m.h, gf: gf, ga: ga, res: res };
   };
-  FR.compLabel = function (m) { return m.c === 'L' ? m.cn : m.c === 'DFB' ? 'DFB-Pokal' : m.c === 'DFL' ? 'DFL-Pokal' : m.c === 'LP' ? 'Landespokal' : 'Relegation'; };
+  FR.compLabel = function (m) { return m.c === 'L' ? m.cn : m.c === 'DFB' ? 'DFB-Pokal' : m.c === 'DFL' ? 'DFL-Pokal' : m.c === 'LP' ? 'Landespokal' : m.c === 'ENT' ? FR.L[m.lid].name : 'Relegation'; };
 
   // Alle Spiele eines Vereins in einer Saison (geplant und gespielt), zeitlich sortiert
   FR.clubSchedule = function (season, id) {
     var list = [];
     FR.LEAGUES.forEach(function (l) {
       FR.leagueGames(season, l.id).forEach(function (g) { if (g.h === id || g.a === id) list.push({ y: 0, wk: g.wk, d: g.wd, t: g.time, comp: l.name, rd: g.md + '. Spieltag', h: g.h, a: g.a, hg: g.hg, ag: g.ag, go: '#/liga/' + l.id + '/tabelle/' + g.md }); });
+    });
+    Object.keys(season.decider || {}).forEach(function (k) {
+      season.decider[k].forEach(function (t) { if (t.h === id || t.a === id) list.push({ y: 0, wk: FR.deciderWeek(season, k), d: t.d, t: t.t, comp: FR.L[k].name, rd: 'Entscheidungsspiel', h: t.h, a: t.a, hg: t.hg, ag: t.ag, score: FR.cupScoreFor(t, id), w: FR.cupWinner(t), n: true, go: '#/liga/' + k + '/tabelle' }); });
     });
     Object.keys(season.relegation || {}).forEach(function (k) {
       season.relegation[k].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) list.push({ y: 0, wk: season.relWeeks[i], d: m[4], t: m[5], comp: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3], go: '#/liga/' + k + '/tabelle' }); });
@@ -102,8 +112,8 @@
     var by = {}, order = [];
     FR.clubMatches(id).forEach(function (m) {
       var key = m.c === 'L' ? m.lid : m.c;
-      var name = m.c === 'L' ? m.cn : FR.compLabel(m);
-      if (!by[key]) { by[key] = { key: key, name: name, sort: m.c === 'L' ? FR.L[m.lid].level : m.c === 'REL' ? 6 : m.c === 'DFB' ? 7 : m.c === 'DFL' ? 7.5 : 8,
+      var name = m.c === 'L' ? m.cn : m.c === 'ENT' ? 'Entscheidungsspiel' : FR.compLabel(m);
+      if (!by[key]) { by[key] = { key: key, name: name, sort: m.c === 'L' ? FR.L[m.lid].level : m.c === 'REL' || m.c === 'ENT' ? 6 : m.c === 'DFB' ? 7 : m.c === 'DFL' ? 7.5 : 8,
         sp: 0, s: 0, u: 0, n: 0, tg: 0, gt: 0, pkt: 0, hs: 0, as: 0 }; order.push(key); }
       var r = FR.resultFor(m, id), b = by[key];
       b.sp++; b.tg += r.gf; b.gt += r.ga;
@@ -381,7 +391,7 @@
     var out = {};
     season.leagues[lid].teams.forEach(function (id) { out[id] = []; });
     for (var md = 1; md <= Math.min(last, days); md++) {
-      FR.computeTable(season.leagues[lid].teams, games, { to: md }).forEach(function (r) { out[r.id].push(r.pl); });
+      FR.computeTable(season.leagues[lid].teams, games, { to: md, dec: md === days ? FR.deciders(season, lid) : null }).forEach(function (r) { out[r.id].push(r.pl); });
     }
     return { days: Math.min(last, days), rows: out };
   };

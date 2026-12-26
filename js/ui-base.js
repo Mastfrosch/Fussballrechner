@@ -476,6 +476,10 @@
       var leg = season.relegation[p[1]].legs[+p[2]];
       return { v: [leg[2], leg[3], 0, 0], set: function (h, a) { FR.setRelegationResult(season, p[1], +p[2], h, a); } };
     }
+    if (p[0] === 'E') {
+      var e = FR.deciders(season, p[1])[+p[2]];
+      return { v: [e.hg, e.ag, 0, 0], set: function (h, a) { FR.setDecider(season, p[1], +p[2], h, a); } };
+    }
     var t = FR.cupByKey(season, p[1]).rounds[+p[2]].ties[+p[3]];
     return { v: [t.hg, t.ag, 0, 0], set: function (h, a) { FR.setCupPair(season, p[1], +p[2], +p[3], '', h, a); } };
   }
@@ -504,7 +508,7 @@
   };
 
   // ---------- K.-o.-Spiele: n.V. und Elfmeterschießen ----------
-  // key: 'C|pokal|runde|spiel' oder 'R|liga|1' (Rückspiel der Relegation)
+  // key: 'C|pokal|runde|spiel', 'R|liga|1' (Rückspiel der Relegation) oder 'E|liga|nr' (Entscheidungsspiel)
   function koTarget(key) {
     var p = key.split('|'), season = FR.current(FR.state);
     if (p[0] === 'R') {
@@ -512,9 +516,10 @@
       return { h: l2[0], a: l2[1], nv: !!x.nv, ph: x.ph, pa: x.pa, level: FR.tieNeedsExtra(tie), played: FR.played(l2),
         flag: function (v) { FR.setRelegationFlag(season, p[1], v); }, pens: function (ph, pa) { FR.setRelegationPens(season, p[1], ph, pa); } };
     }
-    var t = FR.cupByKey(season, p[1]).rounds[+p[2]].ties[+p[3]];
+    var ent = p[0] === 'E', t = ent ? FR.deciders(season, p[1])[+p[2]] : FR.cupByKey(season, p[1]).rounds[+p[2]].ties[+p[3]];
     return { h: t.h, a: t.a, nv: !!t.nv, ph: t.ph, pa: t.pa, level: t.hg != null && t.ag != null && t.hg === t.ag, played: t.hg != null && t.ag != null,
-      flag: function (v) { FR.setCupFlag(season, p[1], +p[2], +p[3], v); }, pens: function (ph, pa) { FR.setCupPens(season, p[1], +p[2], +p[3], ph, pa); } };
+      flag: function (v) { if (ent) FR.setDeciderFlag(season, p[1], +p[2], v); else FR.setCupFlag(season, p[1], +p[2], +p[3], v); },
+      pens: function (ph, pa) { if (ent) FR.setDeciderPens(season, p[1], +p[2], ph, pa); else FR.setCupPens(season, p[1], +p[2], +p[3], ph, pa); } };
   }
   // Schalter über dem Ergebnis: n.V. (an/aus) ist immer da; bei Gleichstand wird daraus i.E. (öffnet das Elfmeterschießen)
   // und ein gedrücktes n.V. fällt weg (FR.setCupPair, FR.setRelegationResult)

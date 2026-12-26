@@ -70,6 +70,20 @@
       return { n: ti, wd: t.d, time: t.t, kind: t.k || '', neutral: !!t.n, html: UI.cupGame(season, cup, ri, ti, t) };
     }));
   };
+  // Entscheidungsspiel über der Tabelle, nur wenn Vereine am Saisonende in allem gleich sind
+  UI.deciderBox = function (season, lid) {
+    var list = FR.deciders(season, lid);
+    if (!list.length) return '';
+    var editable = FR.editable(season), pl = {};
+    FR.table(season, lid).forEach(function (r) { pl[r.id] = r.pl; });
+    var best = Math.min.apply(null, list.map(function (t) { return Math.min(pl[t.h], pl[t.a]); }));
+    var rows = UI.slotList(list.map(function (t, i) {
+      var key = 'E|' + lid + '|' + i;
+      return { n: i, wd: t.d, time: t.t, kind: 'top', neutral: true, html: UI.gameRow({ h: t.h, a: t.a, hg: t.hg, ag: t.ag, key: key, editable: editable, winner: FR.cupWinner(t), neutral: true,
+        flag: UI.koFlag(key, { level: t.hg != null && t.hg === t.ag, nv: t.nv, ph: t.ph, pa: t.pa }, editable) }) };
+    }));
+    return '<div class="card" style="margin-bottom:18px"><div class="card-head"><h2>' + (list.length > 1 ? 'Entscheidungsspiele' : 'Entscheidungsspiel um Platz ' + best) + '</h2><span class="grow"></span><span class="note">Gleich nach Punkten, Tordifferenz, Toren, direktem Vergleich und Auswärtstoren</span></div><div class="games">' + rows + '</div></div>';
+  };
   UI.relegationBox = function (season, target) {
     var tie = season.relegation && season.relegation[target];
     var pair = FR.RELEGATION[target];
@@ -153,7 +167,7 @@
     var right = '<div class="card md-card"><div class="card-head"><a class="btn small" href="#/liga/' + lid + '/tabelle/' + Math.max(1, md - 1) + '" aria-label="Vorheriger Spieltag">‹</a>' +
       '<select class="field" data-nav>' + opts + '</select><a class="btn small" href="#/liga/' + lid + '/tabelle/' + Math.min(days.length, md + 1) + '" aria-label="Nächster Spieltag">›</a><span class="grow"></span>' + tools + '</div>' +
       '<div class="games fill">' + list + '</div></div>';
-    return '<div class="twin">' + left + right + '</div>';
+    return UI.deciderBox(season, lid) + '<div class="twin">' + left + right + '</div>';
   };
   // ---------- Terminierung im Pokal: Termine je Runde, Regeln, warum so terminiert ----------
   UI.cupTermine = function (season, cup, riArg) {

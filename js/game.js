@@ -232,6 +232,25 @@
     if (tie.ext.ph == null || tie.ext.pa == null) { delete tie.ext.ph; delete tie.ext.pa; }
     changed(season);
   };
+  // Entscheidungsspiel einer Liga (wie ein Pokalspiel: n.V., i.E.)
+  FR.setDecider = function (season, lid, i, h, a) {
+    var t = FR.deciders(season, lid)[i];
+    if (!t || !FR.editable(season)) return;
+    putScore(t, h, a);
+    changed(season);
+  };
+  FR.setDeciderFlag = function (season, lid, i, nv) {
+    var t = FR.deciders(season, lid)[i];
+    if (!t || !FR.editable(season)) return;
+    if (nv) t.nv = true; else delete t.nv;
+    changed(season);
+  };
+  FR.setDeciderPens = function (season, lid, i, ph, pa) {
+    var t = FR.deciders(season, lid)[i];
+    if (!t || !FR.editable(season)) return;
+    putPens(t, ph, pa);
+    changed(season);
+  };
   function cupTie(season, key, ri, ti) {
     var cup = FR.cupByKey(season, key);
     if (!FR.editable(season) || !FR.cupRoundEditable(cup, ri)) return null; // nur die laufende Runde
@@ -241,12 +260,15 @@
   FR.setCupPair = function (season, key, ri, ti, pre, h, a) {
     var t = cupTie(season, key, ri, ti);
     if (!t) return;
+    putScore(t, h, a);
+    changed(season);
+  };
+  function putScore(t, h, a) {
     var was = t.hg != null && t.hg === t.ag; // n.V. gilt nur für den Stand, bei dem es gedrückt wurde: ein Gleichstand löscht es
     t.hg = num(h); t.ag = num(a);
     if (t.hg == null || t.ag == null || t.hg !== t.ag) { delete t.ph; delete t.pa; }
     if (was || t.hg == null || t.ag == null || t.hg === t.ag) delete t.nv;
-    changed(season);
-  };
+  }
   FR.setCupFlag = function (season, key, ri, ti, nv) {
     var t = cupTie(season, key, ri, ti);
     if (!t) return;
@@ -256,11 +278,14 @@
   FR.setCupPens = function (season, key, ri, ti, ph, pa) {
     var t = cupTie(season, key, ri, ti);
     if (!t) return;
+    putPens(t, ph, pa);
+    changed(season);
+  };
+  function putPens(t, ph, pa) {
     t.ph = num(ph); t.pa = num(pa);
     if (t.ph == null || t.pa == null) { delete t.ph; delete t.pa; }
     else t.nv = true;
-    changed(season);
-  };
+  }
 
   // ---------- Testwerkzeuge: Ergebnisse auswürfeln ----------
   // Reiner Zufall zum Testen, ohne Vereinsstärke: Tore nach Poisson mit üblichen Mittelwerten (Heim 1,42, Gast 1,12)
@@ -308,7 +333,9 @@
   };
   FR.simRelegation = function (season) {
     FR.syncRelegation(season);
-    var rnd = Math.random;
+    var rnd = Math.random, dec = FR.openDeciders(season);
+    dec.forEach(function (lid) { FR.deciders(season, lid).forEach(function (t) { if (!FR.cupWinner(t)) simTie(t, rnd); }); });
+    if (dec.length) FR.syncRelegation(season); // jetzt stehen die Zweiten fest
     Object.keys(season.relegation || {}).forEach(function (k) {
       var tie = season.relegation[k];
       tie.legs.forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(rnd); m[2] = g[0]; m[3] = g[1]; } });

@@ -104,4 +104,25 @@ console.log('Rekorde', JSON.stringify(FR.records('BL').wins.slice(0, 2).map(m =>
 console.log('Serien Bayern', JSON.stringify(Object.fromEntries(Object.entries(FR.streaks('t001')).map(([k, v]) => [k, v && v.n]))));
 console.log('Titel', JSON.stringify(FR.titleRanking().slice(0, 3)));
 console.log('JSON-Größe je Saison ca.', Math.round(JSON.stringify(st).length / st.seasons.length / 1024), 'KB');
+// Entscheidungsspiel: je Liga zwei (bzw. drei) in allem gleiche Vereine an der Spitze, in jeder Liga
+[2, 3].forEach(k => {
+  const st2 = FR.newState(), keep = FR.state; FR.state = st2; FR.invalidateAll();
+  const s = FR.current(st2), T = {};
+  FR.LEAGUES.forEach(l => { const t = T[l.id] = s.leagues[l.id].teams.slice().reverse();
+    s.leagues[l.id].days.forEach(d => d.forEach(m => { const i = t.indexOf(m[0]), j = t.indexOf(m[1]); m[2] = i < k && j < k ? 0 : i < j ? 1 : 0; m[3] = i < k && j < k ? 0 : j < i ? 1 : 0; })); });
+  FR.syncRelegation(s); FR.invalidate();
+  FR.LEAGUES.forEach(l => { const D = FR.deciders(s, l.id), t = T[l.id];
+    if (D.length !== k * (k - 1) / 2) fails.push('Entscheidungsspiel fehlt ' + l.id + ' ' + D.length);
+    if (FR.leagueDone(s, l.id) || FR.table(s, l.id)[0].id !== t[k - 1]) fails.push('Offenes Entscheidungsspiel ' + l.id); });
+  if (Object.keys(s.relegation).length || FR.progress(s).relegation) fails.push('Relegation vor dem Entscheidungsspiel');
+  const pts = FR.table(s, 'BL')[0].pkt, D = FR.deciders(s, 'BL');
+  D.forEach((g, i) => { const w = T.BL[0] === g.h || T.BL[0] === g.a ? T.BL[0] : g.h; FR.setDecider(s, 'BL', i, 1, 1); if (FR.cupWinner(g)) fails.push('Unentschieden entscheidet'); FR.setDeciderPens(s, 'BL', i, g.h === w ? 5 : 3, g.h === w ? 3 : 5); });
+  const r = FR.table(s, 'BL'); if (r[0].id !== T.BL[0] || r[0].pkt !== pts || r[0].pl !== 1) fails.push('Sieger des Entscheidungsspiels nicht vorne');
+  FR.simSeason(s); FR.autoPicks(s);
+  if (!FR.progress(s).done || FR.openDeciders(s).length) fails.push('Saison mit Entscheidungsspiel nicht fertig');
+  const first = FR.table(s, 'BL')[0].id, n = FR.allMatches().filter(m => m.c === 'ENT').length;
+  if (n !== FR.LEAGUES.length * k * (k - 1) / 2) fails.push('Entscheidungsspiele in der Statistik ' + n);
+  if (!FR.nextSeason(st2) || FR.table(s, 'BL')[0].id !== first) fails.push('Saisonwechsel mit Entscheidungsspiel');
+  FR.state = keep; FR.invalidateAll();
+});
 console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 30).join('\n') : 'Alle Prüfungen bestanden.');

@@ -166,6 +166,9 @@
     FR.LEAGUES.forEach(function (l) {
       FR.leagueGames(season, l.id).forEach(function (g) { if (g.h === id || g.a === id) league.push({ wk: g.wk, d: g.wd, t: g.time, rd: g.md + '. Spieltag', h: g.h, a: g.a, hg: g.hg, ag: g.ag }); });
     });
+    Object.keys(season.decider || {}).forEach(function (k) {
+      season.decider[k].forEach(function (t) { if (t.h === id || t.a === id) league.push({ wk: FR.deciderWeek(season, k), d: t.d, t: t.t, rd: 'Entscheidungsspiel', h: t.h, a: t.a, hg: t.hg, ag: t.ag, w: FR.cupWinner(t), n: true, extra: t.ph != null ? t.ph + ':' + t.pa + ' i.E.' : t.nv ? 'n.V.' : '' }); });
+    });
     Object.keys(season.relegation || {}).forEach(function (k) {
       season.relegation[k].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) league.push({ wk: season.relWeeks[i], d: m[4], t: m[5], tag: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3], extra: i && season.relegation[k].ext ? (season.relegation[k].ext.ph != null ? season.relegation[k].ext.ph + ':' + season.relegation[k].ext.pa + ' i.E.' : 'n.V.') : '' }); });
     });
@@ -816,6 +819,8 @@
     if (!p.done) {
       var open = [];
       if (p.leagues < p.leaguesTotal) open.push((p.leaguesTotal - p.leagues) + ' Ligaspiele');
+      var dec = p.leagues === p.leaguesTotal ? FR.openDeciders(season) : [];
+      if (dec.length) open.push('Entscheidungsspiel (' + dec.map(function (l) { return FR.L[l].name; }).join(', ') + ')');
       if (p.leagues === p.leaguesTotal && !p.relegation) open.push('die Relegation');
       if (!p.cups.done) open.push('Pokalspiele (' + p.cups.open.length + ' Pokale ohne Sieger)');
       return head + '<div class="card"><div class="empty">Der Saisonabschluss öffnet sich, wenn alle Spiele gespielt sind. Offen: ' + esc(open.join(', ')) + '.</div></div>';

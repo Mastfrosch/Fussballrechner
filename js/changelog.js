@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-26', t: '15:30', titel: 'Punktgleichheit wie in der echten Bundesliga', punkte: [
+      'In allen Ligen: Tordifferenz, Tore, direkter Vergleich, Auswärtstore im direkten Vergleich, alle Auswärtstore, zuletzt ein Entscheidungsspiel auf neutralem Platz',
+      'Das Entscheidungsspiel erscheint über der Tabelle, sobald die Liga fertig ist und zwei Vereine in allem gleich sind; Verlängerung und Elfmeterschießen wie im Pokal'
+    ] },
     { d: '2026-12-26', t: '07:10', titel: 'Vereinsinfo: Saisonrekorde ohne Platz', punkte: [
       'Hinter den Saisonrekorden stehen nur noch Saison und Liga'
     ] },
