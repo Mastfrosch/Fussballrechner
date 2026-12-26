@@ -109,23 +109,41 @@
   // Siege-Unentschieden-Niederlagen, ebenso ausgerichtet
   UI.sun = function (s, u, n) { return '<span class="gg sun"><i>' + s + '</i>-<i>' + u + '</i>-<i>' + n + '</i></span>'; };
 
+  // Spalten der Ligatabelle: Reihenfolge und Sichtbarkeit stellt der Nutzer im Hauptmenü ein (settings.tabelle = {o: Reihenfolge, x: ausgeblendet})
+  UI.TAB_COLS = [['pos', '#', 'Platz'], ['team', 'Verein', 'Verein'], ['sp', 'Sp', 'Spiele'], ['s', 'S', 'Siege'], ['u', 'U', 'Unentschieden'], ['n', 'N', 'Niederlagen'], ['tgt', 'T/GT', 'Tore und Gegentore'],
+    ['df', 'Diff', 'Tordifferenz'], ['pk', 'Pkt', 'Punkte'], ['form', 'Form', 'Form (letzte fünf Spiele)'], ['rep', 'Ansehen', 'Ansehen']];
+  UI.tabCols = function () {
+    var t = FR.state.settings.tabelle || {}, all = UI.TAB_COLS.map(function (c) { return c[0]; });
+    var o = (t.o || []).filter(function (k, i, l) { return all.indexOf(k) >= 0 && l.indexOf(k) === i; });
+    return o.concat(all.filter(function (k) { return o.indexOf(k) < 0; }));
+  };
+  UI.tabHidden = function (k) { return k !== 'pos' && k !== 'team' && ((FR.state.settings.tabelle || {}).x || []).indexOf(k) >= 0; };
   UI.table = function (season, lid, rows, o) {
     o = o || {};
     var rep = FR.ansehenAt(season.year);
     var q = o.q || {};
     var qk = season.year + '|' + lid + '|' + (q.from || 1) + '|' + (q.to || 999) + '|' + (q.side || 'all') + '|';
-    var head = '<tr><th>#</th><th class="l">Verein</th><th class="n">Sp</th><th class="n">S</th><th class="n">U</th><th class="n">N</th><th class="tgt" title="Tore und Gegentore">T/GT</th><th class="df">Diff</th><th class="pk">Pkt</th>' +
-      (o.form ? '<th class="l formc">Form</th>' : '') + (o.rep ? '<th>Ansehen</th>' : '') + '</tr>';
+    var cols = UI.tabCols().filter(function (k) { return !UI.tabHidden(k) && (k !== 'form' || o.form) && (k !== 'rep' || o.rep); });
+    var HEAD = { pos: '<th>#</th>', team: '<th class="l">Verein</th>', sp: '<th class="n">Sp</th>', s: '<th class="n">S</th>', u: '<th class="n">U</th>', n: '<th class="n">N</th>',
+      tgt: '<th class="tgt" title="Tore und Gegentore">T/GT</th>', df: '<th class="df">Diff</th>', pk: '<th class="pk">Pkt</th>', form: '<th class="l formc">Form</th>', rep: '<th>Ansehen</th>' };
+    var head = '<tr>' + cols.map(function (k) { return HEAD[k]; }).join('') + '</tr>';
     var zones = o.noZones || o.side ? {} : UI.zonesFor(season, lid, FR.table(season, lid));
     var tags = o.noTags ? {} : FR.seasonTags(season);
     var body = rows.map(function (r) {
       var z = zones[r.id] || '';
-      return '<tr data-id="' + r.id + '" class="' + (z ? 'z-' + z : '') + (o.mark && o.mark.indexOf(r.id) >= 0 ? ' mark' : '') + '">' +
-        '<td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + UI.tagsHtml(tags[r.id]) + '</td>' +
-        '<td class="n">' + r.sp + '</td>' + ['S', 'U', 'N'].map(function (x) { var v = r[x.toLowerCase()]; return '<td class="n' + (v ? ' pp" data-pop="res|' + qk + r.id + '|' + x : '') + '">' + v + '</td>'; }).join('') +
-        '<td class="tgt' + (r.sp ? ' pp" data-pop="goals|' + qk + r.id : '') + '">' + UI.tgt(r.tg, r.gt) + '</td><td class="df">' + FR.signed(r.tg - r.gt) + '</td><td class="pts">' + r.pkt + '</td>' +
-        (o.form ? '<td class="l formc">' + UI.form(r.form, 'form|' + qk + r.id) + '</td>' : '') +
-        (o.rep ? '<td class="muted">' + FR.fmt(rep[r.id]) + '</td>' : '') + '</tr>';
+      var res = function (x) { var v = r[x.toLowerCase()]; return '<td class="n' + (v ? ' pp" data-pop="res|' + qk + r.id + '|' + x : '') + '">' + v + '</td>'; };
+      var CELL = {
+        pos: function () { return '<td class="pos">' + r.pl + '</td>'; },
+        team: function () { return '<td class="l team">' + UI.club(r.id) + UI.tagsHtml(tags[r.id]) + '</td>'; },
+        sp: function () { return '<td class="n">' + r.sp + '</td>'; },
+        s: function () { return res('S'); }, u: function () { return res('U'); }, n: function () { return res('N'); },
+        tgt: function () { return '<td class="tgt' + (r.sp ? ' pp" data-pop="goals|' + qk + r.id : '') + '">' + UI.tgt(r.tg, r.gt) + '</td>'; },
+        df: function () { return '<td class="df">' + FR.signed(r.tg - r.gt) + '</td>'; },
+        pk: function () { return '<td class="pts">' + r.pkt + '</td>'; },
+        form: function () { return '<td class="l formc">' + UI.form(r.form, 'form|' + qk + r.id) + '</td>'; },
+        rep: function () { return '<td class="muted">' + FR.fmt(rep[r.id]) + '</td>'; }
+      };
+      return '<tr data-id="' + r.id + '" class="' + (z ? 'z-' + z : '') + (o.mark && o.mark.indexOf(r.id) >= 0 ? ' mark' : '') + '">' + cols.map(function (k) { return CELL[k](); }).join('') + '</tr>';
     }).join('');
     return '<table class="t lt"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
   };

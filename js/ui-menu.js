@@ -344,10 +344,72 @@
       sw('*', on === n, 'Alle Knöpfe', on === n ? 'alle an' : on ? on + ' von ' + n + ' an' : 'alle aus', ' all') +
       UI.SIM_BUTTONS.map(function (b) { return sw(b[0], UI.simOn(b[0]), esc(b[1]), esc(b[2])); }).join('') + '</div></div>';
   }
+  // Ligatabelle: Spalten mit der Maus verschieben (oder Pfeiltasten links/rechts) und ausblenden
+  function tableSection() {
+    var s = FR.current(FR.state), t = FR.table(s, 'BL'), n = t.length, NAME = {};
+    UI.TAB_COLS.forEach(function (c) { NAME[c[0]] = c; });
+    var chips = UI.tabCols().map(function (k) {
+      var fix = k === 'pos' || k === 'team', off = UI.tabHidden(k);
+      return '<div class="tc' + (off ? ' off' : '') + '" data-col="' + k + '" tabindex="0" role="group" aria-label="Spalte ' + esc(NAME[k][2]) + ', mit den Pfeiltasten verschieben" title="' + esc(NAME[k][2]) + '"><i class="tc-g"></i><b>' + esc(NAME[k][1]) + '</b>' +
+        (fix ? '' : '<input type="checkbox" data-act-change="tabCol" data-k="' + k + '"' + (off ? '' : ' checked') + ' aria-label="' + esc(NAME[k][2]) + ' anzeigen">') + '</div>';
+    }).join('');
+    var rows = [0, 1, 4, 9, n - 2, n - 1].map(function (i) { return t[i]; });
+    return '<div class="fm-sec tc-sec"><h3>Ligatabelle</h3><p class="note">Ziehe die Spalten mit der Maus dorthin, wo du sie haben willst. Mit dem Häkchen blendest du eine Spalte aus. Gilt für die Tabellen aller Ligen.</p>' +
+      '<div class="tc-list">' + chips + '</div><div class="tc-view" inert>' + UI.table(s, 'BL', rows, { form: true, rep: true }).replace('class="t lt"', 'class="t lt nosort"') + '</div>' +
+      '<div class="inline lk-all"><button class="btn" data-act="tabReset"' + (FR.state.settings.tabelle ? '' : ' disabled') + '>Standard</button></div></div>';
+  }
+  function setTab(o, x) {
+    var std = UI.TAB_COLS.map(function (c) { return c[0]; }).join();
+    if (o.join() === std && !x.length) delete FR.state.settings.tabelle; else FR.state.settings.tabelle = { o: o, x: x };
+    UI.clearSorts(); FR.save(); UI.renderKeep();
+  }
+  function tabOff() { return UI.tabCols().filter(UI.tabHidden); }
+  UI.actions.tabCol = function (el) {
+    var k = el.getAttribute('data-k');
+    setTab(UI.tabCols(), el.checked ? tabOff().filter(function (x) { return x !== k; }) : tabOff().concat(k));
+    var again = document.querySelector('[data-act-change="tabCol"][data-k="' + k + '"]'); if (again) again.focus({ preventScroll: true });
+  };
+  UI.actions.tabReset = function () { delete FR.state.settings.tabelle; UI.clearSorts(); FR.save(); UI.renderKeep(); };
+  if (globalThis.document) {
+    var chipOf = function (e) { return e.target.closest && !e.target.closest('input') ? e.target.closest('.tc') : null; };
+    var order = function (list) { return Array.prototype.map.call(list.children, function (c) { return c.getAttribute('data-col'); }); };
+    document.addEventListener('pointerdown', function (e) {
+      var chip = chipOf(e);
+      if (!chip || e.button) return;
+      var list = chip.parentNode, was = order(list).join(), moved = false;
+      e.preventDefault(); chip.focus({ preventScroll: true });
+      var move = function (ev) {
+        if (!moved && Math.abs(ev.clientX - e.clientX) + Math.abs(ev.clientY - e.clientY) < 4) return;
+        moved = true; chip.classList.add('drag');
+        var over = document.elementFromPoint(ev.clientX, ev.clientY), to = over && over.closest('.tc');
+        if (!to || to === chip || to.parentNode !== list) return;
+        var r = to.getBoundingClientRect(), right = ev.clientX > r.left + r.width / 2;
+        var ref = right ? to.nextSibling : to;
+        if (ref !== chip && ref !== chip.nextSibling) list.insertBefore(chip, ref);
+      };
+      var up = function (ev) {
+        document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+        chip.classList.remove('drag');
+        if (ev.type === 'pointercancel') { UI.renderKeep(); return; }
+        if (moved && order(list).join() !== was) setTab(order(list), tabOff());
+      };
+      document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+    });
+    document.addEventListener('keydown', function (e) {
+      var chip = e.target.classList && e.target.classList.contains('tc') ? e.target : null, d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+      if (!chip || !d) return;
+      e.preventDefault();
+      var o = UI.tabCols(), k = chip.getAttribute('data-col'), i = o.indexOf(k), j = i + d;
+      if (j < 0 || j >= o.length) return;
+      o.splice(i, 1); o.splice(j, 0, k); setTab(o, tabOff());
+      var again = document.querySelector('.tc[data-col="' + k + '"]'); if (again) again.focus({ preventScroll: true });
+    });
+  }
+
   function settingsPage() {
     var st = FR.state;
     return fmPage('Einstellungen',
-      lookSection() + '<div class="fm-sec"><h3>Datei</h3><p class="note">Den Stand als Datei sichern, zum Beispiel für einen anderen Rechner. Eine geladene Datei ersetzt den Stand im laufenden Slot; der jetzige kommt vorher in dessen Zwischenspeicher.</p>' +
+      lookSection() + tableSection() + '<div class="fm-sec"><h3>Datei</h3><p class="note">Den Stand als Datei sichern, zum Beispiel für einen anderen Rechner. Eine geladene Datei ersetzt den Stand im laufenden Slot; der jetzige kommt vorher in dessen Zwischenspeicher.</p>' +
         '<div class="inline"><button class="btn pri" data-act="export">Als Datei sichern</button><button class="btn" data-act="import">Datei laden</button>' +
         '<input type="file" id="importFile" accept=".json,.gz,application/json,application/gzip" hidden></div></div>' +
       simSection() +

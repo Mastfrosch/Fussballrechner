@@ -72,6 +72,7 @@
   function page() { return location.hash.replace(/\/\d+$/, ''); }
   function keyOf(table) { return page() + '#' + tables().indexOf(table); }
 
+  UI.clearSorts = function () { state = {}; }; // Spalten wurden verschoben
   // nach jedem Neuzeichnen: gemerkte Sortierung wieder anwenden
   UI.applySorts = function () {
     if (!globalThis.document) return;

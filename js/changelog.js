@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-26', t: '20:19', titel: 'Ligatabelle anpassen', punkte: [
+      'Hauptmenü → Einstellungen → Ligatabelle: Spalten mit der Maus verschieben und einzeln ausblenden, mit Vorschau',
+      'Gilt für alle Ligen, auch Heim/Auswärts und Hin-/Rückrunde; „Standard“ stellt alles zurück'
+    ] },
     { d: '2026-12-26', t: '20:08', titel: 'Offene Spiele und Hervorhebung', punkte: [
       'Offene Spiele haben dasselbe rote Kästchen wie gespielte',
       'Maus über einem Spiel: die beiden Vereine stehen in der Tabelle schwarz mit weißer Schrift'

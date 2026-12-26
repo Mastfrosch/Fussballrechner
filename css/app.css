@@ -1478,6 +1478,16 @@ html.bar-light .lk-bar { color: #000; }
 .twin .md-card .core small { height: 13px; min-height: 13px; }
 @media (max-width: 1600px) { .twin .t.lt th, .twin .t.lt td { padding-left: 5px; padding-right: 5px; } }
 .koflag.on { background: var(--schwarz); border-color: #242422; color: #fff; }
+/* Einstellungen: Spalten der Ligatabelle verschieben */
+.tc-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.tc { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 10px 0 8px; border: 1px solid var(--rahmen); border-radius: var(--r); background: var(--silber); color: var(--ink); cursor: grab; user-select: none; touch-action: none; }
+.tc b { font-weight: 600; text-transform: uppercase; }
+.tc input { margin: 0; cursor: pointer; }
+.tc.off b { opacity: .45; }
+.tc.drag { background: var(--schwarz); color: #fff; cursor: grabbing; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
+.tc:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tc-g { width: 6px; height: 14px; opacity: .5; background: radial-gradient(circle, currentColor 1px, transparent 1.4px) 0 0 / 3px 5px; }
+.tc-view { border: 1px solid var(--rahmen); background: var(--card); color: var(--ink); overflow: hidden; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{
