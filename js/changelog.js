@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-26', t: '07:08', titel: 'Vereinsinfo: Saisonrekorde vollständig', punkte: [
+      'Immer als Paar, erst das Meiste, darunter das Wenigste: Punkte, Siege, Unentschieden, Niederlagen, Tore, Gegentore, dazu beste und schlechteste Tordifferenz',
+      'Es zählen nur fertig gespielte Saisons; vorher konnte die angefangene Saison als „Wenigste Punkte“ dastehen'
+    ] },
     { d: '2026-12-25', t: '18:36', titel: 'Spielplan der Vereine: Verein hervorgehoben', punkte: [
       'Im Spielplan auf der Vereinsseite steht der Verein selbst fett und der Gegner normal, so sieht man sofort, ob er daheim oder auswärts spielt'
     ] },

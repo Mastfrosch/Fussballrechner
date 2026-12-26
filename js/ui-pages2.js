@@ -280,7 +280,6 @@
   };
   UI.clubTabs.rekorde = function (id) {
     var ms = FR.clubMatches(id);
-    var league = ms.filter(function (m) { return m.c === 'L'; });
     var best = function (list, fn) { var b = null, bv = -1; list.forEach(function (m) { var v = fn(m); if (v > bv) { bv = v; b = m; } }); return bv > 0 ? b : null; };
     var win = best(ms, function (m) { var r = FR.resultFor(m, id); return r.gf > r.ga ? (r.gf - r.ga) * 100 + r.gf : -1; });
     var loss = best(ms, function (m) { var r = FR.resultFor(m, id); return r.ga > r.gf ? (r.ga - r.gf) * 100 + r.ga : -1; });
@@ -288,16 +287,24 @@
     var line = function (title, m) { return '<tr><td class="l"><b>' + title + '</b></td>' + (m ? '<td class="l muted">' + FR.seasonName(m.y) + ' · ' + esc(FR.compLabel(m)) + ' · ' + esc(m.rd) + '</td><td class="pair">' + UI.pairing(m.h, m.a, m.hg + ':' + m.ag) + '</td>' : '<td colspan="2" class="l muted">–</td>') + '</tr>'; };
     var st = FR.streaks(id);
     var sline = function (title, s) { return '<tr><td class="l"><b>' + title + '</b></td><td class="num"><b>' + (s ? s.n : 0) + '</b> ' + (s && s.n === 1 ? 'Spiel' : 'Spiele') + '</td><td class="l muted">' + (s ? FR.seasonName(s.from.y) + ', ' + esc(s.from.rd) + ' bis ' + FR.seasonName(s.to.y) + ', ' + esc(s.to.rd) : '') + '</td></tr>'; };
-    var seasons = FR.clubSeasons(id).filter(function (r) { return r.sp; });
-    var sbest = function (title, fn, desc) {
+    // nur fertig gespielte Saisons, sonst hätte jede angefangene Saison die wenigsten Punkte
+    var seasons = FR.clubSeasons(id).filter(function (r) { return r.sp && (!r.live || FR.leagueDone(FR.state.seasons.filter(function (x) { return x.year === r.y; })[0], r.lid)); });
+    var sbest = function (title, fn, desc, fmt, sep) {
       var b = seasons.slice().sort(function (a, c) { return desc ? fn(c) - fn(a) : fn(a) - fn(c); })[0];
-      return '<tr><td class="l"><b>' + title + '</b></td><td class="num"><b>' + (b ? fn(b) : '–') + '</b></td><td class="l muted">' + (b ? b.name + ' · ' + esc(b.league) : '') + '</td></tr>';
+      return '<tr' + (sep ? ' class="sep-top"' : '') + '><td class="l"><b>' + title + '</b></td><td class="num"><b>' + (b ? (fmt || String)(fn(b)) : '–') + '</b></td><td class="l muted">' + (b ? b.name + ' · ' + esc(b.league) + ' · ' + b.pl + '. Platz' : '') + '</td></tr>';
     };
-    return '<div class="grid cols-2"><div class="card"><div class="card-head"><h2>Spiele</h2></div><div class="card-body flush"><table class="t"><tbody>' + line('Höchster Sieg', win) + line('Höchste Niederlage', loss) + line('Torreichstes Spiel', goals) + '</tbody></table></div></div>' +
-      '<div class="card"><div class="card-head"><h2>Serien in Ligaspielen</h2></div><div class="card-body flush"><table class="t"><tbody>' + sline('Längste Siegesserie', st.S) + sline('Ungeschlagen in Folge', st.unbeaten) + sline('Längste Remisserie', st.U) + sline('Sieglos in Folge', st.winless) + sline('Längste Niederlagenserie', st.N) + '</tbody></table></div></div>' +
+    // immer paarweise: das Meiste und darunter das Wenigste
+    var pairs = [['Punkte', 'pkt'], ['Siege', 's'], ['Unentschieden', 'u'], ['Niederlagen', 'nn'], ['Tore', 'tg'], ['Gegentore', 'gt']].map(function (x, n) {
+      var fn = function (r) { return r[x[1]]; };
+      return sbest('Meiste ' + x[0], fn, true, null, n) + sbest('Wenigste ' + x[0], fn, false);
+    }).join('');
+    var diff = function (r) { return r.tg - r.gt; };
+    pairs += sbest('Beste Tordifferenz', diff, true, FR.signed, true) + sbest('Schlechteste Tordifferenz', diff, false, FR.signed);
+    return '<div class="grid cols-2"><div class="grid" style="align-content:start"><div class="card"><div class="card-head"><h2>Spiele</h2></div><div class="card-body flush"><table class="t"><tbody>' + line('Höchster Sieg', win) + line('Höchste Niederlage', loss) + line('Torreichstes Spiel', goals) + '</tbody></table></div></div>' +
+      '<div class="card"><div class="card-head"><h2>Serien in Ligaspielen</h2></div><div class="card-body flush"><table class="t"><tbody>' + sline('Längste Siegesserie', st.S) + sline('Ungeschlagen in Folge', st.unbeaten) + sline('Längste Remisserie', st.U) + sline('Sieglos in Folge', st.winless) + sline('Längste Niederlagenserie', st.N) + '</tbody></table></div></div></div>' +
       '<div class="card"><div class="card-head"><h2>Beste und schlechteste Saisons</h2></div><div class="card-body flush"><table class="t"><tbody>' +
-      sbest('Meiste Punkte', function (r) { return r.pkt; }, true) + sbest('Meiste Tore', function (r) { return r.tg; }, true) + sbest('Wenigste Gegentore', function (r) { return r.gt; }, false) + sbest('Wenigste Punkte', function (r) { return r.pkt; }, false) +
-      '</tbody></table><p class="note" style="padding:0 14px">' + league.length + ' Ligaspiele ausgewertet.</p></div></div></div>';
+      pairs +
+      '</tbody></table><p class="note" style="padding:0 14px">' + (seasons.length === 1 ? '1 fertig gespielte Saison' : seasons.length + ' fertig gespielte Saisons') + ' in den Ligen des Rechners.</p></div></div></div>';
   };
   UI.clubTabs.ansehen = function (id) {
     var season = FR.current(FR.state);
