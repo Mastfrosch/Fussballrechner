@@ -595,7 +595,7 @@
     var col = function (side) {
       return '<span class="st"><button type="button" data-pen="' + side + '" data-d="1" aria-label="mehr">+</button><button type="button" data-pen="' + side + '" data-d="-1" aria-label="weniger">−</button></span>';
     };
-    back.innerHTML = '<div class="dialog pen" role="dialog" aria-modal="true" aria-label="Elfmeterschießen"><h3>Elfmeterschießen</h3>' +
+    back.innerHTML = '<div class="dialog pen" tabindex="-1" role="dialog" aria-modal="true" aria-label="Elfmeterschießen"><h3>Elfmeterschießen</h3>' +
       '<div class="pen-row"><span class="pen-name r">' + UI.club(k.h) + '</span>' + col('h') +
       '<input class="pen-in" data-v="h" inputmode="numeric" maxlength="2" value="' + ph + '" aria-label="Elfmeter Heim"><span class="colon">:</span>' +
       '<input class="pen-in" data-v="a" inputmode="numeric" maxlength="2" value="' + pa + '" aria-label="Elfmeter Gast">' + col('a') +
@@ -611,7 +611,10 @@
       if (h === a) { err.hidden = false; return; }
       close(); k.pens(h, a); rerender();
     };
-    var onKey = function (e) { if (e.key === 'Escape') close(); else if (e.key === 'Enter') { e.preventDefault(); apply(); } };
+    var onKey = function (e) {
+      if (e.key === 'Escape') close(); else if (e.key === 'Enter') { e.preventDefault(); apply(); }
+      else if (/^\d$/.test(e.key) && !(document.activeElement && document.activeElement.classList.contains('pen-in'))) inH.focus(); // gleich lostippen: Heim zuerst
+    };
     document.addEventListener('keydown', onKey);
     back.addEventListener('click', function (e) {
       var pb = e.target.closest('[data-pen]');
@@ -629,7 +632,7 @@
       if (x === 'del') { k.pens(null, null); rerender(); }
     });
     back.addEventListener('focusin', function (e) { if (e.target.classList.contains('pen-in')) e.target.select(); });
-    inH.focus();
+    back.querySelector('.dialog').focus(); // kein Feld vorab markiert
   };
 
   UI.bind = function () {

@@ -298,6 +298,7 @@ span.koflag { cursor: default; }
 .pen-name.r { justify-content: flex-end; }
 .pen-name.r .club { flex-direction: row-reverse; }
 .pen-in { width: 46px; height: 36px; text-align: center; font-size: calc(20px * var(--fs)); font-weight: 800; border: 1px solid var(--line); border-radius: calc(6px * var(--rk)); font-variant-numeric: tabular-nums; }
+.dialog.pen:focus { outline: none; }
 .pen-in:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
 .pen-row .colon { font-weight: 800; font-size: calc(18px * var(--fs)); }
 .pen-err { color: var(--x-red); font-size: calc(13px * var(--fs)); text-align: center; margin: 4px 0 0; }

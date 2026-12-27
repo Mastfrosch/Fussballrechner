@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-27', t: '18:05', titel: 'Elfmeterschießen: nichts mehr markiert', punkte: [
+      'Beim Öffnen des Fensters ist keine Zahl mehr markiert'
+    ] },
     { d: '2026-12-27', t: '17:56', titel: 'Jahresauswahl lesbar', punkte: [
       'Behoben: In der aufgeklappten Jahresauswahl oben war die Schrift bei dunkler Leiste weiß auf weiß'
     ] },
