@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-27', t: '19:44', titel: 'Zurück an dieselbe Stelle', punkte: [
+      'Gehst du auf eine andere Seite und dann zurück, steht die Seite wieder dort, wo du warst, auch mit deinem Suchtext',
+      'Ansehen-Rangliste: die Pfeile verschieben die Platzzahl nicht mehr'
+    ] },
     { d: '2026-12-27', t: '19:38', titel: 'Ansehen: alle Vereine', punkte: [
       'Die Rangliste zeigt jetzt alle Vereine statt nur die ersten 300; auch die Suche findet jeden'
     ] },

@@ -620,6 +620,9 @@ html.wco .fm-top { -webkit-app-region: drag; }
 .rk { font-size: calc(10.5px * var(--fs)); font-weight: 800; margin-left: 5px; }
 .rk.up { color: var(--x-green); } .rk.down { color: var(--x-red); } .rk.eq { color: var(--t-b9c2cc); }
 td.rkpos { white-space: nowrap; }
+/* Zahl und Pfeil haben feste Breiten: der Pfeil verschiebt die Platzzahl nicht */
+.rkpos .rkn { display: inline-block; width: 4.4ch; text-align: right; font-variant-numeric: tabular-nums; }
+.rkpos .rk { display: inline-block; width: 6.5ch; margin-left: 6px; text-align: left; font-variant-numeric: tabular-nums; }
 .club-2l .club-name { display: flex; flex-direction: column; line-height: 1.2; }
 .club-2l .club-name small { font-size: calc(11.5px * var(--fs)); font-weight: 400; color: var(--mute); }
 .rkval small { display: block; font-size: calc(11px * var(--fs)); font-weight: 700; }

@@ -702,7 +702,7 @@
     var cell = function (v) { v = Math.round(v || 0); return '<td class="num part" data-sort="' + v + '">' + (v ? FR.fmt(v) : '<span class="muted">–</span>') + '</td>'; };
     var body = rows.map(function (r) {
       var p = prev[r.id], pt = parts[r.id] || {}, lid = FR.leagueOf(season, r.id), dv = p ? Math.round(r.v - p.v) : 0;
-      return '<tr data-name="' + esc(FR.nameOf(r.id).toLowerCase()) + '"><td class="pos rkpos" data-sort="' + r.rank + '">' + r.rank + UI.rankMove(r, p) + '</td>' +
+      return '<tr data-name="' + esc(FR.nameOf(r.id).toLowerCase()) + '"><td class="pos rkpos" data-sort="' + r.rank + '"><span class="rkn">' + r.rank + '</span>' + (UI.rankMove(r, p) || '<small class="rk"></small>') + '</td>' +
         '<td class="l team" data-sort="' + esc(FR.nameOf(r.id)) + '">' + UI.club2(r.id, FR.team(r.id).bl) + '</td>' +
         '<td class="l muted">' + UI.clLeague(lid, season.year, '', esc(FR.amName(r.id))) + '</td>' +
         FR.ANSEHEN_PARTS.map(function (k) { return cell(pt[k[0]]); }).join('') +

@@ -416,9 +416,24 @@
   function navStep(d) {
     var n = UI.nav, to = n.pos + d;
     if (to < 0 || to >= n.list.length) return;
-    n.jump = to;
+    n.jump = to; UI.wantScroll = true;
     UI.viewIdx = n.list[to].view == null ? null : n.list[to].view;
     UI.go(n.list[to].hash || '#/start');
+  }
+  // Stand je Seite (Scrollhöhe, Suchtext): wer über die Pfeile, die Leiste oben oder „Fortsetzen“ zurückkommt, landet an derselben Stelle.
+  // Ein gewöhnlicher Link öffnet die Seite wie immer oben.
+  UI.scrollMem = {};
+  UI.wantScroll = false;
+  function keepPlace(key, y) {
+    var f = document.querySelector('#main [data-filter]');
+    if (key) UI.scrollMem[key] = { y: y, f: f && f.value ? f.getAttribute('data-filter') : '', q: f ? f.value : '' };
+  }
+  function toPlace(key) {
+    var m = UI.scrollMem[key];
+    if (!m) return window.scrollTo(0, 0);
+    var el = m.f && document.querySelector('#main [data-filter="' + m.f + '"]');
+    if (el && UI.filters[m.f]) { el.value = m.q; UI.filters[m.f](el); }
+    window.scrollTo(0, m.y);
   }
   UI.actions = UI.actions || {};
   UI.render = function () {
@@ -635,7 +650,16 @@
     back.querySelector('.dialog').focus(); // kein Feld vorab markiert
   };
 
+  // Einträge im Verlauf des Browsers kennzeichnen: nur beim Zurückblättern (auch Maustaste) kommt ein gekennzeichneter wieder
+  function markEntry() { try { if (!history.state) history.replaceState({ fr: 1 }, ''); } catch (e) { /* egal */ } }
   UI.bind = function () {
+    try { history.scrollRestoration = 'manual'; } catch (e) { /* egal */ }
+    markEntry();
+    window.addEventListener('popstate', function (e) { if (e.state && e.state.fr) UI.wantScroll = true; });
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('.mainnav a, .menu-continue');
+      if (a && a.getAttribute('href') !== location.hash && !e.ctrlKey && !e.metaKey) UI.wantScroll = true;
+    });
     document.addEventListener('input', function (e) {
       var el = e.target;
       var f = el.getAttribute && el.getAttribute('data-filter');
@@ -676,8 +700,13 @@
     // Pfeile und Auswahl (Spieltag, Runde) ändern nur die Feinheit: dann bleibt die Seite, wo sie ist
     window.addEventListener('hashchange', function () {
       var before = UI.curKey, y = window.scrollY;
+      keepPlace(before, y);
       UI.render();
-      window.scrollTo(0, UI.curKey === before ? y : 0);
+      if (UI.curKey === before) window.scrollTo(0, y);
+      else if (UI.wantScroll) toPlace(UI.curKey);
+      else window.scrollTo(0, 0);
+      UI.wantScroll = false;
+      markEntry();
     });
     UI.popInit();
     // Tabellenverlauf: Verein unter der Maus hervorheben (Wappen links, Linie oder Eintrag unten)
