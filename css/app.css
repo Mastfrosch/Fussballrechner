@@ -1431,6 +1431,8 @@ html.bar-light .lk-bar { color: #000; }
 a.cl { color: inherit; text-decoration: none; }
 a.cl:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent); }
 tr.yr { cursor: pointer; }
+/* Aufgeklappte Auswahllisten: immer Kachelfarbe mit dunkler bzw. heller Schrift, nie die Schriftfarbe der Leiste (weiß auf weiß) */
+select option, select optgroup, #top select option { background-color: var(--card); color: var(--ink); }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

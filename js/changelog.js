@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-27', t: '17:56', titel: 'Jahresauswahl lesbar', punkte: [
+      'Behoben: In der aufgeklappten Jahresauswahl oben war die Schrift bei dunkler Leiste weiß auf weiß'
+    ] },
     { d: '2026-12-27', t: '16:43', titel: 'Wettbewerbe anklicken', punkte: [
       'Ein Klick auf Liga, Pokal, Runde oder Saison öffnet den Wettbewerb in genau diesem Jahr: Vereinsinfo, Bilanz, Rekorde, Erfolge, Ansehen, Siegerlisten und Archiv',
       'Übersicht eines Vereins: ein Klick auf die Zeile einer Saison öffnet die Liga von damals',
