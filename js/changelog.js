@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-27', t: '16:36', titel: 'Vereinsinfo: Pfeile zum nächsten Verein', punkte: [
+      'Oben rechts blättern zwei Pfeile durch die Vereine, in der Reihenfolge der Tabelle, aus der du kommst; auch mit den Pfeiltasten',
+      'Der Reiter bleibt offen, so lassen sich Vereine leicht vergleichen'
+    ] },
     { d: '2026-12-27', t: '02:28', titel: 'Landespokal überall ohne Bundesland', punkte: [
       'Vereinsinfo unter „Spiele“, Siegerlisten und Saisonabschluss: beim Landespokal steht nur noch die Liga unter den Vereinen'
     ] },

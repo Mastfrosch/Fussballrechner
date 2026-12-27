@@ -44,6 +44,63 @@
   // ---------- Vereinsseite ----------
   var CLUB_TABS = [['uebersicht', 'Übersicht'], ['spiele', 'Spiele'], ['bilanz', 'Bilanz'], ['rekorde', 'Rekorde & Serien'], ['erfolge', 'Erfolge'], ['ansehen', 'Ansehen']];
   UI.CLUB_TAB_KEYS = CLUB_TABS.map(function (x) { return x[0]; });
+  // ---------- Pfeile auf der Vereinsseite: der Reihe nach durch die Liste, aus der man kommt ----------
+  // UI.clubList: Vereine in der Reihenfolge der angeklickten Tabelle (auch umsortiert) oder Vereinsliste. Ohne Liste, etwa nach
+  // Klick in einem Spiel: Tabelle der eigenen Liga, bei Amateuren die Amateure des Bundeslands nach Ansehen
+  UI.clubList = null;
+  function clubOrder(id) {
+    if (UI.clubList && UI.clubList.indexOf(id) >= 0) return UI.clubList;
+    var s = FR.current(FR.state), lid = FR.leagueOf(s, id);
+    if (lid) return FR.table(s, lid).map(function (r) { return r.id; });
+    var rep = FR.ansehenAt(s.year), bl = FR.team(id).bl;
+    return FR.poolOf(s).filter(function (x) { return FR.team(x).bl === bl; }).sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0) || FR.nameOf(a).localeCompare(FR.nameOf(b), 'de'); });
+  }
+  function clubNav(id) {
+    var l = clubOrder(id), i = l.indexOf(id);
+    if (i < 0 || l.length < 2) return '';
+    var b = function (to, sign, word) {
+      return '<button class="cn-btn" data-act="clubStep" data-d="' + (sign === '‹' ? -1 : 1) + '"' + (to ? ' title="' + word + 'er Verein: ' + esc(FR.nameOf(to)) + ' (Pfeiltaste)"' : ' disabled') + ' aria-label="' + word + 'er Verein">' +
+        (sign === '‹' ? '<i>‹</i>' : '') + (to ? UI.crest(to) : '') + (sign === '›' ? '<i>›</i>' : '') + '</button>';
+    };
+    return '<div class="club-nav">' + b(l[i - 1], '‹', 'Vorherig') + '<span>' + (i + 1) + ' / ' + l.length + '</span>' + b(l[i + 1], '›', 'Nächst') + '</div>';
+  }
+  // Reiter, Saison (Spiele) und Gegner (Bilanz) bleiben; der Verlauf oben links merkt sich nur den letzten Verein, zurück geht es zur Tabelle
+  function clubStep(d) {
+    var r = UI.route(), id = r[1], l = clubOrder(id), to = l[l.indexOf(id) + d];
+    if (r[0] !== 'verein' || l.indexOf(id) < 0 || !to) return false;
+    if (!UI.clubList || UI.clubList.indexOf(id) < 0) UI.clubList = l;
+    var rest = r.slice(2);
+    if (rest[0] === 'bilanz' && rest[1] === to) rest.length = 1;
+    var hash = '#/verein/' + [to].concat(rest).join('/'), y = window.scrollY, n = UI.nav;
+    history.replaceState(null, '', hash);
+    if (n.list[n.pos]) n.list[n.pos] = { key: UI.pageKey(UI.route()), hash: hash };
+    UI.render(); window.scrollTo(0, y);
+    return true;
+  }
+  UI.actions.clubStep = function (b) {
+    var d = +b.getAttribute('data-d');
+    if (!clubStep(d)) return;
+    var again = document.querySelector('.cn-btn[data-d="' + d + '"]'); if (again && !again.disabled) again.focus({ preventScroll: true });
+  };
+  if (globalThis.document) {
+    var clubOf = function (a) { var m = /^#\/verein\/([^\/]+)/.exec((a && a.getAttribute('href')) || ''); return m ? decodeURIComponent(m[1]) : ''; };
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#/verein/"]'), r = UI.route();
+      if (!a || (r[0] === 'verein' && r[1] === clubOf(a))) return; // Reiter und Saison desselben Vereins
+      var box = a.closest('.pairing, .game') ? null : a.closest('#clubCards, table, .lc'), ids = [];
+      if (box) Array.prototype.forEach.call(box.id === 'clubCards' ? box.children : box.querySelectorAll(box.tagName === 'TABLE' ? 'tbody tr' : '.row, a'), function (x) {
+        var id = clubOf(x.tagName === 'A' ? x : x.querySelector('a[href^="#/verein/"]'));
+        if (id && FR.TEAMS[id] && ids.indexOf(id) < 0) ids.push(id);
+      });
+      UI.clubList = ids.length > 1 && ids.indexOf(clubOf(a)) >= 0 ? ids : null;
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || UI.route()[0] !== 'verein') return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || document.querySelector('.dialog-back')) return;
+      if (clubStep(e.key === 'ArrowLeft' ? -1 : 1)) e.preventDefault();
+    });
+  }
+
   UI.pages.verein = function (route) {
     var id = route[1];
     if (!FR.TEAMS[id]) return '<div class="card"><div class="empty">Verein nicht gefunden.</div></div>';
@@ -56,7 +113,7 @@
     var hero = '<div class="club-hero">' + UI.crest(id, 'xl') + '<div style="flex:1;min-width:0"><h1>' + esc(t.name) + '</h1><div class="facts">' +
       '<span>Liga<b>' + esc(lid ? FR.L[lid].name : FR.amName(id)) + (row ? ' · ' + row.pl + '. Platz' : '') + '</b></span>' +
       '<span>Bundesland<b>' + esc(t.bl || '–') + '</b></span><span>Stadion<b>' + esc(t.stadium || '–') + '</b></span>' +
-      '<span>Ansehen<b>' + FR.fmt(rank ? rank.v : 0) + ' · Rang ' + (rank ? rank.rank : '–') + '</b></span></div></div></div>';
+      '<span>Ansehen<b>' + FR.fmt(rank ? rank.v : 0) + ' · Rang ' + (rank ? rank.rank : '–') + '</b></span></div></div>' + clubNav(id) + '</div>';
     var tabs = '<div class="tabs">' + CLUB_TABS.map(function (x) { return '<a href="#/verein/' + id + '/' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</a>'; }).join('') + '</div>';
     return hero + tabs + (UI.clubTabs[tab] || UI.clubTabs.uebersicht)(id, route);
   };

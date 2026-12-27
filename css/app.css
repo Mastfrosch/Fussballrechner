@@ -1420,6 +1420,13 @@ html.bar-light .lk-bar { color: #000; }
 .tc:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tc-g { width: 6px; height: 14px; opacity: .5; background: radial-gradient(circle, currentColor 1px, transparent 1.4px) 0 0 / 3px 5px; }
 .tc-view { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); overflow: hidden; }
+/* Vereinsseite: Pfeile zum vorigen und nächsten Verein der Liste */
+.club-nav { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; align-self: flex-start; }
+.club-nav span { min-width: 58px; text-align: center; font-weight: 700; color: var(--mute); font-variant-numeric: tabular-nums; }
+.cn-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 74px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); cursor: pointer; }
+.cn-btn i { font: 700 calc(24px * var(--fs))/1 var(--font); }
+.cn-btn:hover:not(:disabled) { border-color: var(--accent); }
+.cn-btn:disabled { opacity: .35; cursor: default; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{
