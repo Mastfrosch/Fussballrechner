@@ -180,7 +180,7 @@
           if (t.h !== id && t.a !== id) return;
           last = { t: t, name: r.name, final: ri === cup.names.length - 1 };
           var lines = {}, pots = UI.potOf(season, cup);
-          [t.h, t.a].forEach(function (x) { lines[x] = [esc(FR.team(x).bl || ''), UI.leagueLabel(season, x, pots)]; });
+          [t.h, t.a].forEach(function (x) { lines[x] = (FR.isLand(cup) ? [] : [esc(FR.team(x).bl || '')]).concat(UI.leagueLabel(season, x, pots)); });
           games.push({ wk: cup.weeks[ri], d: t.d, t: t.t, rd: r.name, h: t.h, a: t.a, hg: t.hg, ag: t.ag, w: FR.cupWinner(t), n: !!t.n, lines: lines, extra: t.ph != null ? t.ph + ':' + t.pa + ' i.E.' : t.nv ? 'n.V.' : '' });
         });
       });

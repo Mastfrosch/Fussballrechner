@@ -213,7 +213,7 @@
     var sc = UI.splitScore(score);
     return '<span class="pairing"><span class="ph">' + UI.realClub(hName, hId) + '</span><span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span><span class="pa">' + UI.realClub(aName, aId) + '</span></span>';
   };
-  // Endspiel in den Siegerlisten, in allen Pokalen gleich: unter dem Namen Bundesland und Liga der Saison (im DFB-Pokal
+  // Endspiel in den Siegerlisten, in allen Pokalen gleich: unter dem Namen Bundesland (nicht im Landespokal) und Liga der Saison (im DFB-Pokal
   // in der Farbe des Topfs). Reihenfolge und Ergebnis wie im Spiel, der Verlierer blasser
   UI.finalPairing = function (w, noPots) {
     var sc = UI.splitScore(FR.cupScore(w.tie)), h = w.tie.h, a = w.tie.a;
@@ -221,7 +221,7 @@
     var pots = UI.potOf && !noPots ? UI.potOf(w.season, w.cup) : null;
     var side = function (id, home) {
       var lg = UI.leagueLabel(w.season, id, pots);
-      return '<span class="' + (home ? 'ph' : 'pa') + ' lgside' + (id === w.id ? '' : ' lost') + '">' + UI.clubLines(id, [esc(FR.team(id).bl || ''), lg]) + '</span>';
+      return '<span class="' + (home ? 'ph' : 'pa') + ' lgside' + (id === w.id ? '' : ' lost') + '">' + UI.clubLines(id, FR.isLand(w.cup) ? [lg] : [esc(FR.team(id).bl || ''), lg]) + '</span>';
     };
     return '<span class="pairing">' + side(h, true) + '<span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span>' + side(a, false) + '</span>';
   };

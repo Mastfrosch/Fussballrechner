@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-27', t: '02:28', titel: 'Landespokal überall ohne Bundesland', punkte: [
+      'Vereinsinfo unter „Spiele“, Siegerlisten und Saisonabschluss: beim Landespokal steht nur noch die Liga unter den Vereinen'
+    ] },
     { d: '2026-12-27', t: '02:26', titel: 'Bilanz: Landespokal nur mit Liga', punkte: [
       'Im direkten Vergleich steht bei Landespokalspielen nur noch die Liga unter den Vereinen, ohne Bundesland'
     ] },
