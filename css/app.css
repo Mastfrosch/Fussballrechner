@@ -1437,6 +1437,9 @@ a.cl:hover { text-decoration: underline; text-underline-offset: 3px; text-decora
 tr.yr { cursor: pointer; }
 /* Aufgeklappte Auswahllisten: immer Kachelfarbe mit dunkler bzw. heller Schrift, nie die Schriftfarbe der Leiste (weiß auf weiß) */
 select option, select optgroup, #top select option { background-color: var(--card); color: var(--ink); }
+/* Ansehen → Ligen */
+.t.lg-t td.lg-bar, .t.lg-t th.lg-bar { width: 22%; }
+.lg-bar i { display: block; height: 12px; min-width: 3px; border-radius: calc(3px * var(--rk)); background: var(--accent); }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

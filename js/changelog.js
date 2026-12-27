@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-27', t: '22:20', titel: 'Ansehen der Ligen', punkte: [
+      'Ansehen: neuer Reiter „Ligen“ mit dem Gesamtansehen jeder Liga, dem Schnitt je Verein, der Änderung zur Vorsaison und dem stärksten und schwächsten Verein'
+    ] },
     { d: '2026-12-27', t: '19:44', titel: 'Zurück an dieselbe Stelle', punkte: [
       'Gehst du auf eine andere Seite und dann zurück, steht die Seite wieder dort, wo du warst, auch mit deinem Suchtext',
       'Ansehen-Rangliste: die Pfeile verschieben die Platzzahl nicht mehr'

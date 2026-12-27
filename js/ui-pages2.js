@@ -610,18 +610,18 @@
 
   // ---------- Ansehen ----------
   // ---------- Ansehen ----------
-  var REP_TABS = [['', 'Rangliste'], ['aenderung', 'Ansehen + / −'], ['erklaerung', 'So entsteht das Ansehen']];
+  var REP_TABS = [['', 'Rangliste'], ['ligen', 'Ligen'], ['aenderung', 'Ansehen + / −'], ['erklaerung', 'So entsteht das Ansehen']];
   UI.REP_COLORS = { liga: '#2f6db3', euro: '#1f9d6b', dfb: '#ff7a00', dfl: '#d6336c', land: '#e0a800', titel: '#8e44ad' };
   UI.pages.ansehen = function (route) {
-    var tab = route[1] === 'erklaerung' || route[1] === 'aenderung' ? route[1] : '';
+    var tab = ['ligen', 'aenderung', 'erklaerung'].indexOf(route[1]) >= 0 ? route[1] : '';
     var season = FR.current(FR.state), byPl = tab === 'aenderung' && UI.opts.repBy === 'platz', f = UI.opts.repFilter || '';
     if (f === 'ALLE' && !byPl) f = '';
     var opts = [['', byPl ? 'Top 300' : 'Alle Vereine']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]).concat(byPl ? [['ALLE', 'Alle Vereine']] : []);
-    var tools = tab === 'erklaerung' ? '' : '<input class="field" placeholder="Verein suchen" data-filter="rep" style="width:220px"><select class="field" data-act-change="repFilter">' +
+    var tools = tab === 'erklaerung' || tab === 'ligen' ? '' : '<input class="field" placeholder="Verein suchen" data-filter="rep" style="width:220px"><select class="field" data-act-change="repFilter">' +
       opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
     return '<div class="page-head"><h1>Ansehen</h1><span class="sub">Stand zu Beginn der Saison ' + season.name + '</span><span class="grow"></span>' + tools + '</div>' +
       '<div class="tabs">' + REP_TABS.map(function (t) { return '<a href="#/ansehen' + (t[0] ? '/' + t[0] : '') + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div>' +
-      (tab === 'aenderung' ? repChanges(season, f) : tab ? repExplain(season) : repRanking(season, f));
+      (tab === 'aenderung' ? repChanges(season, f) : tab === 'ligen' ? repLeagues(season) : tab ? repExplain(season) : repRanking(season, f));
   };
   // Gewinner und Verlierer beim Ansehen. Zwei Ansichten: die Änderung durch die letzte Saison und der Zwischenstand für die
   // nächste (als wäre die laufende Saison mit den jetzigen Tabellen und Pokalständen zu Ende). Ohne Auswahl: ist die Saison
@@ -712,6 +712,38 @@
       return '<th><i class="dot" style="background:' + UI.REP_COLORS[k[0]] + '"></i>' + k[1] + '</th>'; }).join('') + '<th>Ansehen</th></tr>';
     return '<div class="card rep-wide"><div class="card-body flush"><table class="t rep-t" id="repTable"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
       '<p class="note" style="padding:8px 14px">Pfeil neben dem Platz: Plätze gewonnen oder verloren gegenüber dem Stand vor einem Jahr. Kleine Zahl unter dem Ansehen: Änderung der Punkte. Klick auf einen Spaltenkopf sortiert.</p></div>';
+  }
+
+  // Reiter „Ligen“: Ansehen aller Vereine einer Liga zusammengezählt, dazu der Schnitt, weil die Ligen verschieden groß sind
+  FR.leagueAnsehen = function (season) {
+    var rep = FR.ansehenAt(season.year);
+    return FR.LEAGUES.map(function (l) {
+      var t = season.leagues[l.id].teams.slice().sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); });
+      var sum = t.reduce(function (s, id) { return s + (rep[id] || 0); }, 0);
+      return { lid: l.id, n: t.length, sum: sum, avg: sum / t.length, top: t[0], topV: rep[t[0]] || 0, low: t[t.length - 1], lowV: rep[t[t.length - 1]] || 0 };
+    }).sort(function (a, b) { return b.sum - a.sum; }).map(function (r, i) { r.rank = i + 1; return r; });
+  };
+  function repLeagues(season) {
+    var rows = FR.leagueAnsehen(season), before = UI.seasonOf(season.year - 1), prev = {};
+    if (before) FR.leagueAnsehen(before).forEach(function (r) { prev[r.lid] = r; });
+    var diff = function (a, b) {
+      var d = Math.round(a) - Math.round(b);
+      return '<small class="' + (d > 0 ? 'up' : d < 0 ? 'down' : 'muted') + '" title="Änderung zur Vorsaison">' + (d > 0 ? '+' : d < 0 ? '−' : '±') + FR.fmt(Math.abs(d)) + '</small>';
+    };
+    var max = rows[0].sum || 1, all = rows.reduce(function (s, r) { return s + r.sum; }, 0), clubs = rows.reduce(function (s, r) { return s + r.n; }, 0);
+    var body = rows.map(function (r) {
+      var p = prev[r.lid];
+      return '<tr><td class="pos rkpos" data-sort="' + r.rank + '"><span class="rkn">' + r.rank + '</span>' + (UI.rankMove(r, p) || '<small class="rk"></small>') + '</td>' +
+        '<td class="l"><b>' + UI.clLeague(r.lid, season.year) + '</b></td>' +
+        '<td class="lg-bar" data-sort="' + Math.round(r.sum) + '"><i style="width:' + (100 * r.sum / max).toFixed(1) + '%"></i></td>' +
+        '<td class="num rkval" data-sort="' + Math.round(r.sum) + '"><b>' + FR.fmt(r.sum) + '</b>' + (p ? diff(r.sum, p.sum) : '') + '</td>' +
+        '<td class="num rkval" data-sort="' + Math.round(r.avg) + '"><b>' + FR.fmt(r.avg) + '</b>' + (p ? diff(r.avg, p.avg) : '') + '</td>' +
+        '<td class="num">' + r.n + '</td>' +
+        '<td class="l team" data-sort="' + Math.round(r.topV) + '">' + UI.club2(r.top, FR.fmt(r.topV)) + '</td>' +
+        '<td class="l team" data-sort="' + Math.round(r.lowV) + '">' + UI.club2(r.low, FR.fmt(r.lowV)) + '</td></tr>';
+    }).join('');
+    return '<div class="card rep-wide"><div class="card-body flush"><table class="t lg-t"><thead><tr><th>#</th><th class="l">Liga</th><th class="lg-bar"></th><th>Gesamt</th><th>Schnitt je Verein</th><th>Vereine</th><th class="l">Stärkster Verein</th><th class="l">Schwächster Verein</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '<p class="note" style="padding:8px 14px">Alle Ligen zusammen: <b>' + FR.fmt(all) + '</b> bei ' + clubs + ' Vereinen. Gesamt zählt das Ansehen aller Vereine der Liga zusammen.' + (before ? ' Kleine Zahl: Änderung zur Vorsaison mit den Vereinen von damals.' : '') + '</p></div>';
   }
 
   // „So entsteht das Ansehen“: einfach erklärt, mit Bildern aus den echten Zahlen
