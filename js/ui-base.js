@@ -40,6 +40,37 @@
     var now = FR.nameOf(id);
     return '<a class="club" href="#/verein/' + id + '" title="' + esc(name === now ? now : name + ' – heute ' + now) + '">' + UI.crest(id, cls) + '<span class="club-name">' + esc(name) + '</span></a>';
   };
+  // ---------- Wettbewerbe anklicken: Ansicht des Wettbewerbs in der jeweiligen Saison ----------
+  UI.seasonOf = function (y) { return FR.state.seasons.filter(function (s) { return s.year === y || s.name === y; })[0] || null; };
+  // Liga: ohne Spieltag die Tabelle nach dem letzten Spieltag (abgeschlossen) bzw. der aktuelle Stand
+  UI.leagueHash = function (lid, y, md) {
+    var s = UI.seasonOf(y);
+    return '#/liga/' + lid + '/tabelle' + (md || (s && s.status === 'closed') ? '/' + (md || s.leagues[lid].days.length) : '');
+  };
+  // Pokal: rd = Name der Runde, „Sieger“ (Finale) oder leer
+  UI.cupHash = function (key, y, rd) {
+    var s = UI.seasonOf(y), c = s && FR.cupByKey(s, key), i = -1;
+    if (c && rd) c.rounds.forEach(function (r, k) { if (r.name === rd) i = k; });
+    if (c && rd === 'Sieger') i = c.rounds.length - 1;
+    return '#/pokal/' + encodeURIComponent(key) + '/runden' + (i >= 0 ? '/' + i : '');
+  };
+  // Spiel aus FR.allMatches
+  UI.matchHash = function (m) {
+    return m.c === 'L' ? UI.leagueHash(m.lid, m.y, m.md) : m.c === 'ENT' ? UI.leagueHash(m.lid, m.y) : m.c === 'REL' ? '#/liga/' + FR.RELEGATION[m.lid][0] + '/relegation' : UI.cupHash(m.ck, m.y, m.rd);
+  };
+  // html ist fertiges HTML; ohne Saison im Rechner bleibt es Text
+  UI.cl = function (html, hash, y) {
+    var s = hash && UI.seasonOf(y);
+    return s ? '<a class="cl" href="' + hash + '" data-year="' + s.year + '">' + html + '</a>' : html;
+  };
+  // Liga eines Vereins in einer Saison als Link, Amateure als Text
+  UI.clLeague = function (lid, y, html, plain) { return lid ? UI.cl(html || esc(FR.L[lid].name), UI.leagueHash(lid, y), y) : plain || ''; };
+  UI.goYear = function (y, hash) {
+    var l = FR.state.seasons, i = l.indexOf(UI.seasonOf(y));
+    if (i < 0) return;
+    UI.viewIdx = i === l.length - 1 ? null : i;
+    UI.go(hash);
+  };
   UI.leagueLink = function (lid, label) { return '<a href="#/liga/' + lid + '">' + esc(label || FR.L[lid].name) + '</a>'; };
   // pop: Grundlage fürs Überfahren (Spiel hinter jedem Zeichen), siehe UI.POP.form
   UI.form = function (f, pop) {
@@ -374,11 +405,11 @@
   UI.nav = { list: [], pos: -1, jump: null };
   function navTrack(key) {
     var h = globalThis.location ? location.hash : '', n = UI.nav;
-    if (n.jump != null) { n.pos = n.jump; n.jump = null; n.list[n.pos] = { key: key, hash: h }; return; }
+    if (n.jump != null) { n.pos = n.jump; n.jump = null; n.list[n.pos] = { key: key, hash: h, view: UI.viewIdx }; return; }
     var cur = n.list[n.pos];
-    if (cur && cur.key === key) { cur.hash = h; return; }
+    if (cur && cur.key === key) { cur.hash = h; cur.view = UI.viewIdx; return; }
     n.list = n.list.slice(0, n.pos + 1);
-    n.list.push({ key: key, hash: h });
+    n.list.push({ key: key, hash: h, view: UI.viewIdx }); // view: angesehene Saison, damit „zurück“ wieder dort landet
     if (n.list.length > 100) n.list.shift();
     n.pos = n.list.length - 1;
   }
@@ -386,6 +417,7 @@
     var n = UI.nav, to = n.pos + d;
     if (to < 0 || to >= n.list.length) return;
     n.jump = to;
+    UI.viewIdx = n.list[to].view == null ? null : n.list[to].view;
     UI.go(n.list[to].hash || '#/start');
   }
   UI.actions = UI.actions || {};
@@ -610,9 +642,16 @@
     });
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act]');
-      if (!b) return;
+      if (!b || e.target.closest('a[data-year]')) return; // Link in einer anklickbaren Karte: nur der Link
       var act = UI.actions[b.getAttribute('data-act')];
       if (act) { e.preventDefault(); act(b, e); }
+    });
+    // Wettbewerb oder Zeile mit Saison (data-year): dorthin, in genau dieser Saison
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('a, button, [data-year]');
+      if (!b || !b.hasAttribute('data-year') || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      UI.goYear(+b.getAttribute('data-year'), b.getAttribute('href') || b.getAttribute('data-to'));
     });
     document.addEventListener('change', function (e) {
       var el = e.target;

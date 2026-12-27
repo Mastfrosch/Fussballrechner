@@ -189,7 +189,7 @@
     return '<div class="card"><div class="card-head"><h2>' + (st ? 'Stärkste Vereine' : 'Stärkster Verein') + '</h2><span class="note">' + (st ? esc(st) + ' · Top 10 nach Ansehen' : 'je Bundesland, nach Ansehen') + '</span><span class="grow"></span>' +
       (st ? '<button class="btn small" data-act="landPick" data-v="' + esc(st) + '" title="Auswahl aufheben" aria-label="Auswahl aufheben">✕</button>' : '') + '</div><div class="card-body flush"><table class="t' + (st ? '' : ' land-best') + '"><thead><tr><th>#</th><th class="l">Verein</th><th class="l">Liga</th><th>Ansehen</th></tr></thead><tbody>' + ids.map(function (id, i) {
         var l = FR.leagueOf(season, id);
-        return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + (st ? UI.club(id) : UI.clubSub(id)) + '</td><td class="l">' + (l ? esc(FR.L[l].name) : 'Amateure') + '</td><td class="num" data-sort="' + Math.round(val(id)) + '"><b>' + FR.fmt(val(id)) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' +
+        return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + (st ? UI.club(id) : UI.clubSub(id)) + '</td><td class="l">' + UI.clLeague(l, season.year, '', 'Amateure') + '</td><td class="num" data-sort="' + Math.round(val(id)) + '"><b>' + FR.fmt(val(id)) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' +
       (st ? '<a class="btn land-open" href="#/laender/' + encodeURIComponent(st) + '">' + esc(st) + ' öffnen</a>' : '') + '</div>';
   }
   function landLink(s) { return '<a href="#/laender/' + encodeURIComponent(s) + '"><b>' + esc(s) + '</b></a>'; }

@@ -1427,6 +1427,10 @@ html.bar-light .lk-bar { color: #000; }
 .cn-btn i { font: 700 calc(24px * var(--fs))/1 var(--font); }
 .cn-btn:hover:not(:disabled) { border-color: var(--accent); }
 .cn-btn:disabled { opacity: .35; cursor: default; }
+/* Wettbewerbe zum Anklicken: sehen aus wie der Text, erst unter der Maus unterstrichen */
+a.cl { color: inherit; text-decoration: none; }
+a.cl:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent); }
+tr.yr { cursor: pointer; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

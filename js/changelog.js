@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-27', t: '16:43', titel: 'Wettbewerbe anklicken', punkte: [
+      'Ein Klick auf Liga, Pokal, Runde oder Saison öffnet den Wettbewerb in genau diesem Jahr: Vereinsinfo, Bilanz, Rekorde, Erfolge, Ansehen, Siegerlisten und Archiv',
+      'Übersicht eines Vereins: ein Klick auf die Zeile einer Saison öffnet die Liga von damals',
+      'Der Zurück-Pfeil oben links führt wieder in die Saison, in der du vorher warst'
+    ] },
     { d: '2026-12-27', t: '16:36', titel: 'Vereinsinfo: Pfeile zum nächsten Verein', punkte: [
       'Oben rechts blättern zwei Pfeile durch die Vereine, in der Reihenfolge der Tabelle, aus der du kommst; auch mit den Pfeiltasten',
       'Der Reiter bleibt offen, so lassen sich Vereine leicht vergleichen'

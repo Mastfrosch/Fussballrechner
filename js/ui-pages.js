@@ -633,7 +633,7 @@
   // Eine Zeile mit Spielpaarung für Tabellen: [Info] [Name Wappen 2:1 Wappen Name]
   function matchLine(m, showSeason) {
     var extra = m.ph != null ? m.ph + ':' + m.pa + ' i.E.' : m.nv ? 'n.V.' : '';
-    return '<tr><td class="l muted">' + (showSeason ? FR.seasonName(m.y) + ', ' : '') + esc(m.rd) + '</td><td class="pair">' + UI.pairing(m.h, m.a, m.hg + ':' + m.ag, { extra: extra, lines: m.lines }) + '</td></tr>';
+    return '<tr><td class="l muted">' + (showSeason ? FR.seasonName(m.y) + ', ' : '') + (m.to ? UI.cl(esc(m.rd), m.to, m.y) : esc(m.rd)) + '</td><td class="pair">' + UI.pairing(m.h, m.a, m.hg + ':' + m.ag, { extra: extra, lines: m.lines }) + '</td></tr>';
   }
   UI.matchLine = matchLine;
 
@@ -795,7 +795,7 @@
       var now = FR.leagueOf(cur, r.id), on = now === lid;
       if (on) here++;
       var cls = (never[r.id] ? 'never-down ' : '') + (on ? 'now-in' : 'now-out');
-      return '<tr class="' + cls + '"' + (never[r.id] ? ' title="Im Rechner noch nie aus der Bundesliga abgestiegen"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="now" data-sort="' + (now ? FR.LEAGUES.map(function (l) { return l.id; }).indexOf(now) : 99) + '"><span class="comp-tag' + (on ? ' now' : '') + '">' + esc(now ? FR.L[now].short : 'Amateure') + '</span></td><td>' + r.j + '</td><td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td class="tgt">' + UI.tgt(r.tg, r.gt) + '</td><td>' + FR.signed(r.td) + '</td><td class="pts">' + r.pkt + '</td><td class="last" data-sort="' + r.last + '">' + ago(r.last) + ' <span class="muted">' + names[r.last] + '</span></td></tr>';
+      return '<tr class="' + cls + '"' + (never[r.id] ? ' title="Im Rechner noch nie aus der Bundesliga abgestiegen"' : '') + '><td class="pos">' + r.pl + '</td><td class="l team">' + UI.club(r.id) + '</td><td class="now" data-sort="' + (now ? FR.LEAGUES.map(function (l) { return l.id; }).indexOf(now) : 99) + '">' + UI.clLeague(now, cur.year, '<span class="comp-tag' + (on ? ' now' : '') + '">' + esc(now ? FR.L[now].short : '') + '</span>', '<span class="comp-tag">Amateure</span>') + '</td><td>' + r.j + '</td><td>' + r.sp + '</td><td>' + r.s + '</td><td>' + r.u + '</td><td>' + r.n + '</td><td class="tgt">' + UI.tgt(r.tg, r.gt) + '</td><td>' + FR.signed(r.td) + '</td><td class="pts">' + r.pkt + '</td><td class="last" data-sort="' + r.last + '">' + ago(r.last) + ' <span class="muted">' + names[r.last] + '</span></td></tr>';
     }).join('');
     return '<div class="card narrow ewig-c"><div class="card-head"><h2>Ewige Tabelle ' + esc(FR.L[lid].name) + '</h2><span class="note">Alle Spielzeiten seit Start, drei Punkte pro Sieg. Die laufende Saison zählt mit. Kräftig: spielt ' + cur.name + ' in dieser Liga (' + here + ').' + (lid === 'BL' ? ' <span class="never-key">Leicht golden</span>: im Rechner noch nie aus der Bundesliga abgestiegen.' : '') + '</span></div><div class="card-body flush">' +
       '<table class="t sums ewig-t"><thead><tr><th>#</th><th class="l">Verein</th><th class="now" title="Liga in der laufenden Saison ' + cur.name + '">Aktuell</th><th>Jahre</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th class="tgt" title="Tore und Gegentore">T/GT</th><th>Diff</th><th>Pkt</th><th class="last" title="Letzte Saison in dieser Liga">Zuletzt</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
@@ -814,7 +814,7 @@
     var cols = bl ? 5 : hasRel ? 4 : 3;
     var closed = FR.state.seasons.filter(function (x) { return x.status === 'closed'; }).reverse();
     var calcRows = closed.map(function (x) {
-      var tab = FR.table(x, lid), link = '<td class="l"><a href="#/archiv/saison/' + x.year + '/' + lid + '">' + x.name + '</a></td>';
+      var tab = FR.table(x, lid), link = '<td class="l">' + UI.clLeague(lid, x.year, x.name) + '</td>';
       // je Platz Wappen und Name
       var place = function (r, i) { return '<td class="l team hc' + (i ? '' : ' first') + '"><span class="hplace">' + sc(r.id) + '</span></td>'; };
       if (bl) return '<tr>' + link + tab.slice(0, 4).map(place).join('') + '</tr>';
@@ -876,7 +876,7 @@
     var sec = function (txt) { return '<tr class="sec"><td colspan="4">' + txt + '</td></tr>'; };
     var full = function (label, inner) { return '<tr><td class="l">' + label + '</td><td class="pair" colspan="3">' + inner + '</td></tr>'; };
     // Topf-Farben (Profi/Amateur) im DFB-Pokal nur für die letzten 30 Endspiele: ältere bräuchten das Ansehen jeder Saison
-    var calc = wins.map(function (w, i) { return full(w.name, UI.finalPairing(w, dfb && i >= 30)); }).join('');
+    var calc = wins.map(function (w, i) { return full(UI.cl(w.name, UI.cupHash(key, w.name, 'Sieger'), w.name), UI.finalPairing(w, dfb && i >= 30)); }).join('');
     var real = '', note = 'Das Endspiel, wie es gespielt wurde; der Sieger steht kräftig da.', realNote = '';
     if (dfb) {
       var by = {};
