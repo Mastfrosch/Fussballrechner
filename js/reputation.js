@@ -222,6 +222,7 @@
   }
   // Vorschau: Ansehen, als wäre die laufende (fertige) Saison schon abgeschlossen
   FR.ansehenPreview = function (season) {
+    if (season.status === 'closed') return FR.ansehenAt(season.year + 1); // zählt dort schon mit
     var key = 'preview:' + season.year;
     if (memo[key]) return memo[key];
     extraSeason = season;

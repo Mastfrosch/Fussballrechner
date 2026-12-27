@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-27', t: '22:27', titel: 'Ansehen für jede Saison', punkte: [
+      'Ansehen richtet sich jetzt nach der oben gewählten Saison: Rangliste, + / − und Ligen zeigen den Stand von damals',
+      'Ligen: Gesamtansehen der Vorsaison und der gewählten Saison nebeneinander, dazu der Schnitt',
+      '„Ansehen + / −“ steht jetzt direkt neben der Rangliste'
+    ] },
     { d: '2026-12-27', t: '22:20', titel: 'Ansehen der Ligen', punkte: [
       'Ansehen: neuer Reiter „Ligen“ mit dem Gesamtansehen jeder Liga, dem Schnitt je Verein, der Änderung zur Vorsaison und dem stärksten und schwächsten Verein'
     ] },

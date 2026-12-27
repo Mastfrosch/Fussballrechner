@@ -610,11 +610,12 @@
 
   // ---------- Ansehen ----------
   // ---------- Ansehen ----------
-  var REP_TABS = [['', 'Rangliste'], ['ligen', 'Ligen'], ['aenderung', 'Ansehen + / −'], ['erklaerung', 'So entsteht das Ansehen']];
+  var REP_TABS = [['', 'Rangliste'], ['aenderung', 'Ansehen + / −'], ['ligen', 'Ligen'], ['erklaerung', 'So entsteht das Ansehen']];
   UI.REP_COLORS = { liga: '#2f6db3', euro: '#1f9d6b', dfb: '#ff7a00', dfl: '#d6336c', land: '#e0a800', titel: '#8e44ad' };
   UI.pages.ansehen = function (route) {
     var tab = ['ligen', 'aenderung', 'erklaerung'].indexOf(route[1]) >= 0 ? route[1] : '';
-    var season = FR.current(FR.state), byPl = tab === 'aenderung' && UI.opts.repBy === 'platz', f = UI.opts.repFilter || '';
+    // immer die oben gewählte Saison
+    var season = UI.viewSeason(), byPl = tab === 'aenderung' && UI.opts.repBy === 'platz', f = UI.opts.repFilter || '';
     if (f === 'ALLE' && !byPl) f = '';
     var opts = [['', byPl ? 'Top 300' : 'Alle Vereine']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]).concat(byPl ? [['ALLE', 'Alle Vereine']] : []);
     var tools = tab === 'erklaerung' || tab === 'ligen' ? '' : '<input class="field" placeholder="Verein suchen" data-filter="rep" style="width:220px"><select class="field" data-act-change="repFilter">' +
@@ -631,7 +632,7 @@
   };
   UI.repSwitch = function (season) {
     var m = UI.repMode(season);
-    return '<span class="seg">' + [['last', 'Zu ' + season.name, 'Änderung durch die Saison ' + FR.seasonName(season.year - 1)], ['next', 'Ausblick ' + FR.seasonName(season.year + 1), 'So sähe das Ansehen aus, wenn die Saison jetzt so enden würde']].map(function (x) {
+    return '<span class="seg">' + [['last', 'Zu ' + season.name, 'Änderung durch die Saison ' + FR.seasonName(season.year - 1)], ['next', (season.status === 'closed' ? 'Zu ' : 'Ausblick ') + FR.seasonName(season.year + 1), season.status === 'closed' ? 'Änderung durch die Saison ' + season.name : 'So sähe das Ansehen aus, wenn die Saison jetzt so enden würde']].map(function (x) {
       return '<button data-act="repWhen" data-v="' + x[0] + '" class="' + (m === x[0] ? 'on' : '') + '" aria-pressed="' + (m === x[0]) + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span>';
   };
   UI.actions.repWhen = function (b) { UI.opts.repWhen = b.getAttribute('data-v'); UI.renderKeep(); };
@@ -736,14 +737,15 @@
       return '<tr><td class="pos rkpos" data-sort="' + r.rank + '"><span class="rkn">' + r.rank + '</span>' + (UI.rankMove(r, p) || '<small class="rk"></small>') + '</td>' +
         '<td class="l"><b>' + UI.clLeague(r.lid, season.year) + '</b></td>' +
         '<td class="lg-bar" data-sort="' + Math.round(r.sum) + '"><i style="width:' + (100 * r.sum / max).toFixed(1) + '%"></i></td>' +
+        '<td class="num" data-sort="' + (p ? Math.round(p.sum) : 0) + '">' + (p ? FR.fmt(p.sum) : '<span class="muted">–</span>') + '</td>' +
         '<td class="num rkval" data-sort="' + Math.round(r.sum) + '"><b>' + FR.fmt(r.sum) + '</b>' + (p ? diff(r.sum, p.sum) : '') + '</td>' +
         '<td class="num rkval" data-sort="' + Math.round(r.avg) + '"><b>' + FR.fmt(r.avg) + '</b>' + (p ? diff(r.avg, p.avg) : '') + '</td>' +
         '<td class="num">' + r.n + '</td>' +
         '<td class="l team" data-sort="' + Math.round(r.topV) + '">' + UI.club2(r.top, FR.fmt(r.topV)) + '</td>' +
         '<td class="l team" data-sort="' + Math.round(r.lowV) + '">' + UI.club2(r.low, FR.fmt(r.lowV)) + '</td></tr>';
     }).join('');
-    return '<div class="card rep-wide"><div class="card-body flush"><table class="t lg-t"><thead><tr><th>#</th><th class="l">Liga</th><th class="lg-bar"></th><th>Gesamt</th><th>Schnitt je Verein</th><th>Vereine</th><th class="l">Stärkster Verein</th><th class="l">Schwächster Verein</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
-      '<p class="note" style="padding:8px 14px">Alle Ligen zusammen: <b>' + FR.fmt(all) + '</b> bei ' + clubs + ' Vereinen. Gesamt zählt das Ansehen aller Vereine der Liga zusammen.' + (before ? ' Kleine Zahl: Änderung zur Vorsaison mit den Vereinen von damals.' : '') + '</p></div>';
+    return '<div class="card rep-wide"><div class="card-body flush"><table class="t lg-t"><thead><tr><th>#</th><th class="l">Liga</th><th class="lg-bar"></th><th title="Gesamtansehen in der Saison davor">' + (before ? before.name : 'Vorsaison') + '</th><th title="Gesamtansehen in dieser Saison">' + season.name + '</th><th>Schnitt je Verein</th><th>Vereine</th><th class="l">Stärkster Verein</th><th class="l">Schwächster Verein</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '<p class="note" style="padding:8px 14px">Alle Ligen zusammen: <b>' + FR.fmt(all) + '</b> bei ' + clubs + ' Vereinen. Gezählt wird das Ansehen aller Vereine, die in der jeweiligen Saison in der Liga waren.' + (before ? ' Kleine Zahl: Änderung zur Vorsaison.' : '') + '</p></div>';
   }
 
   // „So entsteht das Ansehen“: einfach erklärt, mit Bildern aus den echten Zahlen
