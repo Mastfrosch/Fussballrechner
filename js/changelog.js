@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-27', t: '19:38', titel: 'Ansehen: alle Vereine', punkte: [
+      'Die Rangliste zeigt jetzt alle Vereine statt nur die ersten 300; auch die Suche findet jeden'
+    ] },
     { d: '2026-12-27', t: '18:05', titel: 'Elfmeterschießen: nichts mehr markiert', punkte: [
       'Beim Öffnen des Fensters ist keine Zahl mehr markiert'
     ] },

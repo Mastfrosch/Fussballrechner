@@ -616,7 +616,7 @@
     var tab = route[1] === 'erklaerung' || route[1] === 'aenderung' ? route[1] : '';
     var season = FR.current(FR.state), byPl = tab === 'aenderung' && UI.opts.repBy === 'platz', f = UI.opts.repFilter || '';
     if (f === 'ALLE' && !byPl) f = '';
-    var opts = [['', tab && !byPl ? 'Alle Vereine' : 'Top 300']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]).concat(byPl ? [['ALLE', 'Alle Vereine']] : []);
+    var opts = [['', byPl ? 'Top 300' : 'Alle Vereine']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]).concat(byPl ? [['ALLE', 'Alle Vereine']] : []);
     var tools = tab === 'erklaerung' ? '' : '<input class="field" placeholder="Verein suchen" data-filter="rep" style="width:220px"><select class="field" data-act-change="repFilter">' +
       opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
     return '<div class="page-head"><h1>Ansehen</h1><span class="sub">Stand zu Beginn der Saison ' + season.name + '</span><span class="grow"></span>' + tools + '</div>' +
@@ -695,7 +695,7 @@
   function repRanking(season, f) {
     var now = FR.ansehenRanking(season.year), parts = FR.ansehenParts(season.year), prev = UI.prevRanking(season);
     var rows = now.filter(function (r) {
-      if (!f) return r.rank <= 300;
+      if (!f) return true;
       if (f === 'AM') return !FR.leagueOf(season, r.id);
       return FR.leagueOf(season, r.id) === f;
     });
@@ -706,7 +706,7 @@
         '<td class="l team" data-sort="' + esc(FR.nameOf(r.id)) + '">' + UI.club2(r.id, FR.team(r.id).bl) + '</td>' +
         '<td class="l muted">' + UI.clLeague(lid, season.year, '', esc(FR.amName(r.id))) + '</td>' +
         FR.ANSEHEN_PARTS.map(function (k) { return cell(pt[k[0]]); }).join('') +
-        '<td class="num rkval" data-sort="' + Math.round(r.v) + '"><b>' + FR.fmt(r.v) + '</b>' + (p ? '<small class="' + (dv >= 0 ? 'up' : 'down') + '" title="Änderung zur Vorsaison">' + (dv >= 0 ? '+' : '−') + FR.fmt(Math.abs(dv)) + '</small>' : '') + '</td></tr>';
+        '<td class="num rkval" data-sort="' + Math.round(r.v) + '"><b>' + FR.fmt(r.v) + '</b>' + (p ? '<small class="' + (dv > 0 ? 'up' : dv < 0 ? 'down' : 'muted') + '" title="Änderung zur Vorsaison">' + (dv > 0 ? '+' : dv < 0 ? '−' : '±') + FR.fmt(Math.abs(dv)) + '</small>' : '') + '</td></tr>';
     }).join('');
     var head = '<tr><th>#</th><th class="l">Verein</th><th class="l">Liga</th>' + FR.ANSEHEN_PARTS.map(function (k) {
       return '<th><i class="dot" style="background:' + UI.REP_COLORS[k[0]] + '"></i>' + k[1] + '</th>'; }).join('') + '<th>Ansehen</th></tr>';
