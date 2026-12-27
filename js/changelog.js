@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-27', t: '02:26', titel: 'Bilanz: Landespokal nur mit Liga', punkte: [
+      'Im direkten Vergleich steht bei Landespokalspielen nur noch die Liga unter den Vereinen, ohne Bundesland'
+    ] },
     { d: '2026-12-26', t: '21:30', titel: 'Bilanz: Pokalspiele mit Bundesland und Liga', punkte: [
       'Im direkten Vergleich stehen bei Pokalspielen Bundesland und damalige Liga unter den Vereinen, wie im Pokal selbst'
     ] },
