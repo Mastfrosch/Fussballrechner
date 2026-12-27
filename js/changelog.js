@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-27', t: '22:46', titel: 'Ansehen der Ligen ohne Vorsaison', punkte: [
+      'Die Spalte mit der Vorsaison ist weg; die Änderung steht weiter klein unter der Zahl'
+    ] },
     { d: '2026-12-27', t: '22:27', titel: 'Ansehen für jede Saison', punkte: [
       'Ansehen richtet sich jetzt nach der oben gewählten Saison: Rangliste, + / − und Ligen zeigen den Stand von damals',
       'Ligen: Gesamtansehen der Vorsaison und der gewählten Saison nebeneinander, dazu der Schnitt',

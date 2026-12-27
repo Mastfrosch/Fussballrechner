@@ -737,14 +737,13 @@
       return '<tr><td class="pos rkpos" data-sort="' + r.rank + '"><span class="rkn">' + r.rank + '</span>' + (UI.rankMove(r, p) || '<small class="rk"></small>') + '</td>' +
         '<td class="l"><b>' + UI.clLeague(r.lid, season.year) + '</b></td>' +
         '<td class="lg-bar" data-sort="' + Math.round(r.sum) + '"><i style="width:' + (100 * r.sum / max).toFixed(1) + '%"></i></td>' +
-        '<td class="num" data-sort="' + (p ? Math.round(p.sum) : 0) + '">' + (p ? FR.fmt(p.sum) : '<span class="muted">–</span>') + '</td>' +
         '<td class="num rkval" data-sort="' + Math.round(r.sum) + '"><b>' + FR.fmt(r.sum) + '</b>' + (p ? diff(r.sum, p.sum) : '') + '</td>' +
         '<td class="num rkval" data-sort="' + Math.round(r.avg) + '"><b>' + FR.fmt(r.avg) + '</b>' + (p ? diff(r.avg, p.avg) : '') + '</td>' +
         '<td class="num">' + r.n + '</td>' +
         '<td class="l team" data-sort="' + Math.round(r.topV) + '">' + UI.club2(r.top, FR.fmt(r.topV)) + '</td>' +
         '<td class="l team" data-sort="' + Math.round(r.lowV) + '">' + UI.club2(r.low, FR.fmt(r.lowV)) + '</td></tr>';
     }).join('');
-    return '<div class="card rep-wide"><div class="card-body flush"><table class="t lg-t"><thead><tr><th>#</th><th class="l">Liga</th><th class="lg-bar"></th><th title="Gesamtansehen in der Saison davor">' + (before ? before.name : 'Vorsaison') + '</th><th title="Gesamtansehen in dieser Saison">' + season.name + '</th><th>Schnitt je Verein</th><th>Vereine</th><th class="l">Stärkster Verein</th><th class="l">Schwächster Verein</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+    return '<div class="card rep-wide"><div class="card-body flush"><table class="t lg-t"><thead><tr><th>#</th><th class="l">Liga</th><th class="lg-bar"></th><th title="Gesamtansehen in dieser Saison">' + season.name + '</th><th>Schnitt je Verein</th><th>Vereine</th><th class="l">Stärkster Verein</th><th class="l">Schwächster Verein</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
       '<p class="note" style="padding:8px 14px">Alle Ligen zusammen: <b>' + FR.fmt(all) + '</b> bei ' + clubs + ' Vereinen. Gezählt wird das Ansehen aller Vereine, die in der jeweiligen Saison in der Liga waren.' + (before ? ' Kleine Zahl: Änderung zur Vorsaison.' : '') + '</p></div>';
   }
 
