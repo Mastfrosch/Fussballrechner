@@ -933,16 +933,17 @@
     var champ = FR.cupChampion(cup);
     var head = '<div class="page-head"><h1>' + esc(cup.name) + '</h1><span class="sub">' + season.name + ' · ' + cup.teams.length + ' Teilnehmer</span><span class="grow"></span>' +
       (champ ? '<span class="badge gold" style="background:var(--accent2);color:var(--on-accent2);padding:6px 12px;border-radius:14px;font-weight:700">Pokalsieger: ' + esc(FR.nameOf(champ)) + '</span>' : '') + '</div>' +
-      '<div class="tabs"><a href="' + base + '/runden" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a><a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a></div>';
+      '<div class="tabs"><a href="' + base + '/runden" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a><a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a><a href="' + base + '/rekorde" class="' + (tab === 'rekorde' ? 'on' : '') + '">Rekorde</a></div>';
+    if (tab === 'rekorde') return head + UI.cupRecords(key);
     if (tab === 'termine') return head + UI.cupTermine(season, cup, route[3]);
     if (tab === 'quali' && key === 'dfl') return head + UI.dflQuali(season, cup);
     if (tab === 'quali' && key !== 'dfb') return head + UI.landQuali(season, cup);
     if (tab === 'quali' && key === 'dfb') {
       // Amateurtopf: wer über die Liga, den Landespokalsieg oder das Landespokal-Finale dabei ist
-      var am = FR.dfbPots(season, cup).am, via = FR.dfbVia(season);
+      var am = FR.dfbPots(season, cup).am, via = FR.dfbVia(season), part = FR.cupPart(season, 'dfb');
       var WAYS = [['liga', 'Über die Liga'], ['sieger', 'Landespokalsieger'], ['finale', 'Über das Landespokal-Finale'], ['nach', 'Nachgerückt']];
       var card = function (w) {
-        var list = am.filter(function (id) { return (via[id] || { t: 'nach' }).t === w[0]; });
+        var list = w[2] || am.filter(function (id) { return (via[id] || { t: 'nach' }).t === w[0]; });
         if (!list.length) return '';
         // über die Liga nach dem Abschluss der Vorsaison, über den Landespokal nach Bundesland
         list.sort(function (a, b) { var x = via[a] || {}, y = via[b] || {}; return (w[0] === 'liga' ? (x.o || 9999) - (y.o || 9999) : 0) || (x.d || '').localeCompare(y.d || '', 'de') || FR.nameOf(a).localeCompare(FR.nameOf(b), 'de'); });
@@ -951,11 +952,20 @@
           // unter dem Namen der Weg; beim Finalisten daneben mit Wappen der Sieger, für den er nachrückt
           return '<tr><td class="l team">' + UI.clubLines(id, [esc(v.d || '') + (v.n && !v.w ? ' · ' + esc(v.n) : '')]) + '</td>' +
             (w[0] === 'finale' ? '<td class="l team win">' + (v.w ? UI.clubLines(v.w, ['Sieger, ' + esc(v.n)]) : '') + '</td>' : '') +
-            '<td class="lg"><span class="comp-tag" title="' + esc(lid ? FR.L[lid].name : FR.amName(id)) + '">' + esc(lid ? FR.L[lid].short : 'Amateure') + '</span></td></tr>';
+            '<td class="part">' + UI.partText(part[id]) + '</td><td class="lg"><span class="comp-tag" title="' + esc(lid ? FR.L[lid].name : FR.amName(id)) + '">' + esc(lid ? FR.L[lid].short : 'Amateure') + '</span></td></tr>';
         }).join('') + '</tbody></table></div></div>';
       };
-      return head + '<p class="note">Die ' + am.length + ' Vereine aus dem Amateurtopf und wie sie in den Pokal gekommen sind. Rechts die Liga, in der sie jetzt spielen.</p><div class="grid quali">' +
-        card(WAYS[0]) + card(WAYS[1]) + '<div class="grid" style="align-content:start">' + card(WAYS[2]) + card(WAYS[3]) + '</div></div>';
+      // Profitopf: nach der Liga der letzten Saison
+      var isAm = {};
+      am.forEach(function (id) { isAm[id] = 1; });
+      var pros = cup.teams.filter(function (id) { return !isAm[id]; });
+      var lv = function (id) { var o = (via[id] || {}).o; return o ? Math.floor(o / 100) : 9; };
+      var PRO = [['liga', 'Bundesliga', 1], ['liga', '2. Bundesliga', 2], ['liga', 'Weitere', 0]].map(function (w) {
+        return [w[0], w[1], pros.filter(function (id) { return w[2] ? lv(id) === w[2] : lv(id) > 2; })];
+      });
+      return head + '<p class="note">Die ' + am.length + ' Vereine aus dem Amateurtopf und wie sie in den Pokal gekommen sind. Rechts die wievielte Teilnahme im Rechner es ist und die Liga, in der sie jetzt spielen.</p><div class="grid quali">' +
+        card(WAYS[0]) + card(WAYS[1]) + '<div class="grid" style="align-content:start">' + card(WAYS[2]) + card(WAYS[3]) + '</div></div>' +
+        '<h2 class="quali-h">Profitopf</h2><p class="note">Die besten ' + pros.length + ' der letzten Saison.</p><div class="grid quali">' + PRO.map(card).join('') + '</div>';
     }
     if (tab === 'teilnehmer') {
       var order = FR.LEAGUES.map(function (l) { return l.id; }).concat(['AM']);
@@ -1044,21 +1054,24 @@
       'Ist das Halbfinale gespielt, steht das Finale fest. Der Sieger spielt in der nächsten Saison im DFB-Pokal.</p>';
     return head + rounds + rule;
   };
+  // „3. Teilnahme“ (im Rechner); die erste hervorgehoben
+  UI.partText = function (n) { return n === 1 ? '<b>1. Teilnahme</b>' : (n || 0) + '. Teilnahme'; };
+  UI.partCell = function (n) { return '<td title="' + (n || 0) + '. Teilnahme im Rechner">' + (n === 1 ? '<b>1.</b>' : (n || 0) + '.') + '</td>'; };
   // DFL-Pokal: Rangfolge nach Platzierung (Liga der Saison, dann Platz der Vorsaison); die besten haben Freilos,
   // die übrigen spielen die 1. Runde
   UI.dflQuali = function (season, cup) {
     var idx = FR.state.seasons.indexOf(season), prev = idx > 0 ? FR.state.seasons[idx - 1] : null;
-    var start = FR.dflStart(cup), n = cup.teams.length, cuts = {}, cnt = {};
+    var part = FR.cupPart(season, cup.key), start = FR.dflStart(cup), n = cup.teams.length, cuts = {}, cnt = {};
     cup.teams.forEach(function (id, i) { cnt[start[id]] = (cnt[start[id]] || 0) + 1; if (i + 1 < n && start[cup.teams[i + 1]] !== start[id]) cuts[i] = 1; });
     var lvlName = function (l) { return l === 1 ? 'Bundesliga' : l === 2 ? '2. Bundesliga' : l === 3 ? '3. Bundesliga' : l === 4 ? '4. Liga' : l === 5 ? 'Regionalliga' : l <= 8 ? 'Ligahöhe ' + l : '–'; };
     var prevName = prev ? prev.name : FR.seasonName(season.year - 1);
     var row = function (id, i) {
       var p = FR.dflPlace(season, prev, id), lid = FR.leagueOf(season, id), st = start[id];
       return '<tr' + (cuts[i] ? ' class="cut"' : '') + '><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(id) + '</td><td><span class="comp-tag">' + esc(lid ? FR.L[lid].short : '') + '</span></td>' +
-        '<td>' + (p[1] < 99 ? p[1] + '.' : '–') + '</td><td class="l muted">' + (p[1] < 99 ? esc(lvlName(p[0])) : '') + '</td><td class="l">' + (st === 0 ? '<b>' + esc(cup.names[0]) + '</b>' : esc(cup.names[st])) + '</td></tr>';
+        '<td>' + (p[1] < 99 ? p[1] + '.' : '–') + '</td><td class="l muted">' + (p[1] < 99 ? esc(lvlName(p[0])) : '') + '</td><td class="l">' + (st === 0 ? '<b>' + esc(cup.names[0]) + '</b>' : esc(cup.names[st])) + '</td>' + UI.partCell(part[id]) + '</tr>';
     };
     var half = Math.ceil(n / 2);
-    var tbl = function (list, off) { return '<div class="card"><div class="card-body flush"><table class="t quali-t"><thead><tr><th>#</th><th class="l">Verein</th><th>Liga ' + esc(season.name) + '</th><th>Platz ' + esc(prevName) + '</th><th class="l">Liga ' + esc(prevName) + '</th><th class="l">Einstieg</th></tr></thead><tbody>' + list.map(function (id, i) { return row(id, i + off); }).join('') + '</tbody></table></div></div>'; };
+    var tbl = function (list, off) { return '<div class="card"><div class="card-body flush"><table class="t quali-t"><thead><tr><th>#</th><th class="l">Verein</th><th>Liga ' + esc(season.name) + '</th><th>Platz ' + esc(prevName) + '</th><th class="l">Liga ' + esc(prevName) + '</th><th class="l">Einstieg</th><th title="Die wievielte Teilnahme im Rechner">Teilnahme</th></tr></thead><tbody>' + list.map(function (id, i) { return row(id, i + off); }).join('') + '</tbody></table></div></div>'; };
     var parts = [0, 1, 2].filter(function (k) { return cnt[k]; }).map(function (k) { return cnt[k] + ' in der ' + cup.names[k]; });
     // Übersicht: je Liga der letzten Saison, ab welchem Platz man wo einsteigt
     var byLv = {}, lvs = [], rank = {};
@@ -1089,7 +1102,7 @@
   // Landespokal-Qualifikation: wer über die Liga, das Ansehen oder die Auslosung dabei ist, in Rangfolge.
   // Rang = Platz in der Reihenfolge (Liga vorn, dann Amateure nach Ansehen); die Besten haben ggf. Freilos in der ersten Runde.
   UI.landQuali = function (season, cup) {
-    var rep = FR.ansehenAt(season.year), lucky = {}, rank = {};
+    var rep = FR.ansehenAt(season.year), part = FR.cupPart(season, cup.key), lucky = {}, rank = {};
     (cup.lucky || []).forEach(function (id) { lucky[id] = 1; });
     cup.teams.forEach(function (id, i) { rank[id] = i + 1; });
     var r0 = cup.rounds[0], vor = FR.landShort(cup), bye = {};
@@ -1103,10 +1116,10 @@
     ];
     var card = function (w) {
       if (!w[2].length) return '';
-      return '<div class="card"><div class="card-head"><h2>' + w[0] + '</h2><span class="tag">' + w[2].length + '</span></div><div class="card-body flush"><p class="note" style="padding:8px 14px 0;margin:0 0 6px">' + w[1] + '</p><table class="t quali-t"><thead><tr><th>Rang</th><th class="l">Verein</th><th class="l">Liga</th><th>Ansehen</th>' + (vor ? '<th class="l">Start</th>' : '') + '</tr></thead><tbody>' +
+      return '<div class="card"><div class="card-head"><h2>' + w[0] + '</h2><span class="tag">' + w[2].length + '</span></div><div class="card-body flush"><p class="note" style="padding:8px 14px 0;margin:0 0 6px">' + w[1] + '</p><table class="t quali-t"><thead><tr><th>Rang</th><th class="l">Verein</th><th class="l">Liga</th><th>Ansehen</th>' + (vor ? '<th class="l">Start</th>' : '') + '<th title="Die wievielte Teilnahme im Rechner">Teiln.</th></tr></thead><tbody>' +
         w[2].map(function (id) {
           var lid = FR.leagueOf(season, id);
-          return '<tr><td class="pos">' + rank[id] + '.</td><td class="l team">' + UI.club(id) + '</td><td class="l"><span class="comp-tag">' + esc(lid ? FR.L[lid].short : FR.amName(id)) + '</span></td><td class="muted">' + FR.fmt(rep[id] || 0) + '</td>' + (vor ? '<td class="l">' + start(id) + '</td>' : '') + '</tr>';
+          return '<tr><td class="pos">' + rank[id] + '.</td><td class="l team">' + UI.club(id) + '</td><td class="l"><span class="comp-tag">' + esc(lid ? FR.L[lid].short : FR.amName(id)) + '</span></td><td class="muted">' + FR.fmt(rep[id] || 0) + '</td>' + (vor ? '<td class="l">' + start(id) + '</td>' : '') + UI.partCell(part[id]) + '</tr>';
         }).join('') + '</tbody></table></div></div>';
     };
     var n = cup.teams.length;
@@ -1114,7 +1127,7 @@
     var note = cup.v >= 2 ? (big ? cup.teams.length + ' Vereine aus ' + esc(cup.key) + ': zuerst alle aus einer Liga, dann Amateure nach Ansehen; ' + (cup.lucky || []).length + ' Amateure sind ausgelost.'
       : 'Alle Vereine aus ' + esc(cup.key) + ' ab der 3. Bundesliga abwärts sind dabei: zuerst die aus einer Liga, dann die Amateure nach Ansehen.') : 'Teilnehmer nach Liga und Ansehen.';
     if (vor) note += ' ' + n + ' Teilnehmer: In der ' + esc(cup.names[0]) + ' spielen die letzten ' + 2 * vor + ' der Rangfolge (' + vor + (vor === 1 ? ' Spiel' : ' Spiele') + '), die besten ' + (n - 2 * vor) + ' haben ein Freilos und steigen in der ' + esc(cup.names[1] || 'nächsten Runde') + ' ein. Danach sind es ' + (n - vor) + '.';
-    return '<p class="note">' + note + '</p><div class="grid quali">' + ways.map(card).join('') + '</div>';
+    return '<p class="note">' + note + ' „Teiln.“: die wievielte Teilnahme im Rechner.</p><div class="grid quali">' + ways.map(card).join('') + '</div>';
   };
   // Finaltag der Amateure: alle Landespokal-Endspiele, nach Anstoßzeit; über jedem Spiel der Landespokal
   UI.finaltag = function (season) {

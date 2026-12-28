@@ -1440,6 +1440,14 @@ select option, select optgroup, #top select option { background-color: var(--car
 /* Ansehen → Ligen */
 .t.lg-t td.lg-bar, .t.lg-t th.lg-bar { width: 22%; }
 .lg-bar i { display: block; height: 12px; min-width: 3px; border-radius: calc(3px * var(--rk)); background: var(--accent); }
+.quali-c td.part { width: 1%; white-space: nowrap; text-align: right; font-size: calc(12.5px * var(--fs)); color: var(--mute); }
+.quali-c td.part b { color: var(--ink); }
+.quali-h { margin: 22px 0 4px; font-size: calc(18px * var(--fs)); }
+.cup-rec { align-items: start; margin-bottom: 10px; }
+.grid.cup-rec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cup-rec .rec-t td.rec-i { width: 165px; }
+.cup-rec .rec-t td.num { width: 76px; }
+@media (max-width: 1250px) { .grid.cup-rec { grid-template-columns: minmax(0, 1fr); } }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

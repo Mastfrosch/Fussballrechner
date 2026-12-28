@@ -514,17 +514,10 @@
       '<div class="grid cols-2"><div class="card"><div class="card-head"><h2>' + UI.clLeague(lid, s.year) + '</h2></div><div class="card-body flush">' + UI.table(s, lid, FR.table(s, lid), {}) + '</div>' + UI.legendFor(lid, '', s) + '</div>' +
       '<div class="grid" style="align-content:start">' + mv + '<div class="card"><div class="card-head"><h3>Pokalsieger</h3></div><div class="card-body">' + cups + '</div></div></div></div>';
   };
-  // Rekorde je Wettbewerb: jede Liga und jeder Pokal für sich
-  UI.archTabs.rekorde = function () {
-    var states = Object.keys(FR.current(FR.state).cups.land || {}).sort(function (a, b) { return a.localeCompare(b, 'de'); });
-    var valid = function (sc) { return FR.L[sc] || sc === 'DFB' || sc === 'DFL' || (/^LP:/.test(sc) && states.indexOf(sc.slice(3)) >= 0); };
-    var scope = valid(UI.opts.recScope) ? UI.opts.recScope : 'BL';
-    var r = FR.records(scope, 10);
-    var grp = function (label, list) { return '<optgroup label="' + label + '">' + list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === scope ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</optgroup>'; };
-    var sel = '<select class="field" data-act-change="recScope">' + grp('Ligen', FR.LEAGUES.map(function (l) { return [l.id, l.name]; })) + grp('Pokale', [['DFB', 'DFB-Pokal'], ['DFL', 'DFL-Pokal']]) +
-      grp('Landespokale', states.map(function (st) { return ['LP:' + st, 'Landespokal ' + st]; })) + '</select>';
-    // je Karte nur der Rekord selbst; ein Klick klappt die Top 10 auf
-    var card = function (title, body) { return '<div class="rec-card" data-act="recToggle" title="Top 10 zeigen"><h3>' + title + '</h3><div class="rec-b">' + body + '</div><span class="muted small rec-more">Top 10 ›</span></div>'; };
+  // Karten mit den Rekorden eines Wettbewerbs (Archiv und Pokalseiten)
+  UI.recordBody = function (scope, r, full) {
+    // je Karte nur der Rekord selbst; ein Klick klappt die Top 10 auf. full (Pokalseite): Top 10 immer offen
+    var card = function (title, body) { return full ? '<div class="card"><div class="card-head"><h2>' + title + '</h2></div><div class="card-body flush">' + body + '</div></div>' : '<div class="rec-card" data-act="recToggle" title="Top 10 zeigen"><h3>' + title + '</h3><div class="rec-b">' + body + '</div><span class="muted small rec-more">Top 10 ›</span></div>'; };
     var empty = '<div class="empty">Noch nichts.</div>';
     var games = function (title, list, val) {
       return card(title, list.length ? '<table class="t rec-t"><tbody>' + list.map(function (m, i) {
@@ -565,12 +558,29 @@
           return '<tr><td class="pos">' + (i + 1) + '.</td><td class="l team">' + (x.id ? UI.club(x.id) : UI.realClub(x.name, '')) + '</td>' + (cols.length > 1 ? '<td>' + (v[0] || '') + '</td><td>' + (v[1] || '') + '</td>' : '') + '<td class="num"><b>' + v[2] + '</b></td></tr>';
         }).join('') + '</tbody></table>' : empty);
       };
-      body = '<div class="card rec-list">' + games('Höchster Sieg / höchste Niederlage', r.wins, diff) + games('Torreichstes Spiel', r.goals, tore) +
-        tally('Rekordsieger', function (x) { return [x.calc, x.real, x.calc + x.real]; }, hasReal ? ['Rechner', 'Real', 'Gesamt'] : ['Titel']) +
-        tally('Finalteilnahmen', function (x) { return [x.finCalc, finReal ? x.finReal : 0, x.finCalc + (finReal ? x.finReal : 0)]; }, finReal ? ['Rechner', 'Real', 'Gesamt'] : ['Endspiele']) + '</div>' +
+      body = '<div class="' + (full ? 'grid cols-2 cup-rec' : 'card rec-list') + '">' +
+        tally('Meiste Pokalsiege', function (x) { return [x.calc, x.real, x.calc + x.real]; }, hasReal ? ['Rechner', 'Real', 'Gesamt'] : ['Titel']) +
+        tally('Meiste Finalteilnahmen', function (x) { return [x.finCalc, finReal ? x.finReal : 0, x.finCalc + (finReal ? x.finReal : 0)]; }, finReal ? ['Rechner', 'Real', 'Gesamt'] : ['Endspiele']) +
+        games('Höchster Sieg', r.wins, diff) + games('Torreichstes Spiel', r.goals, tore) + '</div>' +
         '<p class="note">' + (key === 'dfb' ? 'Real: DFB-Pokal seit 1935 und FDGB-Pokal (DDR). ' : hasReal ? 'Real sind beim Landespokal nur die Sieger bekannt, die Finalteilnahmen zählen nur im Rechner. ' : '') + 'Bei Elfmeterschießen zählt das Ergebnis nach Verlängerung.</p>';
     }
-    return '<div class="inline" style="margin-bottom:12px">' + sel + '<span class="note">' + (r.cup ? r.games + ' Pokalspiele ausgewertet.' : r.games + ' Spiele ausgewertet, Saisonwerte aus ' + (r.seasons ? FR.fmt(r.seasons / FR.L[scope].size) : 0) + ' fertig gespielten Saisons. Serien laufen über das Saisonende weiter, solange der Verein in der Liga bleibt.') + '</span></div>' + body;
+    return body;
+  };
+  // Reiter „Rekorde“ eines Pokals: Top 10 über alle Saisons
+  UI.cupRecords = function (key) {
+    var scope = key === 'dfb' ? 'DFB' : key === 'dfl' ? 'DFL' : 'LP:' + key, r = FR.records(scope, 10);
+    return '<p class="note">Über alle Saisons im Rechner, ' + FR.fmt(r.games) + ' Spiele ausgewertet.</p>' + UI.recordBody(scope, r, true);
+  };
+  // Rekorde je Wettbewerb: jede Liga und jeder Pokal für sich
+  UI.archTabs.rekorde = function () {
+    var states = Object.keys(FR.current(FR.state).cups.land || {}).sort(function (a, b) { return a.localeCompare(b, 'de'); });
+    var valid = function (sc) { return FR.L[sc] || sc === 'DFB' || sc === 'DFL' || (/^LP:/.test(sc) && states.indexOf(sc.slice(3)) >= 0); };
+    var scope = valid(UI.opts.recScope) ? UI.opts.recScope : 'BL';
+    var r = FR.records(scope, 10);
+    var grp = function (label, list) { return '<optgroup label="' + label + '">' + list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === scope ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</optgroup>'; };
+    var sel = '<select class="field" data-act-change="recScope">' + grp('Ligen', FR.LEAGUES.map(function (l) { return [l.id, l.name]; })) + grp('Pokale', [['DFB', 'DFB-Pokal'], ['DFL', 'DFL-Pokal']]) +
+      grp('Landespokale', states.map(function (st) { return ['LP:' + st, 'Landespokal ' + st]; })) + '</select>';
+    return '<div class="inline" style="margin-bottom:12px">' + sel + '<span class="note">' + (r.cup ? r.games + ' Pokalspiele ausgewertet.' : r.games + ' Spiele ausgewertet, Saisonwerte aus ' + (r.seasons ? FR.fmt(r.seasons / FR.L[scope].size) : 0) + ' fertig gespielten Saisons. Serien laufen über das Saisonende weiter, solange der Verein in der Liga bleibt.') + '</span></div>' + UI.recordBody(scope, r);
   };
   UI.actions.recToggle = function (el, e) {
     if (e && e.target.closest && e.target.closest('a')) { location.hash = e.target.closest('a').getAttribute('href'); return; }

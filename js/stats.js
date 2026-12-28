@@ -271,7 +271,18 @@
     return best;
   };
 
-  // Rekorde. scope: Liga-ID, 'DFB', 'DFL' oder 'all'
+  // Die wievielte Teilnahme an diesem Pokal ist es in der Saison (im Rechner, diese Saison mitgezählt)? { Verein: Anzahl }
+  FR.cupPart = function (season, key) {
+    return memo('part:' + key + ':' + season.year, function () {
+      var out = {};
+      FR.state.seasons.forEach(function (s) {
+        var c = s.year <= season.year && FR.cupByKey(s, key);
+        if (c) c.teams.forEach(function (id) { out[id] = (out[id] || 0) + 1; });
+      });
+      return out;
+    });
+  };
+
   // Rekorde eines Wettbewerbs. scope: Liga-ID, 'DFB', 'DFL' oder 'LP:<Bundesland>'.
   // Liga: höchste Siege, torreichste Spiele, Saisonwerte (nur fertig gespielte Saisons) und Serien; eine Serie läuft
   // über das Saisonende weiter, solange der Verein in dieser Liga bleibt. Pokal: höchste Siege, torreichste Spiele,

@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-29', t: '00:40', titel: 'Rekorde und Teilnahmen in allen Pokalen', punkte: [
+      'Neuer Reiter „Rekorde“ bei jedem Pokal: meiste Pokalsiege, meiste Finalteilnahmen, höchster Sieg, torreichstes Spiel, je Top 10',
+      'Qualifikation: Bei jedem Verein steht, die wievielte Teilnahme im Rechner es ist',
+      'DFB-Pokal: In der Qualifikation steht jetzt auch der Profitopf'
+    ] },
     { d: '2026-12-28', t: '18:14', titel: 'Landespokale ohne Vorrunde', punkte: [
       'Ab der nächsten Saison beginnt jeder Landespokal mit der 1. Runde, auch in den kleineren Ländern; dort haben die Besten Freilos',
       'Ansehen überall gleich: 2. Runde 2, Achtelfinale 4, Viertelfinale 6, ein Freilos zählt wie ein Sieg'
