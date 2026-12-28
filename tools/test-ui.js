@@ -42,6 +42,8 @@ function allPages(tag) {
   UI.opts.side = 'home'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'h2'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'all';
   routes.forEach(check);
   ['BL', 'L4NO', 'RGS', 'DFB', 'DFL', 'LP:Bayern', 'LP:Bremen'].forEach(sc => { UI.opts.recScope = sc; check(['archiv', 'rekorde']); });
+  // jeder Pokalsieg ist auch eine Finalteilnahme
+  ['dfb', 'dfl'].concat(FR.STATES).forEach(k => UI.cupCounts(k).forEach(x => { if (x.finCalc < x.calc || x.finReal < x.real) fails.push('Finalteilnahmen ' + k + ' ' + x.name); }));
   UI.opts.recScope = null;
   console.log(tag, 'ok,', pagesRendered, 'Seiten bisher');
 }

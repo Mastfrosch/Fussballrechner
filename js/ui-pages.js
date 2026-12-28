@@ -865,7 +865,7 @@
     } else if (key !== 'dfl' && !LAND_VERBAND[key]) {
       // nur wenn es den Landespokal in echt unter dem Namen gibt; sonst ist er ein neuer Titel
       var vb = [key];
-      Object.keys(R.land || {}).forEach(function (id) { (R.land[id] || []).forEach(function (x) { if (vb.indexOf(x[0]) >= 0) get('', FR.TEAMS[id] ? id : null).real++; }); });
+      Object.keys(R.land || {}).forEach(function (id) { (R.land[id] || []).forEach(function (x) { if (vb.indexOf(x[0]) >= 0) { var g = get('', FR.TEAMS[id] ? id : null); g.real++; g.finReal++; } }); }); // Sieger waren auch im Finale
     }
     return Object.keys(cnt).map(function (k) { return cnt[k]; });
   };

@@ -550,7 +550,7 @@
         runCard('Längste Niederlagenserie', r.runs.N) + runCard('Längste Serie ohne Niederlage', r.runs.unb) + '</div>';
     } else {
       var key = scope === 'DFB' ? 'dfb' : scope === 'DFL' ? 'dfl' : scope.slice(3);
-      var counts = UI.cupCounts(key), hasReal = counts.some(function (x) { return x.real > 0; }), finReal = key === 'dfb';
+      var counts = UI.cupCounts(key), hasReal = counts.some(function (x) { return x.real > 0; });
       var tally = function (title, fn, cols) {
         var rows = counts.filter(function (x) { return fn(x)[2] > 0; }).sort(function (a, b) { var x = fn(a), y = fn(b); return y[2] - x[2] || y[0] - x[0] || a.name.localeCompare(b.name, 'de'); }).slice(0, 10);
         return card(title, rows.length ? '<table class="t rec-t tally"><thead><tr><th></th><th class="l">Verein</th>' + cols.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (x, i) {
@@ -560,9 +560,9 @@
       };
       body = '<div class="' + (full ? 'grid cols-2 cup-rec' : 'card rec-list') + '">' +
         tally('Meiste Pokalsiege', function (x) { return [x.calc, x.real, x.calc + x.real]; }, hasReal ? ['Rechner', 'Real', 'Gesamt'] : ['Titel']) +
-        tally('Meiste Finalteilnahmen', function (x) { return [x.finCalc, finReal ? x.finReal : 0, x.finCalc + (finReal ? x.finReal : 0)]; }, finReal ? ['Rechner', 'Real', 'Gesamt'] : ['Endspiele']) +
+        tally('Meiste Finalteilnahmen', function (x) { return [x.finCalc, x.finReal, x.finCalc + x.finReal]; }, hasReal ? ['Rechner', 'Real', 'Gesamt'] : ['Endspiele']) +
         games('Höchster Sieg', r.wins, diff) + games('Torreichstes Spiel', r.goals, tore) + '</div>' +
-        '<p class="note">' + (key === 'dfb' ? 'Real: DFB-Pokal seit 1935 und FDGB-Pokal (DDR). ' : hasReal ? 'Real sind beim Landespokal nur die Sieger bekannt, die Finalteilnahmen zählen nur im Rechner. ' : '') + 'Bei Elfmeterschießen zählt das Ergebnis nach Verlängerung.</p>';
+        '<p class="note">Eine Finalteilnahme zählt bei Sieg und Niederlage. ' + (key === 'dfb' ? 'Real: DFB-Pokal seit 1935 und FDGB-Pokal (DDR). ' : hasReal ? 'Real sind beim Landespokal nur die Sieger bekannt; verlorene echte Endspiele fehlen deshalb. ' : '') + 'Bei Elfmeterschießen zählt das Ergebnis nach Verlängerung.</p>';
     }
     return body;
   };

@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-29', t: '00:58', titel: 'Finalteilnahmen in den Landespokalen', punkte: [
+      'Rekorde: Echte Landespokalsiege zählen jetzt auch als Finalteilnahme (egal ob Sieg oder Niederlage)'
+    ] },
     { d: '2026-12-29', t: '00:56', titel: 'Pfeile an der Saisonauswahl', punkte: [
       'Oben neben der Saison: mit ‹ und › eine Saison zurück oder vor, die Seite bleibt dieselbe'
     ] },
