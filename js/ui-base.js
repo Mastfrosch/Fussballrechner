@@ -366,7 +366,7 @@
       '<span class="hist-nav"><button class="hist-btn" data-act="navBack" title="Zurück (Alt + ←)"' + (canB ? '' : ' disabled') + '>‹</button>' +
       '<button class="hist-btn" data-act="navFwd" title="Vor (Alt + →)"' + (canF ? '' : ' disabled') + '>›</button>' + '</span>' +
       '<nav class="mainnav">' + nav + '</nav>' +
-      '<div class="top-tools">' + topButtons() + '<select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' +
+      '<div class="top-tools">' + topButtons() + '<div class="season-nav">' + seasonBtn(-1) + '<select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' + seasonBtn(1) + '</div>' +
       '<span class="save-dot" id="saveDot">gespeichert</span></div></div>' +
       (sub ? '<nav class="subnav">' + sub + '</nav>' : '');
   }
@@ -799,5 +799,17 @@
     window.addEventListener('hashchange', popHide);
   };
   UI.filters = {};
+  // Pfeile neben der Saisonauswahl: eine Saison zurück oder vor, die Seite bleibt
+  function seasonTo(d) { var l = FR.state.seasons; return l[l.indexOf(UI.viewSeason()) + d]; }
+  function seasonBtn(d) {
+    var s = seasonTo(d), word = d < 0 ? 'Vorherige Saison' : 'Nächste Saison';
+    return '<button class="hist-btn" data-act="seasonStep" data-d="' + d + '" aria-label="' + word + '"' + (s ? ' title="' + word + ': ' + esc(s.name) + '"' : ' disabled') + '>' + (d < 0 ? '‹' : '›') + '</button>';
+  }
+  UI.actions.seasonStep = function (b) {
+    var s = seasonTo(+b.getAttribute('data-d')), l = FR.state.seasons, i = l.indexOf(s);
+    if (!s) return;
+    UI.viewIdx = i === l.length - 1 ? null : i;
+    UI.render();
+  };
   UI.actions.season = function (el) { UI.viewIdx = +el.value; UI.render(); };
 })(globalThis.FR = globalThis.FR || {});

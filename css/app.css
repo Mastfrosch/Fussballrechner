@@ -1328,7 +1328,7 @@ html.bar-light .lk-bar { color: #000; }
 @media (max-width: 1250px) { .land-grid, .land-3 { grid-template-columns: minmax(0, 1fr); } .land-side { position: static; } .land-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 1700px) { .mainnav a { padding: 0 5px; } .subnav { flex-wrap: wrap; } .subnav a { padding: 9px 7px; } }
 /* Schmales Fenster: Bereiche in eigener Zeile, damit alle zu sehen sind */
-@media (max-width: 1470px) { .top-row { flex-wrap: wrap; height: auto; padding-top: 8px; row-gap: 0; } .mainnav { order: 9; flex: 1 0 100%; } .mainnav a { height: 38px; padding: 0 10px; } }
+@media (max-width: 1550px) { .top-row { flex-wrap: wrap; height: auto; padding-top: 8px; row-gap: 0; } .mainnav { order: 9; flex: 1 0 100%; } .mainnav a { height: 38px; padding: 0 10px; } }
 /* Zahlen stehen überall mittig unter ihrer Überschrift, auch in den Kacheln ohne Tabelle */
 .rep-row .pl, .rep-row .rd, .rep-row .num { text-align: center; }
 .rep-row .num { min-width: 62px; flex: none; }
@@ -1448,6 +1448,7 @@ select option, select optgroup, #top select option { background-color: var(--car
 .cup-rec .rec-t td.rec-i { width: 165px; }
 .cup-rec .rec-t td.num { width: 76px; }
 @media (max-width: 1250px) { .grid.cup-rec { grid-template-columns: minmax(0, 1fr); } }
+.season-nav { display: flex; align-items: center; gap: 4px; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{
