@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-28', t: '18:14', titel: 'Landespokale ohne Vorrunde', punkte: [
+      'Ab der nächsten Saison beginnt jeder Landespokal mit der 1. Runde, auch in den kleineren Ländern; dort haben die Besten Freilos',
+      'Ansehen überall gleich: 2. Runde 2, Achtelfinale 4, Viertelfinale 6, ein Freilos zählt wie ein Sieg'
+    ] },
     { d: '2026-12-28', t: '18:10', titel: 'Landespokale mit höchstens 64 Vereinen', punkte: [
       'Ab der nächsten Saison: höchstens 64 Vereine je Landespokal, das ist die 1. Runde',
       'Wie immer zuerst die Vereine aus einer Liga, dann nach Ansehen; 8 Plätze werden unter den übrigen Amateuren gelost',

@@ -44,16 +44,24 @@
   FR.isLand = function (cup) { return !!cup && cup.key !== 'dfb' && cup.key !== 'dfl'; };
 
 
-  // Landespokal (ab Saison mit cup.v = 2): n Teilnehmer. Ist n keine Zweierpotenz, gibt es eine Vorrunde bis auf die
-  // nächstkleinere Zweierpotenz; danach 1., 2., 3. Runde … bis zum Achtelfinale (16), Viertelfinale, Halbfinale, Finale.
+  // Landespokal (ab Saison mit cup.v = 2): n Teilnehmer. Ist n keine Zweierpotenz, haben die Besten der Rangfolge in der
+  // 1. Runde Freilos, danach sind es 32 (bzw. die nächstkleinere Zweierpotenz). 1., 2. Runde … bis zum Achtelfinale (16),
+  // Viertelfinale, Halbfinale, Finale. Früher (gespeicherte Saisons) hieß die Runde mit Freilosen „Vorrunde“.
   FR.landNames = function (n) {
     var P = 1;
-    while (P * 2 <= n) P *= 2;
-    var out = n > P ? ['Vorrunde'] : [], k = 1;
+    while (P < n) P *= 2;
+    var out = [], k = 1;
     for (var size = P; size >= 2; size /= 2) {
       out.push(size === 16 ? 'Achtelfinale' : size === 8 ? 'Viertelfinale' : size === 4 ? 'Halbfinale' : size === 2 ? 'Finale' : (k++) + '. Runde');
     }
     return out;
+  };
+  // Spiele der ersten Runde, wenn nicht alle spielen (Vereine über der nächstkleineren Zweierpotenz), sonst 0
+  FR.landShort = function (cup) {
+    if (!FR.isLand(cup) || !(cup.v >= 2)) return 0;
+    var P = 1;
+    while (P * 2 <= cup.teams.length) P *= 2;
+    return cup.teams.length - P;
   };
   // Art einer Landespokal-Runde im Kalender: Wochenende (bis Achtelfinale), unter der Woche (Viertel-, Halbfinale), Finaltag
   FR.landRoundType = function (name) { return name === 'Finale' ? 'fin' : name === 'Viertelfinale' || name === 'Halbfinale' ? 'mw' : 'we'; };
@@ -173,7 +181,7 @@
     }
     return out;
   };
-  // Landespokale (neue Form): Vorrunde Sa 15:00; bis zum Achtelfinale etwa die Hälfte Sa 14:30, zwei Topspiele (Sa 17:30,
+  // Landespokale (neue Form): Vorrunde (nur früher) Sa 15:00; bis zum Achtelfinale etwa die Hälfte Sa 14:30, zwei Topspiele (Sa 17:30,
   // So 16:30), der Rest So 14:00; Viertel- und Halbfinale je zur Hälfte Di und Mi 18:00; Finale am Finaltag der Amateure.
   FR.LAND_SLOTS = { vor: ['Sa', '15:00'], sat: ['Sa', '14:30'], sun: ['So', '14:00'], top: [['Sa', '17:30'], ['So', '16:30']], tue: ['Di', '18:00'], wed: ['Mi', '18:00'] };
   // Finaltag der Amateure: alle Landespokal-Endspiele am selben Samstag [Tag, Uhrzeit, Anzahl]
@@ -348,11 +356,9 @@
       while (ams.length && pros.length) ties.push({ h: ams.shift(), a: pros.shift() });
       var rest = ams.concat(pros);
       for (i = 0; i + 1 < rest.length; i += 2) ties.push({ h: rest[i], a: rest[i + 1] });
-    } else if (name === 'Vorrunde') {
-      // Vorrunde: die Letzten der Rangfolge (Ligavereine vorn, dann Amateure nach Ansehen) spielen, die anderen haben Freilos
-      var P = 1;
-      while (P * 2 <= teams.length) P *= 2;
-      var k2 = 2 * (teams.length - P), byes = teams.slice(0, teams.length - k2), low = FR.shuffle(teams.slice(teams.length - k2), rnd);
+    } else if (roundIdx === 0 && FR.landShort(cup)) {
+      // 1. Runde mit Freilosen (früher Vorrunde): die Letzten der Rangfolge (Ligavereine vorn, dann Amateure nach Ansehen) spielen, die anderen haben Freilos
+      var k2 = 2 * FR.landShort(cup), byes = teams.slice(0, teams.length - k2), low = FR.shuffle(teams.slice(teams.length - k2), rnd);
       for (i = 0; i + 1 < low.length; i += 2) {
         var vh = low[i], va = low[i + 1];
         if (FR.levelOf(season, va) > FR.levelOf(season, vh)) { var vx = vh; vh = va; va = vx; }

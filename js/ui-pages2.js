@@ -810,7 +810,7 @@
     var lpCups = FR.cupList(season).filter(FR.isLand);
     var groups = [128, 64, 32].map(function (P) {
       var names = FR.landNames(P), cup = { names: names };
-      var states = lpCups.filter(function (c) { var q = 1; while (q * 2 <= c.teams.length) q *= 2; return q === P; });
+      var states = lpCups.filter(function (c) { return Math.pow(2, c.names.length - (c.names[0] === 'Vorrunde' ? 1 : 0)) === P; });
       var size = states.map(function (c) { return c.teams.length; }), lo = Math.min.apply(null, size), hi = Math.max.apply(null, size);
       states = states.map(function (c) { return c.key; });
       return { P: P, n: lo === hi ? lo : lo + '–' + hi, pts: function (r) { return names.indexOf(r) < 0 ? null : FR.landRoundPoints(cup, r); }, states: states };
@@ -829,7 +829,7 @@
       return '<span><i class="dot" style="background:' + LS[gi] + '"></i><b>' + g.n + ' Teilnehmer' + '</b>' + (g.states.length ? ' <span class="muted">(' + esc(g.states.join(', ')) + ')</span>' : '') + '</span>';
     }).join('');
     var c3b = card('4 · Landespokal',
-      '<p>Halbfinale, Finale und Titel bringen in jedem Land gleich viel. Darunter gibt es ' + A.land.perRound + ' Punkte je überstandener Runde ab der 1. Runde (die Vorrunde zählt nicht). Wer in einem großen Landespokal mehr Runden spielen muss, bekommt bis zum Viertelfinale also mehr.</p>' +
+      '<p>Halbfinale, Finale und Titel bringen in jedem Land gleich viel. Darunter gibt es ' + A.land.perRound + ' Punkte je überstandener Runde ab der 1. Runde' + (lpCups.some(function (c) { return c.names[0] === 'Vorrunde'; }) ? ' (die Vorrunde zählt nicht)' : ', ein Freilos zählt wie ein Sieg') + '.' + (groups.length > 1 ? ' Wer in einem großen Landespokal mehr Runden spielen muss, bekommt bis zum Viertelfinale also mehr.' : '') + '</p>' +
       '<div class="lchart">' + lpCols + '</div><div class="stacklegend lp-legend">' + lpLegend + '</div>' +
       '<p class="note">Der Landespokalsieger spielt in der nächsten Saison im DFB-Pokal (1. Runde: +' + A.dfb['1. Runde'] + ').</p>');
     // Europapokal und Titel als Balken

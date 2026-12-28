@@ -46,6 +46,13 @@ for (let k = 0; k < N; k++) {
   });
   // Pokal
   FR.cupList(s).forEach(c => { if (!FR.cupChampion(c)) fails.push(s.name + ' ' + c.key + ' ohne Sieger'); if (c.key === 'dfb' && c.teams.length !== 64) fails.push('DFB ' + c.teams.length); });
+  // Landespokale: höchstens 64, alle Ligavereine dabei, 8 geloste Amateure nur bei vollem Feld, keine Vorrunde
+  FR.cupList(s).filter(FR.isLand).forEach(c => {
+    const cand = FR.TEAM_LIST.filter(t => t.bl === c.key && FR.levelOf(s, t.id) >= 3).map(t => t.id), f = c.rounds[0];
+    if (c.teams.length !== Math.min(64, cand.length) || (c.lucky || []).length !== (cand.length > 64 ? 8 : 0)) fails.push(s.name + ' ' + c.key + ' Feld ' + c.teams.length);
+    if (cand.some(id => FR.leagueOf(s, id) && c.teams.indexOf(id) < 0)) fails.push(s.name + ' ' + c.key + ' Ligaverein fehlt');
+    if (c.names[0] === 'Vorrunde' || f.ties.length * 2 + (f.byes || []).length !== c.teams.length) fails.push(s.name + ' ' + c.key + ' erste Runde');
+  });
   // DFL-Pokal: Bundesliga bis 4. Ligen (96) der laufenden Saison; 1. Runde die 64 Letzten am Wochenende, die besten 32
   // Freilos; ab der 2. Runde 64, Los komplett zufällig; Finale Samstag neutral; Rangfolge nach der letzten Saison;
   // 1. Runde jeder Vorrunden-Sieger gegen einen Gesetzten (64); niedrigere Liga zu Hause

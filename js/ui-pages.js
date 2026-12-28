@@ -173,11 +173,9 @@
   UI.cupTermine = function (season, cup, riArg) {
     var KN = { top: 'Topspiel', reg: 'Regional', konf: 'Konferenz' }, dfb = cup.key === 'dfb', dfl = cup.key === 'dfl';
     var n0 = cup.teams.length / 2, land2 = FR.isLand(cup) && cup.v >= 2;
-    var P = 1;
-    while (P * 2 <= cup.teams.length) P *= 2;
-    var vor = cup.names[0] === 'Vorrunde' ? 1 : 0;
+    var short0 = FR.landShort(cup);
     var rows = cup.names.map(function (nm, i) {
-      var games = cup.rounds[i] ? cup.rounds[i].ties.length : dfl ? FR.dflGames(cup, i) : land2 ? (nm === 'Vorrunde' ? cup.teams.length - P : Math.max(1, P / Math.pow(2, i - vor + 1))) : Math.max(1, Math.round(n0 / Math.pow(2, i)));
+      var games = cup.rounds[i] ? cup.rounds[i].ties.length : dfl ? FR.dflGames(cup, i) : land2 ? (!i && short0 ? short0 : Math.pow(2, cup.names.length - 1 - i)) : Math.max(1, Math.round(n0 / Math.pow(2, i)));
       var sl = FR.cupSlotsFor(cup, nm, i, games).slice().sort(function (x, y) { return FR.byKickoff({ wd: x[0], time: x[1] }, { wd: y[0], time: y[1] }); });
       return '<tr><td class="l"><b>' + esc(nm) + '</b></td><td>' + games + '</td><td class="l">' + sl.map(function (s) {
         if (s[2] === 'offen') return '<a class="tchip k-top" href="#/pokal/fda">Finaltag der Amateure</a>';
@@ -186,7 +184,7 @@
     }).join('');
     var LS = FR.LAND_SLOTS;
     var rules = land2 ? [
-      ['Termine', 'Vorrunde: alle Spiele ' + LS.vor[0] + ' ' + LS.vor[1] + '. Bis zum Achtelfinale am Wochenende: etwa die Hälfte ' + LS.sat[0] + ' ' + LS.sat[1] + ', immer zwei Topspiele (' + LS.top[0].join(' ') + ' und ' + LS.top[1].join(' ') + '), der Rest ' + LS.sun[0] + ' ' + LS.sun[1] + '. Viertel- und Halbfinale je zur Hälfte ' + LS.tue.join(' ') + ' und ' + LS.wed.join(' ') + '.'],
+      ['Termine', (cup.names[0] === 'Vorrunde' ? 'Vorrunde: alle Spiele ' + LS.vor[0] + ' ' + LS.vor[1] + '. ' : '') + 'Bis zum Achtelfinale am Wochenende: etwa die Hälfte ' + LS.sat[0] + ' ' + LS.sat[1] + ', immer zwei Topspiele (' + LS.top[0].join(' ') + ' und ' + LS.top[1].join(' ') + '), der Rest ' + LS.sun[0] + ' ' + LS.sun[1] + '. Viertel- und Halbfinale je zur Hälfte ' + LS.tue.join(' ') + ' und ' + LS.wed.join(' ') + '.'],
       ['Topspiele', 'Abwechselnd die ausgeglichenste starke Paarung und die Paarung mit dem meisten Ansehen.'],
       ['Finale', 'Am Finaltag der Amateure: alle Landespokal-Endspiele am selben Samstag, zu sehen im DFB-Pokal unter „Finaltag der Amateure“. 4× 12:30 regional (kürzeste Anreise), 2× 14:00 Topspiel, 8× 16:30 Konferenz, 2× 18:00 Topspiel. Die Termine stehen, sobald alle Endspiele feststehen.'],
       ['Heimrecht', 'Immer die niedrigere Liga zu Hause: zuerst Amateure, dann Regionalliga, dann 4. Liga und so weiter, auch im Finale. Gleiche Liga: Los.'],
@@ -986,7 +984,7 @@
       var big = (cup.lucky || []).length > 0; // Feld begrenzt, Größe wie in der Saison gespeichert
       var fieldNote = cup.v >= 2 ? '<p class="note">' + (big ? cup.teams.length + ' Vereine: zuerst alle Vereine aus einer Liga (ab 3. Bundesliga abwärts), dann die Amateure nach Ansehen; ' + (cup.lucky || []).length + ' Amateure sind zufällig gelost („gelost“), damit nicht immer dieselben dabei sind.'
         : 'Alle Vereine aus ' + esc(key) + ' ab 3. Bundesliga abwärts sind dabei: zuerst die aus einer Liga, dann die Amateure nach Ansehen.') +
-        (cup.names[0] === 'Vorrunde' ? ' Weil die Zahl keine Zweierpotenz ist, spielen die Letzten dieser Reihenfolge eine Vorrunde, die anderen haben ein Freilos.' : '') + '</p>' : '';
+        (FR.landShort(cup) ? ' In der ' + esc(cup.names[0]) + ' spielen die letzten ' + 2 * FR.landShort(cup) + ' dieser Reihenfolge, die besten ' + (cup.teams.length - 2 * FR.landShort(cup)) + ' haben ein Freilos.' : '') + '</p>' : '';
       return head + fieldNote + '<div class="card"><div class="card-body pot-groups">' + groups(cup.teams) + '</div></div>';
     }
     if (tab === 'sieger') {
@@ -1089,16 +1087,15 @@
       '<div class="grid cols-2">' + tbl(cup.teams.slice(0, half), 0) + tbl(cup.teams.slice(half), half) + '</div><div style="margin-top:16px">' + summary + '</div>';
   };
   // Landespokal-Qualifikation: wer über die Liga, das Ansehen oder die Auslosung dabei ist, in Rangfolge.
-  // Rang = Platz in der Reihenfolge (Liga vorn, dann Amateure nach Ansehen); die Letzten spielen ggf. die Vorrunde.
+  // Rang = Platz in der Reihenfolge (Liga vorn, dann Amateure nach Ansehen); die Besten haben ggf. Freilos in der ersten Runde.
   UI.landQuali = function (season, cup) {
     var rep = FR.ansehenAt(season.year), lucky = {}, rank = {};
     (cup.lucky || []).forEach(function (id) { lucky[id] = 1; });
     cup.teams.forEach(function (id, i) { rank[id] = i + 1; });
-    var r0 = cup.rounds[0], vor = cup.names[0] === 'Vorrunde', bye = {}, P2 = 1;
-    while (P2 * 2 <= cup.teams.length) P2 *= 2;
-    // Freilose stehen schon vor der Auslosung fest: die Letzten der Rangfolge spielen die Vorrunde
-    if (vor) (r0 ? r0.byes || [] : cup.teams.slice(0, 2 * P2 - cup.teams.length)).forEach(function (id) { bye[id] = 1; });
-    var start = function (id) { return !vor ? '' : bye[id] ? '<span class="muted">Freilos</span>' : '<b>Vorrunde</b>'; };
+    var r0 = cup.rounds[0], vor = FR.landShort(cup), bye = {};
+    // Freilose stehen schon vor der Auslosung fest: die Letzten der Rangfolge spielen die erste Runde
+    if (vor) (r0 ? r0.byes || [] : cup.teams.slice(0, cup.teams.length - 2 * vor)).forEach(function (id) { bye[id] = 1; });
+    var start = function (id) { return !vor ? '' : bye[id] ? '<span class="muted">Freilos</span>' : '<b>' + esc(cup.names[0]) + '</b>'; };
     var ways = [
       ['Über die Liga', 'Alle Vereine ab der 3. Bundesliga abwärts, nach Liga, bei gleicher Liga nach Ansehen.', cup.teams.filter(function (id) { return FR.leagueOf(season, id); })],
       ['Über das Ansehen', 'Amateure, nach Ansehen.', cup.teams.filter(function (id) { return !FR.leagueOf(season, id) && !lucky[id]; })],
@@ -1112,12 +1109,11 @@
           return '<tr><td class="pos">' + rank[id] + '.</td><td class="l team">' + UI.club(id) + '</td><td class="l"><span class="comp-tag">' + esc(lid ? FR.L[lid].short : FR.amName(id)) + '</span></td><td class="muted">' + FR.fmt(rep[id] || 0) + '</td>' + (vor ? '<td class="l">' + start(id) + '</td>' : '') + '</tr>';
         }).join('') + '</tbody></table></div></div>';
     };
-    var n = cup.teams.length, P = 1;
-    while (P * 2 <= n) P *= 2;
+    var n = cup.teams.length;
     var big = (cup.lucky || []).length > 0;
     var note = cup.v >= 2 ? (big ? cup.teams.length + ' Vereine aus ' + esc(cup.key) + ': zuerst alle aus einer Liga, dann Amateure nach Ansehen; ' + (cup.lucky || []).length + ' Amateure sind ausgelost.'
       : 'Alle Vereine aus ' + esc(cup.key) + ' ab der 3. Bundesliga abwärts sind dabei: zuerst die aus einer Liga, dann die Amateure nach Ansehen.') : 'Teilnehmer nach Liga und Ansehen.';
-    if (vor) note += ' ' + n + ' Teilnehmer: ' + (n - P) + (n - P === 1 ? ' Spiel' : ' Spiele') + ' in der Vorrunde, damit es ' + P + ' für eine saubere 1. Runde sind. Die Vorrunde spielen die Letzten der Rangfolge (' + 2 * (n - P) + ' Vereine), die übrigen ' + (n - 2 * (n - P)) + ' haben ein Freilos.';
+    if (vor) note += ' ' + n + ' Teilnehmer: In der ' + esc(cup.names[0]) + ' spielen die letzten ' + 2 * vor + ' der Rangfolge (' + vor + (vor === 1 ? ' Spiel' : ' Spiele') + '), die besten ' + (n - 2 * vor) + ' haben ein Freilos und steigen in der ' + esc(cup.names[1] || 'nächsten Runde') + ' ein. Danach sind es ' + (n - vor) + '.';
     return '<p class="note">' + note + '</p><div class="grid quali">' + ways.map(card).join('') + '</div>';
   };
   // Finaltag der Amateure: alle Landespokal-Endspiele, nach Anstoßzeit; über jedem Spiel der Landespokal
