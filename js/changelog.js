@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-28', t: '18:10', titel: 'Landespokale mit höchstens 64 Vereinen', punkte: [
+      'Ab der nächsten Saison: höchstens 64 Vereine je Landespokal, das ist die 1. Runde',
+      'Wie immer zuerst die Vereine aus einer Liga, dann nach Ansehen; 8 Plätze werden unter den übrigen Amateuren gelost',
+      'Länder mit weniger als 64 Vereinen spielen wie bisher mit Vorrunde; die laufende Saison bleibt, wie sie ist'
+    ] },
     { d: '2026-12-27', t: '22:46', titel: 'Ansehen der Ligen ohne Vorsaison', punkte: [
       'Die Spalte mit der Vorsaison ist weg; die Änderung steht weiter klein unter der Zahl'
     ] },

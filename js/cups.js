@@ -471,16 +471,15 @@
     return function (a, b) { return FR.levelOf(season, a) - FR.levelOf(season, b) || (rep[b] || 0) - (rep[a] || 0); };
   }
   // Landespokal-Teilnehmer (ab 3. Bundesliga abwärts), in Rangfolge: erst alle Vereine aus einer Liga (nach Liga, dann
-  // Ansehen), dann die Amateure nach Ansehen. Kleine Länder: alle. Große Länder (FR.LAND_BIG): die besten 128, davon
-  // 20 Amateure zufällig gelost, damit nicht immer dieselben dabei sind (weniger, wenn die Liga schon fast alle Plätze füllt).
-  FR.LAND_BIG = ['Baden-Württemberg', 'Bayern', 'Niedersachsen', 'Nordrhein-Westfalen', 'Hessen'];
-  FR.LAND_MAX = 128;
-  FR.LAND_RANDOM = 20;
+  // Ansehen), dann die Amateure nach Ansehen. Höchstens FR.LAND_MAX (= 1. Runde); hat ein Land mehr Vereine, werden
+  // FR.LAND_RANDOM Plätze unter den übrigen Amateuren verlost. Früher (gespeicherte Saisons) bis 128 mit 20 Gelosten.
+  FR.LAND_MAX = 64;
+  FR.LAND_RANDOM = 8;
   FR.landField = function (season, st, rep) {
     var cand = FR.TEAM_LIST.filter(function (t) { return t.bl === st && FR.levelOf(season, t.id) >= 3; }).map(function (t) { return t.id; });
     var inLeague = cand.filter(function (id) { return FR.leagueOf(season, id); }).sort(byStrength(season, rep));
     var ams = cand.filter(function (id) { return !FR.leagueOf(season, id); }).sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); });
-    if (FR.LAND_BIG.indexOf(st) < 0 || inLeague.length + ams.length <= FR.LAND_MAX) return inLeague.concat(ams);
+    if (inLeague.length + ams.length <= FR.LAND_MAX) return inLeague.concat(ams);
     var field = inLeague.slice(0, FR.LAND_MAX), free = FR.LAND_MAX - field.length;
     var nRand = Math.min(FR.LAND_RANDOM, free), nRep = free - nRand;
     var byRep = ams.slice(0, nRep);

@@ -119,7 +119,7 @@
     dfl: { 'Vorrunde': 10, '1. Runde': 20, '2. Runde': 30, '3. Runde': 45, 'Achtelfinale': 65, 'Viertelfinale': 80, 'Halbfinale': 100, 'Finale': 140 },
     dflTitle: 25,
     // Landespokal: Halbfinale, Finale und Titel überall gleich. Darunter je überstandener Runde perRound, gezählt ab der
-    // 1. Runde (die Vorrunde zählt nicht): In Bayern (128) ist das Viertelfinale 4 Runden entfernt = 8, in Berlin (53) 2 = 4.
+    // 1. Runde (die Vorrunde zählt nicht): In Bayern (64) ist das Viertelfinale 3 Runden entfernt = 6, in Berlin (53) 2 = 4.
     land: { perRound: 2, 'Halbfinale': 12, 'Finale': 18 },
     landTitle: 12,
     // Gewicht nach Alter: 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten nur

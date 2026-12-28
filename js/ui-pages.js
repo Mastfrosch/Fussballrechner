@@ -983,8 +983,8 @@
           pot('Amateurtopf', pots.am, 'Alle übrigen. In der 1. Runde trifft jeder auf einen Verein aus dem Profitopf und hat Heimrecht.') + '</div>';
       }
       if (key === 'dfl') return head + '<p class="note">Alle ' + cup.teams.length + ' Vereine, die in der Saison ' + esc(season.name) + ' in der Bundesliga bis zu den beiden 4. Ligen spielen. In welcher Runde jeder einsteigt, steht unter Qualifikation.</p><div class="card"><div class="card-body pot-groups">' + groups(cup.teams) + '</div></div>';
-      var big = FR.LAND_BIG.indexOf(key) >= 0;
-      var fieldNote = cup.v >= 2 ? '<p class="note">' + (big ? 'Die besten ' + FR.LAND_MAX + ': zuerst alle Vereine aus einer Liga (ab 3. Bundesliga abwärts), dann die Amateure nach Ansehen; ' + (cup.lucky || []).length + ' Amateure sind zufällig gelost („gelost“), damit nicht immer dieselben dabei sind.'
+      var big = (cup.lucky || []).length > 0; // Feld begrenzt, Größe wie in der Saison gespeichert
+      var fieldNote = cup.v >= 2 ? '<p class="note">' + (big ? cup.teams.length + ' Vereine: zuerst alle Vereine aus einer Liga (ab 3. Bundesliga abwärts), dann die Amateure nach Ansehen; ' + (cup.lucky || []).length + ' Amateure sind zufällig gelost („gelost“), damit nicht immer dieselben dabei sind.'
         : 'Alle Vereine aus ' + esc(key) + ' ab 3. Bundesliga abwärts sind dabei: zuerst die aus einer Liga, dann die Amateure nach Ansehen.') +
         (cup.names[0] === 'Vorrunde' ? ' Weil die Zahl keine Zweierpotenz ist, spielen die Letzten dieser Reihenfolge eine Vorrunde, die anderen haben ein Freilos.' : '') + '</p>' : '';
       return head + fieldNote + '<div class="card"><div class="card-body pot-groups">' + groups(cup.teams) + '</div></div>';
@@ -1114,8 +1114,8 @@
     };
     var n = cup.teams.length, P = 1;
     while (P * 2 <= n) P *= 2;
-    var big = FR.LAND_BIG.indexOf(cup.key) >= 0;
-    var note = cup.v >= 2 ? (big ? 'Die besten ' + FR.LAND_MAX + ' aus ' + esc(cup.key) + ': zuerst alle aus einer Liga, dann Amateure nach Ansehen; ' + (cup.lucky || []).length + ' Amateure sind ausgelost.'
+    var big = (cup.lucky || []).length > 0;
+    var note = cup.v >= 2 ? (big ? cup.teams.length + ' Vereine aus ' + esc(cup.key) + ': zuerst alle aus einer Liga, dann Amateure nach Ansehen; ' + (cup.lucky || []).length + ' Amateure sind ausgelost.'
       : 'Alle Vereine aus ' + esc(cup.key) + ' ab der 3. Bundesliga abwärts sind dabei: zuerst die aus einer Liga, dann die Amateure nach Ansehen.') : 'Teilnehmer nach Liga und Ansehen.';
     if (vor) note += ' ' + n + ' Teilnehmer: ' + (n - P) + (n - P === 1 ? ' Spiel' : ' Spiele') + ' in der Vorrunde, damit es ' + P + ' für eine saubere 1. Runde sind. Die Vorrunde spielen die Letzten der Rangfolge (' + 2 * (n - P) + ' Vereine), die übrigen ' + (n - 2 * (n - P)) + ' haben ein Freilos.';
     return '<p class="note">' + note + '</p><div class="grid quali">' + ways.map(card).join('') + '</div>';

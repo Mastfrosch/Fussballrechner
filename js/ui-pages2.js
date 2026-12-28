@@ -810,10 +810,12 @@
     var lpCups = FR.cupList(season).filter(FR.isLand);
     var groups = [128, 64, 32].map(function (P) {
       var names = FR.landNames(P), cup = { names: names };
-      var states = lpCups.filter(function (c) { var q = 1; while (q * 2 <= c.teams.length) q *= 2; return q === P; }).map(function (c) { return c.key; });
-      return { P: P, pts: function (r) { return names.indexOf(r) < 0 ? null : FR.landRoundPoints(cup, r); }, states: states };
-    });
-    var LR = ['1. Runde', '2. Runde', '3. Runde', 'Achtelfinale', 'Viertelfinale'], LS = ['#a87a00', '#e0a800', '#f1cf63'];
+      var states = lpCups.filter(function (c) { var q = 1; while (q * 2 <= c.teams.length) q *= 2; return q === P; });
+      var size = states.map(function (c) { return c.teams.length; }), lo = Math.min.apply(null, size), hi = Math.max.apply(null, size);
+      states = states.map(function (c) { return c.key; });
+      return { P: P, n: lo === hi ? lo : lo + '–' + hi, pts: function (r) { return names.indexOf(r) < 0 ? null : FR.landRoundPoints(cup, r); }, states: states };
+    }).filter(function (g) { return g.states.length; });
+    var LR = ['1. Runde', '2. Runde', '3. Runde', 'Achtelfinale', 'Viertelfinale'].filter(function (r) { return groups.some(function (g) { return g.pts(r) != null; }); }), LS = ['#a87a00', '#e0a800', '#f1cf63'];
     var maxL = A.land.Finale, hL = function (v) { return Math.max(3, Math.round(v / maxL * 130)); };
     var lpCols = LR.map(function (r) {
       return '<div class="lcol"><div class="lbars">' + groups.map(function (g, gi) {
@@ -824,7 +826,7 @@
       return '<div class="lcol same"><div class="lbars"><i style="height:' + hL(x[1]) + 'px;background:' + x[2] + '"><b>' + (i === 2 ? '+' : '') + x[1] + '</b></i></div><span>' + x[0].replace('Halbfinale', 'Halbf.') + '</span></div>';
     }).join('');
     var lpLegend = groups.map(function (g, gi) {
-      return '<span><i class="dot" style="background:' + LS[gi] + '"></i><b>' + (g.P === 128 ? '128 Teilnehmer' : g.P + '–' + (g.P * 2 - 1) + ' Teilnehmer') + '</b>' + (g.states.length ? ' <span class="muted">(' + esc(g.states.join(', ')) + ')</span>' : '') + '</span>';
+      return '<span><i class="dot" style="background:' + LS[gi] + '"></i><b>' + g.n + ' Teilnehmer' + '</b>' + (g.states.length ? ' <span class="muted">(' + esc(g.states.join(', ')) + ')</span>' : '') + '</span>';
     }).join('');
     var c3b = card('4 · Landespokal',
       '<p>Halbfinale, Finale und Titel bringen in jedem Land gleich viel. Darunter gibt es ' + A.land.perRound + ' Punkte je überstandener Runde ab der 1. Runde (die Vorrunde zählt nicht). Wer in einem großen Landespokal mehr Runden spielen muss, bekommt bis zum Viertelfinale also mehr.</p>' +
