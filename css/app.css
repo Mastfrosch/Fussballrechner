@@ -1402,8 +1402,9 @@ html.bar-light .lk-bar { color: #000; }
 .sim-row small { display: block; margin-top: 1px; font-size: calc(12.5px * var(--fs)); color: var(--mt-8f8f8f); }
 /* Endspiele: der Verlierer blasser, weil die Reihenfolge wie im Spiel ist */
 .pairing .lost .club-name, .pairing .lost .club.noid .club-name { font-weight: 400; }
-/* Vereine ohne Wappen: gleicher Platz wie mit Wappen, damit Namen und Zeilen fluchten */
-.club.noid::before { content: ''; flex: 0 0 calc(26px * var(--wk)); height: calc(26px * var(--wk)); }
+/* Vereine ohne Wappen: gleicher Platz wie mit Wappen, damit Namen und Zeilen fluchten.
+   width ist nötig: das Chromium der App (130) rechnet den Platz sonst nicht mit und bricht die Namen um */
+.club.noid::before { content: ''; flex: 0 0 calc(26px * var(--wk)); width: calc(26px * var(--wk)); height: calc(26px * var(--wk)); }
 .pairing .lost > :first-child, .pairing .lost .club { opacity: .62; }
 /* Ewige Tabelle: wer gerade in der Liga spielt */
 .t.ewig-t th.now, .t.ewig-t td.now { width: 104px; }

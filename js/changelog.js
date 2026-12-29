@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-29', t: '05:55', titel: 'Vereine ohne Wappen in der App', punkte: [
+      'Siegerlisten und Rekorde: Namen ohne Wappen werden in der App nicht mehr umgebrochen'
+    ] },
     { d: '2026-12-29', t: '05:52', titel: 'Vereine ohne Wappen', punkte: [
       'Siegerlisten und Rekorde: Namen ohne Wappen stehen jetzt genau auf einer Linie mit den anderen'
     ] },
