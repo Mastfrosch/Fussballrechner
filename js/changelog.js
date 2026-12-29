@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-29', t: '07:13', titel: 'Landespokale: neue Regeln schon in dieser Saison', punkte: [
+      'Die laufende Saison ist umgestellt: höchstens 64 Vereine, 16 davon gelost, keine Vorrunde',
+      'Schon ausgeloste Landespokale ohne Ergebnis bitte neu auslosen; Pokale mit Ergebnissen bleiben, wie sie sind'
+    ] },
     { d: '2026-12-29', t: '07:11', titel: 'Landespokale: 16 geloste Plätze', punkte: [
       'Ab der nächsten Saison werden 16 statt 8 der 64 Plätze unter den übrigen Amateuren gelost; davor wie immer erst Liga, dann Ansehen'
     ] },

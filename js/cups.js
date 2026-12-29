@@ -660,11 +660,36 @@
         var t = FR.landRoundType(n);
         return t === 'fin' ? cal.landFin : t === 'mw' ? cal.landMW[n === 'Viertelfinale' ? 0 : 1] : cal.landWE[Math.min(wi++, cal.landWE.length - 1)];
       });
-      var cup = { key: st, name: 'Landespokal ' + st, v: 2, teams: teams, names: names, weeks: weeks, rounds: [] };
+      var cup = { key: st, name: 'Landespokal ' + st, v: 2, teams: teams, names: names, weeks: weeks, rounds: [], feld: 1 };
       // Gelost ins Teilnehmerfeld (große Länder): merken für die Teilnehmerliste
       if (teams.lucky) cup.lucky = teams.lucky.slice();
       season.cups.land[st] = cup;
     });
+  };
+
+  // Laufende Saison einmal auf die heutigen Regeln der Landespokale bringen (höchstens 64 Vereine, 16 Geloste, keine
+  // Vorrunde; Kennung cup.feld = 1). Nur Pokale ohne Ergebnis: war schon gelost, wird die Auslosung verworfen und der
+  // Nutzer lost neu. Pokale mit Ergebnissen bleiben, wie sie sind. Gibt die Zahl der umgestellten Pokale zurück.
+  FR.refreshLand = function (season) {
+    var rep = null, n = 0;
+    if (!season || season.status === 'closed') return 0;
+    FR.cupList(season).filter(FR.isLand).forEach(function (cup) {
+      if (cup.feld || !(cup.v >= 2)) return;
+      if (cup.rounds.some(function (r) { return r.ties.some(function (t) { return t.hg != null || t.ag != null; }); })) return;
+      rep = rep || FR.ansehenAt(season.year);
+      var teams = FR.landField(season, cup.key, rep);
+      if (teams.length < 2) return;
+      var names = FR.landNames(teams.length);
+      if (names.length > cup.weeks.length) return;
+      cup.weeks = cup.weeks.slice(-names.length); // die Wochen zählen vom Finale aus, vorn fällt höchstens eine weg
+      cup.teams = teams.slice();
+      cup.names = names;
+      cup.rounds = [];
+      if (teams.lucky) cup.lucky = teams.lucky.slice(); else delete cup.lucky;
+      cup.feld = 1;
+      n++;
+    });
+    return n;
   };
 
   // Wie weit kam ein Verein? Für Ansehen und Statistik.
