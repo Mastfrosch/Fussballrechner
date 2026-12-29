@@ -407,10 +407,13 @@
       if (l.kind === 'dfl') return t.replace(/^DFL-Pokal: /, '');
       return t.replace('Deutscher Meister', 'Meister').replace('-Titel', '').replace(/^Titel Landespokal.*/, 'Landespokal');
     };
+    // Lückenlos ab 2000/01 (Beginn der echten Ligahistorie), Saisons ohne Punkte mit 0; davor nur Jahre mit Titeln und Endspielen
+    var FIRST = 2000, startYear = FR.state.seasons[0].year;
+    var emptyRow = function (y) { return { year: y, sn: FR.seasonName(y), real: y < startYear, cells: {}, val: 0, w: null, tw: null }; };
     var bySeason = function (list) {
       var rowsBy = {}, order = [];
       list.forEach(function (l) {
-        if (!(l.val > 0)) return;
+        if (!(l.val > 0) && l.year < FIRST) return;
         var sn = l.sn || FR.seasonName(l.year), key = l.year + '|' + sn + '|' + (l.real ? 1 : 0);
         var r = rowsBy[key];
         if (!r) { r = rowsBy[key] = { year: l.year, sn: sn, real: l.real, cells: {}, val: 0, w: null, tw: null }; order.push(r); }
@@ -420,14 +423,22 @@
       });
       return order;
     };
-    var order = bySeason(lines), live = bySeason(liveLines)[0] || null;
+    var order = bySeason(lines), live = started ? bySeason(liveLines)[0] || emptyRow(season.year) : null, have = {};
+    order.forEach(function (r) { have[r.year] = 1; });
+    for (var ey = FIRST; ey < season.year; ey++) if (!have[ey]) order.push(emptyRow(ey));
+    order.sort(function (a, b) { return b.year - a.year; });
     if (live) live.live = true;
     var all = live ? [live].concat(order) : order;
-    // alle Bereiche immer zeigen, damit keiner zu fehlen scheint; im Landespokal auch die Runden ohne Punkte (1. Runde, Freilos)
+    // alle Bereiche immer zeigen, damit keiner zu fehlen scheint; im Rechner auch, was keine Punkte brachte (Amateurliga,
+    // Pokale ohne Punkte: 1. Runde, Freilos)
     var used = COLS, bl = FR.team(id).bl;
-    var landZero = function (r) {
+    var zeroOf = function (r, kind) {
       if (r.real) return '';
-      var s = FR.state.seasons.filter(function (x) { return x.year === r.year; })[0], cup = s && s.cups.land && s.cups.land[bl];
+      var s = UI.seasonOf(r.year);
+      if (!s) return '';
+      if (kind === 'liga') return FR.leagueOf(s, id) ? '' : FR.amName(id);
+      if (kind !== 'dfb' && kind !== 'dfl' && kind !== 'land') return '';
+      var cup = FR.cupByKey(s, kind === 'land' ? bl : kind);
       if (!cup || !cup.rounds.length || cup.teams.indexOf(id) < 0) return '';
       return FR.cupReach(cup)[id] || 'Freilos';
     };
@@ -441,14 +452,14 @@
     var body = all.map(function (r) {
       var tds = used.map(function (c) {
         var ls = r.cells[c[0]];
-        var zero = !ls && c[0] === 'land' ? landZero(r) : '';
-        if (zero) return '<td class="l"><span class="rep-what">' + UI.cl(esc(zero), UI.cupHash(bl, r.year, zero), r.year) + '</span> <b>0</b></td>';
+        var zero = ls ? '' : zeroOf(r, c[0]);
+        if (zero) return '<td class="l"><span class="rep-what">' + (c[0] === 'liga' ? esc(zero) : UI.cl(esc(zero), UI.cupHash(c[0] === 'land' ? bl : c[0], r.year, zero), r.year)) + '</span> <b>0</b></td>';
         if (!ls) return '<td class="l muted">–</td>';
         var pts = ls.reduce(function (s, l) { return s + l.pts; }, 0);
         return '<td class="l"><span class="rep-what">' + (r.real ? esc(ls.map(short).join(', ')) : UI.cl(esc(ls.map(short).join(', ')), repTo(c[0], r.year), r.year)) + '</span> <b>' + UI.num1(pts) + '</b></td>';
       }).join('');
-      var w = r.w != null ? fw(r.w) + (r.tw != null && r.tw !== r.w ? ' <span class="muted">· Titel ' + fw(r.tw) + '</span>' : '') : fw(r.tw);
-      var bar = '<td class="l"><span class="rep-mini" style="width:' + Math.max(2, Math.round(100 * r.val / maxRow)) + '%">' + used.map(function (c) {
+      var w = r.w != null ? fw(r.w) + (r.tw != null && r.tw !== r.w ? ' <span class="muted">· Titel ' + fw(r.tw) + '</span>' : '') : r.tw != null ? fw(r.tw) : '<span class="muted">–</span>';
+      var bar = !(r.val > 0) ? '<td></td>' : '<td class="l"><span class="rep-mini" style="width:' + Math.max(2, Math.round(100 * r.val / maxRow)) + '%">' + used.map(function (c) {
         var v = (r.cells[c[0]] || []).reduce(function (x, l) { return x + l.val; }, 0);
         return v > 0 ? '<i style="flex:' + v + ';background:' + C[c[0]] + '"></i>' : '';
       }).join('') + '</span></td>';

@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-29', t: '05:17', titel: 'Ansehen: alle Jahre', punkte: [
+      'Vereinsinfo, Reiter Ansehen: Jede Saison ab 2000/01 steht in der Liste, auch die ohne Punkte (mit 0)'
+    ] },
     { d: '2026-12-29', t: '01:16', titel: 'Endspiele mit Heim und Auswärts', punkte: [
       'Siegerlisten: Echte Endspiele stehen mit Heim links und Gast rechts, das Ergebnis wie gespielt (DFB-Pokal, FDGB-Pokal, Landespokale)',
       'Ist das Heimteam nicht bekannt (vor allem ältere Landespokale), steht der Sieger links',
