@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-29', t: '01:09', titel: 'Verlierer ausgegraut', punkte: [
+      'Siegerlisten: Bei den echten Endspielen ist der Verlierer jetzt genauso blass wie bei denen aus dem Rechner (DFB-Pokal, FDGB-Pokal, Landespokale)'
+    ] },
     { d: '2026-12-29', t: '01:07', titel: 'Echte Landespokal-Endspiele', punkte: [
       'Siegerliste der Landespokale: zu den echten Siegern jetzt auch Finalgegner und Ergebnis; Niedersachsen und Schleswig-Holstein nur teilweise bekannt',
       'Rekorde: verlorene echte Endspiele zählen als Finalteilnahme',

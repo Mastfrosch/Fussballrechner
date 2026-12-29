@@ -239,10 +239,10 @@
     var m = /^(\S+?),?\s+(.*)$/.exec(score || '');
     return m ? [m[1], m[2].replace(/^n\.V\.,\s*/, '')] : [score || '', ''];
   };
-  // Paarung aus der realen Historie: Name Wappen 3:2 Wappen Name, Vereine ohne Platz im Rechner nur mit Namen
+  // Paarung aus der realen Historie (links der Sieger, der Verlierer blasser): Name Wappen 3:2 Wappen Name, Vereine ohne Platz im Rechner nur mit Namen
   UI.realPairing = function (hName, hId, aName, aId, score) {
     var sc = UI.splitScore(score);
-    return '<span class="pairing"><span class="ph">' + UI.realClub(hName, hId) + '</span><span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span><span class="pa">' + UI.realClub(aName, aId) + '</span></span>';
+    return '<span class="pairing"><span class="ph">' + UI.realClub(hName, hId) + '</span><span class="pc"><b>' + esc(sc[0]) + '</b>' + (sc[1] ? '<small>' + esc(sc[1]) + '</small>' : '') + '</span><span class="pa lost">' + UI.realClub(aName, aId) + '</span></span>';
   };
   // Endspiel in den Siegerlisten, in allen Pokalen gleich: unter dem Namen Bundesland (nicht im Landespokal) und Liga der Saison (im DFB-Pokal
   // in der Farbe des Topfs). Reihenfolge und Ergebnis wie im Spiel, der Verlierer blasser
