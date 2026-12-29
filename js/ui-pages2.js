@@ -562,7 +562,7 @@
         tally('Meiste Pokalsiege', function (x) { return [x.calc, x.real, x.calc + x.real]; }, hasReal ? ['Rechner', 'Real', 'Gesamt'] : ['Titel']) +
         tally('Meiste Finalteilnahmen', function (x) { return [x.finCalc, x.finReal, x.finCalc + x.finReal]; }, hasReal ? ['Rechner', 'Real', 'Gesamt'] : ['Endspiele']) +
         games('Höchster Sieg', r.wins, diff) + games('Torreichstes Spiel', r.goals, tore) + '</div>' +
-        '<p class="note">Eine Finalteilnahme zählt bei Sieg und Niederlage. ' + (key === 'dfb' ? 'Real: DFB-Pokal seit 1935 und FDGB-Pokal (DDR). ' : hasReal ? 'Real sind beim Landespokal nur die Sieger bekannt; verlorene echte Endspiele fehlen deshalb. ' : '') + 'Bei Elfmeterschießen zählt das Ergebnis nach Verlängerung.</p>';
+        '<p class="note">Eine Finalteilnahme zählt bei Sieg und Niederlage. ' + (key === 'dfb' ? 'Real: DFB-Pokal seit 1935 und FDGB-Pokal (DDR). ' : hasReal ? ((FR.REAL().landfin[key] || []).some(function (f) { return !f[4] && !f[7]; }) ? 'Real ist von manchen Jahren nur der Sieger bekannt; diese Verlierer fehlen. ' : '') : '') + 'Bei Elfmeterschießen zählt das Ergebnis nach Verlängerung.</p>';
     }
     return body;
   };

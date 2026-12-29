@@ -9,6 +9,7 @@ global.window = {};
 require(path.join(root, 'data.js'));
 const TEAMS = window.FR_TEAMS;
 const LAND = require('./landespokal-real.js');
+const LANDFIN = require('./landesfinale-real.js');
 
 const norm = s => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[.\-\/']/g, ' ').replace(/\s+/g, ' ').trim();
@@ -69,6 +70,18 @@ const ALIAS = {
   'Borussia Hannover': '', 'Friesen Hänigsen': '', 'RSV Würges': '', 'SG Westend Frankfurt': '', 'SpVgg Lindau 1919': '',
   'SpVgg Preußen Hameln': '', 'Magdeburger SV 90 Preußen': '', 'SC 07 Bad Neuenahr': '',
   'ESV Lok Cottbus': '', '1. FC Gera 03': '', 'FC 1911 Horchheim': ''
+};
+
+// Nur für die Finalgegner der Landespokale (keine Titel): Schreibweisen, Umbenennungen, Nachfolger
+const GEGNER = {
+  'Wacker Burghausen': 't052', 'Würzburger FV': 't249', 'Hertha Zehlendorf': 't147', 'VfB Hermsdorf': 't1327', 'SFC Stern 1900': 't489',
+  'Tasmania Berlin': 't220', 'SV Sparta Lichtenberg': 't485', 'Eintracht Mahlsdorf': 't229', 'Union Oberschöneweide': 't020',
+  'Türkspor Berlin': 't525', 'SG Charlottenburg': 't491', 'FSV 63 Luckenwalde': 't142', 'FV Motor Eberswalde': 't1339', 'TSV Lesum': 't1048',
+  'Bremerhaven 93': 't189', 'TuS Bremerhaven 93': 't189', 'Vatan Spor Bremen': 't316', 'Germania Schnelsen': 't406', 'KS Polonia Hamburg': 't1009',
+  'SC Condor': 't400', 'SV Buchonia Flieden': 't299', 'Viktoria Griesheim': 't1753', 'Borussia Fulda': 't1749', 'FC Neubrandenburg': 't420',
+  'Greifswalder SV 04': 't206', 'Torgelower FC Greif': 't1034', 'Lüneburger SK': 't126', 'Freie Turnerschaft Braunschweig': 't198',
+  'Rot-Weiß Hasborn-Dautweiler': 't835', 'FC Wismut Aue': 't033', 'VfB Sangerhausen': 't523', 'SC Comet Kiel': 't961', 'Flensburg 08': 't079',
+  'Husumer SV': 't395', 'FSV Wismut Gera': 't240', '1. Suhler SV': 't143', 'SSV Erfurt-Nord': 't239', 'Schönebecker SV 1861': 't1373'
 };
 
 const resolve = (name, miss) => {
@@ -248,13 +261,44 @@ Object.keys(LAND).forEach(assoc => {
 });
 Object.keys(land).forEach(id => land[id].sort((a, b) => b[1] - a[1]));
 
+// Endspiele der Landespokale (nur Länder, deren Pokal es in echt gibt), neueste zuerst:
+// [Jahr, Sieger, Id, Ergebnis, Finalgegner, Id, Kennung, Hinweis]; Kennung: 1 = Sieger Zweitvertretung, 2 = Gegner
+// Zweitvertretung, 4 = Niedersachsenpokal der Amateure. Ergebnis/Gegner leer = nicht bekannt.
+const landfin = {}, finMiss = {};
+const side = (n, assoc) => {
+  const two = /\((II)\)$/.test(n), full = n.replace(/\s*\(II\)$/, ''), base = two ? full.replace(/ (II|Amateure)$/, '') : full;
+  const m = new Set(), id = GEGNER[base] || resolve(base, m);
+  if (m.size) (finMiss[assoc] = finMiss[assoc] || new Set()).add(base);
+  return { name: two && base === full ? full + ' II' : full, id, two };
+};
+Object.keys(LANDFIN).forEach(assoc => {
+  const fin = {}, seen = {};
+  LANDFIN[assoc].split(';').forEach(e => { const m = /^(\d{4}A?):([^|]*)\|?(.*)$/.exec(e); if (fin[m[1]]) throw new Error(assoc + ' doppelt ' + m[1]); fin[m[1]] = [m[2], m[3]]; });
+  landfin[assoc] = LAND[assoc].split(';').map(e => {
+    const y = e.slice(0, 4), key = seen[y] ? y + 'A' : y; seen[y] = 1;
+    const w = side(e.slice(5).trim(), assoc), f = fin[key]; delete fin[key];
+    const am = key.length > 4 ? 4 : 0;
+    if (!f) return [+y, w.name, w.id, '', '', '', (w.two ? 1 : 0) + am, ''];
+    if (f[0][0] === '!') return [+y, w.name, w.id, '', '', '', (w.two ? 1 : 0) + am, f[0].slice(1)];
+    const l = side(f[0], assoc);
+    return [+y, w.name, w.id, f[1] === '?' ? '' : f[1], l.name, l.id, (w.two ? 1 : 0) + (l.two ? 2 : 0) + am, ''];
+  }).sort((a, b) => b[0] - a[0] || a[6] - b[6]);
+  if (Object.keys(fin).length) throw new Error(assoc + ' ohne Sieger: ' + Object.keys(fin).join(', '));
+});
+
 const out = '/* Automatisch erzeugt mit tools/build-titles.js – reale Endspiele und Titel.\n' +
   '   dfb/fdgb: [Jahr des Endspiels, Spielzeit, Sieger, Id, Ergebnis, Finalgegner, Id, Zweitvertretung]\n' +
-  '   meister: [Jahr, Spielzeit, Verein, Id, de|bl]   ddr: [Jahr, Spielzeit, Verein, Id]   land: {Id: [[Verband, Jahr des Endspiels]]} */\n' +
-  'window.FR_REAL = ' + JSON.stringify({ dfb, fdgb, meister, ddr, land }) + ';\n';
+  '   meister: [Jahr, Spielzeit, Verein, Id, de|bl]   ddr: [Jahr, Spielzeit, Verein, Id]   land: {Id: [[Verband, Jahr des Endspiels]]}\n' +
+  '   landfin: {Land: [[Jahr, Sieger, Id, Ergebnis, Finalgegner, Id, Kennung (1 Sieger II, 2 Gegner II, 4 Amateurpokal), Hinweis]]} */\n' +
+  'window.FR_REAL = ' + JSON.stringify({ dfb, fdgb, meister, ddr, land, landfin }) + ';\n';
 fs.writeFileSync(path.join(root, 'js', 'titel.js'), out);
 
 console.log('DFB', dfb.length, 'FDGB', fdgb.length, 'DDR-Meister', ddr.length, 'Meister', meister.length, '(ohne Id: ' + meister.filter(m => !m[3]).map(m => m[0] + ' ' + m[2]).join(', ') + ')');
 console.log('Landespokal: ' + landAll + ' Sieger, ' + landMapped + ' im Rechner, ' + landReserve + ' Zweitvertretungen, ' + (landAll - landMapped - landReserve) + ' nicht im Rechner');
 if (miss.size) console.log('Finale ohne Zuordnung:', [...miss].join(' | '));
 if (process.argv.includes('-v')) Object.keys(landMiss).forEach(k => console.log(k + ': ' + landMiss[k].join(', ')));
+console.log('Landespokal-Endspiele: ' + Object.keys(landfin).map(k => k + ' ' + landfin[k].filter(r => r[4]).length + '/' + landfin[k].length + ' (' + landfin[k].filter(r => r[4] && !r[3]).length + ' ohne Ergebnis)').join(', '));
+if (process.argv.includes('-f')) Object.keys(finMiss).forEach(k => console.log('## ' + k + '\n' + [...finMiss[k]].map(n => {
+  const w = norm(n).split(' ').filter(x => x.length > 3), c = TEAMS.map(t => [t, w.filter(x => norm(t[1]).split(' ').some(y => y === x || (x.length > 6 && y.startsWith(x.slice(0, 7))))).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return n + ' ? ' + c.map(x => x[0][0] + ' ' + x[0][1] + ' [' + x[0][2] + ']').join(' | ');
+}).join('\n')));

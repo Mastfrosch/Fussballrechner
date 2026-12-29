@@ -852,9 +852,9 @@
 
   // Siegerliste eines Pokals, für alle Pokale gleich aufgebaut: links die Endspiele (Rechner oben, darunter real, soweit
   // bekannt), rechts die Pokalsiege je Verein (Rechner, real, gesamt). DFB-Pokal: real seit 1935, 1949–1991 der
-  // FDGB-Pokal daneben (zählt real mit). Landespokal: real nur die Sieger der Verbandspokale im Bundesland.
+  // FDGB-Pokal daneben (zählt real mit). Landespokal: die echten Endspiele (R.landfin).
   var LAND_VERBAND = { 'Baden-Württemberg': ['Württemberg', 'Baden', 'Südbaden'], 'Nordrhein-Westfalen': ['Westfalen', 'Niederrhein', 'Mittelrhein'], 'Rheinland-Pfalz': ['Südwest', 'Rheinland'] };
-  // Pokalsiege und Endspiele je Verein: im Rechner und real (DFB-Pokal mit FDGB-Pokal; Landespokal real nur die Sieger)
+  // Pokalsiege und Endspiele je Verein: im Rechner und real (DFB-Pokal mit FDGB-Pokal; Landespokal mit den echten Endspielen)
   UI.cupCounts = function (key, wins) {
     var R = FR.REAL(), cnt = {};
     wins = wins || FR.cupWinners(key);
@@ -863,9 +863,13 @@
     if (key === 'dfb') {
       R.dfb.concat(R.fdgb).forEach(function (f) { var x = get(f[2], f[3]); x.real++; x.finReal++; get(f[5], f[6]).finReal++; });
     } else if (key !== 'dfl' && !LAND_VERBAND[key]) {
-      // nur wenn es den Landespokal in echt unter dem Namen gibt; sonst ist er ein neuer Titel
-      var vb = [key];
-      Object.keys(R.land || {}).forEach(function (id) { (R.land[id] || []).forEach(function (x) { if (vb.indexOf(x[0]) >= 0) { var g = get('', FR.TEAMS[id] ? id : null); g.real++; g.finReal++; } }); }); // Sieger waren auch im Finale
+      // nur wenn es den Landespokal in echt unter dem Namen gibt; sonst ist er ein neuer Titel. Zweite Mannschaften für sich
+      var side = function (name, id, two) { return two ? get(id && FR.TEAMS[id] ? FR.nameOf(id) + ' II' : name, '') : get(name, FR.TEAMS[id] ? id : ''); };
+      ((R.landfin || {})[key] || []).forEach(function (f) {
+        var w = side(f[1], f[2], f[6] & 1);
+        w.real++; w.finReal++;
+        if (f[4]) side(f[4], f[5], f[6] & 2).finReal++;
+      });
     }
     return Object.keys(cnt).map(function (k) { return cnt[k]; });
   };
@@ -898,13 +902,15 @@
     } else if (land && LAND_VERBAND[key]) {
       note = 'Den Landespokal ' + esc(key) + ' gibt es in echt nicht (dort die Verbandspokale ' + LAND_VERBAND[key].join(', ') + '), er zählt als eigener, neuer Titel. Nur im Rechner.';
     } else if (land) {
-      var vb = [key], list = [];
-      Object.keys(R.land || {}).forEach(function (id) { (R.land[id] || []).forEach(function (x) { if (vb.indexOf(x[0]) >= 0) list.push({ y: x[1], id: id, v: x[0] }); }); });
-      list.sort(function (a, b) { return b.y - a.y || a.v.localeCompare(b.v, 'de'); });
+      var list = (R.landfin || {})[key] || [];
       if (list.length) {
-        real = sec('Real: Sieger ' + (vb.length > 1 ? 'der Verbandspokale ' + vb.join(', ') : 'des Landespokals') + ' ' + FR.seasonName(list[list.length - 1].y - 1) + '–' + FR.seasonName(list[0].y - 1)) +
-          list.map(function (x) { return full(FR.seasonName(x.y - 1), '<span class="pairing"><span class="ph">' + (FR.TEAMS[x.id] ? UI.club(x.id) : esc(x.id)) + '</span><span class="pc"><b>–</b></span><span class="pa muted small">Finalgegner nicht erfasst</span></span>'); }).join('');
-        note = 'Real nur die Sieger, ohne Endspiel.';
+        var gaps = list.some(function (f) { return !f[4] && !f[7]; });
+        real = sec('Real: Endspiele ' + FR.seasonName(list[list.length - 1][0] - 1) + '–' + FR.seasonName(list[0][0] - 1)) +
+          list.map(function (f) {
+            return full(FR.seasonName(f[0] - 1) + (f[6] & 4 ? ' <small class="muted">Amateure</small>' : ''), f[4] ? UI.realPairing(f[1], f[2], f[4], f[5], f[3] || '–:–') :
+              '<span class="pairing"><span class="ph">' + UI.realClub(f[1], f[2]) + '</span><span class="pc"><b>–</b></span><span class="pa muted small">' + esc(f[7] || 'Finalgegner nicht bekannt') + '</span></span>');
+          }).join('');
+        note = 'Real steht links der Sieger, das Ergebnis aus seiner Sicht.' + (gaps ? ' Von manchen Jahren ist nur der Sieger bekannt.' : '') + (key === 'Niedersachsen' ? ' Seit 2018/19 gibt es zwei Pokale: einen für 3. Liga und Regionalliga, einen für Amateure.' : '');
         realNote = 'Real: Landespokalsieger';
       }
     }

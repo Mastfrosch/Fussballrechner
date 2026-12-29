@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-29', t: '01:07', titel: 'Echte Landespokal-Endspiele', punkte: [
+      'Siegerliste der Landespokale: zu den echten Siegern jetzt auch Finalgegner und Ergebnis; Niedersachsen und Schleswig-Holstein nur teilweise bekannt',
+      'Rekorde: verlorene echte Endspiele zählen als Finalteilnahme',
+      'Fehlende und falsche Sieger berichtigt: Berlin 1932–1934 und 1963, Hamburg 1955, 1956, 1973 und 1982, Bremen 1993'
+    ] },
     { d: '2026-12-29', t: '00:58', titel: 'Finalteilnahmen in den Landespokalen', punkte: [
       'Rekorde: Echte Landespokalsiege zählen jetzt auch als Finalteilnahme (egal ob Sieg oder Niederlage)'
     ] },
