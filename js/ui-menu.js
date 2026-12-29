@@ -437,8 +437,8 @@
   function crestList() {
     var plain = function (x) { return x.toLowerCase().replace(/ß/g, 'ss'); };
     var q = plain((UI.opts.wpSuche || '').trim()), f = UI.opts.wpLiga || 'BL', st = UI.opts.wpLand || '', sort = UI.opts.wpSort || 'land', s = FR.current(FR.state);
-    var ids = q || f === 'all' ? FR.TEAM_LIST.map(function (t) { return t.id; })
-      : f === 'set' ? FR.TEAM_LIST.map(function (t) { return t.id; }).filter(function (id) { return wpSet()[id]; })
+    var ids = q || f === 'all' ? FR.TEAM_LIST.concat(FR.goneTeams()).map(function (t) { return t.id; })
+      : f === 'set' ? FR.TEAM_LIST.concat(FR.goneTeams()).map(function (t) { return t.id; }).filter(function (id) { return wpSet()[id]; })
       : f === 'AM' ? FR.poolOf(s).slice() : s.leagues[f].teams.slice();
     ids = ids.filter(function (id) { return FR.team(id).crest && (!st || FR.team(id).bl === st) && (!q || plain(FR.nameOf(id)).indexOf(q) >= 0); });
     var name = function (a, b) { return FR.nameOf(a).localeCompare(FR.nameOf(b), 'de'); };

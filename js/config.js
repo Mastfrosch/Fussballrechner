@@ -25,6 +25,7 @@
 
   // Aufgelöste Vereine und der Verein, in dem sie aufgehen (Historie zusammengelegt). In einem laufenden Spielstand gilt
   // das ab der nächsten Saison: state.gone[id] = erste Saison ohne den Verein (siehe core.js, „Aufgelöste Vereine“).
+  // Seine Seite mit der eigenen Historie bleibt, gekennzeichnet als aufgelöst.
   FR.MERGED = { t723: 't2002' }; // SGK Heidelberg → SG HD-Kirchheim
 
   // Relegation zur 4. Liga: die beiden Zweiten einer Hälfte spielen in Hin- und Rückspiel.

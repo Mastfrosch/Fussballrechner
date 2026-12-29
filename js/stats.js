@@ -6,7 +6,8 @@
   FR.statsReset = function () { cache = {}; };
   function memo(key, fn) { if (!(key in cache)) cache[key] = fn(); return cache[key]; }
 
-  function seasonMatches(season) {
+  function seasonMatches(season) { return joined(season, rawMatches(season)); }
+  function rawMatches(season) {
     var out = [];
     FR.LEAGUES.forEach(function (l) {
       FR.leagueGames(season, l.id).forEach(function (g) {
@@ -43,7 +44,7 @@
         });
       });
     });
-    return joined(season, out);
+    return out;
   }
   // Aufgelöste Vereine: ihre Spiele zählen beim Nachfolger; Spiele der beiden gegeneinander fallen weg. raw: Verein von damals
   function joined(season, list) {
@@ -85,10 +86,21 @@
     list.forEach(function (m) { (map[m.h] || (map[m.h] = [])).push(m); (map[m.a] || (map[m.a] = [])).push(m); });
     return map;
   }
+  // Aufgelöster Verein: seine eigenen Spiele, wie sie waren (auch gegen den Nachfolger)
+  function goneMatches(id) {
+    return FR.perm('gone:' + id, function () {
+      var out = [];
+      FR.seasonsWith(id).sort(function (a, b) { return a.year - b.year; }).forEach(function (s) {
+        out = out.concat(rawMatches(s).filter(function (m) { return m.h === id || m.a === id; }).sort(FR.byMatchTime));
+      });
+      return out;
+    });
+  }
   FR.allMatches = function () {
     return memo('all', function () { return closedMatches().concat(openMatches()); });
   };
   FR.clubMatches = function (id) {
+    if (FR.isGone(id)) return goneMatches(id);
     var a = FR.perm('byClub:closed', function () { return byClub(closedMatches()); })[id] || [];
     var b = memo('byClub:open', function () { return byClub(openMatches()); })[id] || [];
     return b.length ? a.concat(b) : a;
@@ -140,8 +152,8 @@
   // Zeilen je Saison; die der abgeschlossenen Saisons bleiben im dauerhaften Zwischenspeicher (ändern sich nicht mehr)
   FR.clubSeasons = function (id) {
     return memo('seasons:' + id, function () {
-      var closed = FR.perm('seasonsC:' + id, function () { return rowsFor(FR.state.seasons.filter(function (s) { return s.status === 'closed'; })); });
-      return closed.concat(rowsFor(FR.state.seasons.filter(function (s) { return s.status !== 'closed'; })));
+      var closed = FR.perm('seasonsC:' + id, function () { return rowsFor(FR.seasonsWith(id).filter(function (s) { return s.status === 'closed'; })); });
+      return closed.concat(rowsFor(FR.seasonsWith(id).filter(function (s) { return s.status !== 'closed'; })));
     });
     function rowsFor(list) {
       var out = [];
@@ -195,14 +207,15 @@
   // Titel und Erfolge
   FR.clubTitles = function (id) {
     var t = { leagues: {}, dfb: [], dfl: [], land: [], ups: 0, downs: 0 };
-    FR.state.seasons.forEach(function (s) {
+    var own = function (x) { return x && (FR.isGone(id) ? x : FR.canon(x)) === id; };
+    FR.seasonsWith(id).forEach(function (s) {
       FR.LEAGUES.forEach(function (l) {
-        if (FR.canon(champOf(s, l.id)) === id) (t.leagues[l.id] || (t.leagues[l.id] = [])).push(s.name);
+        if (own(champOf(s, l.id))) (t.leagues[l.id] || (t.leagues[l.id] = [])).push(s.name);
       });
-      if (s.cups.dfb && FR.canon(FR.cupChampion(s.cups.dfb)) === id) t.dfb.push(s.name);
-      if (s.cups.dfl && FR.canon(FR.cupChampion(s.cups.dfl)) === id) t.dfl.push(s.name);
+      if (s.cups.dfb && own(FR.cupChampion(s.cups.dfb))) t.dfb.push(s.name);
+      if (s.cups.dfl && own(FR.cupChampion(s.cups.dfl))) t.dfl.push(s.name);
       var lc = s.cups.land && s.cups.land[FR.team(id).bl];
-      if (lc && FR.canon(FR.cupChampion(lc)) === id) t.land.push(s.name);
+      if (lc && own(FR.cupChampion(lc))) t.land.push(s.name);
     });
     FR.clubSeasons(id).forEach(function (r) { if (r.move === 'up') t.ups++; if (r.move === 'down') t.downs++; });
     return t;

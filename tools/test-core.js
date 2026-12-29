@@ -137,7 +137,9 @@ console.log('JSON-Größe je Saison ca.', Math.round(JSON.stringify(st).length /
   const H = window.FR_HIST, T = {};
   // bekannte Fälle ohne zweite Quelle
   const KNOWN = ['t1415+t232', 't1709+t833', 't1944+t716'];
+  Object.keys(FR.MERGED).forEach(id => (H.rows[id] || []).forEach(r => { if (!(H.rows[FR.MERGED[id]] || []).some(x => x[0] === r[0])) fails.push('Historie ' + id + ' fehlt beim Nachfolger: ' + r); }));
   Object.keys(H.rows).forEach(id => {
+    if (FR.MERGED[id]) return; // steht noch einmal beim Nachfolger
     const ys = {};
     H.rows[id].forEach(r => {
       if (ys[r[0]]) fails.push('Historie doppeltes Jahr ' + id + ' ' + r[0]);

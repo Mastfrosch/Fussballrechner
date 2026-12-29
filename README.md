@@ -171,7 +171,7 @@ Darüber steht der **Verlauf der Platzierungen** als Liniendiagramm (`js/ui-verl
 ## Dateien
 
 - `data.js`, `koordinaten.js`, `wappen/`: Vereine, Sitz, Stadion, Wappen
-- Aufgelöste Vereine stehen in `FR.MERGED` (`js/config.js`, alt → neu): Die echte Historie steht beim neuen Verein. In einem laufenden Spielstand gibt es den alten bis zum Saisonende weiter (`state.gone[alt]` = erste Saison ohne ihn); danach übernimmt der neue Ligaplatz, Spiele, Titel und Ansehen. Geprüft in `tools/test-merge.js`.
+- Aufgelöste Vereine stehen in `FR.MERGED` (`js/config.js`, alt → neu): Die echte Historie steht beim neuen Verein. In einem laufenden Spielstand gibt es den alten bis zum Saisonende weiter (`state.gone[alt]` = erste Saison ohne ihn); danach übernimmt der neue Ligaplatz, Spiele, Titel und Ansehen. Der alte behält eine eigene Seite mit seiner Historie, gekennzeichnet als „Aufgelöst“ (`FR.isGone`): keine Liga, kein Pokal, kein Ansehen, zu finden über die Suche und den Filter „Aufgelöst“ unter Vereine. Geprüft in `tools/test-merge.js`.
 - `js/historie.js`: reale Platzierungen ab 2000/01, von Hand gepflegt (Prüfung in `tools/test-core.js`); `js/start.js`: Startaufstellung (erzeugt mit `tools/build-start.js`)
 - `js/titel.js`: reale Endspiele und Titel (erzeugt mit `tools/build-titles.js` aus `tools/landespokal-real.js` (Sieger), `tools/landesfinale-real.js` (Finalgegner und Ergebnisse), `tools/meister-real.json` und `tools/ddr-meister-real.json`)
 - `js/config.js` … `js/game.js`: Regeln, Spielpläne, Tabellen, Pokale, Ansehen, Statistik, Speichern

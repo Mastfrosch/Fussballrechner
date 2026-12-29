@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-29', t: '17:40', titel: 'SGK Heidelberg bleibt als aufgelöster Verein', punkte: [
+      'SGK Heidelberg behält seine eigene Seite mit seiner Historie und ist dort als „Aufgelöst“ gekennzeichnet',
+      'Ab der nächsten Saison spielt der Verein in keiner Liga und keinem Pokal mehr und steht in keiner Rangliste; die Historie zählt bei SG HD-Kirchheim mit',
+      'Zu finden über die Suche und unter Vereine mit dem Filter „Aufgelöst“'
+    ] },
     { d: '2026-12-29', t: '17:35', titel: 'Platzierungen: jede Liga, jeder Platz', punkte: [
       'Verlauf der Platzierungen: alle sechs Ligaebenen stehen immer da, jeder Platz hat seine eigene Linie und Zahl, jede Saison ihre Spalte',
       'Das Diagramm ist kleiner und passt ganz auf den Bildschirm; Liganamen werden nicht mehr abgeschnitten',

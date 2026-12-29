@@ -181,6 +181,7 @@
     var push = function (id, line) { if (!id || !FR.TEAMS[id]) return; line.real = true; (out[id] || (out[id] = [])).push(line); };
     var bl = {}, blN = {};
     if (H) Object.keys(H.rows).forEach(function (id) {
+      if (FR.MERGED[id]) return; // aufgelöst: die Historie zählt beim Nachfolger
       H.rows[id].forEach(function (r) {
         var lv = r[1];
         push(id, { year: r[0], kind: 'liga', keep: lv <= A.keepLevel, label: (H.ligas[r[4]] || 'Liga') + ' (' + lv + '), ' + r[2] + '. Platz', pts: FR.leaguePoints(lv, r[2], r[3]).pts });

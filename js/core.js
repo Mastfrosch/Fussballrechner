@@ -55,6 +55,11 @@
     FR.TEAM_LIST.length = 0;
     ALL.forEach(function (t) { if (!GONE[t.id]) FR.TEAM_LIST.push(t); });
   };
+  // Aufgelöst: hat noch eine eigene Seite mit seiner Historie, spielt aber in keiner Liga und keinem Pokal mehr
+  FR.isGone = function (id) { return !!GONE[id]; };
+  FR.goneTeams = function () { return ALL.filter(function (t) { return GONE[t.id]; }); };
+  // Saisons im Rechner, in denen es den Verein gibt
+  FR.seasonsWith = function (id) { return FR.state.seasons.filter(function (s) { return !GONE[id] || s.year < FR.goneYear(id); }); };
   // Verein aus heutiger Sicht (für Statistik und Links)
   FR.canon = function (id) { return GONE[id] || id; };
   // Verein aus Sicht einer Saison: vor der Zusammenlegung sind es zwei

@@ -4,21 +4,22 @@
   var UI = FR.UI, esc = FR.esc;
 
   // ---------- Vereinsliste ----------
+  function clubCard(t, season, rep) {
+    var lid = FR.leagueOf(season, t.id), gone = FR.isGone(t.id);
+    return '<a class="lc" href="#/verein/' + t.id + '"><div class="row">' + UI.crest(t.id, 'lg') + '<div style="min-width:0"><b class="club-name" style="display:block">' + esc(t.name) + '</b><span class="muted">' + esc(gone ? 'Aufgelöst · ' + t.bl : lid ? FR.L[lid].name + ' · ' + t.bl : FR.amName(t.id)) + '</span></div><span class="num">' + (gone ? '–' : FR.fmt(rep[t.id])) + '</span></div></a>';
+  }
   UI.pages.vereine = function () {
     var season = FR.current(FR.state);
     var rep = FR.ansehenAt(season.year);
     var f = UI.opts.clubFilter || 'BL';
     var st = UI.opts.clubState || '';
     var ids = FR.TEAM_LIST.map(function (t) { return t.id; });
-    if (f === 'AM') ids = FR.poolOf(season); else if (f !== 'all') ids = season.leagues[f].teams.slice();
+    if (f === 'GONE') ids = FR.goneTeams().map(function (t) { return t.id; }); else if (f === 'AM') ids = FR.poolOf(season); else if (f !== 'all') ids = season.leagues[f].teams.slice();
     if (st) ids = ids.filter(function (id) { return FR.team(id).bl === st; });
     ids.sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); });
-    var opts = [['all', 'Alle Vereine']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]);
-    var cards = ids.slice(0, 400).map(function (id) {
-      var t = FR.team(id), lid = FR.leagueOf(season, id);
-      return '<a class="lc" href="#/verein/' + id + '" data-name="' + esc(t.name.toLowerCase()) + '"><div class="row">' + UI.crest(id, 'lg') + '<div style="min-width:0"><b class="club-name" style="display:block">' + esc(t.name) + '</b><span class="muted">' + esc(lid ? FR.L[lid].name + ' · ' + t.bl : FR.amName(t.id)) + '</span></div><span class="num">' + FR.fmt(rep[id]) + '</span></div></a>';
-    }).join('');
-    return '<div class="page-head"><h1>Vereine</h1><span class="sub">' + ids.length + ' Vereine</span><span class="grow"></span>' +
+    var opts = [['all', 'Alle Vereine']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]).concat(FR.goneTeams().length ? [['GONE', 'Aufgelöst']] : []);
+    var cards = ids.slice(0, 400).map(function (id) { return clubCard(FR.team(id), season, rep); }).join('');
+    return '<div class="page-head"><h1>Vereine</h1><span class="sub">' + ids.length + (ids.length === 1 ? ' Verein' : ' Vereine') + '</span><span class="grow"></span>' +
       '<input class="field" placeholder="Verein suchen" data-filter="clubs" style="width:240px">' +
       '<select class="field" data-act-change="clubFilter">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' +
       '<select class="field" data-act-change="clubState"><option value="">Alle Bundesländer</option>' + FR.STATES.map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></div>' +
@@ -33,11 +34,10 @@
     if (q.length < 2) { box.innerHTML = box._orig; return; }
     // Die Suche geht immer über alle Vereine, auch die der Amateurliga
     var season = FR.current(FR.state), rep = FR.ansehenAt(season.year);
-    var hits = FR.TEAM_LIST.filter(function (t) { return t.name.toLowerCase().indexOf(q) >= 0; })
+    var hits = FR.TEAM_LIST.concat(FR.goneTeams()).filter(function (t) { return t.name.toLowerCase().indexOf(q) >= 0; })
       .sort(function (a, b) { return (rep[b.id] || 0) - (rep[a.id] || 0); }).slice(0, 80);
     box.innerHTML = hits.map(function (t) {
-      var lid = FR.leagueOf(season, t.id);
-      return '<a class="lc" href="#/verein/' + t.id + '"><div class="row">' + UI.crest(t.id, 'lg') + '<div style="min-width:0"><b class="club-name" style="display:block">' + esc(t.name) + '</b><span class="muted">' + esc(lid ? FR.L[lid].name + ' · ' + t.bl : FR.amName(t.id)) + '</span></div><span class="num">' + FR.fmt(rep[t.id]) + '</span></div></a>';
+      return clubCard(t, season, rep);
     }).join('') || '<div class="empty">Kein Verein gefunden.</div>';
   };
 
@@ -101,19 +101,20 @@
     });
   }
 
-  // Hinweis bei zusammengelegten Vereinen
+  // Hinweis bei aufgelösten Vereinen und ihrem Nachfolger
   function mergeNote(id) {
     var cur = FR.current(FR.state), next = FR.seasonName(cur.year + 1), first = FR.state.seasons[0].year, t = [];
     var link = function (x) { return '<a class="cl" href="#/verein/' + x + '">' + esc(FR.nameOf(x)) + '</a>'; };
     Object.keys(FR.MERGED).forEach(function (old) {
       var g = FR.goneYear(old), heir = FR.MERGED[old];
-      if (old === id && !g) t.push('Aufgelöst: geht zur Saison ' + next + ' in ' + link(heir) + ' auf, dort steht schon die gemeinsame echte Historie');
-      if (heir === id) t.push(!g ? 'Übernimmt zur Saison ' + next + ' ' + link(old) + ' samt Historie' : 'Mit der Historie von ' + esc(FR.nameOf(old)) + (g > first ? ' (zusammengelegt zur Saison ' + FR.seasonName(g) + ')' : ' (aufgelöst)'));
+      if (old === id) t.push('<span class="comp-tag now">Aufgelöst</span> ' + (g ? 'Spielt ' + (g > first ? 'seit ' + FR.seasonName(g) + ' ' : '') + 'in keiner Liga und keinem Pokal mehr. Nachfolger ist ' + link(heir) + ', dort zählt die Historie mit.' :
+        'Spielt nur noch diese Saison zu Ende und ab ' + next + ' in keiner Liga und keinem Pokal mehr. Nachfolger ist ' + link(heir) + ', dort zählt die echte Historie schon mit.'));
+      if (heir === id) t.push(g ? 'Mit der Historie von ' + link(old) + ' (aufgelöst' + (g > first ? ' seit ' + FR.seasonName(g) : '') + ')' : 'Mit der echten Historie von ' + link(old) + '; ab ' + next + ' kommt auch das dazu, was dort im Rechner steht');
     });
     return t.length ? '<div class="merge-note">' + t.join('<br>') + '</div>' : '';
   }
   UI.pages.verein = function (route) {
-    var id = FR.canon(route[1]); // aufgelöster Verein: Seite des Nachfolgers
+    var id = route[1];
     if (!FR.TEAMS[id]) return '<div class="card"><div class="empty">Verein nicht gefunden.</div></div>';
     var tab = route[2] || 'uebersicht';
     if (tab === 'gegner') tab = 'bilanz'; // direkter Vergleich steht unter der Bilanz: #/verein/<id>/bilanz/<gegner>, alte Links mit gegner gehen weiter
@@ -121,10 +122,11 @@
     var lid = FR.leagueOf(season, id);
     var rank = FR.ansehenRanking(season.year).filter(function (r) { return r.id === id; })[0];
     var row = (lid ? FR.table(season, lid).filter(function (r) { return r.id === id; })[0] : null);
+    var gone = FR.isGone(id); // aufgelöst: eigene Seite mit der Historie, ohne Liga und Ansehen
     var hero = '<div class="club-hero">' + UI.crest(id, 'xl') + '<div style="flex:1;min-width:0"><h1>' + esc(t.name) + '</h1><div class="facts">' +
-      '<span>Liga<b>' + (lid ? UI.clLeague(lid, season.year) : esc(FR.amName(id))) + (row ? ' · ' + row.pl + '. Platz' : '') + '</b></span>' +
+      '<span>Liga<b>' + (gone ? 'Aufgelöst' : lid ? UI.clLeague(lid, season.year) : esc(FR.amName(id))) + (row ? ' · ' + row.pl + '. Platz' : '') + '</b></span>' +
       '<span>Bundesland<b>' + esc(t.bl || '–') + '</b></span><span>Stadion<b>' + esc(t.stadium || '–') + '</b></span>' +
-      '<span>Ansehen<b>' + FR.fmt(rank ? rank.v : 0) + ' · Rang ' + (rank ? rank.rank : '–') + '</b></span></div>' + mergeNote(id) + '</div>' + clubNav(id) + '</div>';
+      '<span>Ansehen<b>' + (gone ? '–' : FR.fmt(rank ? rank.v : 0) + ' · Rang ' + (rank ? rank.rank : '–')) + '</b></span></div>' + mergeNote(id) + '</div>' + clubNav(id) + '</div>';
     var tabs = '<div class="tabs">' + CLUB_TABS.map(function (x) { return '<a href="#/verein/' + id + '/' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</a>'; }).join('') + '</div>';
     return hero + tabs + (UI.clubTabs[tab] || UI.clubTabs.uebersicht)(id, route);
   };
@@ -168,7 +170,7 @@
     var LEG = [['champ', 'var(--z-champ)', 'Deutscher Meister'], ['cl', 'var(--z-cl)', 'Champions League'], ['el', 'var(--z-el)', 'Europa League'], ['ecl', 'var(--z-ecl)', 'Conference League'], ['up', 'var(--green)', 'Aufstieg'], ['rel', 'var(--amber)', 'Relegation'], ['down', 'var(--red)', 'Abstieg']];
     var legend = LEG.filter(function (x) { return used[x[0]]; });
     var table = '<table class="t hist"><thead>' + head + '</thead><tbody>' +
-      '<tr class="sec"><td colspan="10">Im Rechner</td></tr>' + body +
+      '<tr class="sec"><td colspan="10">Im Rechner' + (FR.isGone(id) ? ': aufgelöst' + (rows.length ? ' seit ' + FR.seasonName(FR.goneYear(id)) : ', hat hier nie gespielt') : '') + '</td></tr>' + body +
       '<tr class="sec real"><td colspan="10">Real seit 2000/01' + (real.length ? '' : ': keine Daten') + '</td></tr>' + realBody + '</tbody></table>' +
       (legend.length ? '<div class="legend">' + legend.map(function (x) { return '<span style="--c:' + x[1] + '">' + x[2] + '</span>'; }).join('') + '</div>' : '');
     var per = {};
@@ -229,7 +231,8 @@
       side('real', 'In echt', 'Ligatitel unter der Bundesliga seit 2000/01', 'Kein Titel bekannt.') + '</div></div>';
   };
   UI.clubTabs.spiele = function (id, route) {
-    var years = FR.state.seasons.map(function (s) { return s.year; });
+    var years = FR.seasonsWith(id).map(function (s) { return s.year; });
+    if (!years.length) return '<div class="card"><div class="empty">Aufgelöst. Im Rechner hat der Verein nie gespielt.</div></div>';
     var y = +(route[3] || UI.viewSeason().year);
     if (years.indexOf(y) < 0) y = years[years.length - 1];
     var season = FR.state.seasons.filter(function (s) { return s.year === y; })[0];
@@ -280,7 +283,7 @@
         return '<tr><td class="l nowrap muted">' + esc(g.d ? (FR.WD_LONG[g.d] || g.d) + ' ' + (g.t || '') + (g.n ? ' · neutral' : '') : 'Termin offen') + '</td><td class="l">' + UI.cl((g.tag ? '<span class="comp-tag">' + esc(g.tag) + '</span> ' : '') + esc(g.rd), g.to, y) + '</td><td class="pair">' + UI.pairing(g.h, g.a, g.hg == null ? '–:–' : g.hg + ':' + g.ag, { lines: g.lines, extra: g.extra, res: r, me: id }) + '</td><td></td></tr>';
       }).join('');
     };
-    var opts = FR.state.seasons.map(function (s) { return '<option value="#/verein/' + id + '/spiele/' + s.year + '"' + (s.year === y ? ' selected' : '') + '>' + s.name + '</option>'; }).reverse().join('');
+    var opts = FR.seasonsWith(id).map(function (s) { return '<option value="#/verein/' + id + '/spiele/' + s.year + '"' + (s.year === y ? ' selected' : '') + '>' + s.name + '</option>'; }).reverse().join('');
     var card = function (head, right, body, empty) {
       return '<div class="card club-games"><div class="card-head"><h2>' + head + '</h2><span class="grow"></span>' + right + '</div><div class="card-body flush"><table class="t club-games-t"><colgroup><col class="c-when"><col class="c-rd"><col><col class="c-res"></colgroup><tbody>' +
         (body || '<tr><td class="empty" colspan="4">' + empty + '</td></tr>') + '</tbody></table></div></div>';
@@ -325,7 +328,8 @@
     return '<span class="wdl' + (big ? ' big' : '') + '" title="' + s + ' S · ' + u + ' U · ' + n + ' N"><i class="w" style="width:' + pc(s) + '%"></i><i class="d" style="width:' + pc(u) + '%"></i><i class="l" style="width:' + pc(n) + '%"></i></span>';
   };
   function clubOpponents(id, route) {
-    var opp = route && FR.TEAMS[route[3]] && FR.canon(route[3]) !== id ? FR.canon(route[3]) : '';
+    var opp = route && FR.TEAMS[route[3]] && route[3] !== id ? (FR.isGone(id) ? route[3] : FR.canon(route[3])) : '';
+    if (opp === id) opp = '';
     var list = FR.opponents(id);
     if (!list.length && !opp) return null;
     var quote = function (o) { return o.sp ? Math.round(100 * o.s / o.sp) : 0; };
@@ -397,6 +401,7 @@
       '</tbody></table><p class="note" style="padding:0 14px">' + (seasons.length === 1 ? '1 fertig gespielte Saison' : seasons.length + ' fertig gespielte Saisons') + ' in den Ligen des Rechners.</p></div></div></div>';
   };
   UI.clubTabs.ansehen = function (id) {
+    if (FR.isGone(id)) return '<div class="card"><div class="empty">Ein aufgelöster Verein hat kein eigenes Ansehen mehr. Seine Historie zählt bei <a class="cl" href="#/verein/' + FR.canon(id) + '/ansehen">' + esc(FR.nameOf(FR.canon(id))) + '</a>.</div></div>';
     var season = FR.current(FR.state);
     var lines = FR.ansehenLines(id, season.year);
     var total = lines.reduce(function (s, l) { return s + l.val; }, 0);

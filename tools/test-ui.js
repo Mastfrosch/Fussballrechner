@@ -116,6 +116,12 @@ allPages('Saison 2 leer');
   if ((r.match(/<polyline class="vl-rep"/g) || []).length !== 2) fails.push('Verlauf Ansehen');
   if (/NaN|undefined|Infinity/.test(h + r)) fails.push('Verlauf: ungültige Zahl');
   UI.opts.vs = '';
+  // aufgelöster Verein: eigene Seite mit Hinweis und Historie, in der Suche auffindbar
+  Object.keys(FR.MERGED).forEach(id => ['uebersicht', 'spiele', 'bilanz', 'rekorde', 'erfolge', 'ansehen'].forEach(tab => {
+    const x = UI.pages.verein(['verein', id, tab]);
+    if (!/>Aufgelöst</.test(x) || /undefined|NaN|nicht gefunden/.test(x) || (tab === 'uebersicht' && !/Verbandsliga Baden/.test(x))) fails.push('Aufgelöster Verein ' + id + ' ' + tab);
+  }));
+  UI.opts.clubFilter = 'GONE'; if (!/SGK Heidelberg/.test(UI.pages.vereine())) fails.push('Filter Aufgelöst'); UI.opts.clubFilter = 'BL';
   FR.TEAM_LIST.forEach((t, i) => { if (i % 7) return; const x = UI.placeChart(t.id) + UI.repChart(t.id, {}); if (/NaN|undefined|Infinity/.test(x)) fails.push('Verlauf ' + t.name); });
   const k = UI.clubPlaces(a)[2007];
   if (!k || k.pl !== 10 || k.move) fails.push('Koblenz 2007/08: ' + JSON.stringify(k));

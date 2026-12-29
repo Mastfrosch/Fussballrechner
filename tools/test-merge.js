@@ -39,7 +39,12 @@ Object.keys(CASES).forEach(name => {
   const p2 = FR.transitionPlan(s1); FR.LEAGUES.forEach(l => bad(p2.next[l.id].slice().sort().join() !== s2.leagues[l.id].teams.slice().sort().join(), name + ': Plan nach dem Wechsel anders ' + l.id));
   // Statistik: alles vom alten zählt beim neuen
   bad(FR.clubMatches(NEU).length !== m1 + m2 - 2 * duel, name + ': Spiele ' + FR.clubMatches(NEU).length + ' statt ' + (m1 + m2 - 2 * duel));
-  bad(FR.clubMatches(OLD).length, name + ': alter Verein hat noch Spiele');
+  // der aufgelöste Verein behält seine eigene Historie, zählt aber nirgends mehr mit
+  bad(FR.clubMatches(OLD).length !== m1, name + ': eigene Spiele des aufgelösten Vereins ' + FR.clubMatches(OLD).length + ' statt ' + m1);
+  bad(FR.clubSeasons(OLD).length !== 1 || FR.clubSeasons(OLD)[0].lid !== lo, name + ': eigene Saison des aufgelösten Vereins');
+  bad(FR.allMatches().some(m => m.h === OLD || m.a === OLD), name + ': aufgelöster Verein in der Statistik');
+  bad(FR.ansehenRanking(s2.year).some(r => r.id === OLD) || FR.ansehenAt(s2.year)[OLD], name + ': aufgelöster Verein mit Ansehen');
+  bad(!FR.isGone(OLD) || FR.goneTeams().length !== 1, name + ': nicht als aufgelöst gekennzeichnet');
   bad(FR.clubMatches(NEU).some(m => m.h !== NEU && m.a !== NEU), name + ': fremdes Spiel');
   bad(Math.abs(FR.ansehenAt(s2.year)[NEU] - sum) > 0.01, name + ': Ansehen ' + FR.ansehenAt(s2.year)[NEU] + ' statt ' + sum);
   const rows = FR.clubSeasons(NEU), lids = [lo, ln].filter(Boolean).sort((a, b) => FR.L[a].level - FR.L[b].level);
@@ -66,5 +71,5 @@ Object.keys(CASES).forEach(name => {
   FR.current(st).picks = { RGS: [OLD, 't001'] }; FR.migrate(st);
   bad(FR.current(st).picks.RGS.join() !== NEU + ',t001', 'Vorgewählter Aufsteiger: ' + FR.current(st).picks.RGS);
 }
-bad(window.FR_HIST.rows[OLD] || (window.FR_HIST.rows[NEU] || []).length < 14, 'echte Historie nicht zusammengelegt');
+bad((window.FR_HIST.rows[OLD] || []).length < 14 || (window.FR_HIST.rows[NEU] || []).length < 14 || !FR.realHistory(OLD).length, 'echte Historie fehlt');
 console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 30).join('\n') : 'Zusammenlegung: alles richtig.');
