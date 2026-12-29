@@ -3,6 +3,12 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-29', t: '17:35', titel: 'Platzierungen: jede Liga, jeder Platz', punkte: [
+      'Verlauf der Platzierungen: alle sechs Ligaebenen stehen immer da, jeder Platz hat seine eigene Linie und Zahl, jede Saison ihre Spalte',
+      'Das Diagramm ist kleiner und passt ganz auf den Bildschirm; Liganamen werden nicht mehr abgeschnitten',
+      'SGK Heidelberg und SG HD-Kirchheim: die echte Historie ist zusammengelegt und steht bei SG HD-Kirchheim',
+      'Ab der nächsten Saison gibt es nur noch SG HD-Kirchheim; Ligaplatz, Spiele, Titel und Ansehen von SGK Heidelberg gehen mit über'
+    ] },
     { d: '2026-12-29', t: '17:11', titel: 'Liniendiagramme und geprüfte Historien', punkte: [
       'Vereinsinfo, Übersicht: Verlauf der Platzierungen als Liniendiagramm, alle Ligen übereinander, jede Saison seit 2000/01',
       'Vereinsinfo, Ansehen: Liniendiagramm statt der Balken, mit Rang und Veränderung je Saison',

@@ -266,7 +266,7 @@
     // nach der Vorsaison: Ligahöhe, dann Platz; vor der ersten Saison im Rechner das echte 2025/26. Wer dort nicht in einer
     // Liga bis zur 3. stand, kommt danach, nach Ansehen
     var prev = FR.state.seasons.filter(function (x) { return x.year === season.year - 1; })[0], pl = {};
-    if (prev) FR.LEAGUES.forEach(function (l) { if (l.level <= 3) FR.table(prev, l.id).forEach(function (r) { pl[r.id] = l.level * 100 + r.pl; }); });
+    if (prev) FR.LEAGUES.forEach(function (l) { if (l.level <= 3) FR.table(prev, l.id).forEach(function (r) { var x = FR.canonIn(season, r.id); pl[x] = Math.min(pl[x] || 999, l.level * 100 + r.pl); }); });
     else {
       var H = (globalThis.window || globalThis).FR_HIST;
       teams.forEach(function (id) {
@@ -392,7 +392,8 @@
   // Titelverteidiger: Sieger desselben Pokals in der Saison davor (im Rechner), sonst null
   FR.cupHolder = function (season, key) {
     var prev = FR.state.seasons.filter(function (x) { return x.year === season.year - 1; })[0], cup = prev && FR.cupByKey(prev, key);
-    return cup ? FR.cupChampion(cup) : null;
+    var c = cup && FR.cupChampion(cup);
+    return c ? FR.canonIn(season, c) : null;
   };
   // Landespokale, deren 1. Runde noch nicht gelost ist
   FR.undrawnLand = function (season) { return FR.cupList(season).filter(function (c) { return FR.isLand(c) && !c.rounds.length; }); };
@@ -499,7 +500,7 @@
 
   FR.dfbField = function (season, prev, rep) {
     var field = [], has = {};
-    var add = function (id) { if (id && FR.TEAMS[id] && !has[id] && field.length < 64) { has[id] = 1; field.push(id); } };
+    var add = function (id) { id = id && FR.canonIn(season, id); if (id && FR.TEAMS[id] && !has[id] && field.length < 64) { has[id] = 1; field.push(id); } };
     var pros = season.leagues.BL.teams.concat(season.leagues.BL2.teams);
     if (!prev) {
       // Erste Saison: die Vorsaison ist das echte 2025/26, also das reale Feld 2026/27; freie Plätze (Vereine, die es im
@@ -516,7 +517,7 @@
         var picks = cup ? [FR.cupChampion(cup), FR.cupFinalist(cup)] : [];
         var need = 1;
         var got = 0;
-        picks.forEach(function (id) { if (got < need && id && !has[id]) { add(id); got++; } });
+        picks.forEach(function (id) { if (got < need && id && !has[FR.canonIn(season, id)]) { add(id); got++; } });
         if (got < need) {
           FR.TEAM_LIST.filter(function (t) { return t.bl === st && !has[t.id]; }).map(function (t) { return t.id; })
             .sort(byStrength(season, rep)).slice(0, need - got).forEach(add);
@@ -533,7 +534,7 @@
   FR.dflPlace = function (season, prev, id) {
     if (prev) {
       for (var i = 0; i < FR.LEAGUES.length; i++) {
-        var l = FR.LEAGUES[i], pl = placeIn(prev, l.id)[id];
+        var l = FR.LEAGUES[i], pl = placeIn(prev, l.id, season)[id];
         if (pl) return [l.level, pl];
       }
       return [9, 99];
@@ -541,9 +542,9 @@
     var H = (globalThis.window || globalThis).FR_HIST, r = H && (H.rows[id] || []).filter(function (x) { return x[0] === season.year - 1; })[0];
     return r ? [r[1], r[2]] : [9, 99];
   };
-  function placeIn(prev, lid) {
+  function placeIn(prev, lid, season) {
     var key = 'dflpl:' + prev.year + ':' + lid;
-    return FR.perm(key, function () { var o = {}; FR.table(prev, lid).forEach(function (r) { o[r.id] = r.pl; }); return o; });
+    return FR.perm(key, function () { var o = {}; FR.table(prev, lid).forEach(function (r) { var x = FR.canonIn(season, r.id); o[x] = Math.min(o[x] || 99, r.pl); }); return o; });
   }
   FR.dflField = function (season, prev, rep) {
     var ids = [], pl = {};
@@ -588,14 +589,16 @@
     var n = 0, now = season.leagues.BL.teams.concat(season.leagues.BL2.teams);
     FR.LEAGUES.filter(function (l) { return l.level <= 3; }).forEach(function (l) {
       FR.table(prev, l.id).forEach(function (r) {
-        if (n >= 48 || !inField[r.id] || (l.level < 3 && !cup.f && now.indexOf(r.id) < 0)) return;
-        set(r.id, 'liga', l.name + ' ' + prev.name + ', Platz ' + r.pl, '', '', l.level * 100 + r.pl); n++;
+        var rid = FR.canonIn(season, r.id);
+        if (n >= 48 || !inField[rid] || (l.level < 3 && !cup.f && now.indexOf(rid) < 0)) return;
+        set(rid, 'liga', l.name + ' ' + prev.name + ', Platz ' + r.pl, '', '', l.level * 100 + r.pl); n++;
       });
     });
     FR.STATES.forEach(function (st) {
       var lc = prev.cups.land && prev.cups.land[st];
       if (!lc) return;
       var champ = FR.cupChampion(lc), fin = FR.cupFinalist(lc), got = 0;
+      champ = champ && FR.canonIn(season, champ); fin = fin && FR.canonIn(season, fin);
       [champ, fin].forEach(function (id) {
         if (got >= 1 || !id || !inField[id] || out[id]) return;
         if (id === champ) set(id, 'sieger', st);

@@ -23,6 +23,10 @@
   FR.LEAGUES.forEach(function (l) { FR.L[l.id] = l; });
   FR.AMATEUR_LEVEL = 6;
 
+  // Aufgelöste Vereine und der Verein, in dem sie aufgehen (Historie zusammengelegt). In einem laufenden Spielstand gilt
+  // das ab der nächsten Saison: state.gone[id] = erste Saison ohne den Verein (siehe core.js, „Aufgelöste Vereine“).
+  FR.MERGED = { t723: 't2002' }; // SGK Heidelberg → SG HD-Kirchheim
+
   // Relegation zur 4. Liga: die beiden Zweiten einer Hälfte spielen in Hin- und Rückspiel.
   FR.RELEGATION = { L4NO: ['RGN', 'RGNO'], L4SW: ['RGW', 'RGS'] };
 

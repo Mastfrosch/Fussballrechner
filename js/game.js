@@ -7,6 +7,10 @@
     FR.state = st;
     FR.invalidate();
     var start = (globalThis.window || globalThis).FR_START;
+    // neue Fußballwelt: aufgelöste Vereine gibt es von Anfang an nicht
+    st.gone = {};
+    Object.keys(FR.MERGED).forEach(function (id) { st.gone[id] = start.year; });
+    FR.refreshTeams();
     st.seasons.push(FR.createSeason(start.year, start.leagues, null));
     FR.invalidate();
     return st;
@@ -19,6 +23,15 @@
     // (die leeren Spielwochen im Kalender bleiben, sie stören nicht)
     st.seasons.forEach(function (season) { if (season.bp) delete season.bp; });
     if (st.settings) delete st.settings.drawSpeed;
+    // Aufsteiger, die schon gewählt sind: wer zur nächsten Saison aufgelöst wird, macht seinem Nachfolger Platz
+    var run = FR.current(st);
+    if (run && run.status !== 'closed' && run.picks) FR.mergeDue(run).forEach(function (old) {
+      var heir = FR.MERGED[old], inOld = FR.leagueOf(run, old), taken = inOld || FR.leagueOf(run, heir);
+      Object.keys(run.picks).forEach(function (rg) {
+        run.picks[rg] = run.picks[rg].map(function (id) { return id === old ? (taken ? null : heir) : id === heir && inOld ? null : id; })
+          .filter(function (id, i, a) { return id && a.indexOf(id) === i; });
+      });
+    });
     // Die Chronik-Kachel gibt es nicht mehr: aus der gespeicherten Startseite nehmen; die Kachel links daneben in
     // derselben Reihe bekommt ihren Platz
     var ss = st.settings && st.settings.start;

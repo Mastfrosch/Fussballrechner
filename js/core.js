@@ -26,7 +26,8 @@
     return s.indexOf('rb leipzig') >= 0 || s.indexOf('rasenballsport') >= 0 || s.indexOf('red bull leipzig') >= 0;
   }
   FR.TEAMS = {};
-  FR.TEAM_LIST = [];
+  FR.TEAM_LIST = []; // alle Vereine, ohne die aufgelösten (FR.refreshTeams)
+  var ALL = [];
   FR.initTeams = function () {
     var coords = G.FR_COORDS || {};
     (G.FR_TEAMS || []).forEach(function (r) {
@@ -37,9 +38,37 @@
       var t = { id: r[0], name: name, bl: r[2] || '', crest: 'wappen/' + (r[4] || r[0] + '.webp'),
         lat: c ? +c[0] : null, lon: c ? +c[1] : null, stadium: c ? (c[2] || '') : '' };
       FR.TEAMS[t.id] = t;
-      FR.TEAM_LIST.push(t);
+      ALL.push(t);
     });
-    FR.TEAM_LIST.sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
+    ALL.sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
+    FR.refreshTeams();
+  };
+
+  // ---------- Aufgelöste Vereine ----------
+  // FR.MERGED[alt] = neu. Ab der Saison state.gone[alt] gibt es nur noch den neuen Verein; die Statistik zählt alles, was der
+  // alte im Rechner gespielt hat, dann beim neuen mit (Name und Tabellen früherer Saisons bleiben, wie sie waren).
+  var GONE = {}; // jetzt aufgelöst: alt → neu
+  FR.goneYear = function (id) { var g = FR.state && FR.state.gone; return FR.MERGED[id] && g && g[id] || null; };
+  FR.refreshTeams = function () {
+    GONE = {};
+    Object.keys(FR.MERGED).forEach(function (id) { if (FR.goneYear(id)) GONE[id] = FR.MERGED[id]; });
+    FR.TEAM_LIST.length = 0;
+    ALL.forEach(function (t) { if (!GONE[t.id]) FR.TEAM_LIST.push(t); });
+  };
+  // Verein aus heutiger Sicht (für Statistik und Links)
+  FR.canon = function (id) { return GONE[id] || id; };
+  // Verein aus Sicht einer Saison: vor der Zusammenlegung sind es zwei
+  FR.canonIn = function (season, id) { var g = GONE[id]; return g && season.year >= FR.goneYear(id) ? g : id; };
+  // Alle Vereine, die in dieser Saison für den Verein zählen: er selbst und die, die später in ihm aufgegangen sind
+  FR.idsIn = function (season, id) {
+    var out = [id];
+    for (var k in GONE) if (GONE[k] === id && season.year < FR.goneYear(k)) out.push(k);
+    return out;
+  };
+  // Geht am Ende dieser Saison in einem anderen auf
+  FR.mergeDue = function (season) {
+    var last = FR.state && FR.current(FR.state) === season;
+    return Object.keys(FR.MERGED).filter(function (id) { var g = FR.goneYear(id); return FR.TEAMS[id] && FR.TEAMS[FR.MERGED[id]] && (g ? g === season.year + 1 : last); });
   };
   FR.team = function (id) { return FR.TEAMS[id] || { id: id, name: 'Unbekannt (' + id + ')', bl: '', crest: '' }; };
   FR.nameOf = function (id) { return FR.team(id).name; };

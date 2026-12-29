@@ -291,6 +291,26 @@
         moves.push({ id: id, from: 'AM', to: lid, type: 'up', pl: null, via: FR.amName(id) });
       });
     });
+    // Aufgelöste Vereine gehen zur neuen Saison in ihrem Nachfolger auf: er übernimmt den Ligaplatz. Haben beide einen, bleibt
+    // der höhere; auf den freien rückt der beste Absteiger dieser Liga zurück (und so weiter nach unten)
+    FR.mergeDue(season).forEach(function (old) {
+      var heir = FR.MERGED[old], where = function (id) { return Object.keys(next).filter(function (l) { return next[l].indexOf(id) >= 0; })[0]; };
+      var lo = where(old), lh = where(heir);
+      if (!lo) return;
+      if (!lh) { next[lo][next[lo].indexOf(old)] = heir; return; }
+      var free = FR.L[lo].level < FR.L[lh].level ? lh : lo;
+      next[lh].splice(next[lh].indexOf(heir), 1);
+      next[lo].splice(next[lo].indexOf(old), 1);
+      next[free === lo ? lh : lo].push(heir);
+      while (free) {
+        var back = moves.filter(function (m) { return m.from === free && m.type === 'down' && m.id !== old && m.id !== heir; }).sort(function (a, b) { return a.pl - b.pl; })[0];
+        if (!back) break;
+        moves.splice(moves.indexOf(back), 1);
+        next[free].push(back.id);
+        free = back.to === 'AM' ? null : back.to;
+        if (free) next[free].splice(next[free].indexOf(back.id), 1);
+      }
+    });
     return { moves: moves, next: next, need: need, complete: ok };
   }
 
@@ -298,9 +318,11 @@
   FR.amateurCandidates = function (season, rg, plan) {
     plan = plan || FR.transitionPlan(season);
     var relegated = plan.moves.filter(function (m) { return m.to === 'AM'; }).map(function (m) { return m.id; });
-    var states = FR.L[rg].states;
+    var states = FR.L[rg].states, no = {};
+    // wer aufgelöst wird, steigt nicht mehr auf; steht er in einer Liga, bekommt der Nachfolger diesen Platz
+    FR.mergeDue(season).forEach(function (old) { no[old] = 1; if (FR.leagueOf(season, old)) no[FR.MERGED[old]] = 1; });
     return FR.poolOf(season).filter(function (id) {
-      return states.indexOf(FR.team(id).bl) >= 0 && relegated.indexOf(id) < 0;
+      return !no[id] && states.indexOf(FR.team(id).bl) >= 0 && relegated.indexOf(id) < 0;
     });
   };
 
@@ -359,8 +381,14 @@
     FR.LEAGUES.forEach(function (l) {
       if (plan.next[l.id].length !== l.size) throw new Error('Ligagröße ' + l.id + ' ' + plan.next[l.id].length);
     });
+    var due = FR.mergeDue(cur);
     cur.status = 'closed';
-    FR.invalidateAll(true);
+    if (due.length) {
+      state.gone = state.gone || {};
+      due.forEach(function (id) { state.gone[id] = cur.year + 1; });
+      FR.refreshTeams();
+    }
+    FR.invalidateAll(!due.length);
     var season = FR.createSeason(cur.year + 1, plan.next, cur);
     state.seasons.push(season);
     FR.invalidate();
@@ -380,6 +408,8 @@
     state.seasons.pop();
     var prev = FR.current(state);
     prev.status = 'running';
+    Object.keys(state.gone || {}).forEach(function (id) { if (state.gone[id] > prev.year) delete state.gone[id]; });
+    FR.refreshTeams();
     FR.invalidateAll();
     prev.status = FR.progress(prev).done ? 'done' : 'running';
     FR.invalidate();

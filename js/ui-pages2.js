@@ -101,8 +101,19 @@
     });
   }
 
+  // Hinweis bei zusammengelegten Vereinen
+  function mergeNote(id) {
+    var cur = FR.current(FR.state), next = FR.seasonName(cur.year + 1), first = FR.state.seasons[0].year, t = [];
+    var link = function (x) { return '<a class="cl" href="#/verein/' + x + '">' + esc(FR.nameOf(x)) + '</a>'; };
+    Object.keys(FR.MERGED).forEach(function (old) {
+      var g = FR.goneYear(old), heir = FR.MERGED[old];
+      if (old === id && !g) t.push('Aufgelöst: geht zur Saison ' + next + ' in ' + link(heir) + ' auf, dort steht schon die gemeinsame echte Historie');
+      if (heir === id) t.push(!g ? 'Übernimmt zur Saison ' + next + ' ' + link(old) + ' samt Historie' : 'Mit der Historie von ' + esc(FR.nameOf(old)) + (g > first ? ' (zusammengelegt zur Saison ' + FR.seasonName(g) + ')' : ' (aufgelöst)'));
+    });
+    return t.length ? '<div class="merge-note">' + t.join('<br>') + '</div>' : '';
+  }
   UI.pages.verein = function (route) {
-    var id = route[1];
+    var id = FR.canon(route[1]); // aufgelöster Verein: Seite des Nachfolgers
     if (!FR.TEAMS[id]) return '<div class="card"><div class="empty">Verein nicht gefunden.</div></div>';
     var tab = route[2] || 'uebersicht';
     if (tab === 'gegner') tab = 'bilanz'; // direkter Vergleich steht unter der Bilanz: #/verein/<id>/bilanz/<gegner>, alte Links mit gegner gehen weiter
@@ -113,7 +124,7 @@
     var hero = '<div class="club-hero">' + UI.crest(id, 'xl') + '<div style="flex:1;min-width:0"><h1>' + esc(t.name) + '</h1><div class="facts">' +
       '<span>Liga<b>' + (lid ? UI.clLeague(lid, season.year) : esc(FR.amName(id))) + (row ? ' · ' + row.pl + '. Platz' : '') + '</b></span>' +
       '<span>Bundesland<b>' + esc(t.bl || '–') + '</b></span><span>Stadion<b>' + esc(t.stadium || '–') + '</b></span>' +
-      '<span>Ansehen<b>' + FR.fmt(rank ? rank.v : 0) + ' · Rang ' + (rank ? rank.rank : '–') + '</b></span></div></div>' + clubNav(id) + '</div>';
+      '<span>Ansehen<b>' + FR.fmt(rank ? rank.v : 0) + ' · Rang ' + (rank ? rank.rank : '–') + '</b></span></div>' + mergeNote(id) + '</div>' + clubNav(id) + '</div>';
     var tabs = '<div class="tabs">' + CLUB_TABS.map(function (x) { return '<a href="#/verein/' + id + '/' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</a>'; }).join('') + '</div>';
     return hero + tabs + (UI.clubTabs[tab] || UI.clubTabs.uebersicht)(id, route);
   };
@@ -223,17 +234,21 @@
     if (years.indexOf(y) < 0) y = years[years.length - 1];
     var season = FR.state.seasons.filter(function (s) { return s.year === y; })[0];
     // Ligaspielplan (mit Relegation), darunter je Pokal eine eigene Karte
-    var league = [], lid = FR.leagueOf(season, id);
+    // zusammengelegte Vereine: vor der Zusammenlegung auch die Spiele des aufgelösten (me = Verein, aus dessen Sicht gezählt wird)
+    var league = [], lid = FR.clubLeagueIn(season, id), ids = FR.idsIn(season, id);
+    ids.forEach(function (id) {
     FR.LEAGUES.forEach(function (l) {
-      FR.leagueGames(season, l.id).forEach(function (g) { if (g.h === id || g.a === id) league.push({ to: UI.leagueHash(l.id, y, g.md), wk: g.wk, d: g.wd, t: g.time, rd: g.md + '. Spieltag', h: g.h, a: g.a, hg: g.hg, ag: g.ag }); });
+      FR.leagueGames(season, l.id).forEach(function (g) { if (g.h === id || g.a === id) league.push({ me: id, to: UI.leagueHash(l.id, y, g.md), wk: g.wk, d: g.wd, t: g.time, rd: g.md + '. Spieltag', h: g.h, a: g.a, hg: g.hg, ag: g.ag }); });
     });
     Object.keys(season.decider || {}).forEach(function (k) {
-      season.decider[k].forEach(function (t) { if (t.h === id || t.a === id) league.push({ to: UI.leagueHash(k, y), wk: FR.deciderWeek(season, k), d: t.d, t: t.t, rd: 'Entscheidungsspiel', h: t.h, a: t.a, hg: t.hg, ag: t.ag, w: FR.cupWinner(t), n: true, extra: t.ph != null ? t.ph + ':' + t.pa + ' i.E.' : t.nv ? 'n.V.' : '' }); });
+      season.decider[k].forEach(function (t) { if (t.h === id || t.a === id) league.push({ me: id, to: UI.leagueHash(k, y), wk: FR.deciderWeek(season, k), d: t.d, t: t.t, rd: 'Entscheidungsspiel', h: t.h, a: t.a, hg: t.hg, ag: t.ag, w: FR.cupWinner(t), n: true, extra: t.ph != null ? t.ph + ':' + t.pa + ' i.E.' : t.nv ? 'n.V.' : '' }); });
     });
     Object.keys(season.relegation || {}).forEach(function (k) {
-      season.relegation[k].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) league.push({ to: '#/liga/' + FR.RELEGATION[k][0] + '/relegation', wk: season.relWeeks[i], d: m[4], t: m[5], tag: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3], w: i && m[2] === m[3] && (season.relegation[k].ext || {}).ph != null ? FR.tieWinner(season.relegation[k]) : null, extra: i && season.relegation[k].ext ? (season.relegation[k].ext.ph != null ? season.relegation[k].ext.ph + ':' + season.relegation[k].ext.pa + ' i.E.' : 'n.V.') : '' }); });
+      season.relegation[k].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) league.push({ me: id, to: '#/liga/' + FR.RELEGATION[k][0] + '/relegation', wk: season.relWeeks[i], d: m[4], t: m[5], tag: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3], w: i && m[2] === m[3] && (season.relegation[k].ext || {}).ph != null ? FR.tieWinner(season.relegation[k]) : null, extra: i && season.relegation[k].ext ? (season.relegation[k].ext.ph != null ? season.relegation[k].ext.ph + ':' + season.relegation[k].ext.pa + ' i.E.' : 'n.V.') : '' }); });
+    });
     });
     var cups = [];
+    ids.forEach(function (id, nr) {
     FR.cupList(season).forEach(function (cup) {
       var games = [], last = null;
       cup.rounds.forEach(function (r, ri) {
@@ -242,20 +257,22 @@
           last = { t: t, name: r.name, final: ri === cup.names.length - 1 };
           var lines = {}, pots = UI.potOf(season, cup);
           [t.h, t.a].forEach(function (x) { lines[x] = (FR.isLand(cup) ? [] : [esc(FR.team(x).bl || '')]).concat(UI.leagueLabel(season, x, pots)); });
-          games.push({ to: '#/pokal/' + encodeURIComponent(cup.key) + '/runden/' + ri, wk: cup.weeks[ri], d: t.d, t: t.t, rd: r.name, h: t.h, a: t.a, hg: t.hg, ag: t.ag, w: FR.cupWinner(t), n: !!t.n, lines: lines, extra: t.ph != null ? t.ph + ':' + t.pa + ' i.E.' : t.nv ? 'n.V.' : '' });
+          games.push({ me: id, to: '#/pokal/' + encodeURIComponent(cup.key) + '/runden/' + ri, wk: cup.weeks[ri], d: t.d, t: t.t, rd: r.name, h: t.h, a: t.a, hg: t.hg, ag: t.ag, w: FR.cupWinner(t), n: !!t.n, lines: lines, extra: t.ph != null ? t.ph + ':' + t.pa + ' i.E.' : t.nv ? 'n.V.' : '' });
         });
       });
       if (!games.length) return;
       var w = FR.cupWinner(last.t);
       var state = !w ? 'noch dabei' : w !== id ? 'Aus ' + (/Runde/.test(last.name) ? 'in der ' : 'im ') + last.name : last.final ? 'Pokalsieger' : 'noch dabei';
+      if (nr) state = 'als ' + FR.nameOf(id) + ' · ' + state;
       cups.push({ key: cup.key, title: cup.name,  state: state, won: w === id && last.final, games: games, ord: cup.key === 'dfb' ? 0 : cup.key === 'dfl' ? 1 : 2 });
+    });
     });
     cups.sort(function (a, b) { return a.ord - b.ord; });
     var rows = function (list) {
       list.forEach(function (g) { g.y = 0; });
       list.sort(FR.byMatchTime);
       return list.map(function (g) {
-        var r = '';
+        var r = '', id = g.me;
         if (g.hg != null) {
           var gf = g.h === id ? g.hg : g.ag, ga = g.h === id ? g.ag : g.hg;
           r = g.w ? (g.w === id ? 'S' : 'N') : gf > ga ? 'S' : gf < ga ? 'N' : 'U';
@@ -308,7 +325,7 @@
     return '<span class="wdl' + (big ? ' big' : '') + '" title="' + s + ' S · ' + u + ' U · ' + n + ' N"><i class="w" style="width:' + pc(s) + '%"></i><i class="d" style="width:' + pc(u) + '%"></i><i class="l" style="width:' + pc(n) + '%"></i></span>';
   };
   function clubOpponents(id, route) {
-    var opp = route && FR.TEAMS[route[3]] ? route[3] : '';
+    var opp = route && FR.TEAMS[route[3]] && FR.canon(route[3]) !== id ? FR.canon(route[3]) : '';
     var list = FR.opponents(id);
     if (!list.length && !opp) return null;
     var quote = function (o) { return o.sp ? Math.round(100 * o.s / o.sp) : 0; };
@@ -330,7 +347,7 @@
         lastY = m.y;
         // Pokalspiele: Bundesland und damalige Liga unter den Namen; im Landespokal nur die Liga, das Bundesland ist ja dasselbe
         var ms = m.ck ? FR.state.seasons.filter(function (x) { return x.year === m.y; })[0] : null, lines = null;
-        if (ms) { lines = {}; var pots = UI.potOf(ms, FR.cupByKey(ms, m.ck)); [m.h, m.a].forEach(function (x) { lines[x] = (m.c === 'LP' ? [] : [esc(FR.team(x).bl || '')]).concat(UI.leagueLabel(ms, x, pots)); }); }
+        if (ms) { lines = {}; var pots = UI.potOf(ms, FR.cupByKey(ms, m.ck)); [m.h, m.a].forEach(function (x) { lines[x] = (m.c === 'LP' ? [] : [esc(FR.team(x).bl || '')]).concat(UI.leagueLabel(ms, m.raw && m.raw[x] || x, pots)); }); }
         return sep + UI.matchLine({ rd: FR.compLabel(m) + ' · ' + m.rd, h: m.h, a: m.a, hg: m.hg, ag: m.ag, nv: m.nv, ph: m.ph, pa: m.pa, lines: lines, y: m.y, to: UI.matchHash(m) });
       }).join('');
       right = '<div class="card"><div class="card-head"><h2>' + esc(FR.shortName(id)) + ' gegen ' + esc(FR.shortName(opp)) + '</h2><span class="grow"></span><a class="btn small" href="#/verein/' + opp + '/bilanz/' + id + '">Umdrehen</a></div>' +
@@ -427,18 +444,18 @@
       if (r.real) return '';
       var s = UI.seasonOf(r.year);
       if (!s) return '';
-      if (kind === 'liga') return FR.leagueOf(s, id) ? '' : FR.amName(id);
+      if (kind === 'liga') return FR.clubLeagueIn(s, id) ? '' : FR.amName(id);
       if (kind !== 'dfb' && kind !== 'dfl' && kind !== 'land') return '';
       var cup = FR.cupByKey(s, kind === 'land' ? bl : kind);
-      if (!cup || !cup.rounds.length || cup.teams.indexOf(id) < 0) return '';
-      return FR.cupReach(cup)[id] || 'Freilos';
+      if (!cup || !cup.rounds.length || !FR.idsIn(s, id).some(function (x) { return cup.teams.indexOf(x) >= 0; })) return '';
+      return FR.clubReachIn(s, cup, id) || 'Freilos';
     };
     var fw = function (w) { return '×' + (Math.round(w * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 }); };
     var maxRow = Math.max.apply(null, all.map(function (r) { return r.val; }).concat([1])), C = UI.REP_COLORS;
     // Bereich → Wettbewerb der Saison; Europapokal kommt über die Liga, Titel stehen für mehrere Wettbewerbe
     var repTo = function (kind, y) {
-      var s = UI.seasonOf(y), l = s && FR.leagueOf(s, id), key = kind === 'land' ? bl : kind, cup = s && kind !== 'liga' && kind !== 'euro' && kind !== 'titel' ? FR.cupByKey(s, key) : null;
-      return cup ? UI.cupHash(key, y, FR.cupReach(cup)[id]) : l && kind !== 'titel' ? UI.leagueHash(l, y) : '';
+      var s = UI.seasonOf(y), l = s && FR.clubLeagueIn(s, id), key = kind === 'land' ? bl : kind, cup = s && kind !== 'liga' && kind !== 'euro' && kind !== 'titel' ? FR.cupByKey(s, key) : null;
+      return cup ? UI.cupHash(key, y, FR.clubReachIn(s, cup, id)) : l && kind !== 'titel' ? UI.leagueHash(l, y) : '';
     };
     var body = all.map(function (r) {
       var tds = used.map(function (c) {

@@ -15,8 +15,14 @@
     var w = d && d.documentElement && d.documentElement.clientWidth;
     return Math.max(300, Math.round(Math.min(1860, (w || 1888) / z - 40)) - 28);
   }
+  // Platz für das Diagramm, wenn die Karte oben am Bildschirm steht (ohne Kopfleiste, Kartenkopf und Legende)
+  function height() {
+    var d = globalThis.document, m = d && d.getElementById && d.getElementById('main'), z = m && globalThis.getComputedStyle && parseFloat(getComputedStyle(m).getPropertyValue('--z')) || 1;
+    var h = d && d.documentElement && d.documentElement.clientHeight;
+    return ((h || 1113) - 56) / z - 128;
+  }
   // zweiter Verein: bleibt beim Blättern zum nächsten Verein eingestellt
-  function vsOf(id) { var v = UI.opts.vs; return v && v !== id && FR.TEAMS[v] ? v : ''; }
+  function vsOf(id) { var v = FR.canon(UI.opts.vs); return v && v !== id && FR.TEAMS[v] ? v : ''; }
   function vsTools(id) {
     var v = vsOf(id);
     return '<div class="vs-tools"><span class="vs-key"><i style="background:' + color(0) + '"></i>' + UI.crest(id) + esc(FR.shortName(id)) + '</span>' +
@@ -74,59 +80,72 @@
   }
 
   // ---------- Platzierungen ----------
+  // Alle sechs Ebenen stehen immer da, jede mit jedem Platz. Links heißen sie wie in echt, rechts wie im Rechner.
+  var REAL = { 1: ['Bundesliga'], 2: ['2. Bundesliga'], 3: ['3. Liga', 'bis 2008 Regionalliga'], 4: ['Regionalliga', 'bis 2008 Oberliga'], 5: ['Oberliga', 'bis 2008 Verbandsliga'], 6: ['Verbandsliga', 'bis 2008 Landesliga'] };
+  var CALC = { 1: 'Bundesliga', 2: '2. Bundesliga', 3: '3. Bundesliga', 4: '4. Liga', 5: 'Regionalliga', 6: 'Amateurliga' };
+  // Liganamen im Diagramm kürzen, wenn sie sonst nicht passen (nie abschneiden)
+  var SHORT = [[/^NOFV-Oberliga/, 'OL'], [/Regionalliga/, 'RL'], [/Oberliga/, 'OL'], [/Verbandsliga/, 'VL'], [/Landesliga/, 'LL'], [/Amateurliga/, 'AL'], [/Bundesliga/, 'BL'], [/^(\S+)liga\b/, '$1l.'], [/Mecklenburg-Vorpommern/, 'MV'], [/Rheinland-Pfalz\/Saar/, 'RP/Saar'], [/Rheinland-Pfalz/, 'RP'],
+    [/Baden-Württemberg/, 'BW'], [/Schleswig-Holstein/, 'SH'], [/Sachsen-Anhalt/, 'ST'], [/Nordrhein-Westfalen/, 'NRW'], [/Niedersachsen/, 'NDS'], [/ \(in Staffeln\)/, ''], [/, (Staffel|Gruppe) /, ' '], [/ \(Gruppe (\d)\)/, ' $1'], [/ - Gruppe /, ' '], [/ Staffel /, ' ']];
+  function shorten(t) { SHORT.forEach(function (r) { t = t.replace(r[0], r[1]); }); return t; }
   UI.placeChart = function (id) {
     var vs = vsOf(id), ids = vs ? [id, vs] : [id], data = ids.map(seasonsOf);
-    var last = FR.current(FR.state).year, years = [], used = {}, maxN = {};
+    var last = FR.current(FR.state).year, years = [], maxN = { 1: 18, 2: 18, 3: 20, 4: 18, 5: 16, 6: 16 }, levels = [1, 2, 3, 4, 5, 6];
     for (var y = FIRST; y <= last; y++) years.push(y);
-    data.forEach(function (d) { Object.keys(d).forEach(function (k) { var r = d[k]; used[r.level] = 1; maxN[r.level] = Math.max(maxN[r.level] || 0, r.n || 0, r.pl || 0); }); });
+    FR.LEAGUES.forEach(function (l) { maxN[l.level] = Math.max(maxN[l.level] || 0, l.size); });
+    data.forEach(function (d) { Object.keys(d).forEach(function (k) { var r = d[k]; maxN[r.level] = Math.max(maxN[r.level] || 0, r.n || 0, r.pl || 0); if (levels.indexOf(r.level) < 0) levels.push(r.level); }); });
     // nur Amateurliga (keine Ligaspiele): nichts zu zeichnen
     if (!data.some(function (d) { return Object.keys(d).some(function (k) { return d[k].n; }); })) return '';
-    var lv = Object.keys(used).map(Number), lo = Math.min.apply(null, lv), hi = Math.max.apply(null, lv), levels = [];
-    for (var l = lo; l <= hi; l++) levels.push(l);
-    var pl = 74, pr = 34, top = 24, foot = 26, STRIP = 20, PAD = 13;
-    var minW = pl + pr + years.length * 30, W = Math.max(width(), minW), cw = (W - pl - pr) / years.length;
-    // Höhe je Ebene; die Amateurligen haben keine Plätze und bekommen nur einen schmalen Streifen
-    var full = levels.filter(function (l) { return maxN[l] || l < hi; }).length, BH = [0, 250, 190, 160, 136, 114, 100][full] || 90, SLIM = 58, at = {}, H = top;
-    levels.forEach(function (l) { at[l] = [H, maxN[l] || l < hi ? BH : SLIM]; H += at[l][1]; });
-    H += foot;
+    levels.sort(function (a, b) { return a - b; });
+    var calc = years.indexOf(FR.state.seasons[0].year);
+    var pl = 168, pr = 122, top = 22, foot = 22, CH = 5.3, LINE = 10;
+    var minW = pl + pr + years.length * 24, W = Math.max(width(), minW), cw = (W - pl - pr) / years.length;
     var x = function (i) { return pl + (i + 0.5) * cw; };
-    var bandY = function (lvl) { return at[lvl][0]; };
-    var py = function (r) {
-      var y0 = bandY(r.level) + STRIP + PAD, h = at[r.level][1] - STRIP - 2 * PAD, n = Math.max(2, maxN[r.level] || 18);
-      return r.pl ? y0 + (r.pl - 1) * h / (n - 1) : y0 + h / 2;
-    };
+    // Liganame am Beginn jeder Zugehörigkeit: ausgeschrieben, sonst in die zweite Zeile, sonst abgekürzt
+    var names = [], two = {}, end = {};
+    var before = null;
+    years.forEach(function (yr, i) {
+      var r = data[0][yr];
+      if (!r) return;
+      if (!before || before.liga !== r.liga || before.level !== r.level) names.push({ i: i, l: r.level, t: r.liga });
+      before = r;
+    });
+    names.forEach(function (n) {
+      var from = x(n.i) - Math.min(8, cw / 2), e = end[n.l] = end[n.l] || [0, 0], put = function (t, row) {
+        var w = t.length * CH, at = Math.min(from, W - pr - 4 - w);
+        if (at < e[row] + 6 || at < pl) return false;
+        n.x = at; n.row = row; n.s = t; e[row] = at + w; if (row) two[n.l] = 1;
+        return true;
+      };
+      var k = shorten(n.t);
+      if (!put(n.t, 0) && !put(n.t, 1) && !put(k, 0) && !put(k, 1) && !put(k.split(' ')[0], 0)) put(k.split(' ')[0], 1);
+    });
+    // Zeilenhöhe so, dass das ganze Diagramm auf den Bildschirm passt
+    var rowsAll = 0, fix = top + foot;
+    levels.forEach(function (l) { rowsAll += maxN[l] - 1; fix += (two[l] ? 2 : 1) * LINE + 20; });
+    var ROW = Math.max(5, Math.min(7, (height() - fix) / rowsAll)), at = {}, H = top;
+    levels.forEach(function (l) { var strip = (two[l] ? 2 : 1) * LINE + 11; at[l] = [H, strip + (maxN[l] - 1) * ROW + 9, strip]; H += at[l][1]; });
+    H += foot;
+    var py = function (r) { return at[r.level][0] + at[r.level][2] + ((r.pl || (maxN[r.level] + 1) / 2) - 1) * ROW; };
     var svg = '';
     levels.forEach(function (lvl, i) {
-      var y0 = bandY(lvl), n = maxN[lvl] || 0;
-      svg += '<rect class="vl-band' + (i % 2 ? ' alt' : '') + '" x="' + pl + '" y="' + y0 + '" width="' + (W - pl - pr) + '" height="' + (at[lvl][1] - 2) + '"/>' +
-        '<text class="vl-lvl" x="8" y="' + (y0 + 15) + '">Ebene ' + lvl + '</text>';
-      (n ? [1, 5, 10, 15, 20].concat(n) : []).filter(function (p, k, a) { return p <= n && a.indexOf(p) === k && (p === n || n - p > 2); }).forEach(function (p) {
-        var yy = py({ level: lvl, pl: p });
-        svg += '<line class="vl-grid" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy + '" y2="' + yy + '"/><text x="' + (pl - 8) + '" y="' + (yy + 4) + '" text-anchor="end">' + p + '</text><text x="' + (W - pr + 8) + '" y="' + (yy + 4) + '">' + p + '</text>';
-      });
+      var y0 = at[lvl][0], h = at[lvl][1], n = maxN[lvl], real = REAL[lvl] || ['Ebene ' + lvl], mid = y0 + h / 2, xe = lvl === FR.AMATEUR_LEVEL && calc >= 0 ? x(calc) - cw / 2 : W - pr, d = '';
+      svg += '<rect class="vl-band' + (i % 2 ? ' alt' : '') + '" x="' + pl + '" y="' + y0 + '" width="' + (W - pl - pr) + '" height="' + (h - 2) + '"/>' +
+        '<text class="vl-lvl" x="4" y="' + (mid + (real[1] ? -1 : 4)) + '">' + real[0] + '</text>' + (real[1] ? '<text class="vl-sub" x="4" y="' + (mid + 11) + '">' + real[1] + '</text>' : '') +
+        '<text class="vl-lvl" x="' + (W - 4) + '" y="' + (mid + 4) + '" text-anchor="end">' + (CALC[lvl] || '') + '</text>';
+      // jeder Platz eine Linie; die Zahlen stehen abwechselnd in zwei Spalten, damit sie groß genug bleiben
+      for (var p = 1; p <= n; p++) {
+        var yy = py({ level: lvl, pl: p }), o = p % 2 ? 6 : 21;
+        d += 'M' + pl + ' ' + yy.toFixed(1) + 'H' + xe.toFixed(1);
+        svg += '<text class="vl-pl" x="' + (pl - o) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end">' + p + '</text>';
+        if (xe === W - pr) svg += '<text class="vl-pl" x="' + (W - pr + o) + '" y="' + (yy + 3).toFixed(1) + '">' + p + '</text>';
+      }
+      svg += '<path class="vl-grid" d="' + d + '"/>';
     });
-    svg += eras(years, x, cw, W - pr, H - foot);
+    svg += eras(years, x, cw, W - pr, H - foot) + '<path class="vl-years" d="' + years.map(function (yr, i) { return i ? 'M' + (x(i) - cw / 2).toFixed(1) + ' ' + top + 'V' + (H - foot) : ''; }).join('') + '"/>';
     // Ligareform 2008: die 3. Liga kam dazu, alles darunter rutschte eine Ebene tiefer
-    if (data.some(function (d) { return d[2007] && d[2008] && d[2007].real && d[2008].real && d[2008].level >= 4; }) && years.indexOf(2008) > 0) {
-      var rx = x(years.indexOf(2008)) - cw / 2;
-      svg += '<line class="vl-reform" x1="' + rx + '" x2="' + rx + '" y1="' + top + '" y2="' + (H - foot) + '"/><text class="vl-reformtext" x="' + (rx + 5) + '" y="14">2008: neue 3. Liga</text>';
-    }
-    // Liganame am Beginn jeder Zugehörigkeit, gekürzt auf den Platz bis zum nächsten Namen derselben Ebene
-    var names = [];
-    years.forEach(function (yr, i) {
-      var r = data[0][yr], b = data[0][yr - 1];
-      if (r && (!b || b.liga !== r.liga || b.level !== r.level)) names.push({ i: i, l: r.level, t: r.liga });
-    });
-    var text = '', end = {}, CH = 6.4;
-    names.forEach(function (n, k) {
-      var nx = names.slice(k + 1).filter(function (m) { return m.l === n.l; })[0], off = Math.min(11, cw / 2);
-      var x0 = x(n.i) - off, room = (nx ? x(nx.i) - off : W - pr) - x0 - 8, t = n.t;
-      // am rechten Rand zu wenig Platz: Name endet am Rand, wenn links davon frei ist
-      if (!nx && t.length * CH > room) { var back = W - pr - 6 - t.length * CH; if (back > (end[n.l] || pl) + 8) { x0 = back; room = t.length * CH + 1; } }
-      var fit = Math.floor(room / CH);
-      if (t.length > fit) t = fit >= 6 ? t.slice(0, fit - 1).trim() + '…' : '';
-      if (t) { text += '<text class="vl-name" x="' + x0 + '" y="' + (bandY(n.l) + 15) + '">' + esc(t) + '</text>'; end[n.l] = x0 + t.length * CH; }
-    });
+    var rx = x(years.indexOf(2008)) - cw / 2;
+    svg += '<line class="vl-reform" x1="' + rx + '" x2="' + rx + '" y1="' + top + '" y2="' + (H - foot) + '"/><text class="vl-reformtext" x="' + (rx + 5) + '" y="14">2008: neue 3. Liga</text>';
+    var text = names.map(function (n) { return n.s ? '<text class="vl-name" x="' + n.x.toFixed(1) + '" y="' + (at[n.l][0] + LINE + n.row * LINE) + '">' + esc(n.s) + '</text>' : ''; }).join('');
     // Linien: durchgezogen von Saison zu Saison, gestrichelt über Jahre ohne Daten
     var line = function (d, c, k) {
       var prev = null, s = '';
@@ -138,13 +157,13 @@
       });
       return '<g class="vl-line' + (k ? ' two' : '') + '">' + s + '</g>';
     };
-    var c0 = color(0), R = cw >= 28 ? 11 : 9;
-    if (vs) svg += line(data[1], color(1), 1) + '<g class="vl-dots">' + years.map(function (yr, i) { var r = data[1][yr]; return r ? '<circle cx="' + x(i) + '" cy="' + py(r) + '" r="5" fill="' + color(1) + '"/>' : ''; }).join('') + '</g>';
+    var c0 = color(0), R = 8.5;
+    if (vs) svg += line(data[1], color(1), 1) + '<g class="vl-dots">' + years.map(function (yr, i) { var r = data[1][yr]; return r ? '<circle cx="' + x(i) + '" cy="' + py(r) + '" r="4" fill="' + color(1) + '"/>' : ''; }).join('') + '</g>';
     svg += line(data[0], c0, 0) + text + '<g class="vl-nodes">' + years.map(function (yr, i) {
       var r = data[0][yr];
       if (!r) return '';
-      return '<g class="nd' + (r.move ? ' ' + r.move : '') + (r.live ? ' live' : '') + '"><circle cx="' + x(i) + '" cy="' + py(r) + '" r="' + R + '"' + (r.move ? '' : ' stroke="' + c0 + '"') + '/><text x="' + x(i) + '" y="' + (py(r) + 4) + '" text-anchor="middle">' + (r.pl || '–') + '</text></g>';
-    }).join('') + '</g>' + yearAxis(years, x, cw, H - 8);
+      return '<g class="nd' + (r.move ? ' ' + r.move : '') + (r.live ? ' live' : '') + '"><circle cx="' + x(i) + '" cy="' + py(r) + '" r="' + R + '"' + (r.move ? '' : ' stroke="' + c0 + '"') + '/><text x="' + x(i) + '" y="' + (py(r) + 3.3) + '" text-anchor="middle">' + (r.pl || '–') + '</text></g>';
+    }).join('') + '</g>' + years.map(function (yr, i) { return '<text class="vl-yr" x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle"' + (cw < 34 ? ' style="font-size:' + Math.max(7.5, cw / 3.3).toFixed(1) + 'px"' : '') + '>' + short(yr) + '</text>'; }).join('');
     var nice = function (r) {
       if (!r) return ['–', 'keine Daten'];
       var t = r.liga + ' (' + r.level + ')';
@@ -156,7 +175,7 @@
     var has = function (m) { return years.some(function (yr) { return data[0][yr] && data[0][yr].move === m; }); };
     var legend = [['champ', 'Deutscher Meister'], ['up', 'Aufstieg'], ['down', 'Abstieg']].filter(function (q) { return has(q[0]); }).map(function (q) { return '<span class="vk ' + q[0] + '">' + q[1] + '</span>'; }).join('');
     var gaps = data.some(function (d) { var ys = Object.keys(d).map(Number); return ys.length && years.some(function (yr) { return !d[yr] && yr > Math.min.apply(null, ys); }); });
-    return '<div class="card vl-card"><div class="card-head"><h2>Verlauf der Platzierungen</h2><span class="note">jede Saison seit 2000/01, alle Ligen übereinander</span><span class="grow"></span>' + vsTools(id) + '</div>' +
+    return '<div class="card vl-card vl-places"><div class="card-head"><h2>Verlauf der Platzierungen</h2><span class="note">jede Saison seit 2000/01, jede Liga, jeder Platz</span><span class="grow"></span>' + vsTools(id) + '</div>' +
       (Object.keys(data[0]).length || vs ? '<div class="card-body">' + frame('platz', W, H, minW, svg, 'Verlauf der Platzierungen von ' + FR.nameOf(id) + (vs ? ' und ' + FR.nameOf(vs) : '') + '. Alle Werte stehen auch in der Saisonhistorie darunter.') +
       '<div class="vl-legend">' + legend + (gaps ? '<span class="vk gap">keine Daten</span>' : '') + '<span class="note">Die Zahl ist der Platz. Mit der Maus über eine Saison fahren zeigt Liga und Platz genau.</span></div></div>' : '<div class="empty">Noch keine Saison.</div>') + '</div>';
   };

@@ -135,8 +135,8 @@ console.log('JSON-Größe je Saison ca.', Math.round(JSON.stringify(st).length /
 // Echte Ligahistorie: kein Verein zweimal im Jahr, Platz passt zur Liga, jede Liga eine Ebene, kein Platz doppelt vergeben
 {
   const H = window.FR_HIST, T = {};
-  // bekannte Fälle ohne zweite Quelle; SG HD-Kirchheim und SGK Heidelberg sind derselbe Verein
-  const KNOWN = ['t2002+t723', 't1415+t232', 't1709+t833', 't1944+t716'];
+  // bekannte Fälle ohne zweite Quelle
+  const KNOWN = ['t1415+t232', 't1709+t833', 't1944+t716'];
   Object.keys(H.rows).forEach(id => {
     const ys = {};
     H.rows[id].forEach(r => {

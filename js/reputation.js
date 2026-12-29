@@ -10,7 +10,7 @@
   var memo = {}, seasonMemo = {};
   FR.version = 0;
   FR.invalidate = function () {
-    if (FR.state !== permState) { permState = FR.state; FR.permGen++; perm = {}; }
+    if (FR.state !== permState) { permState = FR.state; FR.permGen++; perm = {}; FR.refreshTeams(); }
     FR.version++; memo = {}; seasonMemo = {}; if (FR.statsReset) FR.statsReset();
   };
   // Dauerhafter Zwischenspeicher für abgeschlossene Saisons. Die ändern sich nicht mehr, deshalb gilt er,
@@ -104,7 +104,7 @@
   }
   function buildLines(season) {
     var out = {}, y = season.year;
-    var push = function (id, line) { line.year = y; (out[id] || (out[id] = [])).push(line); };
+    var push = function (id, line) { id = FR.canon(id); line.year = y; (out[id] || (out[id] = [])).push(line); };
     // Zonen aus den tatsächlichen Wechseln (Relegationssieger zählt als Aufsteiger)
     var ups = {}, downs = {};
     FR.transitionPlan(season).moves.forEach(function (m) {
@@ -332,7 +332,7 @@
   };
   function seasonTagsRaw(season, prev) {
     return (function () {
-      var out = {}, add = function (id, t) { if (id && FR.TEAMS[id]) (out[id] || (out[id] = [])).push(t); };
+      var out = {}, add = function (id, t) { id = id && FR.canonIn(season, id); if (id && FR.TEAMS[id] && (out[id] || []).indexOf(t) < 0) (out[id] || (out[id] = [])).push(t); };
       if (prev) {
         var tab = FR.table(prev, 'BL'), places = {}, cup = prev.cups.dfb && FR.cupChampion(prev.cups.dfb);
         add(tab[0].id, 'M'); add(cup, 'P');
