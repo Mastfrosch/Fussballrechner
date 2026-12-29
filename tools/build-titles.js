@@ -9,7 +9,8 @@ global.window = {};
 require(path.join(root, 'data.js'));
 const TEAMS = window.FR_TEAMS;
 const LAND = require('./landespokal-real.js');
-const LANDFIN = require('./landesfinale-real.js');
+const { auswaerts: AUSW, ...LANDFIN } = require('./landesfinale-real.js');
+const gast = (key, y) => (' ' + AUSW[key] + ' ').includes(' ' + y + ' ');
 
 const norm = s => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[.\-\/']/g, ' ').replace(/\s+/g, ' ').trim();
@@ -226,11 +227,14 @@ const dfb = DFB.split('\n').map(l => {
   // Tschammerpokal 1935–1943: Wettbewerb je Kalenderjahr, deshalb nur das Jahr
   const row = [+y, +y <= 1943 ? y : lab(+y), w, resolve(w, miss), sc, s, resolve(s, miss)];
   if (/Amateure$/.test(s)) row.push(1); // Zweitvertretung: Wappen des Vereins, aber kein Titel
+  if (gast('DFB', y)) row[8] = 1; // Sieger war Gast
   return row;
 });
 const fdgb = FDGB.split('\n').map(l => {
   const [y, sn, w, s, sc] = l.split('|');
-  return [+y, sn, w, resolve(w, miss), sc, s, resolve(s, miss)];
+  const row = [+y, sn, w, resolve(w, miss), sc, s, resolve(s, miss)];
+  if (gast('FDGB', y)) row[8] = 1;
+  return row;
 });
 
 // Deutsche Meister vor der Bundesliga und Bundesliga-Meister aus der geprüften Titelliste des alten Rechners
@@ -263,7 +267,7 @@ Object.keys(land).forEach(id => land[id].sort((a, b) => b[1] - a[1]));
 
 // Endspiele der Landespokale (nur Länder, deren Pokal es in echt gibt), neueste zuerst:
 // [Jahr, Sieger, Id, Ergebnis, Finalgegner, Id, Kennung, Hinweis]; Kennung: 1 = Sieger Zweitvertretung, 2 = Gegner
-// Zweitvertretung, 4 = Niedersachsenpokal der Amateure. Ergebnis/Gegner leer = nicht bekannt.
+// Zweitvertretung, 4 = Niedersachsenpokal der Amateure, 8 = Sieger war Gast. Ergebnis immer aus Sicht des Siegers. Ergebnis/Gegner leer = nicht bekannt.
 const landfin = {}, finMiss = {};
 const side = (n, assoc) => {
   const two = /\((II)\)$/.test(n), full = n.replace(/\s*\(II\)$/, ''), base = two ? full.replace(/ (II|Amateure)$/, '') : full;
@@ -281,15 +285,15 @@ Object.keys(LANDFIN).forEach(assoc => {
     if (!f) return [+y, w.name, w.id, '', '', '', (w.two ? 1 : 0) + am, ''];
     if (f[0][0] === '!') return [+y, w.name, w.id, '', '', '', (w.two ? 1 : 0) + am, f[0].slice(1)];
     const l = side(f[0], assoc);
-    return [+y, w.name, w.id, f[1] === '?' ? '' : f[1], l.name, l.id, (w.two ? 1 : 0) + (l.two ? 2 : 0) + am, ''];
-  }).sort((a, b) => b[0] - a[0] || a[6] - b[6]);
+    return [+y, w.name, w.id, f[1] === '?' ? '' : f[1], l.name, l.id, (w.two ? 1 : 0) + (l.two ? 2 : 0) + am + (gast(assoc, key) ? 8 : 0), ''];
+  }).sort((a, b) => b[0] - a[0] || (a[6] & 4) - (b[6] & 4));
   if (Object.keys(fin).length) throw new Error(assoc + ' ohne Sieger: ' + Object.keys(fin).join(', '));
 });
 
 const out = '/* Automatisch erzeugt mit tools/build-titles.js – reale Endspiele und Titel.\n' +
-  '   dfb/fdgb: [Jahr des Endspiels, Spielzeit, Sieger, Id, Ergebnis, Finalgegner, Id, Zweitvertretung]\n' +
+  '   dfb/fdgb: [Jahr des Endspiels, Spielzeit, Sieger, Id, Ergebnis, Finalgegner, Id, Zweitvertretung, Sieger war Gast]\n' +
   '   meister: [Jahr, Spielzeit, Verein, Id, de|bl]   ddr: [Jahr, Spielzeit, Verein, Id]   land: {Id: [[Verband, Jahr des Endspiels]]}\n' +
-  '   landfin: {Land: [[Jahr, Sieger, Id, Ergebnis, Finalgegner, Id, Kennung (1 Sieger II, 2 Gegner II, 4 Amateurpokal), Hinweis]]} */\n' +
+  '   landfin: {Land: [[Jahr, Sieger, Id, Ergebnis, Finalgegner, Id, Kennung (1 Sieger II, 2 Gegner II, 4 Amateurpokal, 8 Sieger war Gast), Hinweis]]} */\n' +
   'window.FR_REAL = ' + JSON.stringify({ dfb, fdgb, meister, ddr, land, landfin }) + ';\n';
 fs.writeFileSync(path.join(root, 'js', 'titel.js'), out);
 

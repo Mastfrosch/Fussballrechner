@@ -887,9 +887,9 @@
       var years = Object.keys(by).map(Number).sort(function (a, b) { return b - a; });
       var fdgbFrom = R.fdgb[R.fdgb.length - 1][0], fdgbTo = R.fdgb[0][0];
       var lab = function (y) { return y <= 1943 ? String(y) : FR.seasonName(y - 1); }; // Tschammerpokal je Kalenderjahr
-      var half = function (f) { return '<td class="pair half">' + UI.realPairing(f[2], f[3], f[5], f[6], f[4]) + '</td>'; };
+      var half = function (f) { return '<td class="pair half">' + UI.realPairing(f[2], f[3], f[5], f[6], f[4], f[8]) + '</td>'; };
       var none = '<td class="muted pair half">nicht ausgetragen</td>';
-      var dfbRow = function (y) { var f = by[y].d; return full(lab(y), UI.realPairing(f[2], f[3], f[5], f[6], f[4])); };
+      var dfbRow = function (y) { var f = by[y].d; return full(lab(y), UI.realPairing(f[2], f[3], f[5], f[6], f[4], f[8])); };
       var newer = years.filter(function (y) { return y > fdgbTo; }), older = years.filter(function (y) { return y < fdgbFrom; });
       var both = years.filter(function (y) { return y >= fdgbFrom && y <= fdgbTo; });
       real = sec('DFB-Pokal ' + lab(newer[newer.length - 1]) + '–' + lab(newer[0])) + newer.map(dfbRow).join('') +
@@ -897,7 +897,7 @@
         '<tr class="sub"><th class="l">Saison</th><th class="c">DFB-Pokal</th><th class="l split">Spielzeit</th><th class="c">FDGB-Pokal (DDR)</th></tr>' +
         both.map(function (y) { var e = by[y]; return '<tr><td class="l">' + lab(y) + '</td>' + (e.d ? half(e.d) : none) + (e.f ? '<td class="l split">' + esc(e.f[1]) + '</td>' + half(e.f) : '<td class="split"></td>' + none) + '</tr>'; }).join('') +
         sec('Tschammerpokal ' + lab(older[older.length - 1]) + '–' + lab(older[0]) + ', Vorläufer des DFB-Pokals (vom DFB mitgezählt)') + older.map(dfbRow).join('');
-      note = 'Im Rechner steht das Endspiel, wie es gespielt wurde, der Sieger kräftig. Real seit 1935: links der Sieger, Ergebnis aus seiner Sicht, bei Elfmeterschießen nur dessen Tore. Vereine, die es im Rechner nicht gibt, stehen ohne Wappen da.';
+      note = 'Im Rechner steht das Endspiel, wie es gespielt wurde, der Sieger kräftig. Real seit 1935 ebenso: links das Heimteam, der Sieger kräftig. Vereine, die es im Rechner nicht gibt, stehen ohne Wappen da.';
       realNote = 'Real: DFB-Pokal und FDGB-Pokal';
     } else if (land && LAND_VERBAND[key]) {
       note = 'Den Landespokal ' + esc(key) + ' gibt es in echt nicht (dort die Verbandspokale ' + LAND_VERBAND[key].join(', ') + '), er zählt als eigener, neuer Titel. Nur im Rechner.';
@@ -907,10 +907,10 @@
         var gaps = list.some(function (f) { return !f[4] && !f[7]; });
         real = sec('Real: Endspiele ' + FR.seasonName(list[list.length - 1][0] - 1) + '–' + FR.seasonName(list[0][0] - 1)) +
           list.map(function (f) {
-            return full(FR.seasonName(f[0] - 1) + (f[6] & 4 ? ' <small class="muted">Amateure</small>' : ''), f[4] ? UI.realPairing(f[1], f[2], f[4], f[5], f[3] || '–:–') :
+            return full(FR.seasonName(f[0] - 1) + (f[6] & 4 ? ' <small class="muted">Amateure</small>' : ''), f[4] ? UI.realPairing(f[1], f[2], f[4], f[5], f[3] || '–:–', f[6] & 8) :
               '<span class="pairing"><span class="ph">' + UI.realClub(f[1], f[2]) + '</span><span class="pc"><b>–</b></span><span class="pa muted small">' + esc(f[7] || 'Finalgegner nicht bekannt') + '</span></span>');
           }).join('');
-        note = 'Real steht links der Sieger, das Ergebnis aus seiner Sicht.' + (gaps ? ' Von manchen Jahren ist nur der Sieger bekannt.' : '') + (key === 'Niedersachsen' ? ' Seit 2018/19 gibt es zwei Pokale: einen für 3. Liga und Regionalliga, einen für Amateure.' : '');
+        note = 'Das Endspiel, wie es gespielt wurde: links das Heimteam, der Sieger kräftig. Ist bei echten Endspielen nicht bekannt, wer Heimteam war, steht der Sieger links.' + (gaps ? ' Von manchen Jahren ist nur der Sieger bekannt.' : '') + (key === 'Niedersachsen' ? ' Seit 2018/19 gibt es zwei Pokale: einen für 3. Liga und Regionalliga, einen für Amateure.' : '');
         realNote = 'Real: Landespokalsieger';
       }
     }

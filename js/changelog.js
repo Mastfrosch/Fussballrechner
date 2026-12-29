@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-29', t: '01:16', titel: 'Endspiele mit Heim und Auswärts', punkte: [
+      'Siegerlisten: Echte Endspiele stehen mit Heim links und Gast rechts, das Ergebnis wie gespielt (DFB-Pokal, FDGB-Pokal, Landespokale)',
+      'Ist das Heimteam nicht bekannt (vor allem ältere Landespokale), steht der Sieger links',
+      'Mehr echte Endspiele: Niedersachsen ab 1996 und Schleswig-Holstein ab 1995 vollständig'
+    ] },
     { d: '2026-12-29', t: '01:09', titel: 'Verlierer ausgegraut', punkte: [
       'Siegerlisten: Bei den echten Endspielen ist der Verlierer jetzt genauso blass wie bei denen aus dem Rechner (DFB-Pokal, FDGB-Pokal, Landespokale)'
     ] },

@@ -1401,7 +1401,8 @@ html.bar-light .lk-bar { color: #000; }
 .sim-row b { display: block; font-size: calc(14.5px * var(--fs)); }
 .sim-row small { display: block; margin-top: 1px; font-size: calc(12.5px * var(--fs)); color: var(--mt-8f8f8f); }
 /* Endspiele: der Verlierer blasser, weil die Reihenfolge wie im Spiel ist */
-.pairing .lost .club-name { font-weight: 400; }
+.pairing .lost .club-name, .pairing .lost .club.noid .club-name { font-weight: 400; }
+.pairing .club.noid::before { content: ''; flex: 0 0 calc(26px * var(--wk)); }
 .pairing .lost > :first-child, .pairing .lost .club { opacity: .62; }
 /* Ewige Tabelle: wer gerade in der Liga spielt */
 .t.ewig-t th.now, .t.ewig-t td.now { width: 104px; }
