@@ -1,7 +1,7 @@
 // Oberflächentest ohne Browser: jede Seite als HTML erzeugen und auf Fehler prüfen.
 global.window = { scrollY: 0, scrollTo() {} };
 ['../data.js', '../koordinaten.js', '../dfb-2026.js', '../js/historie.js', '../js/titel.js', '../js/umrisse.js', '../js/start.js', '../js/farben.js', '../js/config.js', '../js/core.js', '../js/schedule.js',
-  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/store.js', '../js/ui-base.js', '../js/ui-sort.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/karte.js', '../js/ui-start.js', '../js/changelog.js', '../js/ui-menu.js'].forEach(f => require(f));
+  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/store.js', '../js/ui-base.js', '../js/ui-sort.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/ui-verlauf.js', '../js/karte.js', '../js/ui-start.js', '../js/changelog.js', '../js/ui-menu.js'].forEach(f => require(f));
 FR.save = function () {};
 FR.initTeams();
 const UI = FR.UI;
@@ -107,6 +107,19 @@ const ab = check(['abschluss']);
 if (!/Neue Saison 2027\/28 starten<\/button>/.test(ab) || /starten<\/button>/.test(ab) && /data-act="startNext" disabled/.test(ab)) fails.push('Start-Knopf nicht frei');
 FR.nextSeason(st);
 allPages('Saison 2 leer');
+// Liniendiagramme: mit zweitem Verein, Amateurverein ohne Plätze ohne Diagramm
+{
+  const byN = n => FR.TEAM_LIST.find(t => t.name === n).id, a = byN('TuS Koblenz'), b = byN('SV Waldhof Mannheim');
+  UI.opts.vs = b;
+  const h = UI.placeChart(a), r = UI.repChart(a, {});
+  if ((h.match(/class="vl-line/g) || []).length !== 2 || !/Oberliga Südwest/.test(h) || !/2008: neue 3\. Liga|Im Rechner/.test(h)) fails.push('Verlauf Platzierungen');
+  if ((r.match(/<polyline class="vl-rep"/g) || []).length !== 2) fails.push('Verlauf Ansehen');
+  if (/NaN|undefined|Infinity/.test(h + r)) fails.push('Verlauf: ungültige Zahl');
+  UI.opts.vs = '';
+  FR.TEAM_LIST.forEach((t, i) => { if (i % 7) return; const x = UI.placeChart(t.id) + UI.repChart(t.id, {}); if (/NaN|undefined|Infinity/.test(x)) fails.push('Verlauf ' + t.name); });
+  const k = UI.clubPlaces(a)[2007];
+  if (!k || k.pl !== 10 || k.move) fails.push('Koblenz 2007/08: ' + JSON.stringify(k));
+}
 FR.simSeason(FR.current(st)); FR.autoPicks(FR.current(st)); FR.nextSeason(st);
 FR.simSeason(FR.current(st));
 allPages('Saison 3 fertig');

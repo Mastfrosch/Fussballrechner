@@ -173,7 +173,8 @@
     var byLevel = {};
     real.forEach(function (r) { byLevel[r.level] = (byLevel[r.level] || 0) + 1; });
     var realMember = Object.keys(byLevel).sort().map(function (k) { return '<tr class="real"><td class="l">Ligahöhe ' + k + ' <span class="comp-tag">real</span></td><td class="num"><b>' + byLevel[k] + '</b> ' + (byLevel[k] === 1 ? 'Saison' : 'Saisons') + '</td></tr>'; }).join('');
-    return '<div class="grid cols-2"><div class="card"><div class="card-head"><h2>Saisonhistorie</h2><span class="note">In Klammern die Ligahöhe: real bis 2007/08 war die Regionalliga die 3. Liga, danach die 3. Liga Ebene 3, die Regionalliga Ebene 4.</span></div><div class="card-body flush">' + table + '</div></div>' +
+    var chart = UI.placeChart(id);
+    return chart + '<div class="grid cols-2"' + (chart ? ' style="margin-top:16px"' : '') + '><div class="card"><div class="card-head"><h2>Saisonhistorie</h2><span class="note">In Klammern die Ligahöhe: real bis 2007/08 war die Regionalliga die 3. Liga, danach die 3. Liga Ebene 3, die Regionalliga Ebene 4.</span></div><div class="card-body flush">' + table + '</div></div>' +
       '<div class="grid" style="align-content:start"><div class="card"><div class="card-head"><h2>Platzierungen</h2><span class="note">im Rechner</span></div><div class="card-body flush"><table class="t"><tbody>' + placings + '</tbody></table></div></div>' +
       '<div class="card"><div class="card-head"><h2>Ligazugehörigkeit</h2></div><div class="card-body flush"><table class="t"><tbody>' + member + realMember + '</tbody></table></div><p class="note" style="padding:0 14px 8px">Die Amateurligen (je Bundesland eine) sind das Sammelbecken unter den Regionalligen und haben keine Ligaspiele.</p></div></div></div>';
   };
@@ -382,20 +383,10 @@
     var season = FR.current(FR.state);
     var lines = FR.ansehenLines(id, season.year);
     var total = lines.reduce(function (s, l) { return s + l.val; }, 0);
-    // Ansehen zu Beginn jeder Saison: real ab 2001/02 (aus den Vorjahren), dann im Rechner
-    var hist = [];
-    for (var y = 2001; y < FR.state.seasons[0].year; y++) hist.push({ name: FR.seasonName(y), short: String(y).slice(2), v: FR.ansehenOf(id, y), real: true });
-    var series = FR.ansehenSeries(id, FR.state.seasons.map(function (s) { return s.year; }));
-    FR.state.seasons.forEach(function (s, i) { hist.push({ name: s.name, short: String(s.year).slice(2), v: series[i] }); });
     // Laufende Saison, Stand jetzt: eigene Zeile oben in der Tabelle und das Ansehen, das daraus zur nächsten Saison würde
     var prog = FR.progress(season), started = season.status === 'closed' || prog.leagues > 0 || prog.cups.played > 0;
     var ahead = started ? FR.ansehenPreview(season) : null, next = ahead ? ahead[id] || 0 : null, nextName = FR.seasonName(season.year + 1);
     var liveLines = started ? FR.ansehenPreviewLines(id, season).filter(function (l) { return !l.real && l.year === season.year; }) : [];
-    if (started) hist.push({ name: nextName + ', Stand jetzt', short: String(season.year + 1).slice(2), v: next, live: true });
-    var max = Math.max.apply(null, hist.map(function (h) { return h.v; }).concat([1]));
-    var bars = '<div class="rep-bars">' + hist.map(function (h) {
-      return '<div title="' + h.name + ': ' + FR.fmt(h.v) + (h.real ? ' (real)' : '') + '"><i class="' + (h.real ? 'real' : h.live ? 'live' : '') + '" style="height:' + Math.max(2, 150 * h.v / max) + 'px"></i><span>' + h.short + '</span></div>';
-    }).join('') + '</div><p class="note" style="padding:0 14px">Grau: Ansehen zu Beginn der realen Saisons, orange: im Rechner' + (started ? ', gestreift: Ausblick auf ' + nextName + ', Stand jetzt' : '') + '.</p>';
     // Eine Zeile je Saison, oben die Bereiche: Liga, Europapokal, DFB-Pokal, Landespokal, Titel
     var COLS = [['liga', 'Liga'], ['euro', 'Europapokal'], ['dfb', 'DFB-Pokal'], ['dfl', 'DFL-Pokal'], ['land', 'Landespokal'], ['titel', 'Titel']];
     var short = function (l) {
@@ -485,9 +476,9 @@
       '<div class="rep-split">' + segs.map(function (c) { var v = byKind[c[0]]; return '<i style="width:' + pct(v) + '%;background:' + C[c[0]] + '" title="' + c[1] + ': ' + FR.fmt(v) + ' (' + pct(v).toLocaleString('de-DE') + ' %)">' + (pct(v) >= 7 ? '<span>' + c[1] + '</span>' : '') + '</i>'; }).join('') + '</div>' +
       '<div class="rep-legend">' + segs.map(function (c) { var v = byKind[c[0]]; return '<span><i style="background:' + C[c[0]] + '"></i>' + c[1] + ' <b>' + FR.fmt(v) + '</b> <span class="muted">' + pct(v).toLocaleString('de-DE') + ' %</span></span>'; }).join('') + '</div>' +
       (total ? '<p class="note">' + (realSum > 0 ? 'Davon aus echten Saisons ' + FR.fmt(realSum) + ' (' + pct(realSum).toLocaleString('de-DE') + ' %), aus dem Rechner ' + FR.fmt(total - realSum) + '. ' : '') + 'Neuere Saisons zählen mehr (Gewicht).</p>' : '') + ahead_() + '</div></div>';
-    return split + '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Zusammensetzung je Saison</h2><span class="grow"></span>' + (live ? '<span class="note">ohne die laufende Saison</span>' : '') + '<b>' + FR.fmt(total) + '</b></div><div class="card-body flush scroll-y rep-comp"><table class="t"><thead>' + head + '</thead><tbody>' +
+    return split + UI.repChart(id, { ahead: ahead }) + '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Zusammensetzung je Saison</h2><span class="grow"></span>' + (live ? '<span class="note">ohne die laufende Saison</span>' : '') + '<b>' + FR.fmt(total) + '</b></div><div class="card-body flush scroll-y rep-comp"><table class="t"><thead>' + head + '</thead><tbody>' +
         body + '</tbody></table></div></div>' +
-      '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Ansehen zu Saisonbeginn</h2></div>' + bars + '<p class="note" style="padding:0 14px 10px">Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, die Runden in DFB-Pokal, DFL-Pokal und Landespokal (ab der 2. Runde) und Titel. Am Landespokal nehmen nur Vereine ab der 3. Bundesliga abwärts teil. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga und DFB-Pokal-Endspiele den Grundwert 0,25. Titel verblassen langsamer und behalten 0,4. Real zählen die Ligahistorie ab 2000/01, alle Deutschen Meister und DDR-Meister, DFB- und FDGB-Pokal-Endspiele und Landespokalsiege. Eine Saison zählt erst, wenn die nächste gestartet ist.</p>' + '</div>';
+      '<div class="card" style="margin-top:16px"><div class="card-head"><h2>So entsteht das Ansehen</h2></div><p class="note" style="padding:12px 14px 10px">Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, die Runden in DFB-Pokal, DFL-Pokal und Landespokal (ab der 2. Runde) und Titel. Am Landespokal nehmen nur Vereine ab der 3. Bundesliga abwärts teil. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga und DFB-Pokal-Endspiele den Grundwert 0,25. Titel verblassen langsamer und behalten 0,4. Real zählen die Ligahistorie ab 2000/01, alle Deutschen Meister und DDR-Meister, DFB- und FDGB-Pokal-Endspiele und Landespokalsiege. Eine Saison zählt erst, wenn die nächste gestartet ist.</p>' + '</div>';
   };
 
   // ---------- Archiv ----------

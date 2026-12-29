@@ -3,6 +3,13 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-29', t: '17:11', titel: 'Liniendiagramme und geprüfte Historien', punkte: [
+      'Vereinsinfo, Übersicht: Verlauf der Platzierungen als Liniendiagramm, alle Ligen übereinander, jede Saison seit 2000/01',
+      'Vereinsinfo, Ansehen: Liniendiagramm statt der Balken, mit Rang und Veränderung je Saison',
+      'In beide Diagramme lässt sich ein zweiter Verein zum Vergleichen legen; ein Klick auf eine Saison im Rechner öffnet die Tabelle',
+      'Echte Ligahistorie mit einer zweiten Quelle abgeglichen: über 100 Plätze berichtigt, 361 fehlende Saisons ergänzt, Liganamen vereinheitlicht',
+      'Dadurch ändert sich das Ansehen mancher Vereine leicht, vor allem in den unteren Ligen'
+    ] },
     { d: '2026-12-29', t: '07:13', titel: 'Landespokale: neue Regeln schon in dieser Saison', punkte: [
       'Die laufende Saison ist umgestellt: höchstens 64 Vereine, 16 davon gelost, keine Vorrunde',
       'Schon ausgeloste Landespokale ohne Ergebnis bitte neu auslosen; Pokale mit Ergebnissen bleiben, wie sie sind'

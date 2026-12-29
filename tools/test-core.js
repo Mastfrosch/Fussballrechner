@@ -132,4 +132,30 @@ console.log('JSON-Größe je Saison ca.', Math.round(JSON.stringify(st).length /
   if (!FR.nextSeason(st2) || FR.table(s, 'BL')[0].id !== first) fails.push('Saisonwechsel mit Entscheidungsspiel');
   FR.state = keep; FR.invalidateAll();
 });
+// Echte Ligahistorie: kein Verein zweimal im Jahr, Platz passt zur Liga, jede Liga eine Ebene, kein Platz doppelt vergeben
+{
+  const H = window.FR_HIST, T = {};
+  // bekannte Fälle ohne zweite Quelle; SG HD-Kirchheim und SGK Heidelberg sind derselbe Verein
+  const KNOWN = ['t2002+t723', 't1415+t232', 't1709+t833', 't1944+t716'];
+  Object.keys(H.rows).forEach(id => {
+    const ys = {};
+    H.rows[id].forEach(r => {
+      if (ys[r[0]]) fails.push('Historie doppeltes Jahr ' + id + ' ' + r[0]);
+      ys[r[0]] = 1;
+      if (!H.ligas[r[4]] || !(r[2] >= 1 && r[2] <= r[3]) || r[1] < 1 || r[1] > 7) fails.push('Historie ' + id + ' ' + r);
+      const k = r[0] + '|' + H.ligas[r[4]];
+      (T[k] = T[k] || []).push([id].concat(r));
+    });
+  });
+  Object.keys(T).forEach(k => {
+    const by = {};
+    if (T[k].some(x => x[2] !== T[k][0][2])) fails.push('Historie ' + k + ' auf zwei Ebenen');
+    T[k].forEach(x => (by[x[3]] = by[x[3]] || []).push(x[0]));
+    if (!/in Staffeln/.test(k)) Object.keys(by).forEach(p => { if (by[p].length > 1 && KNOWN.indexOf(by[p].sort().join('+')) < 0) fails.push('Historie ' + k + ' Platz ' + p + ' doppelt: ' + by[p].join(', ')); });
+  });
+  for (let y = 2000; y <= 2025; y++) {
+    const n = (T[y + '|Bundesliga'] || []).length, z = (T[y + '|2. Bundesliga'] || []).length;
+    if (n < 17 || z < 17) fails.push('Historie ' + y + ': Bundesliga ' + n + ', 2. Bundesliga ' + z); // RB Leipzig gibt es im Rechner nicht
+  }
+}
 console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 30).join('\n') : 'Alle Prüfungen bestanden.');

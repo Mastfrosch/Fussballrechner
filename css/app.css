@@ -324,10 +324,6 @@ span.koflag { cursor: default; }
 .t tr.real td { background: var(--b-f6f7f9); color: var(--p-4b5869_f6f7f9); }
 .t tr.real td small { font-size: calc(11px * var(--fs)); }
 .lvl { color: var(--mute); font-weight: 600; font-size: calc(12px * var(--fs)); }
-.rep-bars { display: flex; align-items: flex-end; gap: 3px; height: 190px; padding: 12px 14px 0; }
-.rep-bars > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: calc(10px * var(--fs)); color: var(--mute); }
-.rep-bars i { display: block; width: 100%; background: var(--accent); border-radius: calc(3px * var(--rk)) calc(3px * var(--rk)) 0 0; }
-.rep-bars i.real { background: #9aa8b8; }
 
 /* Reale Historie: DFB-/FDGB-Pokal-Endspiele, Meister */
 .scroll-x { overflow-x: auto; }
@@ -1382,7 +1378,6 @@ html.bar-light .lk-bar { color: #000; }
 .rep-next > b { font-size: calc(18px * var(--fs)); font-variant-numeric: tabular-nums; }
 .rep-next > span:first-child { font-weight: 700; }
 .rep-next .note { margin: 0 0 0 auto; color: inherit; }
-.rep-bars i.live { background: repeating-linear-gradient(135deg, var(--accent) 0 4px, transparent 4px 8px); box-shadow: inset 0 0 0 1px var(--accent); }
 /* Relegation: unter dem Rückspiel zwei Zeilen (Hinspiel, Gesamt) */
 .game .km { white-space: pre-line; text-align: center; }
 /* DFB-Pokal, Qualifikation: Weg klein unter dem Namen, beim Finalisten daneben der Sieger, Liga rechts */
@@ -1452,6 +1447,59 @@ select option, select optgroup, #top select option { background-color: var(--car
 .cup-rec .rec-t td.num { width: 76px; }
 @media (max-width: 1250px) { .grid.cup-rec { grid-template-columns: minmax(0, 1fr); } }
 .season-nav { display: flex; align-items: center; gap: 4px; }
+/* Liniendiagramme der Vereinsinfo: Platzierungen und Ansehen */
+.vl-card .card-body { padding: 12px 14px 10px; }
+.vs-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.vs-key { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.vs-key > i { width: 18px; height: 4px; border-radius: calc(2px * var(--rk)); }
+.vs-x { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mute); font-size: calc(17px * var(--fs)); line-height: 1; }
+.vs-x:hover { background: var(--soft); color: var(--p-red_f6f8fb); }
+.vs-find { position: relative; }
+.vs-find .field { width: 230px; }
+.vs-hits { position: absolute; right: 0; top: 36px; z-index: 12; min-width: 100%; width: max-content; max-width: 340px; background: var(--card); border-radius: var(--r); box-shadow: 0 6px 24px rgba(15, 30, 50, .28); overflow: hidden; }
+.vs-hits button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 12px; border: 0; background: none; text-align: left; font-weight: 700; }
+.vs-hits button:hover, .vs-hits button:focus { background: var(--soft); }
+.vs-hits em { display: block; padding: 8px 12px; color: var(--mute); font-style: normal; }
+.vlf { position: relative; border-radius: var(--r); }
+.vlf:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vlf.can-go { cursor: pointer; }
+.vlf-scroll { overflow-x: auto; overflow-y: hidden; direction: rtl; }
+.chart.vl { height: auto; direction: ltr; }
+.chart.vl text { font-variant-numeric: tabular-nums; }
+.vl-band { fill: var(--soft); } .vl-band.alt { fill: var(--b-e9eef5); }
+.vl-era { fill: var(--accent); opacity: .07; }
+.vl-eraline { stroke: var(--accent); stroke-width: 1; opacity: .6; }
+.chart .vl-eratext { font-weight: 700; }
+.vl-reform { stroke: var(--mute); stroke-width: 1; stroke-dasharray: 3 4; opacity: .7; }
+.vl-grid { stroke: var(--line); stroke-width: 1; } .vl-grid.base { stroke: var(--l-aab4bf); }
+.chart .vl-lvl { font-weight: 700; font-size: calc(12px * var(--fs)); fill: var(--ink); }
+.chart .vl-name { font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.vl-line line { stroke-width: 3; stroke-linecap: round; } .vl-line.two line { stroke-width: 2.5; }
+.vl-line .gap { stroke-width: 2; stroke-dasharray: 2 6; opacity: .7; }
+.vl-dots circle { stroke: var(--card); stroke-width: 2; }
+.vl-dots circle.live { fill: var(--card); }
+.vl-nodes circle { fill: var(--card); stroke-width: 2.5; }
+.chart .vl-nodes text { font-weight: 700; fill: var(--ink); }
+.vl-nodes .live circle { stroke-dasharray: 4 3; }
+.vl-nodes .up circle { fill: var(--green); stroke: var(--card); } .vl-nodes .down circle { fill: var(--red); stroke: var(--card); } .vl-nodes .champ circle { fill: var(--z-champ); stroke: var(--card); }
+.chart .vl-nodes :is(.up, .down) text { fill: #fff; } .chart .vl-nodes .champ text { fill: var(--t-142030); }
+.vl-rep { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; } .vl-rep.live { stroke-dasharray: 5 6; }
+.chart .vl-end { font-weight: 700; font-size: calc(13px * var(--fs)); fill: var(--ink); }
+.vl-cross { display: none; stroke: var(--ink); stroke-width: 1; opacity: .45; pointer-events: none; }
+.vlf-tip { position: absolute; top: 28px; z-index: 11; width: max-content; max-width: min(340px, 90%); padding: 9px 12px; background: var(--card); color: var(--ink); border-radius: var(--r); box-shadow: 0 4px 18px rgba(15, 30, 50, .28); pointer-events: none; }
+.vt-h { display: block; margin-bottom: 4px; color: var(--mute); }
+.vt-r { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; }
+.vt-r > i { align-self: center; flex: none; width: 12px; height: 4px; border-radius: calc(2px * var(--rk)); }
+.vt-r > b { font-size: calc(16px * var(--fs)); min-width: 26px; text-align: right; }
+.vt-r u { display: block; text-decoration: none; font-weight: 700; }
+.vt-r em { font-style: normal; font-weight: 700; } .vt-r em.up { color: var(--x-green); } .vt-r em.down { color: var(--x-red); }
+.vl-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; }
+.vk { display: inline-flex; align-items: center; gap: 6px; }
+.vk::before { content: ''; width: 13px; height: 13px; border-radius: 50%; background: var(--c); }
+.vk.up { --c: var(--green); } .vk.down { --c: var(--red); } .vk.champ { --c: var(--z-champ); }
+.vk.gap::before, .vk.live::before { width: 22px; height: 0; border-radius: 0; background: none; border-top: 3px dotted var(--mute); }
+.vk.live::before { border-top-style: dashed; }
+@media (max-width: 700px) { .vs-tools { gap: 8px 12px; } .vs-find, .vs-find .field { width: 100%; } .vs-hits { left: 0; right: auto; } }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{
@@ -1480,6 +1528,7 @@ select option, select optgroup, #top select option { background-color: var(--car
   --b-e8edf3:#e5e8eb;
   --b-e8f6ef:#e7eaec;
   --b-e9edf2:#e5e8eb;
+  --b-e9eef5:#e7e9ec;
   --b-eaf1fa:#e9ecee;
   --b-eef1f5:#e9ebee;
   --b-eef2f6:#eaecef;
@@ -1524,6 +1573,7 @@ select option, select optgroup, #top select option { background-color: var(--car
   --k-z-cl-13:#dbe5f0;
   --k-z-ecl-13:#d8e5e1;
   --k-z-el-13:#f2e4d9;
+  --l-aab4bf:#cbcfd3;
   --l-b9c3cf:#cbcfd4;
   --l-b9d8c3:#b2d2bf;
   --l-c3cdd9:#c9cdd2;
@@ -1572,7 +1622,9 @@ select option, select optgroup, #top select option { background-color: var(--car
   --p-accent_fff4ea:#a64f00;
   --p-mute_f1f4f8:#5c646e;
   --p-mute_f6f8fb:#5c646e;
+  --p-red_f6f8fb:#c33a2c;
   --p-red_fdecea:#b9372a;
+  --t-142030:#142030;
   --t-1d3b6e:#1d3b6e;
   --t-237a43:#217440;
   --t-3aa66a:#266c45;

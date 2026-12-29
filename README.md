@@ -107,6 +107,8 @@ Die Seite Ansehen hat drei Reiter. „Ansehen + / −“: alle Gewinner und Verl
 
 Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regionalliga = Ebene 3) steht auf jeder Vereinsseite unter den Saisons im Rechner. Der Platz ist farbig wie in der Tabelle: Meister golden, Champions League blau, Europa League orange, Conference League dunkelgrün, Aufstieg grün, Relegation orange, Abstieg rot.
 
+Darüber steht der **Verlauf der Platzierungen** als Liniendiagramm (`js/ui-verlauf.js`, `UI.placeChart`): je Saison ein Punkt mit dem Platz, die Ligen als Streifen übereinander, links die echten Saisons, rechts die im Rechner. Aufstieg grün, Abstieg rot, Deutscher Meister golden; gestrichelt über Jahre ohne Daten. Im Reiter Ansehen zeigt `UI.repChart` das Ansehen zu Beginn jeder Saison. In beide lässt sich ein zweiter Verein legen (`UI.opts.vs`, bleibt beim Blättern). Maus, Antippen oder Pfeiltasten im Diagramm zeigen die Saison genau; ein Klick auf eine Saison im Rechner öffnet deren Tabelle. Vereine, die nie eine Platzierung hatten, bekommen kein Platzierungsdiagramm.
+
 ## Größe der Startseite
 
 - Oben links „− / +“ macht die ganze Startseite kleiner oder größer (40 bis 130 %), „Auf eine Seite“ passt sie an die Fensterhöhe an. Ohne Wahl gelten 80 %. Schrift und Wappen bleiben scharf (CSS-Zoom).
@@ -169,7 +171,7 @@ Die reale Ligahistorie (Platz und Ligahöhe ab 2000/01, real bis 2007/08 Regiona
 ## Dateien
 
 - `data.js`, `koordinaten.js`, `wappen/`: Vereine, Sitz, Stadion, Wappen
-- `js/historie.js`, `js/start.js`: reale Platzierungen und Startaufstellung (erzeugt mit `tools/build-history.js` und `tools/build-start.js`)
+- `js/historie.js`: reale Platzierungen ab 2000/01, von Hand gepflegt (Prüfung in `tools/test-core.js`); `js/start.js`: Startaufstellung (erzeugt mit `tools/build-start.js`)
 - `js/titel.js`: reale Endspiele und Titel (erzeugt mit `tools/build-titles.js` aus `tools/landespokal-real.js` (Sieger), `tools/landesfinale-real.js` (Finalgegner und Ergebnisse), `tools/meister-real.json` und `tools/ddr-meister-real.json`)
 - `js/config.js` … `js/game.js`: Regeln, Spielpläne, Tabellen, Pokale, Ansehen, Statistik, Speichern
 - `js/ui-*.js`, `css/app.css`: Oberfläche (`js/ui-menu.js`: Hauptmenü, Speichern & Laden, Einstellungen, `js/changelog.js`: Neuigkeiten)
