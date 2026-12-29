@@ -46,10 +46,10 @@ for (let k = 0; k < N; k++) {
   });
   // Pokal
   FR.cupList(s).forEach(c => { if (!FR.cupChampion(c)) fails.push(s.name + ' ' + c.key + ' ohne Sieger'); if (c.key === 'dfb' && c.teams.length !== 64) fails.push('DFB ' + c.teams.length); });
-  // Landespokale: höchstens 64, alle Ligavereine dabei, 8 geloste Amateure nur bei vollem Feld, keine Vorrunde
+  // Landespokale: höchstens 64, alle Ligavereine dabei, 16 geloste Amateure nur bei vollem Feld, keine Vorrunde
   FR.cupList(s).filter(FR.isLand).forEach(c => {
     const cand = FR.TEAM_LIST.filter(t => t.bl === c.key && FR.levelOf(s, t.id) >= 3).map(t => t.id), f = c.rounds[0];
-    if (c.teams.length !== Math.min(64, cand.length) || (c.lucky || []).length !== (cand.length > 64 ? 8 : 0)) fails.push(s.name + ' ' + c.key + ' Feld ' + c.teams.length);
+    if (c.teams.length !== Math.min(64, cand.length) || (c.lucky || []).length !== (cand.length > 64 ? Math.min(16, 64 - cand.filter(id => FR.leagueOf(s, id)).length) : 0)) fails.push(s.name + ' ' + c.key + ' Feld ' + c.teams.length);
     if (cand.some(id => FR.leagueOf(s, id) && c.teams.indexOf(id) < 0)) fails.push(s.name + ' ' + c.key + ' Ligaverein fehlt');
     if (c.names[0] === 'Vorrunde' || f.ties.length * 2 + (f.byes || []).length !== c.teams.length) fails.push(s.name + ' ' + c.key + ' erste Runde');
   });

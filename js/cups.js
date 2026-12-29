@@ -480,7 +480,7 @@
   // Ansehen), dann die Amateure nach Ansehen. Höchstens FR.LAND_MAX (= 1. Runde); hat ein Land mehr Vereine, werden
   // FR.LAND_RANDOM Plätze unter den übrigen Amateuren verlost. Früher (gespeicherte Saisons) bis 128 mit 20 Gelosten.
   FR.LAND_MAX = 64;
-  FR.LAND_RANDOM = 8;
+  FR.LAND_RANDOM = 16;
   FR.landField = function (season, st, rep) {
     var cand = FR.TEAM_LIST.filter(function (t) { return t.bl === st && FR.levelOf(season, t.id) >= 3; }).map(function (t) { return t.id; });
     var inLeague = cand.filter(function (id) { return FR.leagueOf(season, id); }).sort(byStrength(season, rep));

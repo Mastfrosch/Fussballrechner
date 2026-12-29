@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-29', t: '07:11', titel: 'Landespokale: 16 geloste Plätze', punkte: [
+      'Ab der nächsten Saison werden 16 statt 8 der 64 Plätze unter den übrigen Amateuren gelost; davor wie immer erst Liga, dann Ansehen'
+    ] },
     { d: '2026-12-29', t: '05:55', titel: 'Vereine ohne Wappen in der App', punkte: [
       'Siegerlisten und Rekorde: Namen ohne Wappen werden in der App nicht mehr umgebrochen'
     ] },
