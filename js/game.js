@@ -32,6 +32,12 @@
           .filter(function (id, i, a) { return id && a.indexOf(id) === i; });
       });
     });
+    // Seit es Oberligen gibt, rücken die Amateurvereine dort nach: schon gewählte Aufsteiger wandern mit
+    if (run && run.status !== 'closed' && run.picks && FR.olNext(run)) FR.RGS.forEach(function (rg) {
+      if (!run.picks[rg]) return;
+      if (run.picks[rg].length && !(run.picks[FR.olOf(rg)] || []).length) run.picks[FR.olOf(rg)] = run.picks[rg];
+      delete run.picks[rg];
+    });
     // Die Chronik-Kachel gibt es nicht mehr: aus der gespeicherten Startseite nehmen; die Kachel links daneben in
     // derselben Reihe bekommt ihren Platz
     var ss = st.settings && st.settings.start;

@@ -286,7 +286,7 @@
   };
   // Heimrecht. DFB-Pokal bis zum Halbfinale: Amateure (Amateurtopf) werden zuerst gelost, möglichst gegen Profis, und
   // haben Heimrecht; Amateur gegen Amateur und Profi gegen Profi: Zufall. Finale neutral.
-  // Landespokale: immer die niedrigere Liga zu Hause (Amateure, dann Regionalliga, 4. Liga …), auch im Finale.
+  // Landespokale: immer die niedrigere Liga zu Hause (Amateure, dann Oberliga, Regionalliga …), auch im Finale.
   // DFL-Pokal: frei gelost, die niedrigere Liga zu Hause; Finale neutral.
   FR.drawRound = function (season, cup, teams, roundIdx) {
     var rep = FR.ansehenAt(season.year);
@@ -563,7 +563,7 @@
       // Fußballwelt: dazu die vier Vereine jeder Regionalliga mit dem meisten Ansehen
       var t = season.leagues[l.id].teams;
       if (l.level <= FR.DFL.maxLevel) ids = ids.concat(t);
-      else if (season.leagues.BL4) ids = ids.concat(t.slice().sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); }).slice(0, 4));
+      else if (season.leagues.BL4 && l.level === 5) ids = ids.concat(t.slice().sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); }).slice(0, 4));
     });
     ids.forEach(function (id) { pl[id] = FR.dflPlace(season, prev, id); });
     return ids.sort(function (a, b) {

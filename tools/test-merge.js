@@ -24,7 +24,7 @@ Object.keys(CASES).forEach(name => {
   st.seasons[0] = FR.createSeason(st.seasons[0].year, comp, null); FR.invalidateAll();
   const s1 = FR.current(st);
   FR.migrate(st); FR.simSeason(s1); FR.autoPicks(s1);
-  FR.leaguesOf(s1).forEach(l => { if (/^RG/.test(l.id)) bad((s1.picks[l.id] || []).indexOf(OLD) >= 0, name + ': aufgelöster Verein als Aufsteiger'); });
+  FR.leaguesOf(s1).forEach(l => { if (/^(RG|OL)/.test(l.id)) bad((s1.picks[l.id] || []).indexOf(OLD) >= 0, name + ': aufgelöster Verein als Aufsteiger'); });
   const m1 = FR.clubMatches(OLD).length, m2 = FR.clubMatches(NEU).length, duel = FR.clubMatches(OLD).filter(m => m.h === NEU || m.a === NEU).length;
   const a1 = FR.ansehenPreview(s1), sum = a1[OLD] + a1[NEU], before = JSON.stringify(s1.leagues), plan = FR.transitionPlan(s1);
   bad(!plan.complete, name + ': Saisonwechsel nicht möglich');
@@ -69,8 +69,8 @@ Object.keys(CASES).forEach(name => {
 // Wahl der Aufsteiger, die schon feststand
 {
   const st = FR.newState(); delete st.gone; FR.refreshTeams(); FR.invalidateAll();
-  FR.current(st).picks = { RGS: [OLD, 't001'] }; FR.migrate(st);
-  bad(FR.current(st).picks.RGS.join() !== NEU + ',t001', 'Vorgewählter Aufsteiger: ' + FR.current(st).picks.RGS);
+  FR.current(st).picks = { OLS: [OLD, 't001'] }; FR.migrate(st);
+  bad((FR.current(st).picks.OLS || []).join() !== NEU + ',t001', 'Vorgewählter Aufsteiger: ' + FR.current(st).picks.OLS);
 }
 bad((window.FR_HIST.rows[OLD] || []).length < 14 || (window.FR_HIST.rows[NEU] || []).length < 14 || !FR.realHistory(OLD).length, 'echte Historie fehlt');
 console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 30).join('\n') : 'Zusammenlegung: alles richtig.');

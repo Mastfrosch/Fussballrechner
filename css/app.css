@@ -6,7 +6,7 @@
   --navy: #0e1f33; --navy2: #17324f; --navy3: #22466d; --accent: #ff7a00; --accent2: #ffb000;
   --green: #1e8a4b; --red: #c33a2c; --blue: #2b6db0; --violet: #7656c2; --amber: #d98a00;
   /* Bundesliga oben: Meister golden, Champions League blau, Europa League orange, Conference League dunkelgrün */
-  --z-champ: #d4a300; --z-cl: #2b6db0; --z-el: #e06400; --z-ecl: #17703f;
+  --z-champ: #d4a300; --z-cl: #2b6db0; --z-el: #e06400; --z-ecl: #17703f; --z-upq: #86c9a5;
   --font: 'Open Sans', system-ui, sans-serif; --fs: 1; --rk: 1; --wk: 1; --zeile: 3px;
   --r: calc(6px * var(--rk)); --shadow: 0 1px 2px rgba(15, 30, 50, .06), 0 2px 8px rgba(15, 30, 50, .05);
 }
@@ -134,6 +134,7 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .t tr.z-el td.pos { border-left-color: var(--z-el); }
 .t tr.z-ecl td.pos { border-left-color: var(--z-ecl); }
 .t tr.z-rel td.pos { border-left-color: var(--amber); }
+.t tr.z-upq td.pos { border-left-color: var(--z-upq); }
 .t tr.z-down td.pos { border-left-color: var(--red); }
 .t tr.mark td { background: var(--b-fff7ec); }
 .t tr.sep-top td { border-top: 2px solid var(--l-c9d2dd); }
@@ -320,6 +321,7 @@ span.koflag { cursor: default; }
 .t.hist .plc.z-el { background: var(--z-el); color: #fff; }
 .t.hist .plc.z-ecl { background: var(--z-ecl); color: #fff; }
 .t.hist .plc.z-rel { background: var(--amber); color: #fff; }
+.t.hist .plc.z-upq { background: var(--z-upq); color: #10233a; }
 .t.hist .plc.z-down { background: var(--red); color: #fff; }
 .t tr.real td { background: var(--b-f6f7f9); color: var(--p-4b5869_f6f7f9); }
 .t tr.real td small { font-size: calc(11px * var(--fs)); }
@@ -1536,6 +1538,8 @@ select option, select optgroup, #top select option { background-color: var(--car
 @media (max-width: 1500px) { .land-t th { white-space: normal; } }
 .land-t th, .land-t td { padding-left: 6px; padding-right: 6px; }
 .land-t th:first-child, .land-t td:first-child { padding-left: 14px; }
+.land-t.mit-ol th:not(:first-child), .land-t.mit-ol td:not(:first-child) { padding-left: 4px; padding-right: 4px; }
+.land-t.mit-ol th:last-child, .land-t.mit-ol td:last-child { padding-right: 10px; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

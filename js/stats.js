@@ -139,7 +139,7 @@
     FR.clubMatches(id).forEach(function (m) {
       var key = m.c === 'L' ? m.lid : m.c;
       var name = m.c === 'L' ? m.cn : m.c === 'ENT' ? 'Entscheidungsspiel' : FR.compLabel(m);
-      if (!by[key]) { by[key] = { key: key, name: name, sort: m.c === 'L' ? FR.L[m.lid].level : m.c === 'REL' || m.c === 'ENT' ? 6 : m.c === 'DFB' ? 7 : m.c === 'DFL' ? 7.5 : 8,
+      if (!by[key]) { by[key] = { key: key, name: name, sort: m.c === 'L' ? FR.L[m.lid].level : m.c === 'REL' || m.c === 'ENT' ? 6.5 : m.c === 'DFB' ? 7 : m.c === 'DFL' ? 7.5 : 8,
         sp: 0, s: 0, u: 0, n: 0, tg: 0, gt: 0, pkt: 0, hs: 0, as: 0 }; order.push(key); }
       var r = FR.resultFor(m, id), b = by[key];
       b.sp++; b.tg += r.gf; b.gt += r.ga;
@@ -173,7 +173,7 @@
     function cupOf(s, k, x) { return k === 'land' ? s.cups.land && s.cups.land[FR.team(x).bl] : s.cups[k]; }
     function rowOf(s, id) {
         var lid = FR.leagueOf(s, id);
-        var row = { y: s.year, name: s.name, lid: lid, level: lid ? FR.L[lid].level : FR.AMATEUR_LEVEL, league: lid ? FR.L[lid].name : FR.amName(id), live: s.status !== 'closed' };
+        var row = { y: s.year, name: s.name, lid: lid, level: lid ? FR.L[lid].level : FR.amLevel(s), league: lid ? FR.L[lid].name : FR.amName(id), live: s.status !== 'closed' };
         if (lid) {
           var tab = FR.table(s, lid);
           var r = tab.filter(function (x) { return x.id === id; })[0];

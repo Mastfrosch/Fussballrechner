@@ -77,7 +77,7 @@
   };
   FR.team = function (id) { return FR.TEAMS[id] || { id: id, name: 'Unbekannt (' + id + ')', bl: '', crest: '' }; };
   FR.nameOf = function (id) { return FR.team(id).name; };
-  // Amateurliga je Bundesland (Sammelbecken unter den Regionalligen)
+  // Amateurliga je Bundesland (Sammelbecken unter den Oberligen)
   FR.amName = function (id) { var bl = FR.team(id).bl; return bl ? 'Amateurliga ' + bl : 'Amateurliga'; };
   // Liga eines Vereins in einer Saison als Name, Amateure mit Bundesland
   FR.leagueName = function (season, id) { var lid = FR.leagueOf(season, id); return lid ? FR.L[lid].name : FR.amName(id); };

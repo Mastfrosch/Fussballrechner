@@ -122,7 +122,7 @@
     if (l.level === 4 && !season.leagues.BL4 && cur.leagues.BL4) return 'Letzte Saison war ' + FR.seasonName(UI.leagueLast(l.id)) + '. Nachfolger ist die ' + UI.clLeague('BL4', cur.year, '<b>4. Bundesliga</b>') + '. Tabellen, Meister und Rekorde bleiben hier unverändert stehen, siehe auch <a href="#/archiv/frueher">Frühere Ligen</a>.' + (season.umbau ? ' In dieser Übergangssaison kam Platz 3–8 in die 4. Bundesliga, ab Platz 9 ging es in die Regionalliga.' : '');
     if (!season.umbau) return '';
     return l.level === 4 ? '<b>Übergangssaison:</b> Die 4. Liga spielt zum letzten Mal. Platz 1–2 steigt in die 3. Bundesliga auf, Platz 3–8 startet ' + next + ' in der neuen 4. Bundesliga, ab Platz 9 geht es in die Regionalliga.'
-      : l.level === 5 ? '<b>Übergangssaison:</b> Der Meister steigt direkt in die neue 4. Bundesliga auf, eine Relegation gibt es nicht mehr. Ab ' + next + ' hat jede Regionalliga 18 Vereine.' : '';
+      : l.level === 5 ? '<b>Übergangssaison:</b> Der Meister steigt direkt in die neue 4. Bundesliga auf, eine Relegation gibt es nicht mehr. ' + (UI.planFor(season).toOl ? 'Die letzten Vier starten ' + next + ' in der neuen ' + FR.L[FR.olOf(l.id)].name + '.' : 'Ab ' + next + ' hat jede Regionalliga 18 Vereine.') : '';
   }
   UI.pages.liga = function (route) {
     var season = UI.viewSeason();
@@ -193,7 +193,7 @@
       ['Termine', (cup.names[0] === 'Vorrunde' ? 'Vorrunde: alle Spiele ' + LS.vor[0] + ' ' + LS.vor[1] + '. ' : '') + 'Bis zum Achtelfinale am Wochenende: etwa die Hälfte ' + LS.sat[0] + ' ' + LS.sat[1] + ', immer zwei Topspiele (' + LS.top[0].join(' ') + ' und ' + LS.top[1].join(' ') + '), der Rest ' + LS.sun[0] + ' ' + LS.sun[1] + '. Viertel- und Halbfinale je zur Hälfte ' + LS.tue.join(' ') + ' und ' + LS.wed.join(' ') + '.'],
       ['Topspiele', 'Abwechselnd die ausgeglichenste starke Paarung und die Paarung mit dem meisten Ansehen.'],
       ['Finale', 'Am Finaltag der Amateure: alle Landespokal-Endspiele am selben Samstag, zu sehen im DFB-Pokal unter „Finaltag der Amateure“. 4× 12:30 regional (kürzeste Anreise), 2× 14:00 Topspiel, 8× 16:30 Konferenz, 2× 18:00 Topspiel. Die Termine stehen, sobald alle Endspiele feststehen.'],
-      ['Heimrecht', 'Immer die niedrigere Liga zu Hause: zuerst Amateure, dann Regionalliga und so weiter, auch im Finale. Gleiche Liga: Los.'],
+      ['Heimrecht', 'Immer die niedrigere Liga zu Hause: zuerst Amateure, dann Oberliga, Regionalliga und so weiter, auch im Finale. Gleiche Liga: Los.'],
       ['Wann', 'Die Termine einer Runde stehen fest, sobald sie ausgelost ist. Ist das Halbfinale gespielt, steht das Finale.']
     ] : [
       ['Topspiele', 'Bei mehreren Topspielen abwechselnd die ausgeglichenste starke Paarung (Ansehen im Schnitt, abgewertet, je größer der Unterschied) und die Paarung mit dem meisten Ansehen: Bayern kann kommen, aber nicht immer. Bei nur einem Topspiel zählt beides je zur Hälfte. Ab dem Viertelfinale sind alle Spiele Topspiele.'],
@@ -205,7 +205,7 @@
       dfl && cup.v >= 5 ? ['Heimrecht', 'Komplett zufällig: Jeder kann jeden bekommen, wer zuerst gezogen wird, hat Heimrecht. Finale neutral.']
         : dfl ? ['Heimrecht', (cup.v >= 3 ? 'In der 2. Runde wird jeder Sieger der 1. Runde zuerst gezogen und einem Gesetzten zugelost, sonst frei. ' : 'Frei gelost. ') + 'Der Verein aus der niedrigeren Liga wird zuerst gezogen und hat Heimrecht; gleiche Liga: wer zuerst gezogen wird. Finale neutral.']
         : dfb ? ['Heimrecht', 'Bis zum Halbfinale werden die Amateure (Amateurtopf) zuerst gelost, möglichst gegen Profis, und haben immer Heimrecht. Amateur gegen Amateur und Profi gegen Profi: Los.']
-        : ['Heimrecht', 'Immer die niedrigere Liga zu Hause: zuerst Amateure, dann Regionalliga und so weiter, auch im Finale. Gleiche Liga: Los.'],
+        : ['Heimrecht', 'Immer die niedrigere Liga zu Hause: zuerst Amateure, dann Oberliga, Regionalliga und so weiter, auch im Finale. Gleiche Liga: Los.'],
       ['Wann', 'Die Termine einer Runde stehen fest, sobald sie ausgelost ist. Ist das Halbfinale gespielt, steht das Finale.']
     ];
     var rulesCard = '<div class="card"><div class="card-head"><h2>Termine je Runde</h2></div><div class="card-body flush"><table class="t rules-t nosort"><thead><tr><th class="l">Runde</th><th>Spiele</th><th class="l">Termine</th><th class="l">Stand</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
@@ -1065,7 +1065,7 @@
       })() : 'In der 1. Runde spielen die ' + (cup.teams.length - FR.DFL.second) * 2 + ' nach der Platzierung schlechtesten, die besten ' + FR.dflSeeded(cup.teams.length) + ' haben Freilos, ab der 2. Runde sind es 64. Gelost wird frei; der Verein aus der niedrigeren Liga wird zuerst gezogen und hat Heimrecht, bei gleicher Liga wer zuerst gezogen wird.') +
       ' Ist das Halbfinale gespielt, steht das Finale fest. Finale neutral. ' + (cup.v >= 4 ? 'Termine wie im DFB-Pokal: 1. Runde am Wochenende, dann unter der Woche, Finale am Samstag.' : 'Alle Runden unter der Woche.') + '</p>' :
       key === 'dfb' ? '<p class="note">1. Runde: Profitopf (die besten 32 der Vorsaison) gegen Amateurtopf. Bis zum Halbfinale werden die Amateure (Amateurtopf) zuerst gelost, möglichst gegen einen Profi, und haben immer Heimrecht; Amateur gegen Amateur und Profi gegen Profi: Zufall. Ist das Halbfinale gespielt, steht das Finale fest. Finale neutral in Berlin (zählt weder als Heim- noch als Auswärtsspiel). Topspiele: die Paarungen mit dem meisten Ansehen; regional: kürzeste Anreise.</p>' :
-      '<p class="note">Die niedrigere Liga hat immer Heimrecht (Amateure, dann Regionalliga und so weiter), auch im Finale; bei gleicher Liga entscheidet das Los. ' +
+      '<p class="note">Die niedrigere Liga hat immer Heimrecht (Amateure, dann Oberliga, Regionalliga und so weiter), auch im Finale; bei gleicher Liga entscheidet das Los. ' +
       (cup.v >= 2 ? 'Bis zum Achtelfinale am Wochenende, Viertel- und Halbfinale unter der Woche, das Finale am Finaltag der Amateure (alle Endspiele am selben Samstag, siehe FdA). ' : '1. Runde am Wochenende, danach unter der Woche, das Finale am Finaltag der Amateure. ') +
       'Ist das Halbfinale gespielt, steht das Finale fest. Der Sieger spielt in der nächsten Saison im DFB-Pokal.</p>';
     return head + rounds + rule;
@@ -1086,7 +1086,7 @@
     var idx = FR.state.seasons.indexOf(season), prev = idx > 0 ? FR.state.seasons[idx - 1] : null;
     var part = FR.cupPart(season, cup.key), start = FR.dflStart(cup), n = cup.teams.length, cuts = {}, cnt = {};
     cup.teams.forEach(function (id, i) { cnt[start[id]] = (cnt[start[id]] || 0) + 1; if (i + 1 < n && start[cup.teams[i + 1]] !== start[id]) cuts[i] = 1; });
-    var lvlName = function (l) { return l === 1 ? 'Bundesliga' : l === 2 ? '2. Bundesliga' : l === 3 ? '3. Bundesliga' : l === 4 ? (prev && prev.leagues.BL4 ? '4. Bundesliga' : '4. Liga') : l === 5 ? 'Regionalliga' : l <= 8 ? 'Ligahöhe ' + l : '–'; };
+    var lvlName = function (l) { return l === 1 ? 'Bundesliga' : l === 2 ? '2. Bundesliga' : l === 3 ? '3. Bundesliga' : l === 4 ? (prev && prev.leagues.BL4 ? '4. Bundesliga' : '4. Liga') : l === 5 ? 'Regionalliga' : l === 6 && prev && prev.leagues.OLN ? 'Oberliga' : l <= 8 ? 'Ligahöhe ' + l : '–'; };
     var prevName = prev ? prev.name : FR.seasonName(season.year - 1);
     var row = function (id, i) {
       var p = FR.dflPlace(season, prev, id), lid = FR.leagueOf(season, id), st = start[id];

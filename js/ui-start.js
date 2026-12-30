@@ -456,7 +456,7 @@
     return z === 'up' || z === 'rel' ? z : '';
   }
   // Ligen: je Liga immer die ersten fünf und die letzten fünf, mit Tordifferenz vor den Punkten; oben Bundesliga bis
-  // 4. Liga bzw. 4. Bundesliga, darunter die Regionalligen. In einer kleineren Kachel bleibt die Anordnung gleich, alles wird kleiner
+  // 4. Liga bzw. 4. Bundesliga, darunter die Regionalligen und die Oberligen. In einer kleineren Kachel bleibt die Anordnung gleich, alles wird kleiner
   W.ligen = { title: 'Ligen', w: 12, dw: 1250, grow: 1.3, render: function (season) {
     var top = 5;
     var list = FR.leaguesOf(season);
@@ -471,7 +471,7 @@
       return '<a class="lc" href="#/liga/' + l.id + '"><h3><span>' + esc(l.name) + '</span><span class="muted">' + FR.currentMatchday(season, l.id) + '. Sp.</span></h3>' + rows +
         '<div class="bar"><i style="width:' + (c.total ? 100 * c.played / c.total : 0) + '%"></i></div></a>';
     }).join('');
-    return '<div class="league-cards pyr' + (list.length === 8 ? ' p8' : '') + '">' + cards + '</div>';
+    return '<div class="league-cards pyr' + (list.length % 4 ? '' : ' p8') + '">' + cards + '</div>';
   } };
 
 

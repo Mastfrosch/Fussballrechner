@@ -128,7 +128,7 @@
       });
     });
     FR.TEAM_LIST.forEach(function (t) {
-      if (!inLeague[t.id] && A.pool) push(t.id, { kind: 'liga', label: FR.amName(t.id) + ' (' + FR.AMATEUR_LEVEL + ')', pts: A.pool });
+      if (!inLeague[t.id] && A.pool) push(t.id, { kind: 'liga', label: FR.amName(t.id) + ' (' + FR.amLevel(season) + ')', pts: A.pool });
     });
     var dfbChamp = season.cups.dfb ? FR.cupChampion(season.cups.dfb) : null;
     var eu = FR.euroSpots(blPlaces, dfbChamp);

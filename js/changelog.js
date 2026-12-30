@@ -3,6 +3,14 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-30', t: '23:10', titel: 'Vier neue Oberligen', punkte: [
+      'Zusammen mit der 4. Bundesliga starten die Oberliga Nord, Ost, West und Süd mit je 14 Vereinen, je eine unter jeder Regionalliga',
+      'Die Regionalligen behalten 16 Vereine: 1 Aufsteiger, 2 Absteiger in die Oberliga; kommen aus der 4. Bundesliga 3 oder 4 Vereine in dieselbe Region, steigen 3 oder 4 ab',
+      'Oberliga: 1 Aufsteiger und 2 Absteiger; kommt von oben nur einer oder keiner, steigen 2 oder 3 auf. Die Amateurvereine, die du auswählst, rücken jetzt in die Oberliga nach',
+      'Übergangssaison: Aus jeder Regionalliga gehen die letzten 4 in die neue Oberliga, dazu wählst du je 10 Amateurvereine (oder „Rest auffüllen“)',
+      'Oberligen haben alles, was die anderen Ligen haben: Tabelle, Termine, Karte, Rekorde, Startseite, Bundesländer, Verlauf',
+      'Ansehen in der Oberliga: Meister 16, Mittelfeld 14 bis 10, Absteiger 9'
+    ] },
     { d: '2026-12-30', t: '16:17', titel: 'Alles nachgeprüft', punkte: [
       'Wechsel zur 4. Bundesliga, Pokale und Ansehen mit mehreren Spielständen durchgerechnet; nur ein Schreibfehler unter der Regionalliga-Tabelle war zu korrigieren'
     ] },

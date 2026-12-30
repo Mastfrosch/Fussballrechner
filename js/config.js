@@ -3,10 +3,11 @@
   'use strict';
 
   // Ligapyramide. level: Spielklasse. up/down: feste Auf- und Abstiegsplätze, flexible Werte (flex) rechnet season.js
-  // passend zur Ligagröße aus. Es gibt zwei Formen; jede Saison hat ihre eigene (FR.leaguesOf):
+  // passend zur Ligagröße aus. Jede Saison hat ihre eigene Form (FR.leaguesOf):
   // früher: 4. Liga Nordost und Südwest über vier Regionalligen mit 16 Vereinen, dazu die Relegation der Zweiten
-  // jetzt: eingleisige 4. Bundesliga über vier Regionalligen mit 18 Vereinen, ohne Relegation
+  // jetzt: eingleisige 4. Bundesliga, vier Regionalligen mit 16 und darunter vier Oberligen mit 14 Vereinen, ohne Relegation
   // Dazwischen liegt die Übergangssaison (season.umbau): noch die früheren Ligen, aber mit den Wechseln in die jetzige Form.
+  // FR.LEAGUES_18: nur für Fußballwelten, die am 30.12.2026 begonnen haben (Regionalligen mit 18, noch ohne Oberligen).
   var BL = { id: 'BL', name: 'Bundesliga', short: 'BL', level: 1, size: 20, up: 0, down: 3 };
   var BL2 = { id: 'BL2', name: '2. Bundesliga', short: '2. BL', level: 2, size: 20, up: 3, down: 3 };
   var bl3 = function (down) { return { id: 'BL3', name: '3. Bundesliga', short: '3. BL', level: 3, size: 20, up: 3, down: down }; };
@@ -18,16 +19,22 @@
   FR.LEAGUES_OLD = [BL, BL2, bl3(4),
     { id: 'L4NO', name: '4. Liga Nordost', short: '4. NO', level: 4, size: 18, up: 2, half: 'NO', flex: true },
     { id: 'L4SW', name: '4. Liga Südwest', short: '4. SW', level: 4, size: 18, up: 2, half: 'SW', flex: true }].concat(rgs(16));
-  FR.LEAGUES_NEW = [BL, BL2, bl3(3),
-    { id: 'BL4', name: '4. Bundesliga', short: '4. BL', level: 4, size: 20, up: 3, down: 4 }].concat(rgs(18));
+  var bl4 = { id: 'BL4', name: '4. Bundesliga', short: '4. BL', level: 4, size: 20, up: 3, down: 4 };
+  // Oberligen: je eine unter jeder Regionalliga, mit demselben Gebiet (rg: ihre Regionalliga)
+  var ols = RG.map(function (r) { return { id: r[0].replace('RG', 'OL'), name: r[1].replace('Regionalliga', 'Oberliga'), short: r[2].replace('RL', 'OL'), level: 6, size: 14, half: r[3], flex: true, states: r[4], rg: r[0] }; });
+  FR.LEAGUES_18 = [BL, BL2, bl3(3), bl4].concat(rgs(18));
+  FR.LEAGUES_NEW = [BL, BL2, bl3(3), bl4].concat(rgs(16), ols);
   FR.RGS = RG.map(function (r) { return r[0]; });
+  FR.OLS = ols.map(function (l) { return l.id; });
+  FR.olOf = function (rg) { return rg.replace('RG', 'OL'); };
   // Ligen einer Saison (auch für eine Aufstellung {Liga: Vereine})
-  FR.leaguesOf = function (season) { return (season.leagues || season).BL4 ? FR.LEAGUES_NEW : FR.LEAGUES_OLD; };
-  // alle Ligen beider Formen, für alles über mehrere Saisons (Name, Höhe, Region sind in beiden gleich)
+  FR.leaguesOf = function (season) { var x = season.leagues || season; return !x.BL4 ? FR.LEAGUES_OLD : x.OLN ? FR.LEAGUES_NEW : FR.LEAGUES_18; };
+  // alle Ligen aller Formen, für alles über mehrere Saisons (Name, Höhe, Region sind überall gleich)
   FR.ALL_LEAGUES = FR.LEAGUES_NEW.slice(0, 4).concat(FR.LEAGUES_OLD.slice(3, 5), FR.LEAGUES_NEW.slice(4));
   FR.L = {};
   FR.ALL_LEAGUES.forEach(function (l) { FR.L[l.id] = l; });
-  FR.AMATEUR_LEVEL = 6;
+  // Ligahöhe der Amateurligen: unter den Oberligen 7, in Saisons ohne Oberligen 6
+  FR.amLevel = function (season) { return season.leagues.OLN ? 7 : 6; };
 
   // Aufgelöste Vereine und der Verein, in dem sie aufgehen (Historie zusammengelegt). In einem laufenden Spielstand gilt
   // das ab der nächsten Saison: state.gone[id] = erste Saison ohne den Verein (siehe core.js, „Aufgelöste Vereine“).
@@ -41,7 +48,7 @@
 
   // Bundesland -> Regionalliga
   FR.STATE_RG = {};
-  FR.ALL_LEAGUES.forEach(function (l) { (l.states || []).forEach(function (s) { FR.STATE_RG[s] = l.id; }); });
+  RG.forEach(function (r) { r[4].forEach(function (s) { FR.STATE_RG[s] = r[0]; }); });
   FR.STATES = Object.keys(FR.STATE_RG).sort(function (a, b) { return a.localeCompare(b, 'de'); });
   FR.halfOfState = function (st) { var rg = FR.L[FR.STATE_RG[st]]; return rg ? rg.half : ''; };
 
@@ -63,12 +70,13 @@
     BL4: { slots: [['Fr', '19:00', 'reg', 1], ['Sa', '14:00', 'konf', 5], ['Sa', '16:30', 'top', 1, 1], ['So', '13:30', 'reg', 1], ['So', '16:30', 'reg', 1], ['So', '19:30', 'reg', 1]], final: ['Sa', '14:00'] },
     L4:  { slots: [['Fr', '19:00', 'reg', 2], ['Sa', '14:00', 'konf', 3], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
     RG:  { slots: [['Sa', '14:00', 'konf', 4], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
-    RG18: { slots: [['Sa', '14:00', 'konf', 5], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] }
+    RG18: { slots: [['Sa', '14:00', 'konf', 5], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
+    OL:  { slots: [['Sa', '14:00', 'konf', 4], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 2]], final: ['Sa', '14:00'] }
   };
-  // n: Vereine der Liga (die Regionalligen hatten früher 16, jetzt 18)
+  // n: Vereine der Liga (die Regionalligen hatten kurz 18 statt 16)
   FR.slotsFor = function (lid, n) {
     if (FR.SLOTS[lid]) return FR.SLOTS[lid];
-    return FR.L[lid].level === 4 ? FR.SLOTS.L4 : n > 16 ? FR.SLOTS.RG18 : FR.SLOTS.RG;
+    return FR.L[lid].level === 6 ? FR.SLOTS.OL : FR.L[lid].level === 4 ? FR.SLOTS.L4 : n > 16 ? FR.SLOTS.RG18 : FR.SLOTS.RG;
   };
   // DFB-Pokal je Runde (Pokal unter der Woche: Di/Mi)
   // DFB-Pokal: Termine je Runde [Tag, Uhrzeit, Art, Anzahl]. Topspiel = Paarungen mit dem meisten Ansehen,
@@ -146,7 +154,7 @@
   };
 
   // Werte für Saisons mit der 4. Bundesliga: 2. bis 4. Bundesliga liegen nah beieinander, zur Bundesliga und zu den
-  // Regionalligen ist der Abstand größer; dazu eigene Pokalwerte. Ältere Saisons und die echte Historie behalten die Werte oben.
+  // Regionalligen und von dort zu den Oberligen ist der Abstand größer; dazu eigene Pokalwerte. Ältere Saisons und die echte Historie behalten die Werte oben.
   FR.ANSEHEN_NEW = {
     levels: {
       1: FR.ANSEHEN.levels[1],
@@ -154,7 +162,7 @@
       3: { top: 126, low: 110, promo: 2, rel: 2 },
       4: { top: 76, low: 64, promo: 2, rel: 1 },
       5: { top: 30, low: 22, promo: 0, rel: 0.4 },
-      6: FR.ANSEHEN.levels[6]
+      6: { top: 14, low: 10, promo: 0.2, rel: 0.2 }
     },
     meister: 180, euro: FR.ANSEHEN.euro,
     dfb: { '1. Runde': 50, '2. Runde': 65, 'Achtelfinale': 80, 'Viertelfinale': 130, 'Halbfinale': 165, 'Finale': 225 }, dfbTitle: 55,
