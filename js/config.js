@@ -153,21 +153,23 @@
     titleFade: 0.02, titleFloor: 0.4
   };
 
-  // Werte für Saisons mit der 4. Bundesliga: 2. bis 4. Bundesliga liegen nah beieinander, zur Bundesliga und zu den
-  // Regionalligen und von dort zu den Oberligen ist der Abstand größer; dazu eigene Pokalwerte. Ältere Saisons und die echte Historie behalten die Werte oben.
+  // Werte für Saisons mit der 4. Bundesliga. Abstand vom Letzten einer Liga zum Meister der Liga darunter: Bundesliga zur 2. deutlich,
+  // 2. zur 3. und 3. zur 4. klein, 4. Bundesliga zur Regionalliga und Regionalliga zur Oberliga wieder größer. Die Pokale gehen mit:
+  // die späten Runden mit der Bundesliga, die Landespokale mit der Regionalliga; die ersten Runden bleiben.
+  // Ältere Saisons und die echte Historie behalten die Werte oben.
   FR.ANSEHEN_NEW = {
     levels: {
-      1: FR.ANSEHEN.levels[1],
-      2: FR.ANSEHEN.levels[2],
-      3: { top: 126, low: 110, promo: 2, rel: 2 },
-      4: { top: 76, low: 64, promo: 2, rel: 1 },
-      5: { top: 30, low: 22, promo: 0, rel: 0.4 },
-      6: { top: 14, low: 10, promo: 0.2, rel: 0.2 }
+      1: { euro: 6, euroTop: 450, euroLow: 390, top: 366, low: 330, promo: 0, rel: 4 },
+      2: { top: 200, low: 182, promo: 6, rel: 2 },
+      3: { top: 128, low: 118, promo: 2, rel: 2 },
+      4: { top: 78, low: 70, promo: 2, rel: 1 },
+      5: { top: 33, low: 27, promo: 0, rel: 0.4 },
+      6: { top: 11.5, low: 8, promo: 0.2, rel: 0.2 }
     },
-    meister: 180, euro: FR.ANSEHEN.euro,
-    dfb: { '1. Runde': 50, '2. Runde': 65, 'Achtelfinale': 80, 'Viertelfinale': 130, 'Halbfinale': 165, 'Finale': 225 }, dfbTitle: 55,
-    dfl: { '1. Runde': 25, '2. Runde': 40, '3. Runde': 55, 'Achtelfinale': 70, 'Viertelfinale': 90, 'Halbfinale': 110, 'Finale': 150 }, dflTitle: 20,
-    land: { '1. Runde': 2, '2. Runde': 4, 'Achtelfinale': 8, 'Viertelfinale': 12, 'Halbfinale': 18, 'Finale': 25 }, landTitle: 15
+    meister: 180, euro: { cl: 185, el: 140, ecl: 95 },
+    dfb: { '1. Runde': 50, '2. Runde': 65, 'Achtelfinale': 85, 'Viertelfinale': 140, 'Halbfinale': 180, 'Finale': 240 }, dfbTitle: 60,
+    dfl: { '1. Runde': 25, '2. Runde': 40, '3. Runde': 55, 'Achtelfinale': 75, 'Viertelfinale': 95, 'Halbfinale': 120, 'Finale': 160 }, dflTitle: 20,
+    land: { '1. Runde': 2, '2. Runde': 4, 'Achtelfinale': 8, 'Viertelfinale': 13, 'Halbfinale': 20, 'Finale': 28 }, landTitle: 17
   };
   FR.ansehenWerte = function (season) { return season && season.leagues.BL4 ? FR.ANSEHEN_NEW : FR.ANSEHEN; };
 

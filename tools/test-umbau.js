@@ -70,9 +70,9 @@ for (let r = 0; r < RUNS; r++) {
     // Ansehen: Werte der neuen Form
     const lp = (id, k) => (FR.ansehenLines(id, s.year + 1).filter(x => x.year === s.year && x.kind === k)[0] || {}).pts;
     const tb = l => FR.table(s, l).map(x => x.id);
-    bad([lp(tb('BL3')[0], 'liga'), lp(tb('BL3')[19], 'liga'), lp(tb('BL4')[0], 'liga'), lp(tb('BL4')[19], 'liga'), lp(tb('RGS')[0], 'liga'), lp(tb('OLS')[13], 'liga') < 9.1 && lp(tb('OLS')[0], 'liga') >= 16.1 && lp(tb('OLS')[0], 'liga') < lp(tb('RGS')[15], 'liga')].join() !== '148.9,95,91.4,54.6,34.5,true', 'Ansehen neue Form');
-    bad(lp(FR.cupChampion(s.cups.dfb), 'dfb') !== 225 || lp(FR.cupChampion(s.cups.dfl), 'dfl') !== 150, 'Pokalpunkte'); 
-    const lc = s.cups.land.Bayern; bad(lp(FR.cupChampion(lc), 'land') !== 25, 'Landespokal Finale'); bad(lp(lc.rounds[0].ties[0].w || (FR.cupWinner(lc.rounds[0].ties[0]) === lc.rounds[0].ties[0].h ? lc.rounds[0].ties[0].a : lc.rounds[0].ties[0].h), 'land') !== 2, 'Landespokal 1. Runde');
+    bad([lp(tb('BL3')[0], 'liga'), lp(tb('BL3')[19], 'liga'), lp(tb('BL4')[0], 'liga'), lp(tb('BL4')[19], 'liga'), lp(tb('RGS')[0], 'liga'), lp(tb('OLS')[13], 'liga') < 7.1 && lp(tb('OLS')[0], 'liga') >= 13.2 && lp(tb('OLS')[0], 'liga') < lp(tb('RGS')[15], 'liga')].join() !== '151.2,102.2,93.7,60,37.9,true', 'Ansehen neue Form');
+    bad(lp(FR.cupChampion(s.cups.dfb), 'dfb') !== 240 || lp(FR.cupChampion(s.cups.dfl), 'dfl') !== 160, 'Pokalpunkte'); 
+    const lc = s.cups.land.Bayern; bad(lp(FR.cupChampion(lc), 'land') !== 28, 'Landespokal Finale'); bad(lp(lc.rounds[0].ties[0].w || (FR.cupWinner(lc.rounds[0].ties[0]) === lc.rounds[0].ties[0].h ? lc.rounds[0].ties[0].a : lc.rounds[0].ties[0].h), 'land') !== 2, 'Landespokal 1. Runde');
   }
   // alte Saisons unverändert, alte Ligen und Relegation in der Statistik weiter da
   before.forEach(x => bad(snap(x[0]) !== x[1], 'abgeschlossene Saison verändert ' + x[0].name));
