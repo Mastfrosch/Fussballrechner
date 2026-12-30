@@ -8,7 +8,8 @@
       'Bundesliga bringt mehr: Meister 450 statt 420, Letzter 289 statt 262',
       '2., 3. und 4. Bundesliga liegen nah beieinander, zur Regionalliga und von dort zur Oberliga ist der Abstand größer',
       'Regionalliga: Meister 38, Mittelfeld 33 bis 27. Oberliga: Meister 13, Mittelfeld 11,5 bis 8',
-      'Die Pokale gehen mit: DFB- und DFL-Pokal bringen ab dem Achtelfinale mehr (Sieger 300 und 180), die Landespokale ab dem Viertelfinale (Sieger 45), der Europapokal ebenfalls'
+      'Die Pokale gehen mit: DFB- und DFL-Pokal bringen ab dem Achtelfinale mehr (Sieger 300 und 180), die Landespokale ab dem Viertelfinale (Sieger 45), der Europapokal ebenfalls',
+      'Alle Werte stehen unter Ansehen → So entsteht das Ansehen; dort sind die Beschriftungen der Titel jetzt kürzer'
     ] },
     { d: '2026-12-30', t: '23:10', titel: 'Vier neue Oberligen', punkte: [
       'Zusammen mit der 4. Bundesliga starten die Oberliga Nord, Ost, West und Süd mit je 14 Vereinen, je eine unter jeder Regionalliga',

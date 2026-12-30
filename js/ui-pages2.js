@@ -915,7 +915,7 @@
       ['dfb', 'DFB-Pokal', R.map(function (r) { return [A.dfb[r], 0, r.replace('Viertelfinale', 'VF').replace('Achtelfinale', 'AF').replace('Halbfinale', 'HF').replace('1. Runde', '1. R').replace('2. Runde', '2. R').replace('Finale', 'F')]; })],
       ['dfl', 'DFL-Pokal', [['1. Runde', '1. R'], ['2. Runde', '2. R'], ['3. Runde', '3. R'], ['Achtelfinale', 'AF'], ['Viertelfinale', 'VF'], ['Halbfinale', 'HF'], ['Finale', 'F']].map(function (x) { return [A.dfl[x[0]], 0, x[1]]; })],
       ['land', 'Landespokal', landRow],
-      ['titel', 'Titel', [[A.landTitle, 0, 'Landespokal'], [A.dflTitle, 0, 'DFL-Pokal'], [A.dfbTitle, 0, 'DFB-Pokal'], [A.meister, 0, 'Meister']]]
+      ['titel', 'Titel', [[A.landTitle, 0, 'LP'], [A.dflTitle, 0, 'DFL'], [A.dfbTitle, 0, 'DFB'], [A.meister, 0, 'Meister']]]
     ]);
     var OW = 1600, ox = 170, ol = function (v) { return ox + (OW - ox - 40) * Math.log(v / 1.5) / Math.log(500 / 1.5); }, RH = 48;
     var ov = '<svg class="ex-svg" viewBox="0 0 ' + OW + ' ' + (OV.length * RH + 34) + '" role="img" aria-label="Alle Quellen für Ansehen">';
