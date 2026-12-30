@@ -436,7 +436,7 @@
   }
   function crestList() {
     var plain = function (x) { return x.toLowerCase().replace(/ß/g, 'ss'); };
-    var q = plain((UI.opts.wpSuche || '').trim()), f = UI.opts.wpLiga || 'BL', st = UI.opts.wpLand || '', sort = UI.opts.wpSort || 'land', s = FR.current(FR.state);
+    var q = plain((UI.opts.wpSuche || '').trim()), s = FR.current(FR.state), f = UI.leagueIn(s, UI.opts.wpLiga || 'BL'), st = UI.opts.wpLand || '', sort = UI.opts.wpSort || 'land';
     var ids = q || f === 'all' ? FR.TEAM_LIST.concat(FR.goneTeams()).map(function (t) { return t.id; })
       : f === 'set' ? FR.TEAM_LIST.concat(FR.goneTeams()).map(function (t) { return t.id; }).filter(function (id) { return wpSet()[id]; })
       : f === 'AM' ? FR.poolOf(s).slice() : s.leagues[f].teams.slice();
@@ -455,7 +455,7 @@
     var pick = function (act, now, label, opts) { return '<select class="field" data-act-change="' + act + '" aria-label="' + label + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === now ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
     return fmPage('Wappen', '<div class="fm-sec"><p class="note">Kleiner Hintergrund hinter dem Wappen. Standard ist ohne.</p><div class="wp-bar">' +
       '<input class="field" placeholder="Verein suchen" data-filter="wappen" value="' + esc(UI.opts.wpSuche || '') + '" style="width:240px">' +
-      pick('wpLiga', UI.opts.wpLiga || 'BL', 'Liga', FR.LEAGUES.map(function (l) { return [l.id, l.name]; }).concat([['AM', 'Amateurvereine'], ['all', 'Alle Vereine'], ['set', 'Mit Hintergrund']])) +
+      pick('wpLiga', UI.leagueIn(FR.current(FR.state), UI.opts.wpLiga || 'BL'), 'Liga', FR.leaguesOf(FR.current(FR.state)).map(function (l) { return [l.id, l.name]; }).concat([['AM', 'Amateurvereine'], ['all', 'Alle Vereine'], ['set', 'Mit Hintergrund']])) +
       pick('wpLand', UI.opts.wpLand || '', 'Bundesland', [['', 'Alle Bundesländer']].concat(FR.STATES.map(function (x) { return [x, x]; }))) +
       pick('wpSort', UI.opts.wpSort || 'land', 'Sortierung', [['land', 'Nach Bundesland'], ['name', 'Nach Name']]) +
       '<button class="btn" data-act="crestReset">Alle zurücksetzen</button></div></div><div class="fm-sec" id="wpList">' + crestList() + '</div>');

@@ -82,7 +82,13 @@
   // ---------- Platzierungen ----------
   // Alle sechs Ebenen stehen immer da, jede mit jedem Platz. Links heißen sie wie in echt, rechts wie im Rechner.
   var REAL = { 1: ['Bundesliga'], 2: ['2. Bundesliga'], 3: ['3. Liga', 'bis 2008 Regionalliga'], 4: ['Regionalliga', 'bis 2008 Oberliga'], 5: ['Oberliga', 'bis 2008 Verbandsliga'], 6: ['Verbandsliga', 'bis 2008 Landesliga'] };
-  var CALC = { 1: 'Bundesliga', 2: '2. Bundesliga', 3: '3. Bundesliga', 4: '4. Liga', 5: 'Regionalliga', 6: 'Amateurliga' };
+  var CALC = { 1: 'Bundesliga', 2: '2. Bundesliga', 3: '3. Bundesliga', 5: 'Regionalliga', 6: 'Amateurliga' };
+  // Ebene 4 im Rechner: 4. Liga, seit dem Wechsel 4. Bundesliga
+  function calcName(lvl) {
+    if (lvl !== 4) return [CALC[lvl] || ''];
+    var old = FR.state.seasons.filter(function (s) { return !s.leagues.BL4; });
+    return old.length === FR.state.seasons.length ? ['4. Liga'] : ['4. Bundesliga'].concat(old.length ? ['bis ' + (old[old.length - 1].year + 1) + ' 4. Liga'] : []);
+  }
   // Liganamen im Diagramm kürzen, wenn sie sonst nicht passen (nie abschneiden)
   var SHORT = [[/^NOFV-Oberliga/, 'OL'], [/Regionalliga/, 'RL'], [/Oberliga/, 'OL'], [/Verbandsliga/, 'VL'], [/Landesliga/, 'LL'], [/Amateurliga/, 'AL'], [/Bundesliga/, 'BL'], [/^(\S+)liga\b/, '$1l.'], [/Mecklenburg-Vorpommern/, 'MV'], [/Rheinland-Pfalz\/Saar/, 'RP/Saar'], [/Rheinland-Pfalz/, 'RP'],
     [/Baden-Württemberg/, 'BW'], [/Schleswig-Holstein/, 'SH'], [/Sachsen-Anhalt/, 'ST'], [/Nordrhein-Westfalen/, 'NRW'], [/Niedersachsen/, 'NDS'], [/ \(in Staffeln\)/, ''], [/, (Staffel|Gruppe) /, ' '], [/ \(Gruppe (\d)\)/, ' $1'], [/ - Gruppe /, ' '], [/ Staffel /, ' ']];
@@ -91,7 +97,7 @@
     var vs = vsOf(id), ids = vs ? [id, vs] : [id], data = ids.map(seasonsOf);
     var last = FR.current(FR.state).year, years = [], maxN = { 1: 18, 2: 18, 3: 20, 4: 18, 5: 16, 6: 16 }, levels = [1, 2, 3, 4, 5, 6];
     for (var y = FIRST; y <= last; y++) years.push(y);
-    FR.LEAGUES.forEach(function (l) { maxN[l.level] = Math.max(maxN[l.level] || 0, l.size); });
+    FR.state.seasons.forEach(function (s) { FR.leaguesOf(s).forEach(function (l) { maxN[l.level] = Math.max(maxN[l.level] || 0, s.leagues[l.id].teams.length); }); });
     data.forEach(function (d) { Object.keys(d).forEach(function (k) { var r = d[k]; maxN[r.level] = Math.max(maxN[r.level] || 0, r.n || 0, r.pl || 0); if (levels.indexOf(r.level) < 0) levels.push(r.level); }); });
     // nur Amateurliga (keine Ligaspiele): nichts zu zeichnen
     if (!data.some(function (d) { return Object.keys(d).some(function (k) { return d[k].n; }); })) return '';
@@ -128,10 +134,10 @@
     var py = function (r) { return at[r.level][0] + at[r.level][2] + ((r.pl || (maxN[r.level] + 1) / 2) - 1) * ROW; };
     var svg = '';
     levels.forEach(function (lvl, i) {
-      var y0 = at[lvl][0], h = at[lvl][1], n = maxN[lvl], real = REAL[lvl] || ['Ebene ' + lvl], mid = y0 + h / 2, xe = lvl === FR.AMATEUR_LEVEL && calc >= 0 ? x(calc) - cw / 2 : W - pr, d = '';
+      var y0 = at[lvl][0], h = at[lvl][1], n = maxN[lvl], real = REAL[lvl] || ['Ebene ' + lvl], cn = calcName(lvl), mid = y0 + h / 2, xe = lvl === FR.AMATEUR_LEVEL && calc >= 0 ? x(calc) - cw / 2 : W - pr, d = '';
       svg += '<rect class="vl-band' + (i % 2 ? ' alt' : '') + '" x="' + pl + '" y="' + y0 + '" width="' + (W - pl - pr) + '" height="' + (h - 2) + '"/>' +
         '<text class="vl-lvl" x="4" y="' + (mid + (real[1] ? -1 : 4)) + '">' + real[0] + '</text>' + (real[1] ? '<text class="vl-sub" x="4" y="' + (mid + 11) + '">' + real[1] + '</text>' : '') +
-        '<text class="vl-lvl" x="' + (W - 4) + '" y="' + (mid + 4) + '" text-anchor="end">' + (CALC[lvl] || '') + '</text>';
+        '<text class="vl-lvl" x="' + (W - 4) + '" y="' + (mid + (cn[1] ? -1 : 4)) + '" text-anchor="end">' + cn[0] + '</text>' + (cn[1] ? '<text class="vl-sub" x="' + (W - 4) + '" y="' + (mid + 11) + '" text-anchor="end">' + cn[1] + '</text>' : '');
       // jeder Platz eine Linie; die Zahlen stehen abwechselnd in zwei Spalten, damit sie groß genug bleiben
       for (var p = 1; p <= n; p++) {
         var yy = py({ level: lvl, pl: p }), o = p % 2 ? 6 : 21;

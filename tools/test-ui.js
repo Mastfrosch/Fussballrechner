@@ -5,7 +5,10 @@ global.window = { scrollY: 0, scrollTo() {} };
 FR.save = function () {};
 FR.initTeams();
 const UI = FR.UI;
+// beginnt in der früheren Form (4. Liga Nordost/Südwest, Relegation); Saison 2 ist die Übergangssaison, Saison 3 hat die 4. Bundesliga
+const ALT = require('./start-alt.json');
 const st = FR.newState();
+st.seasons[0] = FR.createSeason(ALT.year, ALT.leagues, null); FR.invalidateAll();
 st.settings.tools = true;
 const fails = [];
 let pagesRendered = 0;
@@ -30,9 +33,10 @@ function allPages(tag) {
   const bay = FR.TEAM_LIST.find(t => /Bayern München/.test(t.name)).id;
   const ids = [bay, s.leagues.BL3.teams[0], s.leagues.RGS.teams[5], FR.poolOf(s)[0]];
   const routes = [['start'], ['menu'], ['menu', 'speichern'], ['menu', 'einstellungen'], ['menu', 'neu'], ['vereine'], ['ansehen'], ['abschluss'],
-    ['archiv'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'saison', String(s.year), 'RGN']];
-  FR.LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
-  FR.LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'termine', 'ewig', 'karte', 'historie', 'relegation'].forEach(t => routes.push(['liga', l.id, t])));
+    ['archiv'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'frueher']];
+  st.seasons.forEach(x => ['BL3', 'BL4', 'L4NO', 'RGN'].forEach(l => routes.push(['archiv', 'saison', String(x.year), l])));
+  FR.ALL_LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
+  FR.ALL_LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'termine', 'ewig', 'karte', 'historie', 'relegation'].forEach(t => routes.push(['liga', l.id, t])));
   routes.push(['pokal', 'fda']);
   ['dfb', 'dfl', 'Bayern', 'Bremen', 'Berlin'].forEach(k => ['runden', 'termine', 'teilnehmer', 'quali', 'sieger', 'rekorde', 'finaltag'].forEach(t => routes.push(['pokal', k, t])));
   ['dfb', 'dfl', 'Bayern', 'Berlin'].forEach(k => ['0', '1', '9'].forEach(r => routes.push(['pokal', k, 'runden', r])));
@@ -41,7 +45,7 @@ function allPages(tag) {
   routes.push(['verein', bay, 'bilanz', s.leagues.BL.teams[3]], ['verein', bay, 'gegner', s.leagues.BL.teams[3]], ['laender'], ['ansehen', 'aenderung'], ['ansehen', 'ligen'], ['ansehen', 'erklaerung'], ['menu', 'wappen']);
   UI.opts.side = 'home'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'h2'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'all';
   routes.forEach(check);
-  ['BL', 'L4NO', 'RGS', 'DFB', 'DFL', 'LP:Bayern', 'LP:Bremen'].forEach(sc => { UI.opts.recScope = sc; check(['archiv', 'rekorde']); });
+  ['BL', 'BL4', 'L4NO', 'RGS', 'DFB', 'DFL', 'LP:Bayern', 'LP:Bremen'].forEach(sc => { UI.opts.recScope = sc; check(['archiv', 'rekorde']); });
   // jeder Pokalsieg ist auch eine Finalteilnahme
   ['dfb', 'dfl'].concat(FR.STATES).forEach(k => UI.cupCounts(k).forEach(x => { if (x.finCalc < x.calc || x.finReal < x.real) fails.push('Finalteilnahmen ' + k + ' ' + x.name); }));
   UI.opts.recScope = null;
@@ -97,13 +101,14 @@ allPages('Saison 1 leer');
 }
 // Halbe Saison: Ligen bis Spieltag 10 auswürfeln, erste Pokalrunde
 const s1 = FR.current(st);
-FR.LEAGUES.forEach(l => { for (let md = 1; md <= 10; md++) FR.simLeagues(s1, l.id, md); });
+FR.leaguesOf(s1).forEach(l => { for (let md = 1; md <= 10; md++) FR.simLeagues(s1, l.id, md); });
 allPages('Saison 1 halb');
 FR.simSeason(s1);
 allPages('Saison 1 fertig');
 check(['liga', 'RGN', 'tabelle', '30']);
 FR.autoPicks(s1);
 const ab = check(['abschluss']);
+if (!/ist die Übergangssaison zur 4\. Bundesliga/.test(ab)) fails.push('Hinweis auf die Übergangssaison');
 if (!/Neue Saison 2027\/28 starten<\/button>/.test(ab) || /starten<\/button>/.test(ab) && /data-act="startNext" disabled/.test(ab)) fails.push('Start-Knopf nicht frei');
 FR.nextSeason(st);
 allPages('Saison 2 leer');
@@ -126,9 +131,33 @@ allPages('Saison 2 leer');
   const k = UI.clubPlaces(a)[2007];
   if (!k || k.pl !== 10 || k.move) fails.push('Koblenz 2007/08: ' + JSON.stringify(k));
 }
-FR.simSeason(FR.current(st)); FR.autoPicks(FR.current(st)); FR.nextSeason(st);
+FR.simSeason(FR.current(st)); FR.autoPicks(FR.current(st)); check(['abschluss']);
+if (!/Die neue 4\. Bundesliga/.test(UI.pages.abschluss()) || !/startet die 4\. Bundesliga/.test(UI.pages.abschluss())) fails.push('Abschluss der Übergangssaison');
+FR.nextSeason(st);
 FR.simSeason(FR.current(st));
 allPages('Saison 3 fertig');
+// Jede ältere Saison ansehen: mit den Ligen von damals
+{
+  const txt = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const cur = FR.current(st), want = (c, t) => { if (!c) fails.push(t); };
+  want(cur.leagues.BL4 && st.seasons[1].umbau && !st.seasons[0].umbau && st.seasons[0].leagues.L4NO, 'Reihenfolge der Formen');
+  [0, 1].forEach(i => { UI.viewIdx = i; allPages('Ansicht Saison ' + (i + 1)); });
+  UI.viewIdx = 0; want(/Relegation zur 4\. Liga Nordost/.test(txt(UI.pages.liga(['liga', 'RGN', 'relegation']))), 'Relegation der alten Saison'); want(/<h1>4\. Liga Nordost/.test(UI.pages.liga(['liga', 'BL4'])), 'BL4 in alter Saison');
+  want(/Liga beendet/.test(UI.pages.liga(['liga', 'L4SW', 'ewig'])), 'Hinweis Liga beendet'); want(/Relegation/.test(UI.pages.liga(['liga', 'RGS'])), 'Reiter Relegation');
+  UI.viewIdx = 1; want(/Übergangssaison/.test(UI.pages.liga(['liga', 'L4SW'])) && !/\/relegation/.test(UI.pages.liga(['liga', 'RGS'])), 'Übergangssaison');
+  want(/Kein Verein|aus den 4\. Ligen/.test(txt(UI.pages.liga(['liga', 'RGS']))), 'Zeile unter der Regionalliga');
+  UI.viewIdx = null; want(/<h1>4\. Bundesliga/.test(UI.pages.liga(['liga', 'L4NO', 'tabelle'])), 'L4NO in neuer Saison');
+  const f = UI.pages.archiv(['archiv', 'frueher']); want(/4\. Liga Nordost/.test(f) && /4\. Liga Südwest/.test(f) && (f.match(/\/relegation"/g) || []).length === 2 && /Frühere Ligen/.test(f), 'Frühere Ligen');
+  want(!/z-rel/.test(UI.pages.liga(['liga', 'RGN'])) && (UI.pages.liga(['liga', 'RGN']).match(/class="z-dfl/g) || []).length === 3, 'Farben Regionalliga fertig');
+  // Filter: Ansehen nach Bundesland; Zahl der Vereine; mögliche Teilnehmer
+  UI.opts.repState = 'Saarland'; const r = UI.pages.ansehen(['ansehen']); want((r.match(/<tr data-name/g) || []).length === FR.TEAM_LIST.filter(t => t.bl === 'Saarland').length, 'Ansehen nach Bundesland');
+  UI.opts.repFilter = 'RGW'; want((UI.pages.ansehen(['ansehen']).match(/<tr data-name/g) || []).length === cur.leagues.RGW.teams.filter(id => FR.team(id).bl === 'Saarland').length, 'Ansehen nach Bundesland und Liga');
+  UI.opts.repFilter = 'L4NO'; UI.pages.ansehen(['ansehen', 'aenderung']); UI.opts.repBy = 'platz'; UI.opts.repFilter = ''; check(['ansehen', 'aenderung']); UI.opts.repBy = ''; UI.opts.repState = '';
+  want(new RegExp(FR.fmt(FR.TEAM_LIST.length).replace('.', '\\.') + ' Vereine insgesamt').test(UI.pages.laender(['laender'])), 'Vereine insgesamt');
+  want(/64 Teilnehmer von \d+ möglichen/.test(UI.pages.pokal(['pokal', 'Bayern'])) && !/möglichen/.test(UI.pages.pokal(['pokal', 'dfb'])), 'Teilnehmer von möglichen');
+  // Abschluss der drei Formen und eine Kachel mit einer früheren Liga
+  st.settings.start = { v: 2, items: [{ id: 'a', t: 'tabelle', o: 'L4NO', x: 0, y: 0, w: 4 }, { id: 'b', t: 'spieltag', o: 'L4SW', x: 4, y: 0, w: 4 }] }; want(/4\. Bundesliga/.test(check(['start']) || '') && !/Konnte nicht/.test(UI.pages.start()), 'Kachel mit früherer Liga'); delete st.settings.start;
+}
 console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 40).join('\n') : 'Alle Seiten fehlerfrei (' + pagesRendered + ').');
 // Migration: Art der Anstoßzeit entfernen und wiederherstellen
 {

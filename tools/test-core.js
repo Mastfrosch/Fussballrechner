@@ -2,6 +2,7 @@
 global.window = {};
 ['../data.js','../koordinaten.js','../dfb-2026.js','../js/historie.js', '../js/titel.js','../js/start.js','../js/farben.js', '../js/config.js','../js/core.js','../js/schedule.js','../js/season.js','../js/cups.js','../js/reputation.js','../js/stats.js','../js/game.js'].forEach(f => require(f));
 FR.save = function () {};
+const ALT = require('./start-alt.json');
 FR.initTeams();
 let t0 = Date.now();
 const st = FR.newState();
@@ -31,7 +32,7 @@ for (let k = 0; k < N; k++) {
   if (!p.done) fails.push(s.name + ' nicht fertig ' + JSON.stringify(p));
   // Prüfungen
   const all = {};
-  FR.LEAGUES.forEach(l => {
+  FR.leaguesOf(s).forEach(l => {
     const teams = s.leagues[l.id].teams;
     if (teams.length !== l.size) fails.push(s.name + ' ' + l.id + ' Größe ' + teams.length);
     teams.forEach(id => { if (all[id]) fails.push(s.name + ' doppelt ' + id); all[id] = 1; });
@@ -53,17 +54,14 @@ for (let k = 0; k < N; k++) {
     if (cand.some(id => FR.leagueOf(s, id) && c.teams.indexOf(id) < 0)) fails.push(s.name + ' ' + c.key + ' Ligaverein fehlt');
     if (c.names[0] === 'Vorrunde' || f.ties.length * 2 + (f.byes || []).length !== c.teams.length) fails.push(s.name + ' ' + c.key + ' erste Runde');
   });
-  // DFL-Pokal: Bundesliga bis 4. Ligen (96) der laufenden Saison; 1. Runde die 64 Letzten am Wochenende, die besten 32
+  // DFL-Pokal: 96 Vereine, die vier Bundesligen und je Regionalliga vier (nach der Vorsaison, siehe test-umbau.js); 1. Runde die 64 Letzten am Wochenende, die besten 32
   // Freilos; ab der 2. Runde 64, Los komplett zufällig; Finale Samstag neutral; Rangfolge nach der letzten Saison;
   // 1. Runde jeder Vorrunden-Sieger gegen einen Gesetzten (64); niedrigere Liga zu Hause
   const dfl = s.cups.dfl;
   if (!dfl) fails.push(s.name + ' ohne DFL-Pokal');
   else {
-    const want = FR.LEAGUES.filter(l => l.level <= 4).reduce((n, l) => n + l.size, 0);
-    if (dfl.teams.length !== want) fails.push(s.name + ' DFL Teilnehmer ' + dfl.teams.length);
-    const inLeague = {};
-    FR.LEAGUES.filter(l => l.level <= 4).forEach(l => s.leagues[l.id].teams.forEach(id => { inLeague[id] = 1; }));
-    if (dfl.teams.some(id => !inLeague[id])) fails.push(s.name + ' DFL Teilnehmer nicht aus der laufenden Saison');
+    if (dfl.teams.length !== 96 || new Set(dfl.teams).size !== 96) fails.push(s.name + ' DFL Teilnehmer ' + dfl.teams.length);
+    if (FR.leaguesOf(s).some(l => l.level <= 4 && s.leagues[l.id].teams.some(id => dfl.teams.indexOf(id) < 0))) fails.push(s.name + ' DFL ohne einen Verein aus den vier Bundesligen');
     const [r0, r1, r2] = dfl.rounds, top = dfl.teams.slice(0, 32), isTop = {};
     top.forEach(id => { isTop[id] = 1; });
     if (dfl.v !== 5 || r0.name !== '1. Runde' || r0.ties.length !== 32 || r0.byes.join() !== top.join()) fails.push(s.name + ' DFL 1. Runde ' + r0.ties.length);
@@ -114,21 +112,23 @@ console.log('JSON-Größe je Saison ca.', Math.round(JSON.stringify(st).length /
 // Entscheidungsspiel: je Liga zwei (bzw. drei) in allem gleiche Vereine an der Spitze, in jeder Liga
 [2, 3].forEach(k => {
   const st2 = FR.newState(), keep = FR.state; FR.state = st2; FR.invalidateAll();
+  if (k === 3) st2.seasons[0] = FR.createSeason(ALT.year, ALT.leagues, null); // einmal die frühere Form mit Relegation
+  FR.invalidateAll();
   const s = FR.current(st2), T = {};
-  FR.LEAGUES.forEach(l => { const t = T[l.id] = s.leagues[l.id].teams.slice().reverse();
+  FR.leaguesOf(s).forEach(l => { const t = T[l.id] = s.leagues[l.id].teams.slice().reverse();
     s.leagues[l.id].days.forEach(d => d.forEach(m => { const i = t.indexOf(m[0]), j = t.indexOf(m[1]); m[2] = i < k && j < k ? 0 : i < j ? 1 : 0; m[3] = i < k && j < k ? 0 : j < i ? 1 : 0; })); });
   FR.syncRelegation(s); FR.invalidate();
-  FR.LEAGUES.forEach(l => { const D = FR.deciders(s, l.id), t = T[l.id];
+  FR.leaguesOf(s).forEach(l => { const D = FR.deciders(s, l.id), t = T[l.id];
     if (D.length !== k * (k - 1) / 2) fails.push('Entscheidungsspiel fehlt ' + l.id + ' ' + D.length);
     if (FR.leagueDone(s, l.id) || FR.table(s, l.id)[0].id !== t[k - 1]) fails.push('Offenes Entscheidungsspiel ' + l.id); });
-  if (Object.keys(s.relegation).length || FR.progress(s).relegation) fails.push('Relegation vor dem Entscheidungsspiel');
+  if (Object.keys(s.relegation).length || FR.progress(s).relegation || Object.keys(FR.relOf(s)).length !== (k === 3 ? 2 : 0)) fails.push('Relegation vor dem Entscheidungsspiel');
   const pts = FR.table(s, 'BL')[0].pkt, D = FR.deciders(s, 'BL');
   D.forEach((g, i) => { const w = T.BL[0] === g.h || T.BL[0] === g.a ? T.BL[0] : g.h; FR.setDecider(s, 'BL', i, 1, 1); if (FR.cupWinner(g)) fails.push('Unentschieden entscheidet'); FR.setDeciderPens(s, 'BL', i, g.h === w ? 5 : 3, g.h === w ? 3 : 5); });
   const r = FR.table(s, 'BL'); if (r[0].id !== T.BL[0] || r[0].pkt !== pts || r[0].pl !== 1) fails.push('Sieger des Entscheidungsspiels nicht vorne');
   FR.simSeason(s); FR.autoPicks(s);
   if (!FR.progress(s).done || FR.openDeciders(s).length) fails.push('Saison mit Entscheidungsspiel nicht fertig');
   const first = FR.table(s, 'BL')[0].id, n = FR.allMatches().filter(m => m.c === 'ENT').length;
-  if (n !== FR.LEAGUES.length * k * (k - 1) / 2) fails.push('Entscheidungsspiele in der Statistik ' + n);
+  if (n !== FR.leaguesOf(s).length * k * (k - 1) / 2) fails.push('Entscheidungsspiele in der Statistik ' + n);
   if (!FR.nextSeason(st2) || FR.table(s, 'BL')[0].id !== first) fails.push('Saisonwechsel mit Entscheidungsspiel');
   FR.state = keep; FR.invalidateAll();
 });

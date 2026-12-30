@@ -130,7 +130,7 @@ table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-
 .t td.pts { font-weight: 700; font-size: calc(15px * var(--fs)); }
 .t tr.z-up td.pos { border-left-color: var(--green); }
 .t tr.z-champ td.pos { border-left-color: var(--z-champ); }
-.t tr.z-cl td.pos { border-left-color: var(--z-cl); }
+.t tr.z-cl td.pos, .t tr.z-dfl td.pos, .t tr.z-start td.pos { border-left-color: var(--z-cl); }
 .t tr.z-el td.pos { border-left-color: var(--z-el); }
 .t tr.z-ecl td.pos { border-left-color: var(--z-ecl); }
 .t tr.z-rel td.pos { border-left-color: var(--amber); }
@@ -316,7 +316,7 @@ span.koflag { cursor: default; }
 .never-key { background: var(--k-f2c200-30); padding: 0 5px; border-radius: calc(3px * var(--rk)); }
 .t.hist .plc.z-up { background: var(--green); color: #fff; }
 .t.hist .plc.z-champ { background: #f2c200; color: #2b2100; }
-.t.hist .plc.z-cl { background: var(--z-cl); color: #fff; }
+.t.hist .plc.z-cl, .t.hist .plc.z-dfl, .t.hist .plc.z-start { background: var(--z-cl); color: #fff; }
 .t.hist .plc.z-el { background: var(--z-el); color: #fff; }
 .t.hist .plc.z-ecl { background: var(--z-ecl); color: #fff; }
 .t.hist .plc.z-rel { background: var(--amber); color: #fff; }
@@ -1317,7 +1317,7 @@ html.bar-light .lk-bar { color: #000; }
 .land-map text { font-family: var(--font); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
 .land-t .sep { border-left: 1px solid var(--line); }
 .land-t tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
-.land-kpi { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.land-kpi { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .land-3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .land-club-map .map-fit, .land-club-map .de-map { border-radius: calc(6px * var(--rk)); width: 100%; overflow: hidden; }
 @media (max-width: 1500px) { .land-3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } .land-club-map { grid-column: 1 / -1; max-width: 640px; } }
@@ -1510,6 +1510,32 @@ select option, select optgroup, #top select option { background-color: var(--car
 .vk.gap::before, .vk.live::before { width: 22px; height: 0; border-radius: 0; background: none; border-top: 3px dotted var(--mute); }
 .vk.live::before { border-top-style: dashed; }
 @media (max-width: 700px) { .vs-tools { gap: 8px 12px; } .vs-find, .vs-find .field { width: 100%; } .vs-hits { left: 0; right: auto; } }
+/* ---- 4. Bundesliga: Zeile unter den Regionalliga-Tabellen, Hinweis über den Reitern, Startseite mit acht Ligen ---- */
+.legend .rg-line { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: calc(13px * var(--fs)); color: var(--ink); }
+.legend .rg-line a { display: inline-flex; align-items: center; gap: 5px; color: inherit; text-decoration: none; }
+.legend .rg-line a:hover b { text-decoration: underline; }
+.legend .rg-line .crest { width: calc(20px * var(--wk)); height: calc(20px * var(--wk)); }
+.lg-note { margin: -4px 0 12px; font-size: calc(14px * var(--fs)); }
+.league-cards.pyr.p8 .lc { grid-column: span 5; }
+
+.pt-col.start .pt-label { color: var(--x-z-cl); }
+.bl4-new { margin-bottom: 16px; }
+.bl4-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 24px; }
+.bl4-list > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.bl4-list .comp-tag { flex: none; }
+@media (max-width: 1100px) { .bl4-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .bl4-list { grid-template-columns: minmax(0, 1fr); } }
+
+.pyramid.umbau .pt-rowline.n2 .pt { max-width: none; }
+.grid.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1250px) { .grid.even { grid-template-columns: minmax(0, 1fr); } }
+.t.old-rel td:nth-child(-n+2), .t.old-rel th { white-space: nowrap; }
+.t.old-rel td:nth-child(2) { padding-right: 18px; }
+.land-t th { white-space: nowrap; }
+.land-t th:nth-last-child(-n+2) { white-space: normal; }
+@media (max-width: 1500px) { .land-t th { white-space: normal; } }
+.land-t th, .land-t td { padding-left: 6px; padding-right: 6px; }
+.land-t th:first-child, .land-t td:first-child { padding-left: 14px; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

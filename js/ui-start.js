@@ -371,7 +371,7 @@
       return '<button data-act="dashAdd" data-t="' + t + '"' + (o ? ' data-o="' + esc(o) + '"' : '') + ' data-x="' + x + '" data-y="' + cy + '">' + esc(label) + '</button>';
     };
     var optList = function (kind, fn) {
-      return kind === 'liga' ? FR.LEAGUES.map(function (l) { return fn(l.id, l.name); }).join('') : FR.STATES.map(function (st) { return fn(st, st); }).join('');
+      return kind === 'liga' ? FR.leaguesOf(FR.current(FR.state)).map(function (l) { return fn(l.id, l.name); }).join('') : FR.STATES.map(function (st) { return fn(st, st); }).join('');
     };
     if (it) {
       h += '<div class="ctx-h">' + esc(titleOf(it)) + '</div>' +
@@ -456,10 +456,11 @@
     return z === 'up' || z === 'rel' ? z : '';
   }
   // Ligen: je Liga immer die ersten fünf und die letzten fünf, mit Tordifferenz vor den Punkten; oben Bundesliga bis
-  // 4. Liga, darunter die Regionalligen. In einer kleineren Kachel bleibt die Anordnung gleich, alles wird kleiner
+  // 4. Liga bzw. 4. Bundesliga, darunter die Regionalligen. In einer kleineren Kachel bleibt die Anordnung gleich, alles wird kleiner
   W.ligen = { title: 'Ligen', w: 12, dw: 1250, grow: 1.3, render: function (season) {
     var top = 5;
-    var cards = FR.LEAGUES.map(function (l) {
+    var list = FR.leaguesOf(season);
+    var cards = list.map(function (l) {
       var tab = FR.table(season, l.id), c = FR.leagueCount(season, l.id), zones = UI.zonesFor(season, l.id, tab);
       var pick = tab.length > 2 * top ? tab.slice(0, top).concat(tab.slice(tab.length - top)) : tab;
       var rows = pick.map(function (r, i) {
@@ -470,7 +471,7 @@
       return '<a class="lc" href="#/liga/' + l.id + '"><h3><span>' + esc(l.name) + '</span><span class="muted">' + FR.currentMatchday(season, l.id) + '. Sp.</span></h3>' + rows +
         '<div class="bar"><i style="width:' + (c.total ? 100 * c.played / c.total : 0) + '%"></i></div></a>';
     }).join('');
-    return '<div class="league-cards pyr">' + cards + '</div>';
+    return '<div class="league-cards pyr' + (list.length === 8 ? ' p8' : '') + '">' + cards + '</div>';
   } };
 
 
@@ -510,9 +511,7 @@
         }).join('');
       };
       var groups = [['Teilnehmer', cup.teams]];
-      if (cup.key === 'dfl') groups = FR.LEAGUES.filter(function (l) { return l.level <= FR.DFL.maxLevel; }).map(function (l) {
-        return [esc(l.name), cup.teams.filter(function (id) { return season.leagues[l.id].teams.indexOf(id) >= 0; })];
-      });
+      if (cup.key === 'dfl') groups = FR.dflGroups(season, cup, true).map(function (g) { return [esc(g.name), g.ids]; });
       if (cup.key === 'dfb' && FR.dfbPots) { var pots = FR.dfbPots(season, cup); groups = [['Profitopf', pots.pro], ['Amateurtopf', pots.am]]; }
       body += groups.map(function (g) {
         var left = g[1].filter(function (id) { return !out[id]; }).length;
@@ -524,7 +523,7 @@
   W.dfb = { title: 'DFB-Pokal', w: 6, dw: 900, grow: 1.4, render: function (season, n, it, fit) { return cupTile(season, season.cups.dfb, 'DFB-Pokal', '#/pokal/dfb'); } };
 
   W.dfl = { title: 'DFL-Pokal', w: 6, dw: 900, grow: 1.4, render: function (season, n, it, fit) {
-    if (!season.cups.dfl) return card('DFL-Pokal', '<div class="card-body"><div class="cup-round"><b>Startet mit der nächsten neuen Saison</b><span class="muted">Bundesliga bis 4. Liga, ' + FR.LEAGUES.filter(function (l) { return l.level <= FR.DFL.maxLevel; }).reduce(function (n, l) { return n + season.leagues[l.id].teams.length; }, 0) + ' Vereine</span></div></div>', '<a class="btn small" href="#/pokal/dfl">Öffnen</a>', 'cup-card cup-' + (cup.key === 'dfb' || cup.key === 'dfl' ? cup.key : 'land'));
+    if (!season.cups.dfl) return card('DFL-Pokal', '<div class="card-body"><div class="cup-round"><b>Startet mit der nächsten neuen Saison</b><span class="muted">Die besten 96 Vereine</span></div></div>', '<a class="btn small" href="#/pokal/dfl">Öffnen</a>', 'cup-card cup-dfl');
     return cupTile(season, season.cups.dfl, 'DFL-Pokal', '#/pokal/dfl');
   } };
 
@@ -603,9 +602,11 @@
       '<a class="btn small" href="#/archiv/titel">Alle Titel</a>');
   } };
 
+  // Liga einer Kachel: aus einer früheren 4. Liga wird die 4. Bundesliga
+  function tileLeague(it) { return UI.leagueIn(FR.current(FR.state), it.o || 'BL'); }
   // Tabelle einer Liga: schmal Platz, Verein, Spiele, Differenz, Punkte; breit dazu Siege, Remis, Niederlagen, Tore
-  W.tabelle = { title: 'Tabelle', w: 4, opt: 'liga', label: function (it) { return 'Tabelle ' + FR.L[it.o || 'BL'].name; }, render: function (season, n, it) {
-    var lid = it.o || 'BL', tab = FR.table(season, lid), zones = UI.zonesFor(season, lid, tab), wide = n >= 6, slim = n <= 3;
+  W.tabelle = { title: 'Tabelle', w: 4, opt: 'liga', label: function (it) { return 'Tabelle ' + FR.L[tileLeague(it)].name; }, render: function (season, n, it) {
+    var lid = tileLeague(it), tab = FR.table(season, lid), zones = UI.zonesFor(season, lid, tab), wide = n >= 6, slim = n <= 3;
     var head = '<tr><th>#</th><th class="l">Verein</th>' + (slim ? '' : '<th>Sp</th>') + (wide ? '<th>S</th><th>U</th><th>N</th><th class="tgt" title="Tore und Gegentore">T/GT</th>' : '') + (slim ? '' : '<th>Diff</th>') + '<th>Pkt</th></tr>';
     var rows = tab.map(function (r) {
       return '<tr class="' + (zones[r.id] ? 'z-' + zones[r.id] : '') + '"><td class="pos">' + r.pl + '</td><td class="l team"><a class="club" href="#/verein/' + r.id + '">' + UI.crest(r.id) + '<span class="club-name">' + esc(FR.shortName(r.id)) + '</span></a></td>' + (slim ? '' : '<td>' + r.sp + '</td>') +
@@ -614,8 +615,8 @@
     return card(esc(FR.L[lid].name), '<div class="card-body flush"><table class="t lt mini">' + '<thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>', '<a class="btn small" href="#/liga/' + lid + '">Öffnen</a>');
   } };
   // Aktueller Spieltag einer Liga
-  W.spieltag = { title: 'Spieltag', w: 4, opt: 'liga', label: function (it) { return 'Spieltag ' + FR.L[it.o || 'BL'].name; }, render: function (season, n, it) {
-    var lid = it.o || 'BL', md = FR.currentMatchday(season, lid), day = season.leagues[lid].days[md - 1] || [];
+  W.spieltag = { title: 'Spieltag', w: 4, opt: 'liga', label: function (it) { return 'Spieltag ' + FR.L[tileLeague(it)].name; }, render: function (season, n, it) {
+    var lid = tileLeague(it), md = FR.currentMatchday(season, lid), day = season.leagues[lid].days[md - 1] || [];
     var list = day.map(function (m) { return { wd: m[4], time: m[5], kind: m[6], m: m }; }).sort(FR.byKickoff);
     var last = null;
     var rows = list.map(function (x) {

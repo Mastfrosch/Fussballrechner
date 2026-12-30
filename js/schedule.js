@@ -53,7 +53,7 @@
   FR.CAL = {
     weekends: 42,
     cupWeekend: 4,
-    start: { BL: 5, BL2: 2, BL3: 1, L4NO: 1, L4SW: 1, RGN: 1, RGNO: 1, RGW: 1, RGS: 1 },
+    start: { BL: 5, BL2: 2 }, // alle anderen am 1. Wochenende
     // Pokalwochen unter der Woche: [nach Wochenende, Wettbewerb]; Landespokal: Viertel- und Halbfinale;
     // DFL-Pokal: 2. Runde bis Halbfinale
     midweeks: [[11, 'dfb'], [13, 'dfl'], [18, 'dfb'], [21, 'dfl'], [25, 'dfl'], [27, 'dfb'], [29, 'dfl'], [31, 'land'], [33, 'dfl'], [35, 'dfb'], [38, 'land']],
@@ -66,7 +66,8 @@
 
   // Liefert {weeks:[{type,label}], leagues:{lid:[Woche je Spieltag]}, dfb:[Woche je Runde], land:[alle Landespokal-Wochen],
   // landWE:[4 Wochenenden], landMW:[Viertel-, Halbfinale], landFin, rel:[Hin, Rück], dfl:[Woche je Runde]}
-  FR.buildCalendar = function () {
+  // list: Ligen der Saison; withRel: mit den beiden Terminen für die Relegation (nur frühere Form)
+  FR.buildCalendar = function (list, withRel) {
     var C = FR.CAL, weeks = [], weIdx = {}, dfb = [], land = [], landWE = [], landMW = [], dfl = [];
     for (var w = 1; w <= C.weekends; w++) {
       weIdx[w] = weeks.length;
@@ -82,15 +83,14 @@
     }
     dfl.push(weeks.length);
     weeks.push({ type: 'WE', label: 'DFL-Pokalfinale' });
-    var rel = [weeks.length, weeks.length + 1];
-    weeks.push({ type: 'MW', label: 'Relegation' });
-    weeks.push({ type: 'WE', label: 'Relegation' });
+    var rel = [];
+    if (withRel) ['MW', 'WE'].forEach(function (t) { rel.push(weeks.length); weeks.push({ type: t, label: 'Relegation' }); });
     var fin = weeks.length;
     weeks.push({ type: 'WE', label: 'Pokalfinals' });
     dfb.push(fin); land.push(fin);
 
     var leagues = {};
-    FR.LEAGUES.forEach(function (l) {
+    list.forEach(function (l) {
       var days = (l.size - 1) * 2;
       var avail = [];
       for (var w = C.start[l.id] || 1; w <= C.weekends; w++) if (w !== C.cupWeekend) avail.push(w);
@@ -151,8 +151,8 @@
   // Nach welchem Spieltag (ab 1) ein Block angesetzt werden kann: wenn der Block davor fertig ist; 0 = zum Saisonstart
   FR.blockDueAfter = function (blk) { return blk[0]; };
 
-  function slotObjs(lid) {
-    var cfg = FR.slotsFor(lid), main = -1, best = 0;
+  function slotObjs(lid, n) {
+    var cfg = FR.slotsFor(lid, n), main = -1, best = 0;
     var list = cfg.slots.map(function (x, k) {
       if (x[2] === 'konf' && x[3] > best) { best = x[3]; main = k; }
       return { k: k, wd: x[0], time: x[1], kind: x[2], cap: x[3] || 1, w: x[4] || 1, key: x[0] + '|' + x[1] };
@@ -165,7 +165,7 @@
   // Kompletter Ligaspielplan: Liste von Spieltagen, je Spiel [h, a, hg, ag, wochentag, zeit, art].
   // Termine setzt „Jetzt terminieren“; hier nur die letzten beiden Spieltage (alle gleichzeitig).
   FR.buildLeagueSchedule = function (lid, teams, y, salt, homeFirst) {
-    var rounds = FR.roundRobin(teams, FR.seedOf(lid + y + (salt ? ':' + salt : '')), homeFirst), fin = FR.slotsFor(lid).final;
+    var rounds = FR.roundRobin(teams, FR.seedOf(lid + y + (salt ? ':' + salt : '')), homeFirst), fin = FR.slotsFor(lid, teams.length).final;
     return rounds.map(function (games, md) {
       var last = md >= rounds.length - FR.FINAL_DAYS;
       return games.map(function (g) { return last ? [g[0], g[1], null, null, fin[0], fin[1], 'gleich'] : [g[0], g[1], null, null, null, null, 'offen']; });
@@ -211,8 +211,8 @@
   // Spielplan einer laufenden Saison auf die Blöcke umstellen: alle Termine neu; Blöcke mit Ergebnissen
   // werden der Reihe nach angesetzt, der nächste wartet auf „Jetzt terminieren“
   FR.resetSchedule = function (season, prev) {
-    FR.LEAGUES.forEach(function (l) {
-      var pack = season.leagues[l.id], fin = FR.slotsFor(l.id).final, n = pack.days.length;
+    FR.leaguesOf(season).forEach(function (l) {
+      var pack = season.leagues[l.id], fin = FR.slotsFor(l.id, pack.teams.length).final, n = pack.days.length;
       pack.days.forEach(function (day, d) {
         day.forEach(function (m) {
           if (d >= n - FR.FINAL_DAYS) { m[4] = fin[0]; m[5] = fin[1]; m[6] = 'gleich'; } else { m[4] = null; m[5] = null; m[6] = 'offen'; }
@@ -545,7 +545,7 @@
   };
   function scheduleBlock(season, lid, blk, prev) {
     var W = FR.TERMIN_W, pack = season.leagues[lid], days = pack.days, nd = days.length, finalFrom = nd - FR.FINAL_DAYS;
-    var slots = slotObjs(lid), P = clubPull(season, lid, blk, prev), st = slotCounts(pack, slots, blk[0]), cap = FR.topCap(lid);
+    var slots = slotObjs(lid, pack.teams.length), P = clubPull(season, lid, blk, prev), st = slotCounts(pack, slots, blk[0]), cap = FR.topCap(lid);
     var tags = blk[0] === 0 ? FR.seasonTags(season, prev === undefined ? (function () { var i = FR.state.seasons.indexOf(season); return i > 0 ? FR.state.seasons[i - 1] : null; })() : prev) : {};
     var champ = FR.openerClub(season, lid, tags);
     var end = Math.min(blk[1], finalFrom), info = {}, items = [], need = {}, forced = [], d;
@@ -677,7 +677,7 @@
   FR.terminWhy = function (season, lid, b) {
     var pack = season.leagues[lid], days = pack.days, blocks = FR.packBlocks(pack), blk = blocks[b];
     if (!blk || pack.fixed == null || b >= pack.fixed) return null;
-    var slots = slotObjs(lid), idx = {}, P = clubPull(season, lid, blk), st = slotCounts(pack, slots, blk[0]), finalFrom = days.length - FR.FINAL_DAYS;
+    var slots = slotObjs(lid, pack.teams.length), idx = {}, P = clubPull(season, lid, blk), st = slotCounts(pack, slots, blk[0]), finalFrom = days.length - FR.FINAL_DAYS;
     slots.forEach(function (o) { idx[o.key] = o.k; });
     var tags = blk[0] === 0 ? FR.seasonTags(season) : {}, champ = blk[0] === 0 ? FR.openerClub(season, lid, tags) : null;
     var out = { block: b, from: blk[0] + 1, to: blk[1], upTo: blk[0], fromTable: P.fromTable, ws: P.ws, cap: FR.topCap(lid), pull: {}, slots: slots, days: [], topDays: {} };
@@ -743,7 +743,7 @@
 
   // Übersicht für den Reiter Terminierung: je Verein und Termin gespielt und angesetzt, dazu die Blöcke
   FR.slotStats = function (season, lid) {
-    var pack = season.leagues[lid], cols = slotObjs(lid).map(function (o) { return { key: o.key, wd: o.wd, time: o.time, kind: o.kind }; });
+    var pack = season.leagues[lid], cols = slotObjs(lid, pack.teams.length).map(function (o) { return { key: o.key, wd: o.wd, time: o.time, kind: o.kind }; });
     var idx = {}, rows = {};
     cols.forEach(function (c, k) { idx[c.key] = k; });
     pack.days.forEach(function (day) {
@@ -772,6 +772,6 @@
       });
     });
     var blocks = pack.fixed == null ? [] : FR.packBlocks(pack).map(function (b, i) { return { from: b[0] + 1, to: b[1], fixed: i < pack.fixed, after: FR.blockDueAfter(b) }; });
-    return { cols: cols, rows: rows, blocks: blocks, final: FR.slotsFor(lid).final, finalFrom: pack.days.length - FR.FINAL_DAYS + 1 };
+    return { cols: cols, rows: rows, blocks: blocks, final: FR.slotsFor(lid, pack.teams.length).final, finalFrom: pack.days.length - FR.FINAL_DAYS + 1 };
   };
 })(globalThis.FR = globalThis.FR || {});

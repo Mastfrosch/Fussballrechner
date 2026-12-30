@@ -26,9 +26,10 @@
     perm = keep; FR.invalidate();
   };
 
-  // Punkte für einen Ligaplatz. up/down: Zahl der Auf- und Absteiger dieser Tabelle (Zonen, siehe config.js)
-  FR.placePoints = function (level, pl, n, up, down) {
-    var s = A.levels[level];
+  // Punkte für einen Ligaplatz. up/down: Zahl der Auf- und Absteiger dieser Tabelle (Zonen, siehe config.js).
+  // W: Werte der Saison (FR.ansehenWerte), ohne Angabe die der früheren Form und der echten Historie
+  FR.placePoints = function (level, pl, n, up, down, W) {
+    var s = (W || A).levels[level];
     if (!s || !n || pl == null) return 0;
     up = Math.max(0, Math.min(up || 0, n - 1));
     down = Math.max(0, Math.min(down || 0, n - up - 1));
@@ -89,9 +90,10 @@
   var EURO_NAME = { cl: 'Champions League', el: 'Europa League', ecl: 'Conference League' };
 
   // Landespokal-Punkte für die erreichte Runde: Halbfinale und Finale fest, darunter je Runde seit der 1. Runde perRound
-  FR.landRoundPoints = function (cup, round) {
-    var L = A.land;
-    if (L[round]) return L[round];
+  // (seit der 4. Bundesliga hat jede Runde einen festen Wert)
+  FR.landRoundPoints = function (cup, round, W) {
+    var L = (W || A).land;
+    if (L[round] || !L.perRound) return L[round] || 0;
     var i = cup.names.indexOf(round);
     if (i < 0) return 0;
     return Math.max(0, i - (cup.names[0] === 'Vorrunde' ? 1 : 0)) * L.perRound;
@@ -103,7 +105,7 @@
     return seasonMemo[season.year];
   }
   function buildLines(season) {
-    var out = {}, y = season.year;
+    var out = {}, y = season.year, W = FR.ansehenWerte(season);
     var push = function (id, line) { id = FR.canon(id); line.year = y; (out[id] || (out[id] = [])).push(line); };
     // Zonen aus den tatsächlichen Wechseln (Relegationssieger zählt als Aufsteiger)
     var ups = {}, downs = {};
@@ -112,15 +114,17 @@
       if (m.type === 'up') ups[m.from] = (ups[m.from] || 0) + 1;
       else if (m.type === 'down') downs[m.from] = (downs[m.from] || 0) + 1;
     });
+    // Übergangssaison: zehn Absteiger je 4. Liga, nur in diesem Jahr ohne Abzug für den Abstieg
+    if (season.umbau) downs.L4NO = downs.L4SW = 0;
     var inLeague = {}, blPlaces = {};
-    FR.LEAGUES.forEach(function (l) {
+    FR.leaguesOf(season).forEach(function (l) {
       var tab = FR.table(season, l.id);
       tab.forEach(function (r) {
         inLeague[r.id] = 1;
         if (l.level === 1) blPlaces[r.id] = r.pl;
         push(r.id, { kind: 'liga', keep: l.level <= A.keepLevel, label: l.name + ' (' + l.level + '), ' + r.pl + '. Platz',
-          pts: FR.placePoints(l.level, r.pl, tab.length, ups[l.id] || 0, downs[l.id] || 0) });
-        if (l.level === 1 && r.pl === 1) push(r.id, { kind: 'titel', title: true, label: 'Deutscher Meister', pts: A.meister });
+          pts: FR.placePoints(l.level, r.pl, tab.length, ups[l.id] || 0, downs[l.id] || 0, W) });
+        if (l.level === 1 && r.pl === 1) push(r.id, { kind: 'titel', title: true, label: 'Deutscher Meister', pts: W.meister });
       });
     });
     FR.TEAM_LIST.forEach(function (t) {
@@ -128,14 +132,14 @@
     });
     var dfbChamp = season.cups.dfb ? FR.cupChampion(season.cups.dfb) : null;
     var eu = FR.euroSpots(blPlaces, dfbChamp);
-    Object.keys(eu).forEach(function (id) { push(id, { kind: 'euro', label: 'Europapokal: ' + EURO_NAME[eu[id]], pts: A.euro[eu[id]] }); });
+    Object.keys(eu).forEach(function (id) { push(id, { kind: 'euro', label: 'Europapokal: ' + EURO_NAME[eu[id]], pts: W.euro[eu[id]] }); });
     FR.cupList(season).forEach(function (cup) {
       var reach = FR.cupReach(cup), dfb = cup.key === 'dfb', dfl = cup.key === 'dfl';
       Object.keys(reach).forEach(function (id) {
         var r = reach[id], won = r === 'Sieger', round = won ? 'Finale' : r;
-        var pts = dfb ? A.dfb[round] : dfl ? A.dfl[round] : FR.landRoundPoints(cup, round);
+        var pts = dfb ? W.dfb[round] : dfl ? W.dfl[round] : FR.landRoundPoints(cup, round, W);
         if (pts) push(id, { kind: dfb ? 'dfb' : dfl ? 'dfl' : 'land', keep: dfb && round === 'Finale', label: cup.name + ': ' + r, pts: pts });
-        if (won) push(id, { kind: 'titel', title: true, label: dfb ? 'DFB-Pokal-Titel' : dfl ? 'DFL-Pokal-Titel' : 'Titel ' + cup.name, pts: dfb ? A.dfbTitle : dfl ? A.dflTitle : A.landTitle });
+        if (won) push(id, { kind: 'titel', title: true, label: dfb ? 'DFB-Pokal-Titel' : dfl ? 'DFL-Pokal-Titel' : 'Titel ' + cup.name, pts: dfb ? W.dfbTitle : dfl ? W.dflTitle : W.landTitle });
       });
     });
     return out;

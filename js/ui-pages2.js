@@ -11,13 +11,13 @@
   UI.pages.vereine = function () {
     var season = FR.current(FR.state);
     var rep = FR.ansehenAt(season.year);
-    var f = UI.opts.clubFilter || 'BL';
+    var f = UI.leagueIn(season, UI.opts.clubFilter || 'BL');
     var st = UI.opts.clubState || '';
     var ids = FR.TEAM_LIST.map(function (t) { return t.id; });
     if (f === 'GONE') ids = FR.goneTeams().map(function (t) { return t.id; }); else if (f === 'AM') ids = FR.poolOf(season); else if (f !== 'all') ids = season.leagues[f].teams.slice();
     if (st) ids = ids.filter(function (id) { return FR.team(id).bl === st; });
     ids.sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); });
-    var opts = [['all', 'Alle Vereine']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]).concat(FR.goneTeams().length ? [['GONE', 'Aufgelöst']] : []);
+    var opts = [['all', 'Alle Vereine']].concat(FR.leaguesOf(season).map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]).concat(FR.goneTeams().length ? [['GONE', 'Aufgelöst']] : []);
     var cards = ids.slice(0, 400).map(function (id) { return clubCard(FR.team(id), season, rep); }).join('');
     return '<div class="page-head"><h1>Vereine</h1><span class="sub">' + ids.length + (ids.length === 1 ? ' Verein' : ' Vereine') + '</span><span class="grow"></span>' +
       '<input class="field" placeholder="Verein suchen" data-filter="clubs" style="width:240px">' +
@@ -138,7 +138,8 @@
     var lvl = function (n) { return ' <span class="lvl">(' + n + ')</span>'; };
     // Platz farbig wie in der Tabelle: Meister golden, Champions League blau, Europa League orange, Conference League
     // dunkelgrün, Aufstieg grün, Relegation orange, Abstieg rot; in abgeschlossenen Saisons nach dem tatsächlichen Wechsel
-    var ZL = { up: 'Aufstieg', cl: 'Champions League', el: 'Europa League', ecl: 'Conference League', rel: 'Relegation', down: 'Abstieg', champ: 'Deutscher Meister' };
+    var ZL = { up: 'Aufstieg', cl: 'Champions League', el: 'Europa League', ecl: 'Conference League', rel: 'Relegation', dfl: 'DFL-Pokal', start: 'Startplatz in der 4. Bundesliga', down: 'Abstieg', champ: 'Deutscher Meister' };
+    if (season.leagues.BL4 || season.umbau) ZL.rel = 'gefährdet';
     var used = {};
     var place = function (pl, z, tip, n) {
       if (z) used[z] = 1;
@@ -167,7 +168,7 @@
         '<td colspan="7"></td></tr>';
     }).join('');
     var head = '<tr><th class="l">Saison</th><th class="l">Liga (Ligahöhe)</th><th>Platz</th><th>Sp</th><th class="tgt">S-U-N</th><th class="tgt" title="Tore und Gegentore">T/GT</th><th>Pkt</th><th class="l">DFB-Pokal</th><th class="l">DFL-Pokal</th><th class="l">Landespokal</th></tr>';
-    var LEG = [['champ', 'var(--z-champ)', 'Deutscher Meister'], ['cl', 'var(--z-cl)', 'Champions League'], ['el', 'var(--z-el)', 'Europa League'], ['ecl', 'var(--z-ecl)', 'Conference League'], ['up', 'var(--green)', 'Aufstieg'], ['rel', 'var(--amber)', 'Relegation'], ['down', 'var(--red)', 'Abstieg']];
+    var LEG = [['champ', 'var(--z-champ)', 'Deutscher Meister'], ['cl', 'var(--z-cl)', 'Champions League'], ['el', 'var(--z-el)', 'Europa League'], ['ecl', 'var(--z-ecl)', 'Conference League'], ['start', 'var(--z-cl)', ZL.start], ['up', 'var(--green)', 'Aufstieg'], ['dfl', 'var(--z-cl)', 'DFL-Pokal'], ['rel', 'var(--amber)', ZL.rel], ['down', 'var(--red)', 'Abstieg']];
     var legend = LEG.filter(function (x) { return used[x[0]]; });
     var table = '<table class="t hist"><thead>' + head + '</thead><tbody>' +
       '<tr class="sec"><td colspan="10">Im Rechner' + (FR.isGone(id) ? ': aufgelöst' + (rows.length ? ' seit ' + FR.seasonName(FR.goneYear(id)) : ', hat hier nie gespielt') : '') + '</td></tr>' + body +
@@ -182,7 +183,7 @@
     var worstS = done.slice().sort(function (a, b) { return rank(b) - rank(a) || a.y - b.y; })[0];
     var plLine = function (label, r) { return '<tr><td class="l">' + label + '</td><td class="num">' + (r ? '<b>' + r.pl + '.</b> ' + UI.clLeague(r.lid, r.y, esc(r.league) + ' <span class="muted">' + r.name + '</span>') : '<span class="muted">–</span>') + '</td></tr>'; };
     var placings = plLine('Beste Platzierung', bestS) + plLine('Schlechteste Platzierung', worstS);
-    var member = Object.keys(per).map(function (k) { var l = FR.LEAGUES.filter(function (x) { return x.name === k; })[0]; return '<tr><td class="l">' + UI.clLeague(l && l.id, season.year, '', esc(k)) + '</td><td class="num"><b>' + per[k] + '</b> ' + (per[k] === 1 ? 'Saison' : 'Saisons') + '</td></tr>'; }).join('');
+    var member = Object.keys(per).map(function (k) { var l = FR.ALL_LEAGUES.filter(function (x) { return x.name === k; })[0]; return '<tr><td class="l">' + UI.clLeague(l && l.id, l && UI.leagueLast(l.id), '', esc(k)) + '</td><td class="num"><b>' + per[k] + '</b> ' + (per[k] === 1 ? 'Saison' : 'Saisons') + '</td></tr>'; }).join('');
     var byLevel = {};
     real.forEach(function (r) { byLevel[r.level] = (byLevel[r.level] || 0) + 1; });
     var realMember = Object.keys(byLevel).sort().map(function (k) { return '<tr class="real"><td class="l">Ligahöhe ' + k + ' <span class="comp-tag">real</span></td><td class="num"><b>' + byLevel[k] + '</b> ' + (byLevel[k] === 1 ? 'Saison' : 'Saisons') + '</td></tr>'; }).join('');
@@ -240,7 +241,7 @@
     // zusammengelegte Vereine: vor der Zusammenlegung auch die Spiele des aufgelösten (me = Verein, aus dessen Sicht gezählt wird)
     var league = [], lid = FR.clubLeagueIn(season, id), ids = FR.idsIn(season, id);
     ids.forEach(function (id) {
-    FR.LEAGUES.forEach(function (l) {
+    FR.leaguesOf(season).forEach(function (l) {
       FR.leagueGames(season, l.id).forEach(function (g) { if (g.h === id || g.a === id) league.push({ me: id, to: UI.leagueHash(l.id, y, g.md), wk: g.wk, d: g.wd, t: g.time, rd: g.md + '. Spieltag', h: g.h, a: g.a, hg: g.hg, ag: g.ag }); });
     });
     Object.keys(season.decider || {}).forEach(function (k) {
@@ -500,16 +501,18 @@
       (total ? '<p class="note">' + (realSum > 0 ? 'Davon aus echten Saisons ' + FR.fmt(realSum) + ' (' + pct(realSum).toLocaleString('de-DE') + ' %), aus dem Rechner ' + FR.fmt(total - realSum) + '. ' : '') + 'Neuere Saisons zählen mehr (Gewicht).</p>' : '') + ahead_() + '</div></div>';
     return split + UI.repChart(id, { ahead: ahead }) + '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Zusammensetzung je Saison</h2><span class="grow"></span>' + (live ? '<span class="note">ohne die laufende Saison</span>' : '') + '<b>' + FR.fmt(total) + '</b></div><div class="card-body flush scroll-y rep-comp"><table class="t"><thead>' + head + '</thead><tbody>' +
         body + '</tbody></table></div></div>' +
-      '<div class="card" style="margin-top:16px"><div class="card-head"><h2>So entsteht das Ansehen</h2></div><p class="note" style="padding:12px 14px 10px">Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, die Runden in DFB-Pokal, DFL-Pokal und Landespokal (ab der 2. Runde) und Titel. Am Landespokal nehmen nur Vereine ab der 3. Bundesliga abwärts teil. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga und DFB-Pokal-Endspiele den Grundwert 0,25. Titel verblassen langsamer und behalten 0,4. Real zählen die Ligahistorie ab 2000/01, alle Deutschen Meister und DDR-Meister, DFB- und FDGB-Pokal-Endspiele und Landespokalsiege. Eine Saison zählt erst, wenn die nächste gestartet ist.</p>' + '</div>';
+      '<div class="card" style="margin-top:16px"><div class="card-head"><h2>So entsteht das Ansehen</h2></div><p class="note" style="padding:12px 14px 10px">Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, die Runden in DFB-Pokal, DFL-Pokal und Landespokal und Titel. Seit der 4. Bundesliga gelten dafür neue Punkte, ältere Saisons behalten ihre. Am Landespokal nehmen nur Vereine ab der 3. Bundesliga abwärts teil. Die letzten 5 Saisons zählen doppelt, die Saisons 6 bis 10 mal 1,5, die Saisons 11 bis 20 einfach, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten Saisons bis zur 3. Liga und DFB-Pokal-Endspiele den Grundwert 0,25. Titel verblassen langsamer und behalten 0,4. Real zählen die Ligahistorie ab 2000/01, alle Deutschen Meister und DDR-Meister, DFB- und FDGB-Pokal-Endspiele und Landespokalsiege. Eine Saison zählt erst, wenn die nächste gestartet ist.</p>' + '</div>';
   };
 
   // ---------- Archiv ----------
-  var ARCH_TABS = [['saisons', 'Saisons'], ['rekorde', 'Rekorde'], ['titel', 'Titelsammler']];
+  // Frühere Ligen: sobald es die 4. Ligen nicht mehr gibt
+  var ARCH_TABS = [['saisons', 'Saisons'], ['rekorde', 'Rekorde'], ['titel', 'Titelsammler'], ['frueher', 'Frühere Ligen']];
+  function oldLeagues() { var cur = FR.current(FR.state); return FR.ALL_LEAGUES.filter(function (l) { return !cur.leagues[l.id] && UI.leagueLast(l.id) != null; }); }
   UI.pages.archiv = function (route) {
     var tab = route[1] || 'saisons';
     if (tab === 'saison') return UI.archivSeason(route);
     var head = '<div class="page-head"><h1>Archiv</h1><span class="sub">' + FR.state.seasons.length + (FR.state.seasons.length === 1 ? ' Saison' : ' Saisons') + '</span></div><div class="tabs">' +
-      ARCH_TABS.map(function (t) { return '<a href="#/archiv/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div>';
+      ARCH_TABS.filter(function (t) { return t[0] !== 'frueher' || oldLeagues().length; }).map(function (t) { return '<a href="#/archiv/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div>';
     return head + (UI.archTabs[tab] || UI.archTabs.saisons)(route);
   };
   UI.archTabs = {};
@@ -522,17 +525,40 @@
     }).join('');
     return '<div class="card narrow w13"><div class="card-body flush"><table class="t"><thead><tr><th class="l">Saison</th><th class="l">Stand</th><th class="l">Deutscher Meister</th><th class="l">DFB-Pokalsieger</th><th class="l">DFL-Pokalsieger</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   };
+  // Ligen, die es nicht mehr gibt, und die Relegation: Meister je Saison, Links zu Tabelle und Rekorden, alle Relegationsspiele
+  UI.archTabs.frueher = function () {
+    var old = oldLeagues();
+    if (!old.length) return '<div class="card"><div class="empty">Noch gibt es alle Ligen.</div></div>';
+    var link = function (l, y, tab, text) { return '<a class="btn small" href="#/liga/' + l.id + '/' + tab + '" data-year="' + y + '">' + text + '</a>'; };
+    var cards = old.map(function (l) {
+      var list = FR.state.seasons.filter(function (s) { return s.leagues[l.id]; }), last = list[list.length - 1], champs = FR.champions(l.id);
+      return '<div class="card"><div class="card-head"><h2>' + UI.clLeague(l.id, last.year) + '</h2><span class="note">' + (list.length > 1 ? list[0].name + ' bis ' + last.name + ', ' + list.length + ' Saisons' : 'nur ' + last.name) + '</span></div><div class="card-body flush"><table class="t"><thead><tr><th class="l">Saison</th><th class="l">Meister</th><th class="l">Zweiter</th><th>Punkte</th></tr></thead><tbody>' +
+        champs.map(function (c) { return '<tr><td class="l">' + UI.clLeague(l.id, c.y, c.name) + '</td><td class="l team"><b>' + UI.club(c.id) + '</b></td><td class="l team">' + UI.club(c.second) + '</td><td class="num"><b>' + c.pkt + '</b></td></tr>'; }).join('') +
+        '</tbody></table></div><div class="card-body inline">' + link(l, last.year, 'tabelle/' + last.leagues[l.id].days.length, 'Letzte Tabelle') + link(l, last.year, 'ewig', 'Ewige Tabelle') + link(l, last.year, 'historie', 'Meister & Historie') + '<button class="btn small" data-act="recOpen" data-v="' + l.id + '">Rekorde</button></div></div>';
+    }).join('');
+    var rel = '';
+    FR.state.seasons.slice().reverse().forEach(function (s) {
+      Object.keys(s.relegation || {}).forEach(function (k) {
+        var t = s.relegation[k], w = FR.tieWinner(t), x = t.ext || {}, hash = '#/liga/' + FR.RELEGATION[k][0] + '/relegation';
+        var leg = function (m, extra) { return '<td class="pair">' + UI.pairing(m[0], m[1], m[2] == null ? '–:–' : m[2] + ':' + m[3], { short: true, extra: extra }) + '</td>'; };
+        rel += '<tr><td class="l">' + UI.cl(s.name, hash, s.year) + '</td><td class="l muted">' + esc(FR.L[k].name).replace(/ /g, '&nbsp;') + '</td>' + leg(t.legs[0]) + leg(t.legs[1], x.ph != null ? x.ph + ':' + x.pa + ' i.E.' : x.nv ? 'n.V.' : '') + '<td class="l team">' + (w ? '<b>' + UI.club(w) + '</b>' : '–') + '</td></tr>';
+      });
+    });
+    return '<p class="note">Diese Ligen und die Relegation gibt es nicht mehr. Alles aus ihren Saisons bleibt stehen, Neues kommt nicht dazu.</p><div class="grid even">' + cards + '</div>' +
+      (rel ? '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Relegation zur 4. Liga</h2><span class="note">Die Zweiten zweier Regionalligen in Hin- und Rückspiel</span></div><div class="card-body flush"><table class="t hist old-rel"><thead><tr><th class="l">Saison</th><th class="l">Liga</th><th class="c">Hinspiel</th><th class="c">Rückspiel</th><th class="l">Aufsteiger</th></tr></thead><tbody>' + rel + '</tbody></table></div></div>' : '');
+  };
+  UI.actions.recOpen = function (b) { UI.opts.recScope = b.getAttribute('data-v'); UI.go('#/archiv/rekorde'); };
   UI.archivSeason = function (route) {
     var y = +route[2];
     var s = FR.state.seasons.filter(function (x) { return x.year === y; })[0] || FR.current(FR.state);
-    var lid = FR.L[route[3]] ? route[3] : 'BL';
-    var tabs = '<div class="tabs">' + FR.LEAGUES.map(function (l) { return '<a href="#/archiv/saison/' + s.year + '/' + l.id + '" class="' + (l.id === lid ? 'on' : '') + '">' + esc(l.short) + '</a>'; }).join('') + '</div>';
+    var lid = UI.leagueIn(s, FR.L[route[3]] ? route[3] : 'BL');
+    var tabs = '<div class="tabs">' + FR.leaguesOf(s).map(function (l) { return '<a href="#/archiv/saison/' + s.year + '/' + l.id + '" class="' + (l.id === lid ? 'on' : '') + '">' + esc(l.short) + '</a>'; }).join('') + '</div>';
     var plan = FR.transitionPlan(s);
     var moves = plan.moves.filter(function (m) { return m.from === lid || m.to === lid; });
     var mv = '<div class="card"><div class="card-head"><h3>Wechsel</h3></div><div class="card-body">' + (moves.length ? moves.map(function (m) {
       var inn = m.to === lid;
       return '<div style="padding:3px 0" class="inline"><span class="' + (inn ? 'trend-up' : 'trend-down') + '">' + (inn ? '→ neu' : m.type === 'up' ? '▲' : '▼') + '</span>' + UI.club(m.id) + '<span class="muted">' + esc(inn ? 'aus ' + (m.from === 'AM' ? FR.amName(m.id) : FR.L[m.from].name) : (m.to === 'AM' || !m.to ? FR.amName(m.id) : FR.L[m.to].name)) + (m.via && m.via.indexOf('Amateurliga') !== 0 ? ' · ' + esc(m.via) : '') + '</span></div>';
-    }).join('') : '<span class="muted">–</span>') + (s.status !== 'closed' ? '<p class="note">Vorläufig, die Saison ist noch nicht abgeschlossen.</p>' : '') + '</div></div>';
+    }).join('') : '<span class="muted">–</span>') + plan.start.filter(function (m) { return m.from === lid; }).map(function (m) { return '<div style="padding:3px 0" class="inline"><span class="muted">●</span>' + UI.club(m.id) + '<span class="muted">Startplatz in der 4. Bundesliga</span></div>'; }).join('') + (s.status !== 'closed' ? '<p class="note">Vorläufig, die Saison ist noch nicht abgeschlossen.</p>' : '') + '</div></div>';
     var cups = FR.cupList(s).map(function (c) { var w = FR.cupChampion(c); return '<div style="padding:3px 0" class="inline"><span class="muted" style="width:220px">' + UI.cl(esc(c.name), UI.cupHash(c.key, s.year), s.year) + '</span>' + (w ? UI.club(w) : '<span class="muted">offen</span>') + '</div>'; }).join('');
     return '<div class="page-head"><h1>Saison ' + s.name + '</h1><span class="grow"></span><a class="btn" href="#/archiv">Alle Saisons</a></div>' + tabs +
       '<div class="grid cols-2"><div class="card"><div class="card-head"><h2>' + UI.clLeague(lid, s.year) + '</h2></div><div class="card-body flush">' + UI.table(s, lid, FR.table(s, lid), {}) + '</div>' + UI.legendFor(lid, '', s) + '</div>' +
@@ -602,9 +628,9 @@
     var scope = valid(UI.opts.recScope) ? UI.opts.recScope : 'BL';
     var r = FR.records(scope, 10);
     var grp = function (label, list) { return '<optgroup label="' + label + '">' + list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === scope ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</optgroup>'; };
-    var sel = '<select class="field" data-act-change="recScope">' + grp('Ligen', FR.LEAGUES.map(function (l) { return [l.id, l.name]; })) + grp('Pokale', [['DFB', 'DFB-Pokal'], ['DFL', 'DFL-Pokal']]) +
+    var sel = '<select class="field" data-act-change="recScope">' + grp('Ligen', FR.leaguesOf(FR.current(FR.state)).map(function (l) { return [l.id, l.name]; })) + (oldLeagues().length ? grp('Frühere Ligen', oldLeagues().map(function (l) { return [l.id, l.name]; })) : '') + grp('Pokale', [['DFB', 'DFB-Pokal'], ['DFL', 'DFL-Pokal']]) +
       grp('Landespokale', states.map(function (st) { return ['LP:' + st, 'Landespokal ' + st]; })) + '</select>';
-    return '<div class="inline" style="margin-bottom:12px">' + sel + '<span class="note">' + (r.cup ? r.games + ' Pokalspiele ausgewertet.' : r.games + ' Spiele ausgewertet, Saisonwerte aus ' + (r.seasons ? FR.fmt(r.seasons / FR.L[scope].size) : 0) + ' fertig gespielten Saisons. Serien laufen über das Saisonende weiter, solange der Verein in der Liga bleibt.') + '</span></div>' + UI.recordBody(scope, r);
+    return '<div class="inline" style="margin-bottom:12px">' + sel + '<span class="note">' + (r.cup ? r.games + ' Pokalspiele ausgewertet.' : r.games + ' Spiele ausgewertet, Saisonwerte aus ' + FR.fmt(r.years) + ' fertig gespielten Saisons. Serien laufen über das Saisonende weiter, solange der Verein in der Liga bleibt.') + '</span></div>' + UI.recordBody(scope, r);
   };
   UI.actions.recToggle = function (el, e) {
     if (e && e.target.closest && e.target.closest('a')) { location.hash = e.target.closest('a').getAttribute('href'); return; }
@@ -649,14 +675,16 @@
   UI.pages.ansehen = function (route) {
     var tab = ['ligen', 'aenderung', 'erklaerung'].indexOf(route[1]) >= 0 ? route[1] : '';
     // immer die oben gewählte Saison
-    var season = UI.viewSeason(), byPl = tab === 'aenderung' && UI.opts.repBy === 'platz', f = UI.opts.repFilter || '';
+    var season = UI.viewSeason(), byPl = tab === 'aenderung' && UI.opts.repBy === 'platz', f = UI.opts.repFilter || '', st = UI.opts.repState || '';
+    if (FR.L[f]) f = UI.leagueIn(season, f);
     if (f === 'ALLE' && !byPl) f = '';
-    var opts = [['', byPl ? 'Top 300' : 'Alle Vereine']].concat(FR.LEAGUES.map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]).concat(byPl ? [['ALLE', 'Alle Vereine']] : []);
+    var opts = [['', byPl && !st ? 'Top 300' : byPl || st ? 'Alle Ligen' : 'Alle Vereine']].concat(FR.leaguesOf(season).map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]).concat(byPl ? [['ALLE', 'Alle Vereine']] : []);
     var tools = tab === 'erklaerung' || tab === 'ligen' ? '' : '<input class="field" placeholder="Verein suchen" data-filter="rep" style="width:220px"><select class="field" data-act-change="repFilter">' +
-      opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+      opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' +
+      '<select class="field" data-act-change="repState" aria-label="Bundesland"><option value="">Alle Bundesländer</option>' + FR.STATES.map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>';
     return '<div class="page-head"><h1>Ansehen</h1><span class="sub">Stand zu Beginn der Saison ' + season.name + '</span><span class="grow"></span>' + tools + '</div>' +
       '<div class="tabs">' + REP_TABS.map(function (t) { return '<a href="#/ansehen' + (t[0] ? '/' + t[0] : '') + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div>' +
-      (tab === 'aenderung' ? repChanges(season, f) : tab === 'ligen' ? repLeagues(season) : tab ? repExplain(season) : repRanking(season, f));
+      (tab === 'aenderung' ? repChanges(season, f, st) : tab === 'ligen' ? repLeagues(season) : tab ? repExplain(season) : repRanking(season, f, st));
   };
   // Gewinner und Verlierer beim Ansehen. Zwei Ansichten: die Änderung durch die letzte Saison und der Zwischenstand für die
   // nächste (als wäre die laufende Saison mit den jetzigen Tabellen und Pokalständen zu Ende). Ohne Auswahl: ist die Saison
@@ -693,13 +721,13 @@
       .map(function (r) { return { id: r.id, rb: b[r.id], ra: a[r.id], d: b[r.id] - a[r.id], a: r.a }; });
     return { up: list.filter(function (r) { return r.d > 0; }).sort(function (p, q) { return q.d - p.d || p.ra - q.ra; }), down: list.filter(function (r) { return r.d < 0; }).sort(function (p, q) { return p.d - q.d || p.ra - q.ra; }) };
   }
-  function repChanges(season, f) {
+  function repChanges(season, f, st) {
     var x = UI.repChanges(season), places = UI.opts.repBy === 'platz';
-    if (places && !x.empty) { var pl = repPlaces(x, f); x.up = pl.up; x.down = pl.down; }
+    if (places && !x.empty) { var pl = repPlaces(x, f || st); x.up = pl.up; x.down = pl.down; }
     if (f === 'ALLE') f = '';
     var half = function (title, cls, list) {
       list.forEach(function (r, i) { r.pl = i + 1; });
-      list = list.filter(function (r) { var l = FR.leagueOf(season, r.id); return !f || (f === 'AM' ? !l : l === f); });
+      list = list.filter(function (r) { var l = FR.leagueOf(season, r.id); return (!f || (f === 'AM' ? !l : l === f)) && (!st || FR.team(r.id).bl === st); });
       return '<div class="card"><div class="card-head"><h2 class="' + cls + '">' + title + '</h2><span class="muted">' + FR.fmt(list.length) + '</span><span class="grow"></span><span class="note">' + x.when + '</span></div><div class="card-body flush">' +
         (list.length ? '<table class="t rep-ch"><thead><tr><th>#</th><th class="l">Verein</th><th class="l">Liga</th>' + (places ? '<th title="Platz in der Rangliste vorher">Platz vorher</th><th title="' + (x.live ? 'Platz in der Rangliste, Stand jetzt' : 'Platz in der Rangliste danach') + '">Platz jetzt</th><th>Plätze</th>' : '<th>Vorher</th><th>Nachher</th><th>Änderung</th>') + '</tr></thead><tbody>' + list.map(function (r) {
           var lid = FR.leagueOf(season, r.id);
@@ -727,9 +755,10 @@
   UI.club2 = function (id, sub) {
     return '<a class="club club-2l" href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id) + '<span class="club-name">' + esc(FR.nameOf(id)) + '<small>' + esc(sub || '') + '</small></span></a>';
   };
-  function repRanking(season, f) {
+  function repRanking(season, f, st) {
     var now = FR.ansehenRanking(season.year), parts = FR.ansehenParts(season.year), prev = UI.prevRanking(season);
     var rows = now.filter(function (r) {
+      if (st && FR.team(r.id).bl !== st) return false;
       if (!f) return true;
       if (f === 'AM') return !FR.leagueOf(season, r.id);
       return FR.leagueOf(season, r.id) === f;
@@ -752,7 +781,7 @@
   // Reiter „Ligen“: Ansehen aller Vereine einer Liga zusammengezählt, dazu der Schnitt, weil die Ligen verschieden groß sind
   FR.leagueAnsehen = function (season) {
     var rep = FR.ansehenAt(season.year);
-    return FR.LEAGUES.map(function (l) {
+    return FR.leaguesOf(season).map(function (l) {
       var t = season.leagues[l.id].teams.slice().sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); });
       var sum = t.reduce(function (s, id) { return s + (rep[id] || 0); }, 0);
       return { lid: l.id, n: t.length, sum: sum, avg: sum / t.length, top: t[0], topV: rep[t[0]] || 0, low: t[t.length - 1], lowV: rep[t[t.length - 1]] || 0 };
@@ -783,7 +812,8 @@
 
   // „So entsteht das Ansehen“: einfach erklärt, mit Bildern aus den echten Zahlen
   function repExplain(season) {
-    var A = FR.ANSEHEN, C = UI.REP_COLORS, y = season.year;
+    // Werte der angesehenen Saison (seit der 4. Bundesliga andere)
+    var A = FR.ansehenWerte(season), neu = !!season.leagues.BL4, C = UI.REP_COLORS, y = season.year;
     var ex = FR.ansehenRanking(y)[0].id;
     var parts = FR.ansehenParts(y)[ex], total = FR.ansehenAt(y)[ex] || 0;
     // Bild 1: Zusammensetzung eines Vereins als Balken
@@ -797,10 +827,10 @@
       '<div class="ex-club">' + UI.crest(ex) + '<b>' + esc(FR.nameOf(ex)) + '</b><span class="grow"></span><b class="ex-total">' + FR.fmt(total) + '</b></div>' +
       '<div class="stackbar">' + seg + '</div><div class="stacklegend">' + legend + '</div>', true);
     // Ligaplätze je Ligahöhe: Zonen (Aufstieg bzw. Europapokal, Mittelfeld, Abstieg) mit Plätzen und Punkten
-    var L = [['BL', 0, 3], ['BL2', 3, 3], ['BL3', 3, 4], ['L4NO', 2, 3], ['RGN', 1, 3]];
-    var NAMES = { 1: 'Bundesliga', 2: '2. Bundesliga', 3: '3. Bundesliga', 4: '4. Liga', 5: 'Regionalliga' };
+    var L = neu ? [['BL', 0, 3], ['BL2', 3, 3], ['BL3', 3, 3], ['BL4', 3, 4], ['RGN', 1, 2]] : [['BL', 0, 3], ['BL2', 3, 3], ['BL3', 3, 4], ['L4NO', 2, season.umbau ? 0 : 3], ['RGN', 1, season.umbau ? 2 : 3]];
+    var NAMES = { 1: 'Bundesliga', 2: '2. Bundesliga', 3: '3. Bundesliga', 4: neu ? '4. Bundesliga' : '4. Liga', 5: 'Regionalliga' };
     var zonesOf = function (x) {
-      var l = FR.L[x[0]], n = l.size, up = x[1], down = x[2], P = function (pl) { return FR.placePoints(l.level, pl, n, up, down); };
+      var l = FR.L[x[0]], n = season.leagues[l.id].teams.length, up = x[1], down = x[2], P = function (pl) { return FR.placePoints(l.level, pl, n, up, down, A); };
       var euro = l.level === 1 ? A.levels[1].euro : 0, z = [];
       if (euro) z.push({ k: 'up', name: 'Europapokal', from: 1, to: euro, hi: P(1), lo: P(euro) });
       else if (up) z.push({ k: 'up', name: 'Aufstieg', from: 1, to: up, hi: P(1), lo: P(up) });
@@ -831,7 +861,7 @@
     }).join('') + '<div class="zrow"><b class="zl">6 · Amateurliga</b><span class="zchip z-am"><small>alle Vereine, ohne Platz</small><b>' + (A.pool ? A.pool + ' je Saison' : '0 · kein Ansehen, nur über die Pokale') + '</b></span></div></div>';
     var c2 = card('1 · Der Ligaplatz',
       '<p>Je höher die Liga und je besser der Platz, desto mehr Punkte. Innerhalb einer Liga gibt es drei Bereiche: <b style="color:' + FR.farben.text(ZC.up) + '">Aufstieg</b> (in der Bundesliga der Europapokal), <b style="color:' + FR.farben.text(ZC.mid) + '">Mittelfeld</b> und <b style="color:' + FR.farben.text(ZC.down) + '">Abstieg</b>. Der Letzte einer Liga bekommt immer noch mehr als der Meister eine Liga tiefer.</p>' +
-      svg + zoneTable + '<p class="note">Der Deutsche Meister bekommt zusätzlich den Titel (+' + A.meister + '). Die Zahl der Auf- und Absteiger richtet sich im Rechner nach den tatsächlichen Wechseln; hier die übliche Aufteilung. In der echten Geschichte zählen auch die Verbands- und Landesligen (' + UI.num1(FR.placePoints(6, 16, 16, FR.realZone(6)[0], FR.realZone(6)[1])) + '–' + UI.num1(FR.placePoints(6, 1, 16, FR.realZone(6)[0], FR.realZone(6)[1])) + ').</p>');
+      svg + zoneTable + '<p class="note">Der Deutsche Meister bekommt zusätzlich den Titel (+' + A.meister + '). Die Zahl der Auf- und Absteiger richtet sich im Rechner nach den tatsächlichen Wechseln; hier die übliche Aufteilung.' + (season.umbau ? ' In der Übergangssaison gibt es in den 4. Ligen keinen Abzug für den Abstieg.' : '') + ' In der echten Geschichte zählen auch die Verbands- und Landesligen (' + UI.num1(FR.placePoints(6, 16, 16, FR.realZone(6)[0], FR.realZone(6)[1])) + '–' + UI.num1(FR.placePoints(6, 1, 16, FR.realZone(6)[0], FR.realZone(6)[1])) + ').</p>');
     // DFB-Pokal: erreichte Runde, ab dem Viertelfinale der große Sprung
     var R = ['1. Runde', '2. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
     var maxD = A.dfb.Finale;
@@ -847,7 +877,7 @@
       var states = lpCups.filter(function (c) { return Math.pow(2, c.names.length - (c.names[0] === 'Vorrunde' ? 1 : 0)) === P; });
       var size = states.map(function (c) { return c.teams.length; }), lo = Math.min.apply(null, size), hi = Math.max.apply(null, size);
       states = states.map(function (c) { return c.key; });
-      return { P: P, n: lo === hi ? lo : lo + '–' + hi, pts: function (r) { return names.indexOf(r) < 0 ? null : FR.landRoundPoints(cup, r); }, states: states };
+      return { P: P, n: lo === hi ? lo : lo + '–' + hi, pts: function (r) { return names.indexOf(r) < 0 ? null : FR.landRoundPoints(cup, r, A); }, states: states };
     }).filter(function (g) { return g.states.length; });
     var LR = ['1. Runde', '2. Runde', '3. Runde', 'Achtelfinale', 'Viertelfinale'].filter(function (r) { return groups.some(function (g) { return g.pts(r) != null; }); }), LS = ['#a87a00', '#e0a800', '#f1cf63'];
     var maxL = A.land.Finale, hL = function (v) { return Math.max(3, Math.round(v / maxL * 130)); };
@@ -863,7 +893,7 @@
       return '<span><i class="dot" style="background:' + LS[gi] + '"></i><b>' + g.n + ' Teilnehmer' + '</b>' + (g.states.length ? ' <span class="muted">(' + esc(g.states.join(', ')) + ')</span>' : '') + '</span>';
     }).join('');
     var c3b = card('4 · Landespokal',
-      '<p>Halbfinale, Finale und Titel bringen in jedem Land gleich viel. Darunter gibt es ' + A.land.perRound + ' Punkte je überstandener Runde ab der 1. Runde' + (lpCups.some(function (c) { return c.names[0] === 'Vorrunde'; }) ? ' (die Vorrunde zählt nicht)' : ', ein Freilos zählt wie ein Sieg') + '.' + (groups.length > 1 ? ' Wer in einem großen Landespokal mehr Runden spielen muss, bekommt bis zum Viertelfinale also mehr.' : '') + '</p>' +
+      '<p>' + (neu ? 'Jede Runde bringt in jedem Land gleich viel, schon die 1. Runde zählt; wer ein Freilos hat, steigt in der 2. Runde ein.' : 'Halbfinale, Finale und Titel bringen in jedem Land gleich viel. Darunter gibt es ' + A.land.perRound + ' Punkte je überstandener Runde ab der 1. Runde' + (lpCups.some(function (c) { return c.names[0] === 'Vorrunde'; }) ? ' (die Vorrunde zählt nicht)' : ', ein Freilos zählt wie ein Sieg') + '.' + (groups.length > 1 ? ' Wer in einem großen Landespokal mehr Runden spielen muss, bekommt bis zum Viertelfinale also mehr.' : '')) + '</p>' +
       '<div class="lchart">' + lpCols + '</div><div class="stacklegend lp-legend">' + lpLegend + '</div>' +
       '<p class="note">Der Landespokalsieger spielt in der nächsten Saison im DFB-Pokal (1. Runde: +' + A.dfb['1. Runde'] + ').</p>');
     // Europapokal und Titel als Balken
@@ -876,13 +906,15 @@
     var c3c = card('5 · Europapokal und Titel', hbars +
       '<p class="note">Europapokal im Rechner: Platz 1–4 Champions League, 5–6 Europa League, 7 Conference League; der DFB-Pokalsieger spielt Europa League. Steht er schon unter den ersten 6, spielt der 7. Europa League und der 8. Conference League. Es zählt die Teilnahme, Spiele im Europapokal gibt es im Rechner nicht.</p>');
     // Alles auf einen Blick: jede Quelle auf einer gemeinsamen Achse (logarithmisch)
+    var lp0 = lpCups.filter(function (c) { return c.key === 'Bayern'; })[0] || lpCups[0], AB = { 'Achtelfinale': 'AF', 'Viertelfinale': 'VF', 'Halbfinale': 'HF', 'Finale': 'F' };
+    var landRow = lp0.names.map(function (r) { return [FR.landRoundPoints(lp0, r, A), 0, AB[r] || r.replace(' Runde', ' R')]; }).filter(function (x) { return x[0]; });
     var OV = [
       ['liga', 'Bundesliga', [[levels[0].low, levels[0].top]]], ['liga', '2. Bundesliga', [[levels[1].low, levels[1].top]]], ['liga', '3. Bundesliga', [[levels[2].low, levels[2].top]]],
-      ['liga', '4. Liga', [[levels[3].low, levels[3].top]]], ['liga', 'Regionalliga', [[levels[4].low, levels[4].top]]], ['liga', 'Amateurliga', [[0, 0]]],
+      ['liga', levels[3].name, [[levels[3].low, levels[3].top]]], ['liga', 'Regionalliga', [[levels[4].low, levels[4].top]]], ['liga', 'Amateurliga', [[0, 0]]],
       ['euro', 'Europapokal', [[A.euro.ecl, 0, 'ECL'], [A.euro.el, 0, 'EL'], [A.euro.cl, 0, 'CL']]],
       ['dfb', 'DFB-Pokal', R.map(function (r) { return [A.dfb[r], 0, r.replace('Viertelfinale', 'VF').replace('Achtelfinale', 'AF').replace('Halbfinale', 'HF').replace('1. Runde', '1. R').replace('2. Runde', '2. R').replace('Finale', 'F')]; })],
       ['dfl', 'DFL-Pokal', [['1. Runde', '1. R'], ['2. Runde', '2. R'], ['3. Runde', '3. R'], ['Achtelfinale', 'AF'], ['Viertelfinale', 'VF'], ['Halbfinale', 'HF'], ['Finale', 'F']].map(function (x) { return [A.dfl[x[0]], 0, x[1]]; })],
-      ['land', 'Landespokal', [[2, 0, '2. R'], [4, 0, '3. R'], [6, 0, 'AF'], [8, 0, 'VF'], [A.land.Halbfinale, 0, 'HF'], [A.land.Finale, 0, 'F']]],
+      ['land', 'Landespokal', landRow],
       ['titel', 'Titel', [[A.landTitle, 0, 'Landespokal'], [A.dflTitle, 0, 'DFL-Pokal'], [A.dfbTitle, 0, 'DFB-Pokal'], [A.meister, 0, 'Meister']]]
     ];
     var OW = 1600, ox = 170, ol = function (v) { return ox + (OW - ox - 40) * Math.log(v / 1.5) / Math.log(500 / 1.5); }, RH = 48;
@@ -907,7 +939,7 @@
     });
     ov += '</svg>';
     var c0 = card('Alles auf einen Blick',
-      '<p>Was es je Saison gibt, nebeneinander auf einer Achse (die Achse wächst nach rechts immer schneller: 2, 5, 10, 20, 50 …, damit auch kleine Werte sichtbar bleiben). Liga: vom Letzten bis zum Meister. Pokale: die erreichte Runde. Landespokal bis zum Viertelfinale am Beispiel Bayern (je Runde 2).</p>' + ov +
+      '<p>Was es je Saison gibt, nebeneinander auf einer Achse (die Achse wächst nach rechts immer schneller: 2, 5, 10, 20, 50 …, damit auch kleine Werte sichtbar bleiben). Liga: vom Letzten bis zum Meister. Pokale: die erreichte Runde. Landespokal am Beispiel ' + esc(lp0.key) + '.</p>' + ov +
       '<div class="stacklegend">' + FR.ANSEHEN_PARTS.map(function (k) { return '<span><i class="dot" style="background:' + C[k[0]] + '"></i>' + k[1] + '</span>'; }).join('') + '</div>', true);
     // Bild 4: Gewicht nach Alter
     var Wd = 820, H = 150, yb = 120, xs = function (a) { return 30 + (a - 1) * (Wd - 40) / 49; }, ys = function (w) { return yb - w * 50; };
@@ -924,7 +956,7 @@
       '<div class="vbar win"><b>+' + A.dflTitle + '</b><i style="height:' + Math.round(A.dflTitle / maxD * 150) + 'px;background:' + C.titel + '"></i><span>Pokalsieg</span></div>';
     var cDfl = card('3 · DFL-Pokal',
       '<p>Wie im DFB-Pokal zählt die erreichte Runde (nicht aufaddiert), nur weniger (Balken im gleichen Maßstab wie beim DFB-Pokal). Die Gesetzten mit Freilos steigen in der 2. Runde ein und haben damit schon ' + A.dfl['2. Runde'] + '. Der Sieger bekommt zusätzlich den Titel.</p><div class="vbars tall">' + dflBars + '</div>' +
-      '<p class="note">Sieger = ' + A.dfl.Finale + ' + ' + A.dflTitle + ' = ' + (A.dfl.Finale + A.dflTitle) + ' (DFB-Pokalsieger: ' + (A.dfb.Finale + A.dfbTitle) + '). Den DFL-Pokal spielen nur die Vereine der Bundesliga bis zu den 4. Ligen.</p>');
+      '<p class="note">Sieger = ' + A.dfl.Finale + ' + ' + A.dflTitle + ' = ' + (A.dfl.Finale + A.dflTitle) + ' (DFB-Pokalsieger: ' + (A.dfb.Finale + A.dfbTitle) + '). ' + (neu ? 'Den DFL-Pokal spielen die besten 96 der letzten Saison: Bundesliga bis 4. Bundesliga und die ersten Vier jeder Regionalliga.' : 'Den DFL-Pokal spielen nur die Vereine der Bundesliga bis zu den 4. Ligen.') + '</p>');
     var c4 = card('6 · Frische Saisons zählen mehr',
       '<p>Die letzten 5 Saisons zählen doppelt, die nächsten 5 anderthalbfach, bis 20 Jahre einfach. Danach wird es jedes Jahr etwas weniger. Nach 35 Jahren bleibt nur noch ein Viertel, und das nur für Saisons bis zur 3. Liga und DFB-Pokal-Endspiele aus dem Rechner. ' +
       '<span style="color:' + FR.farben.text(C.titel) + ';font-weight:700">Titel</span> verblassen langsamer.</p>' + g +
@@ -941,14 +973,23 @@
       '<ul class="ex-list"><li>Das Ansehen ändert sich erst, wenn eine neue Saison startet.</li><li>Die Amateurligen bringen kein Ansehen. Amateure sammeln es im Rechner nur über DFB-Pokal und Landespokal.</li>' +
       '<li>Es bestimmt die Topspiele bei den Anstoßzeiten, die Töpfe im DFB-Pokal und wer in den Landespokalen mitspielt.</li>' +
       '<li>Aus der echten Geschichte zählen die Ligen seit 2000/01 und die Titel: alle Deutschen Meister seit 1903, die DDR-Meister, die DFB- und FDGB-Pokalsieger und die Landespokalsieger. Punkte für Europapokal, DFB-Pokal-Runden und Landespokal-Runden gibt es erst aus Saisons im Rechner.</li>' +
-      '<li>Jede Saison im Rechner kommt dazu, sobald die nächste beginnt.</li></ul>', true);
+      '<li>Jede Saison im Rechner kommt dazu, sobald die nächste beginnt.</li>' +
+      (neu && FR.state.seasons.some(function (s) { return !s.leagues.BL4; }) ? '<li>Die Punkte hier gelten seit der 4. Bundesliga. Saisons davor und die echte Geschichte behalten die früheren Werte; du siehst sie, wenn du oben eine ältere Saison auswählst.</li>' : !neu ? '<li>Mit der ersten Saison der 4. Bundesliga kommen neue Punkte. Diese Saison und alle davor behalten die Werte hier.</li>' : '') + '</ul>', true);
     return '<div class="grid cols-2 ex-grid">' + c1 + c0 + c2 + c3 + cDfl + c3b + c3c + c4 + c5 + c6 + '</div>';
   }
+  // Übergangssaison: wer in die Nachbarregion muss, damit nirgends mehr als vier absteigen
+  function nachbarNote(plan) {
+    var l = plan.moves.filter(function (m) { return m.via === 'Nachbarregion'; });
+    return l.length ? '<p class="note" style="padding:0 14px 10px">Damit aus keiner Regionalliga mehr als vier absteigen, ' + (l.length > 1 ? 'spielen' : 'spielt') + ' in der Nachbarregion: ' +
+      l.map(function (m) { return '<b>' + esc(FR.nameOf(m.id)) + '</b> (' + esc(FR.L[m.to].name) + ')'; }).join(', ') + '.</p>' : '';
+  }
+
   function card(title, body, wide) {
     return '<div class="card ex-card' + (wide ? ' wide' : '') + '"><div class="card-head"><h2>' + esc(title) + '</h2></div><div class="card-body">' + body + '</div></div>';
   }
   UI.num1 = function (v) { return (Math.round(v * 10) / 10).toLocaleString('de-DE', { maximumFractionDigits: 1 }); };
   UI.actions.repFilter = function (el) { UI.opts.repFilter = el.value; UI.render(); };
+  UI.actions.repState = function (el) { UI.opts.repState = el.value; UI.render(); };
   UI.filters.rep = function (el) {
     var q = el.value.trim().toLowerCase();
     Array.prototype.forEach.call(document.querySelectorAll('#repTable tbody tr, .rep-ch tbody tr'), function (tr) { tr.hidden = q && tr.getAttribute('data-name').indexOf(q) < 0; });
@@ -986,7 +1027,7 @@
       var ups = out.filter(function (m) { return m.type === 'up'; }), downs = out.filter(function (m) { return m.type === 'down'; });
       var toTag = function (list) { return mixed(list) ? function (m) { return short(m.to); } : null; };
       return '<div class="pt"><div class="pt-head"><span class="pt-lv">' + l.level + '</span><b>' + esc(l.name) + '</b></div>' +
-        '<div class="pt-body">' + col('up', '▲ Aufsteiger', ups, toTag(ups)) + col('down', '▼ Absteiger', downs, toTag(downs)) + '</div></div>';
+        '<div class="pt-body">' + col('up', '▲ Aufsteiger', ups, toTag(ups)) + col('start', '● Startplatz 4. Bundesliga', plan.start.filter(function (m) { return m.from === lid; })) + col('down', '▼ Absteiger', downs, toTag(downs)) + '</div></div>';
     };
     var amTile = function () {
       var order = ['RGN', 'RGNO', 'RGW', 'RGS'];
@@ -1007,13 +1048,21 @@
       return '<svg class="pt-link" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" vector-effect="non-scaling-stroke"/></svg>';
     };
     var row = function (n, cells) { return '<div class="pt-rowline n' + n + '">' + cells.map(function (c) { return '<div class="pt-cell">' + c + '</div>'; }).join('') + '</div>'; };
-    var cards = '<div class="pyramid">' +
+    var cards = '<div class="pyramid' + (season.umbau ? ' umbau' : '') + '">' +
       row(1, [tile('BL')]) + link([50], [50]) +
       row(1, [tile('BL2')]) + link([50], [50]) +
-      row(1, [tile('BL3')]) + link([50], [25, 75]) +
-      row(2, [tile('L4NO'), tile('L4SW')]) + link([25, 75], [12.5, 37.5, 62.5, 87.5]).replace('H87.5', 'H37.5M62.5 50H87.5') +
+      (season.leagues.BL4 ? row(1, [tile('BL3')]) + link([50], [50]) + row(1, [tile('BL4')]) + link([50], [12.5, 37.5, 62.5, 87.5])
+        : row(1, [tile('BL3')]) + link([50], [25, 75]) + row(2, [tile('L4NO'), tile('L4SW')]) + link([25, 75], [12.5, 37.5, 62.5, 87.5]).replace('H87.5', 'H37.5M62.5 50H87.5')) +
       row(4, [tile('RGN'), tile('RGNO'), tile('RGW'), tile('RGS')]) + link([12.5, 37.5, 62.5, 87.5], [50]) +
       row(1, [amTile()]) + '</div>';
+    // Ende der Übergangssaison: wer in der neuen 4. Bundesliga startet und woher er kommt
+    var next = FR.seasonName(season.year + 1);
+    if (season.umbau) {
+      var into = plan.moves.filter(function (m) { return m.to === 'BL4'; }).concat(plan.start).map(function (m) { return { m: m, l: FR.L[m.from] }; }).sort(function (a, b) { return a.l.level - b.l.level || a.m.pl - b.m.pl; });
+      cards = '<div class="card bl4-new"><div class="card-head"><h2>Die neue 4. Bundesliga ' + next + '</h2><span class="note">4 Absteiger aus der 3. Bundesliga, Platz 3–8 beider 4. Ligen und die vier Regionalliga-Meister</span></div><div class="card-body bl4-list">' +
+        into.map(function (x) { return '<div>' + UI.club(x.m.id) + '<span class="comp-tag">' + esc(x.l.short) + ' · ' + x.m.pl + '.</span></div>'; }).join('') + '</div>' +
+        nachbarNote(plan) + '</div>' + cards;
+    }
     // Pokalsieger: alle Pokale in zwei Spalten, mit Endspiel
     var cupRow = function (c) {
       var f = c.rounds[c.rounds.length - 1].ties[0];
@@ -1026,7 +1075,8 @@
     var cups = cupSide.map(function (list) { return '<div class="card"><div class="card-body flush"><table class="t hist cuphist ab-cups nosort"><tbody>' + list.map(cupRow).join('') + '</tbody></table></div></div>'; }).join('');
     var picks = UI.pickSection(season, plan);
     var ready = plan.complete;
-    return head + '<div class="banner"><div class="grow"><strong>Alle Spiele sind gespielt.</strong><br>Wähle die Aufsteiger aus den Amateurligen und starte dann die neue Saison. Erst dann werden Auf- und Abstieg und das Ansehen übernommen.</div>' +
+    return head + '<div class="banner"><div class="grow"><strong>Alle Spiele sind gespielt.</strong><br>Wähle die Aufsteiger aus den Amateurligen und starte dann die neue Saison. Erst dann werden Auf- und Abstieg und das Ansehen übernommen.' +
+      (season.leagues.BL4 ? '' : '<br><b>' + (season.umbau ? next + ' startet die 4. Bundesliga.</b> Sie ersetzt die beiden 4. Ligen, die Regionalligen haben dann 18 Vereine.' : next + ' ist die Übergangssaison zur 4. Bundesliga.</b> Die beiden 4. Ligen spielen dann zum letzten Mal: Platz 3–8 kommt in die 4. Bundesliga, ab Platz 9 geht es in die Regionalliga.')) + '</div>' +
       '<button class="btn pri" data-act="startNext"' + (ready ? '' : ' disabled') + '>Neue Saison ' + FR.seasonName(season.year + 1) + ' starten</button></div>' +
       '<h2 style="margin:22px 0 10px">Meister, Auf- und Absteiger</h2>' + cards +
       picks +
@@ -1062,7 +1112,7 @@
         : '<div class="pk-slot free"><span>' + (i + 1) + '</span>Platz frei</div>';
     }
     // Regel in einem Satz
-    var nSt = R.states.length, rule = R.need + (R.need === 1 ? ' Platz' : ' Plätze') + ' für ' + nSt + ' Bundesländer: ' +
+    var nSt = R.states.length, rule = !R.need ? 'In diesem Jahr rückt hier kein Amateurverein nach.' : R.need + (R.need === 1 ? ' Platz' : ' Plätze') + ' für ' + nSt + ' Bundesländer: ' +
       (R.max === 1 ? 'aus jedem höchstens 1 Verein.' : R.extra >= nSt ? 'aus jedem ' + R.max + ' Vereine.' : R.extra === 1 ? 'aus einem ' + R.max + ', aus den anderen je ' + (R.max - 1) + '.' : 'aus ' + R.extra + ' je ' + R.max + ', aus den anderen je ' + (R.max - 1) + '.');
     if (nSt === 2 && R.extra === 1 && R.max > 1) rule = R.need + ' Plätze für 2 Bundesländer: aus einem ' + R.max + ', aus dem anderen ' + (R.max - 1) + '.';
     var sort = UI.opts.pickSort === 'name' ? 'name' : 'rep';
@@ -1085,10 +1135,10 @@
       '<div class="pk-tabs">' + tabs + '</div>' +
       '<div class="card pk-card"><div class="card-head"><h3>' + esc(FR.L[cur].name) + '</h3><span class="note">' + esc(rule) + '</span><span class="grow"></span>' +
       '<button class="btn small" data-act="fillPicks" title="Freie Plätze in allen Regionalligen mit den Vereinen mit dem meisten Ansehen füllen">Rest auffüllen (alle Ligen)</button>' + (chosen.length ? '<button class="btn small" data-act="clearPicks" data-rg="' + cur + '">Auswahl leeren</button>' : '') + '</div>' + msg +
-      '<div class="pk-slots">' + slots + '</div>' +
+      (!R.need && !chosen.length ? '<div class="empty">Die Plätze sind schon vergeben: Es kommen genug Vereine aus den Ligen darüber.</div></div>' : '<div class="pk-slots">' + slots + '</div>' +
       '<div class="pk-tools"><input class="field" placeholder="Verein suchen" data-filter="picks" value="' + esc(UI.opts.pickQuery || '') + '"><span class="muted">Sortieren</span>' + UI.seg('pickSort', [['rep', 'Ansehen'], ['name', 'Name']], sort) +
       '<span class="note">+ wählen · ✓ abwählen · ⇄ tauschen</span></div>' +
-      '<div class="pk-cols n' + nSt + '">' + cols + '</div></div>';
+      '<div class="pk-cols n' + nSt + '">' + cols + '</div></div>');
   };
   // Neu zeichnen, ohne dass Seite oder Listen springen
   function pickRender() {

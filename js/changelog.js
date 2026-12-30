@@ -3,6 +3,18 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-30', t: '08:27', titel: 'Die 4. Bundesliga kommt', punkte: [
+      'Deine laufende Saison endet ganz normal. Die nächste ist die Übergangssaison, danach startet die eingleisige 4. Bundesliga mit 20 Vereinen (3 Auf-, 4 Absteiger); aus der 3. Bundesliga steigen dann 3 ab',
+      'Übergangssaison: Platz 1–2 der 4. Ligen steigt auf, Platz 3–8 kommt in die 4. Bundesliga, ab Platz 9 geht es in die Regionalliga; die vier Regionalliga-Meister steigen direkt auf, ohne Relegation',
+      'Nie mehr als 4 Absteiger je Regionalliga, auch in der Übergangssaison: Kämen zu viele Vereine in dieselbe, spielen einzelne in der Nachbarregion',
+      'Regionalligen danach mit 18 Vereinen: 1 Aufsteiger, 2 bis 4 Absteiger. Unter der Tabelle steht, wer von oben käme und wie viele deshalb absteigen',
+      'DFL-Pokal: die besten 96 der Vorsaison, also die vier Bundesligen und die ersten Vier jeder Regionalliga (blau markiert)',
+      'Neue Punkte fürs Ansehen ab der ersten Saison der 4. Bundesliga; alle Saisons davor behalten ihre',
+      'Die 4. Liga Nordost und Südwest und die Relegation bleiben abrufbar: alte Saison oben auswählen, dann auch unter Archiv → Frühere Ligen',
+      'Ansehen: zusätzlich nach Bundesland filtern, auch zusammen mit der Liga',
+      'Bundesländer: Zahl aller Vereine je Land; Landespokale: „64 Teilnehmer von 372 möglichen“',
+      'Neue Fußballwelten starten gleich mit der 4. Bundesliga'
+    ] },
     { d: '2026-12-29', t: '17:40', titel: 'SGK Heidelberg bleibt als aufgelöster Verein', punkte: [
       'SGK Heidelberg behält seine eigene Seite mit seiner Historie und ist dort als „Aufgelöst“ gekennzeichnet',
       'Ab der nächsten Saison spielt der Verein in keiner Liga und keinem Pokal mehr und steht in keiner Rangliste; die Historie zählt bei SG HD-Kirchheim mit',

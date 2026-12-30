@@ -3,7 +3,8 @@
   'use strict';
 
   var DFB_ROUNDS = ['1. Runde', '2. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
-  // DFL-Pokal: alle Vereine der Bundesliga bis zu den beiden 4. Ligen der laufenden Saison (96), in Rangfolge genau nach
+  // DFL-Pokal: die besten 96 der letzten Saison (Bundesliga bis 4. Bundesliga und die ersten Vier jeder Regionalliga; vor der
+  // 4. Bundesliga: alle Vereine der Bundesliga bis zu den beiden 4. Ligen der laufenden Saison), in Rangfolge genau nach
   // der letzten Saison (Ligahöhe, dann Platz). Jetzige Form (cup.v = 5): 1. Runde mit den letzten 64 an einem eigenen
   // Wochenende, die besten 32 haben Freilos; ab der 2. Runde 64. Gelost wird komplett zufällig, auch das Heimrecht
   // (wer zuerst gezogen wird); Termine wie im DFB-Pokal. cup.v = 4: gleiche Termine, aber in der 2. Runde Sieger
@@ -266,7 +267,7 @@
     // nach der Vorsaison: Ligahöhe, dann Platz; vor der ersten Saison im Rechner das echte 2025/26. Wer dort nicht in einer
     // Liga bis zur 3. stand, kommt danach, nach Ansehen
     var prev = FR.state.seasons.filter(function (x) { return x.year === season.year - 1; })[0], pl = {};
-    if (prev) FR.LEAGUES.forEach(function (l) { if (l.level <= 3) FR.table(prev, l.id).forEach(function (r) { var x = FR.canonIn(season, r.id); pl[x] = Math.min(pl[x] || 999, l.level * 100 + r.pl); }); });
+    if (prev) FR.leaguesOf(prev).forEach(function (l) { if (l.level <= 3) FR.table(prev, l.id).forEach(function (r) { var x = FR.canonIn(season, r.id); pl[x] = Math.min(pl[x] || 999, l.level * 100 + r.pl); }); });
     else {
       var H = (globalThis.window || globalThis).FR_HIST;
       teams.forEach(function (id) {
@@ -482,6 +483,10 @@
   // FR.LAND_RANDOM Plätze unter den übrigen Amateuren verlost. Früher (gespeicherte Saisons) bis 128 mit 20 Gelosten.
   FR.LAND_MAX = 64;
   FR.LAND_RANDOM = 16;
+  // Vereine eines Bundeslands, die am Landespokal teilnehmen dürften: alle ab der 3. Bundesliga abwärts
+  FR.landPossible = function (season, st) {
+    return FR.TEAM_LIST.concat(FR.goneTeams().filter(function (t) { return season.year < FR.goneYear(t.id); })).filter(function (t) { return t.bl === st && FR.levelOf(season, t.id) >= 3; }).length;
+  };
   FR.landField = function (season, st, rep) {
     var cand = FR.TEAM_LIST.filter(function (t) { return t.bl === st && FR.levelOf(season, t.id) >= 3; }).map(function (t) { return t.id; });
     var inLeague = cand.filter(function (id) { return FR.leagueOf(season, id); }).sort(byStrength(season, rep));
@@ -528,13 +533,12 @@
     return field;
   };
 
-  // DFL-Pokal: alle Vereine der Bundesliga bis zu den 4. Ligen, nach Platzierung: erst die Liga der laufenden Saison,
-  // darin die Platzierung der Vorsaison (Absteiger aus der Liga darüber zuerst, Aufsteiger zuletzt; erste Saison: die
-  // echte Vorsaison), bei Gleichstand das Ansehen. Die beiden 4. Ligen stehen so ineinander (1. NO, 1. SW, 2. …).
+  // DFL-Pokal, Rangfolge: genau nach der letzten Saison, erst die Ligahöhe, dann der Platz (erste Saison: die echte
+  // Vorsaison), bei Gleichstand das Ansehen. Vereine gleich hoher Ligen stehen so ineinander (1. NO, 1. SW, 2. …).
   FR.dflPlace = function (season, prev, id) {
     if (prev) {
-      for (var i = 0; i < FR.LEAGUES.length; i++) {
-        var l = FR.LEAGUES[i], pl = placeIn(prev, l.id, season)[id];
+      for (var i = 0, L = FR.leaguesOf(prev); i < L.length; i++) {
+        var l = L[i], pl = placeIn(prev, l.id, season)[id];
         if (pl) return [l.level, pl];
       }
       return [9, 99];
@@ -547,13 +551,38 @@
     return FR.perm(key, function () { var o = {}; FR.table(prev, lid).forEach(function (r) { var x = FR.canonIn(season, r.id); o[x] = Math.min(o[x] || 99, r.pl); }); return o; });
   }
   FR.dflField = function (season, prev, rep) {
-    var ids = [], pl = {};
-    FR.LEAGUES.forEach(function (l) { if (l.level <= FR.DFL.maxLevel) ids = ids.concat(season.leagues[l.id].teams); });
+    var ids = [], pl = {}, has = {};
+    if (season.leagues.BL4 && prev) {
+      // seit der 4. Bundesliga: die besten 96 der Vorsaison. Bundesliga bis 4. Bundesliga (80) und die ersten Vier jeder Regionalliga (16);
+      // nach der Übergangssaison sind es alle aus der Bundesliga bis zu den beiden 4. Ligen (60 + 36)
+      var add = function (id) { id = FR.canonIn(season, id); if (!has[id] && ids.length < 96) { has[id] = 1; ids.push(id); } };
+      FR.leaguesOf(prev).forEach(function (l) { if (l.level <= FR.DFL.maxLevel) FR.table(prev, l.id).forEach(function (r) { add(r.id); }); });
+      for (var p = 0; ids.length < 96 && p < 18; p++) FR.RGS.forEach(function (lid) { var r = FR.table(prev, lid)[p]; if (r) add(r.id); });
+    } else FR.leaguesOf(season).forEach(function (l) {
+      // frühere Form: alle, die in der laufenden Saison in der Bundesliga bis zu den 4. Ligen spielen; erste Saison einer neuen
+      // Fußballwelt: dazu die vier Vereine jeder Regionalliga mit dem meisten Ansehen
+      var t = season.leagues[l.id].teams;
+      if (l.level <= FR.DFL.maxLevel) ids = ids.concat(t);
+      else if (season.leagues.BL4) ids = ids.concat(t.slice().sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); }).slice(0, 4));
+    });
     ids.forEach(function (id) { pl[id] = FR.dflPlace(season, prev, id); });
     return ids.sort(function (a, b) {
       // genau nach der letzten Saison: Ligahöhe, dann Platz (Absteiger bleiben vor den Aufsteigern), dann Ansehen
       return pl[a][0] - pl[b][0] || pl[a][1] - pl[b][1] || (rep[b] || 0) - (rep[a] || 0) || (a < b ? -1 : 1);
     });
+  };
+
+  // Teilnehmer nach der Liga, aus der sie kommen: seit der 4. Bundesliga die der letzten Saison, vorher die der laufenden.
+  // merge: die Regionalligen zu einer Gruppe zusammenfassen
+  FR.dflGroups = function (season, cup, merge) {
+    var i = FR.state.seasons.indexOf(season), prev = i > 0 ? FR.state.seasons[i - 1] : null, src = season.leagues.BL4 && prev ? prev : season, by = {}, out = [];
+    FR.leaguesOf(src).forEach(function (l) { src.leagues[l.id].teams.forEach(function (id) { by[FR.canonIn(season, id)] = by[FR.canonIn(season, id)] || l; }); });
+    FR.leaguesOf(src).forEach(function (l) {
+      var ids = cup.teams.filter(function (id) { return by[id] === l; }), rg = merge && l.level === 5, g = rg && out.filter(function (x) { return x.rg; })[0];
+      if (!ids.length) return;
+      if (g) g.ids = g.ids.concat(ids); else out.push({ name: rg ? 'Regionalligen (Top 4)' : l.name, ids: ids, rg: rg });
+    });
+    return out;
   };
 
   // Weg in den DFB-Pokal je Verein: {t: liga|sieger|finale|nach, d: Text}. Folgt der Reihenfolge von FR.dfbField.
@@ -587,7 +616,7 @@
     }
     // Frühere Saisons (ohne cup.f): statt der Absteiger aus der 2. Bundesliga waren mehr Vereine aus der 3. Bundesliga dabei
     var n = 0, now = season.leagues.BL.teams.concat(season.leagues.BL2.teams);
-    FR.LEAGUES.filter(function (l) { return l.level <= 3; }).forEach(function (l) {
+    FR.leaguesOf(prev).filter(function (l) { return l.level <= 3; }).forEach(function (l) {
       FR.table(prev, l.id).forEach(function (r) {
         var rid = FR.canonIn(season, r.id);
         if (n >= 48 || !inField[rid] || (l.level < 3 && !cup.f && now.indexOf(rid) < 0)) return;
@@ -644,7 +673,6 @@
 
   // Zum Saisonstart stehen nur die Teilnehmer fest; die 1. Runde lost der Nutzer aus (FR.drawNext)
   FR.setupCups = function (season, prev, rep, cal) {
-    cal = cal || FR.buildCalendar();
     var dfbTeams = FR.dfbField(season, prev, rep);
     season.cups.dfb = { key: 'dfb', name: 'DFB-Pokal', f: 3, teams: dfbTeams, names: DFB_ROUNDS.slice(),
       weeks: cal.dfb.slice(), rounds: [] };

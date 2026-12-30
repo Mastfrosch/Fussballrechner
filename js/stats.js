@@ -9,7 +9,7 @@
   function seasonMatches(season) { return joined(season, rawMatches(season)); }
   function rawMatches(season) {
     var out = [];
-    FR.LEAGUES.forEach(function (l) {
+    FR.leaguesOf(season).forEach(function (l) {
       FR.leagueGames(season, l.id).forEach(function (g) {
         if (g.hg == null) return;
         out.push({ y: season.year, c: 'L', lid: l.id, cn: l.name, level: l.level, rd: g.md + '. Spieltag', md: g.md, wk: g.wk, d: g.wd, t: g.time,
@@ -116,7 +116,7 @@
   // Alle Spiele eines Vereins in einer Saison (geplant und gespielt), zeitlich sortiert
   FR.clubSchedule = function (season, id) {
     var list = [];
-    FR.LEAGUES.forEach(function (l) {
+    FR.leaguesOf(season).forEach(function (l) {
       FR.leagueGames(season, l.id).forEach(function (g) { if (g.h === id || g.a === id) list.push({ y: 0, wk: g.wk, d: g.wd, t: g.time, comp: l.name, rd: g.md + '. Spieltag', h: g.h, a: g.a, hg: g.hg, ag: g.ag, go: '#/liga/' + l.id + '/tabelle/' + g.md }); });
     });
     Object.keys(season.decider || {}).forEach(function (k) {
@@ -203,13 +203,13 @@
   };
 
   // Titel zählen, sobald sie feststehen: Meister, wenn die Liga fertig gespielt ist, Pokale mit dem Endspiel
-  function champOf(s, lid) { return s.status === 'closed' || FR.leagueDone(s, lid) ? FR.table(s, lid)[0].id : null; }
+  function champOf(s, lid) { return s.leagues[lid] && (s.status === 'closed' || FR.leagueDone(s, lid)) ? FR.table(s, lid)[0].id : null; }
   // Titel und Erfolge
   FR.clubTitles = function (id) {
     var t = { leagues: {}, dfb: [], dfl: [], land: [], ups: 0, downs: 0 };
     var own = function (x) { return x && (FR.isGone(id) ? x : FR.canon(x)) === id; };
     FR.seasonsWith(id).forEach(function (s) {
-      FR.LEAGUES.forEach(function (l) {
+      FR.leaguesOf(s).forEach(function (l) {
         if (own(champOf(s, l.id))) (t.leagues[l.id] || (t.leagues[l.id] = [])).push(s.name);
       });
       if (s.cups.dfb && own(FR.cupChampion(s.cups.dfb))) t.dfb.push(s.name);
@@ -356,7 +356,7 @@
         FR.table(s, scope).forEach(function (r) { seasons.push({ y: s.year, name: s.name, id: FR.canon(r.id), pl: r.pl, pkt: r.pkt, tg: r.tg, gt: r.gt, s: r.s, u: r.u, n: r.n }); });
       });
       var top = function (key, desc) { return seasons.slice().sort(function (a, b) { return (desc ? b[key] - a[key] : a[key] - b[key]) || a.y - b.y; }).slice(0, limit); };
-      out.seasons = seasons.length;
+      out.seasons = seasons.length; out.years = FR.state.seasons.filter(function (s) { return s.leagues[scope] && FR.leagueDone(s, scope); }).length;
       out.mostPts = top('pkt', true); out.fewestPts = top('pkt', false);
       out.mostGoals = top('tg', true); out.fewestGoals = top('tg', false);
       out.mostWins = top('s', true); out.fewestWins = top('s', false);
@@ -399,7 +399,7 @@
       var by = {};
       var get = function (id) { id = FR.canon(id); return by[id] || (by[id] = { id: id, bl: 0, leagues: 0, dfb: 0, ddr: 0, fdgb: 0, land: 0, dfl: 0 }); };
       FR.state.seasons.forEach(function (s) {
-        FR.LEAGUES.forEach(function (l) {
+        FR.leaguesOf(s).forEach(function (l) {
           var w = champOf(s, l.id);
           if (!w) return;
           get(w).leagues++;
@@ -426,7 +426,7 @@
       var by = {};
       var get = function (id) { id = FR.canon(id); return by[id] || (by[id] = { id: id, real: { dm: 0, ddr: 0, dfb: 0, fdgb: 0, land: 0 }, calc: { bl: 0, dfb: 0, dfl: 0, land: 0, leagues: 0 } }); };
       FR.state.seasons.forEach(function (s) {
-        FR.LEAGUES.forEach(function (l) { var w = champOf(s, l.id); if (!w) return; if (l.id === 'BL') get(w).calc.bl++; else get(w).calc.leagues++; });
+        FR.leaguesOf(s).forEach(function (l) { var w = champOf(s, l.id); if (!w) return; if (l.id === 'BL') get(w).calc.bl++; else get(w).calc.leagues++; });
         if (s.cups.dfb) { var d = FR.cupChampion(s.cups.dfb); if (d) get(d).calc.dfb++; }
         if (s.cups.dfl) { var dl = FR.cupChampion(s.cups.dfl); if (dl) get(dl).calc.dfl++; }
         Object.keys(s.cups.land || {}).forEach(function (k) { var w = FR.cupChampion(s.cups.land[k]); if (w) get(w).calc.land++; });

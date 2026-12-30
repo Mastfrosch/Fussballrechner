@@ -128,19 +128,19 @@
       // Startaufstellung (einmalig je Regelstand) neu ordnen
       if (season.status !== 'closed' && season.startOrder !== FR.START_ORDER) {
         var r0 = FR.ansehenAt(season.year), tags = FR.seasonTags(season, prev);
-        FR.LEAGUES.forEach(function (l) { var pack = season.leagues[l.id]; pack.teams = FR.startOrder(l.id, pack.teams, tags, r0); });
+        FR.leaguesOf(season).forEach(function (l) { var pack = season.leagues[l.id]; pack.teams = FR.startOrder(l.id, pack.teams, tags, r0); });
         season.startOrder = FR.START_ORDER;
         FR.invalidateAll();
       }
-      if (season.status !== 'closed' && FR.LEAGUES.some(function (l) { return season.leagues[l.id].fixed == null; })) FR.resetSchedule(season, prev);
+      if (season.status !== 'closed' && FR.leaguesOf(season).some(function (l) { return season.leagues[l.id].fixed == null; })) FR.resetSchedule(season, prev);
       // die letzten beiden Spieltage als eigener Block
-      if (season.status !== 'closed') FR.LEAGUES.forEach(function (l) { FR.splitFinalBlock(season.leagues[l.id]); });
-      FR.LEAGUES.forEach(function (l) {
+      if (season.status !== 'closed') FR.leaguesOf(season).forEach(function (l) { FR.splitFinalBlock(season.leagues[l.id]); });
+      FR.leaguesOf(season).forEach(function (l) {
         season.leagues[l.id].days.forEach(function (day) { day.forEach(function (m) { if (m.length < 7) { m[4] = m[4] || 'Sa'; m[5] = m[5] || '15:30'; m[6] = ''; } }); });
         // Art der Termine wie in der Ligaeinstellung (früher „normal“, jetzt regional)
         if (season.status !== 'closed' && season.leagues[l.id].fixed != null) {
           var kinds = {};
-          FR.slotsFor(l.id).slots.forEach(function (x) { kinds[x[0] + '|' + x[1]] = x[2]; });
+          FR.slotsFor(l.id, season.leagues[l.id].teams.length).slots.forEach(function (x) { kinds[x[0] + '|' + x[1]] = x[2]; });
           season.leagues[l.id].days.forEach(function (day) { day.forEach(function (m) { if (m[6] !== 'gleich' && m[6] !== 'offen' && kinds[m[4] + '|' + m[5]]) m[6] = kinds[m[4] + '|' + m[5]]; }); });
         }
       });
@@ -309,7 +309,7 @@
   };
   FR.simLeagues = function (season, onlyLid, onlyMd) {
     var rnd = Math.random;
-    FR.LEAGUES.forEach(function (l) {
+    FR.leaguesOf(season).forEach(function (l) {
       if (onlyLid && l.id !== onlyLid) return;
       season.leagues[l.id].days.forEach(function (day, d) {
         if (onlyMd && d + 1 !== onlyMd) return;
