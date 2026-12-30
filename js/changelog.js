@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-30', t: '16:17', titel: 'Alles nachgeprüft', punkte: [
+      'Wechsel zur 4. Bundesliga, Pokale und Ansehen mit mehreren Spielständen durchgerechnet; nur ein Schreibfehler unter der Regionalliga-Tabelle war zu korrigieren'
+    ] },
     { d: '2026-12-30', t: '08:38', titel: 'Amateure auch in der Übergangssaison', punkte: [
       'Auch beim Wechsel zur 4. Bundesliga steigt in jede Regionalliga ein Amateurverein auf, weiter mit höchstens 4 Absteigern'
     ] },

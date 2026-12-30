@@ -145,7 +145,7 @@ allPages('Saison 3 fertig');
   UI.viewIdx = 0; want(/Relegation zur 4\. Liga Nordost/.test(txt(UI.pages.liga(['liga', 'RGN', 'relegation']))), 'Relegation der alten Saison'); want(/<h1>4\. Liga Nordost/.test(UI.pages.liga(['liga', 'BL4'])), 'BL4 in alter Saison');
   want(/Liga beendet/.test(UI.pages.liga(['liga', 'L4SW', 'ewig'])), 'Hinweis Liga beendet'); want(/Relegation/.test(UI.pages.liga(['liga', 'RGS'])), 'Reiter Relegation');
   UI.viewIdx = 1; want(/Übergangssaison/.test(UI.pages.liga(['liga', 'L4SW'])) && !/\/relegation/.test(UI.pages.liga(['liga', 'RGS'])), 'Übergangssaison');
-  want(/Kein Verein|aus den 4\. Ligen/.test(txt(UI.pages.liga(['liga', 'RGS']))), 'Zeile unter der Regionalliga');
+  want(/Aus den 4\. Ligen: .* 1 Amateurverein steigt auf/.test(txt(UI.pages.liga(['liga', 'RGS']))), 'Zeile unter der Regionalliga');
   UI.viewIdx = null; want(/<h1>4\. Bundesliga/.test(UI.pages.liga(['liga', 'L4NO', 'tabelle'])), 'L4NO in neuer Saison');
   const f = UI.pages.archiv(['archiv', 'frueher']); want(/4\. Liga Nordost/.test(f) && /4\. Liga Südwest/.test(f) && (f.match(/\/relegation"/g) || []).length === 2 && /Frühere Ligen/.test(f), 'Frühere Ligen');
   want(!/z-rel/.test(UI.pages.liga(['liga', 'RGN'])) && (UI.pages.liga(['liga', 'RGN']).match(/class="z-dfl/g) || []).length === 3, 'Farben Regionalliga fertig');

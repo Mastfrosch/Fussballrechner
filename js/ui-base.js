@@ -171,7 +171,7 @@
     var plan = UI.planFor(season), from = plan.moves.filter(function (m) { return m.to === lid && m.type === 'down'; }).sort(function (a, b) { return a.pl - b.pl; });
     if (!FR.leagueCount(season, lid).played) return '';
     var up = season.leagues.BL4 ? 'aus der 4. Bundesliga' : 'aus den 4. Ligen', d = plan.rgDown[lid], n = plan.need[lid];
-    return '<span class="nt rg-line">' + (from.length ? (open ? 'Aktuell ' : '') + up + ': ' + from.map(function (m) { return '<a href="#/verein/' + m.id + '" title="' + esc(FR.nameOf(m.id)) + '">' + UI.crest(m.id) + '<b>' + esc(FR.shortName(m.id)) + '</b></a>'; }).join('')
+    return '<span class="nt rg-line">' + (from.length ? (open ? 'Aktuell ' + up : up.charAt(0).toUpperCase() + up.slice(1)) + ': ' + from.map(function (m) { return '<a href="#/verein/' + m.id + '" title="' + esc(FR.nameOf(m.id)) + '">' + UI.crest(m.id) + '<b>' + esc(FR.shortName(m.id)) + '</b></a>'; }).join('')
       : (open ? 'Aktuell käme kein Verein ' : 'Kein Verein kommt ') + up) +
       ' <b class="rg-sum">→ ' + d + ' Absteiger, ' + (n === 1 ? '1 Amateurverein steigt auf' : n ? n + ' Amateurvereine steigen auf' : 'kein Amateurverein steigt auf') + '</b></span>';
   };
