@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-30', t: '23:43', titel: 'Weniger unter der Tabelle', punkte: [
+      'Unter den Tabellen der Regional- und Oberligen steht nicht mehr, wer gerade aus der Liga darüber käme'
+    ] },
     { d: '2026-12-30', t: '23:33', titel: 'Ansehen: Abstände zwischen den Ligen', punkte: [
       'Gilt ab der ersten Saison mit der 4. Bundesliga, alles davor behält seine Punkte',
       'Bundesliga bringt mehr: Meister 450 statt 420, Letzter 289 statt 262',

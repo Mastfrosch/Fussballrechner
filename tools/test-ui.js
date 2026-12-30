@@ -144,8 +144,8 @@ FR.nextSeason(st);
 { // laufende Saison mit Oberligen: Farben und Zeile, solange offen ist, wer von oben kommt
   const s = FR.current(st); FR.leaguesOf(s).forEach(l => { for (let md = 1; md <= 10; md++) FR.simLeagues(s, l.id, md); });
   const o = check(['liga', 'OLW']) || '', g = UI.pages.liga(['liga', 'RGW']), n = (h, z) => (h.match(new RegExp('class="z-' + z + '[ "]', 'g')) || []).length;
-  if ([n(o, 'up'), n(o, 'upq'), n(o, 'rel'), n(o, 'down')].join() !== '1,2,2,2' || !/Aufstieg möglich/.test(o) || !/Aufsteiger, \d Absteiger/.test(o)) fails.push('Farben Oberliga offen ' + [n(o, 'up'), n(o, 'upq'), n(o, 'rel'), n(o, 'down')]);
-  if ([n(g, 'up'), n(g, 'dfl'), n(g, 'rel'), n(g, 'down')].join() !== '1,3,2,2' || !/aus der Oberliga komm/.test(g)) fails.push('Farben Regionalliga offen ' + [n(g, 'up'), n(g, 'dfl'), n(g, 'rel'), n(g, 'down')]);
+  if ([n(o, 'up'), n(o, 'upq'), n(o, 'rel'), n(o, 'down')].join() !== '1,2,2,2' || !/Aufstieg möglich/.test(o)) fails.push('Farben Oberliga offen ' + [n(o, 'up'), n(o, 'upq'), n(o, 'rel'), n(o, 'down')]);
+  if ([n(g, 'up'), n(g, 'dfl'), n(g, 'rel'), n(g, 'down')].join() !== '1,3,2,2') fails.push('Farben Regionalliga offen ' + [n(g, 'up'), n(g, 'dfl'), n(g, 'rel'), n(g, 'down')]);
 }
 FR.simSeason(FR.current(st));
 allPages('Saison 3 fertig');
@@ -158,7 +158,7 @@ allPages('Saison 3 fertig');
   UI.viewIdx = 0; want(/Relegation zur 4\. Liga Nordost/.test(txt(UI.pages.liga(['liga', 'RGN', 'relegation']))), 'Relegation der alten Saison'); want(/<h1>4\. Liga Nordost/.test(UI.pages.liga(['liga', 'BL4'])), 'BL4 in alter Saison');
   want(/Liga beendet/.test(UI.pages.liga(['liga', 'L4SW', 'ewig'])), 'Hinweis Liga beendet'); want(/Relegation/.test(UI.pages.liga(['liga', 'RGS'])), 'Reiter Relegation');
   UI.viewIdx = 1; want(/Übergangssaison/.test(UI.pages.liga(['liga', 'L4SW'])) && !/\/relegation/.test(UI.pages.liga(['liga', 'RGS'])), 'Übergangssaison');
-  want(/Aus den 4\. Ligen: .* 4 Absteiger in die neue Oberliga/.test(txt(UI.pages.liga(['liga', 'RGS']))), 'Zeile unter der Regionalliga');
+  want(!/aus den 4\. Ligen:/i.test(txt(UI.pages.liga(['liga', 'RGS']))), 'keine Zeile, wer von oben kommt');
   UI.viewIdx = null; want(/<h1>4\. Bundesliga/.test(UI.pages.liga(['liga', 'L4NO', 'tabelle'])), 'L4NO in neuer Saison');
   const f = UI.pages.archiv(['archiv', 'frueher']); want(/4\. Liga Nordost/.test(f) && /4\. Liga Südwest/.test(f) && (f.match(/\/relegation"/g) || []).length === 2 && /Frühere Ligen/.test(f), 'Frühere Ligen');
   want(!/z-rel/.test(UI.pages.liga(['liga', 'RGN'])) && (UI.pages.liga(['liga', 'RGN']).match(/class="z-dfl/g) || []).length === 3, 'Farben Regionalliga fertig');

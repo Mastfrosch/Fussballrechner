@@ -166,23 +166,9 @@
       var ol = l.level === 6, to = ol || !UI.planFor(season).toOl ? 'Abstieg in die Amateurligen' : umbau ? 'Abstieg in die neue Oberliga' : 'Abstieg in die Oberliga';
       items = [['var(--green)', ol ? 'Aufstieg in die Regionalliga' : 'Aufstieg in die 4. Bundesliga']].concat(ol && open ? [['var(--z-upq)', 'Aufstieg möglich']] : [], neu && !ol ? [['var(--z-cl)', 'DFL-Pokal (Platz 1–4)']] : [],
         open && neu ? [['var(--amber)', 'gefährdet, je nach Absteigern von oben'], ['var(--red)', 'sicherer Abstieg']] : [['var(--red)', to]]);
-      news = UI.rgLine(season, lid, open) + (news || '');
     } else items = [['var(--green)', 'Aufstieg']].concat(UI.relOpen(season, lid) ? [['var(--amber)', 'Relegation zur 4. Liga']] : [], [['var(--red)', 'Abstieg in die Amateurligen (Anzahl je nach Saison)']]);
     return '<div class="legend">' + items.map(function (i) { return '<span style="--c:' + i[0] + '">' + esc(i[1]) + '</span>'; }).join('') +
       (news || '') + '</div>';
-  };
-
-  // Unter der Tabelle einer Regional- oder Oberliga: wer von oben in die Region kommt und was das für Auf- und Abstieg heißt
-  UI.rgLine = function (season, lid, open) {
-    var plan = UI.planFor(season), rg = FR.L[lid].rg || lid, ol = rg !== lid, from = plan.moves.filter(function (m) { return m.to === rg && m.type === 'down'; }).sort(function (a, b) { return a.pl - b.pl; });
-    if (!FR.leagueCount(season, lid).played) return '';
-    var up = season.leagues.BL4 ? 'aus der 4. Bundesliga' : 'aus den 4. Ligen', d = plan.rgDown[lid], u = plan.olUp[FR.olOf(rg)], n = plan.need[plan.toOl ? FR.olOf(rg) : lid];
-    var am = n === 1 ? '1 Amateurverein steigt auf' : n ? n + ' Amateurvereine steigen auf' : 'kein Amateurverein steigt auf';
-    var sum = ol ? u + ' Aufsteiger, ' + d + ' Absteiger, ' + am : !plan.toOl ? d + ' Absteiger, ' + am
-      : season.umbau || u == null ? d + ' Absteiger in die neue Oberliga' : d + ' Absteiger, aus der Oberliga ' + (u === 1 ? 'kommt 1 Verein' : 'kommen ' + u + ' Vereine');
-    return '<span class="nt rg-line">' + (from.length ? (open ? 'Aktuell ' + up : up.charAt(0).toUpperCase() + up.slice(1)) + ': ' + from.map(function (m) { return '<a href="#/verein/' + m.id + '" title="' + esc(FR.nameOf(m.id)) + '">' + UI.crest(m.id) + '<b>' + esc(FR.shortName(m.id)) + '</b></a>'; }).join('')
-      : (open ? 'Aktuell käme kein Verein ' : 'Kein Verein kommt ') + up) +
-      ' <b class="rg-sum">→ ' + sum + '</b></span>';
   };
 
   // Tore und Gegentore (T/GT): links und rechts vom Doppelpunkt gleich breit, damit die Doppelpunkte untereinander stehen
