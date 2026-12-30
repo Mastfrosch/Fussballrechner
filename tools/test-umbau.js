@@ -38,7 +38,7 @@ for (let r = 0; r < RUNS; r++) {
   p = FR.transitionPlan(s);
   const T = lid => FR.table(s, lid).map(x => x.id);
   const want = T('BL3').slice(16).concat(T('L4NO').slice(2, 8), T('L4SW').slice(2, 8), FR.RGS.map(l => T(l)[0]));
-  FR.RGS.forEach(l => { bad(p.rgDown[l] < 2 || p.rgDown[l] > 4, 'Übergang: ' + p.rgDown[l] + ' Absteiger'); bad(p.need[l] < 0, 'Übergang: need'); });
+  FR.RGS.forEach(l => { bad(p.rgDown[l] < 2 || p.rgDown[l] > 4, 'Übergang: ' + p.rgDown[l] + ' Absteiger'); bad(p.need[l] !== 1, 'Übergang: ' + p.need[l] + ' Amateure statt 1'); });
   nx = FR.nextSeason(st); flow(s, p, nx); before.push([s, snap(s)]);
   bad(keys(nx) !== NEWK || nx.umbau, 'Saison 3 ohne 4. Bundesliga');
   bad(nx.leagues.BL4.teams.slice().sort().join() !== want.slice().sort().join(), '4. Bundesliga falsch besetzt');
@@ -109,8 +109,8 @@ function T4(s) { let o = []; FR.leaguesOf(s).forEach(l => { const t = FR.table(s
     fake = { L4NO: mk('L4NO', 'RGN', 'RGNO'), L4SW: mk('L4SW', 'RGW', 'RGS') };
     s.leagues.L4NO.teams = fake.L4NO; s.leagues.L4SW.teams = fake.L4SW; s.picks = {}; FR.invalidate(); FR.fillPicks(s);
     const p = FR.transitionPlan(s);
-    FR.RGS.forEach(rg => bad(p.rgDown[rg] < 2 || p.rgDown[rg] > 4 || p.need[rg] < 0 || p.next[rg].length !== 18, 'Übergang ' + a + '/' + (10 - a) + ' ' + rg + ': ' + p.rgDown[rg] + ' Absteiger, ' + p.next[rg].length + ' Vereine'));
-    bad(!p.complete || p.next.BL4.length !== 20 || p.moves.filter(m => m.via === 'Nachbarregion').length !== 2 * Math.max(0, a - 7, 3 - a), 'Übergang ' + a + '/' + (10 - a));
+    FR.RGS.forEach(rg => bad(p.rgDown[rg] < 2 || p.rgDown[rg] > 4 || p.need[rg] !== 1 || p.next[rg].length !== 18, 'Übergang ' + a + '/' + (10 - a) + ' ' + rg + ': ' + p.rgDown[rg] + ' Absteiger, ' + p.next[rg].length + ' Vereine'));
+    bad(!p.complete || p.next.BL4.length !== 20 || p.moves.filter(m => m.via === 'Nachbarregion').length !== 2 * Math.max(0, a - 6, 4 - a), 'Übergang ' + a + '/' + (10 - a));
     s.leagues.L4NO.teams = keep[0]; s.leagues.L4SW.teams = keep[1]; fake = {};
   }
   FR.table = real;

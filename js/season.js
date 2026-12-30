@@ -270,25 +270,25 @@
     } else if (umbau) {
       // Übergangssaison: die 4. Bundesliga entsteht aus den vier Absteigern der 3. Bundesliga, Platz 3–8 beider 4. Ligen und
       // den vier Regionalliga-Meistern. Platz 9–18 geht in die Regionalligen, die danach 18 statt 16 Vereine haben: Absteiger
-      // so viele wie nötig (2 bis 4), feste Plätze für Amateurvereine gibt es in diesem Jahr nicht
+      // so viele wie nötig (2 bis 4), und in jede steigt ein Amateurverein auf
       down('BL3', 4).forEach(function (id) { move(id, 'BL3', 'BL4', 'down'); });
       ['L4NO', 'L4SW'].forEach(function (lid) {
         top(lid, 2).forEach(function (id) { move(id, lid, 'BL3', 'up'); });
         t[lid].slice(2, 8).forEach(function (id, i) { shift(id, lid, 'BL4'); start.push({ id: id, from: lid, pl: i + 3 }); });
-        // höchstens 7 in dieselbe Regionalliga, dann steigen dort nie mehr als 4 ab: sind es mehr, spielen die mit dem
-        // kürzesten Weg in der Nachbarregion
+        // höchstens 6 in dieselbe Regionalliga, dann steigen dort nie mehr als 4 ab und ein Platz bleibt für einen Amateurverein:
+        // sind es mehr, spielen die mit dem kürzesten Weg in der Nachbarregion
         var out = t[lid].slice(8), rgs = FR.RGS.filter(function (r) { return FR.L[r].half === FR.L[lid].half; }), to = {}, away = {};
         out.forEach(function (id) { to[id] = rgForHalf(id, FR.L[lid].half); });
         rgs.forEach(function (r, i) {
           var other = rgs[1 - i], list = out.filter(function (id) { return to[id] === r; });
           var way = function (id) { return t[other].reduce(function (n, x) { return n + (FR.km(id, x) || 0); }, 0); };
-          list.sort(function (x, y) { return way(x) - way(y); }).slice(0, Math.max(0, list.length - 7)).forEach(function (id) { to[id] = other; away[id] = 1; });
+          list.sort(function (x, y) { return way(x) - way(y); }).slice(0, Math.max(0, list.length - 6)).forEach(function (id) { to[id] = other; away[id] = 1; });
         });
         out.forEach(function (id) { toRg(id, lid, to[id], away[id] ? 'Nachbarregion' : ''); });
         delete next[lid];
       });
       FR.RGS.forEach(function (lid) {
-        var n = t[lid].length, d = Math.max(2, n - 1 + k[lid] - FR.L[lid].size);
+        var n = t[lid].length, d = Math.max(2, n + k[lid] - FR.L[lid].size); // Meister weg, ein Amateurverein dazu
         move(t[lid][0], lid, 'BL4', 'up');
         need[lid] = FR.L[lid].size - (n - 1 + k[lid] - d);
         rgOut(lid, d);

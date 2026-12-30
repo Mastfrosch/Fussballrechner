@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-30', t: '08:38', titel: 'Amateure auch in der Übergangssaison', punkte: [
+      'Auch beim Wechsel zur 4. Bundesliga steigt in jede Regionalliga ein Amateurverein auf, weiter mit höchstens 4 Absteigern'
+    ] },
     { d: '2026-12-30', t: '08:27', titel: 'Die 4. Bundesliga kommt', punkte: [
       'Deine laufende Saison endet ganz normal. Die nächste ist die Übergangssaison, danach startet die eingleisige 4. Bundesliga mit 20 Vereinen (3 Auf-, 4 Absteiger); aus der 3. Bundesliga steigen dann 3 ab',
       'Übergangssaison: Platz 1–2 der 4. Ligen steigt auf, Platz 3–8 kommt in die 4. Bundesliga, ab Platz 9 geht es in die Regionalliga; die vier Regionalliga-Meister steigen direkt auf, ohne Relegation',

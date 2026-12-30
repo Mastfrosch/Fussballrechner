@@ -980,7 +980,7 @@
   // Übergangssaison: wer in die Nachbarregion muss, damit nirgends mehr als vier absteigen
   function nachbarNote(plan) {
     var l = plan.moves.filter(function (m) { return m.via === 'Nachbarregion'; });
-    return l.length ? '<p class="note" style="padding:0 14px 10px">Damit aus keiner Regionalliga mehr als vier absteigen, ' + (l.length > 1 ? 'spielen' : 'spielt') + ' in der Nachbarregion: ' +
+    return l.length ? '<p class="note" style="padding:0 14px 10px">Damit aus keiner Regionalliga mehr als vier absteigen und in jede ein Amateurverein aufsteigt, ' + (l.length > 1 ? 'spielen' : 'spielt') + ' in der Nachbarregion: ' +
       l.map(function (m) { return '<b>' + esc(FR.nameOf(m.id)) + '</b> (' + esc(FR.L[m.to].name) + ')'; }).join(', ') + '.</p>' : '';
   }
 
