@@ -3,6 +3,12 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-30', t: '23:49', titel: 'Übergangssaison: jeder in seiner Region', punkte: [
+      'Die Absteiger der 4. Ligen spielen alle in der Regionalliga ihrer Region, niemand muss mehr in die Nachbarregion',
+      'Aus einer Regionalliga steigen dafür so viele in die neue Oberliga ab, wie von oben kommen (einer weniger, weil der Meister aufsteigt); nur in diesem einen Jahr',
+      'Den Rest jeder Oberliga füllst du mit Amateurvereinen, zusammen weiterhin 40',
+      'Wie in den 4. Ligen gibt es in diesem Jahr auch in den Regionalligen keinen Abzug beim Ansehen für den Abstieg'
+    ] },
     { d: '2026-12-30', t: '23:43', titel: 'Weniger unter der Tabelle', punkte: [
       'Unter den Tabellen der Regional- und Oberligen steht nicht mehr, wer gerade aus der Liga darüber käme'
     ] },

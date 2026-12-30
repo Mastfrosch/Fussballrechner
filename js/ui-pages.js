@@ -122,7 +122,13 @@
     if (l.level === 4 && !season.leagues.BL4 && cur.leagues.BL4) return 'Letzte Saison war ' + FR.seasonName(UI.leagueLast(l.id)) + '. Nachfolger ist die ' + UI.clLeague('BL4', cur.year, '<b>4. Bundesliga</b>') + '. Tabellen, Meister und Rekorde bleiben hier unverändert stehen, siehe auch <a href="#/archiv/frueher">Frühere Ligen</a>.' + (season.umbau ? ' In dieser Übergangssaison kam Platz 3–8 in die 4. Bundesliga, ab Platz 9 ging es in die Regionalliga.' : '');
     if (!season.umbau) return '';
     return l.level === 4 ? '<b>Übergangssaison:</b> Die 4. Liga spielt zum letzten Mal. Platz 1–2 steigt in die 3. Bundesliga auf, Platz 3–8 startet ' + next + ' in der neuen 4. Bundesliga, ab Platz 9 geht es in die Regionalliga.'
-      : l.level === 5 ? '<b>Übergangssaison:</b> Der Meister steigt direkt in die neue 4. Bundesliga auf, eine Relegation gibt es nicht mehr. ' + (UI.planFor(season).toOl ? 'Die letzten Vier starten ' + next + ' in der neuen ' + FR.L[FR.olOf(l.id)].name + '.' : 'Ab ' + next + ' hat jede Regionalliga 18 Vereine.') : '';
+      : l.level === 5 ? '<b>Übergangssaison:</b> Der Meister steigt direkt in die neue 4. Bundesliga auf, eine Relegation gibt es nicht mehr. ' + (UI.planFor(season).toOl ? umbauDown(season, l.id) : 'Ab ' + next + ' hat jede Regionalliga 18 Vereine.') : '';
+  }
+  // Übergangssaison: wie viele aus einer Regionalliga in die neue Oberliga absteigen
+  function umbauDown(season, lid) {
+    var ol = FR.L[FR.olOf(lid)].name, d = UI.planFor(season).rgDown[lid];
+    if (!UI.fromAboveDone(season)) return 'Wie viele in die neue ' + ol + ' absteigen, steht fest, sobald die 4. Ligen fertig gespielt sind.';
+    return d ? (d === 1 ? 'Der Letzte steigt' : 'Die letzten ' + d + ' steigen') + ' in die neue ' + ol + ' ab.' : 'In die neue ' + ol + ' steigt keiner ab.';
   }
   UI.pages.liga = function (route) {
     var season = UI.viewSeason();

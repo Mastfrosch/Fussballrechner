@@ -38,11 +38,12 @@ for (let r = 0; r < RUNS; r++) {
   p = FR.transitionPlan(s);
   const T = lid => FR.table(s, lid).map(x => x.id);
   const want = T('BL3').slice(16).concat(T('L4NO').slice(2, 8), T('L4SW').slice(2, 8), FR.RGS.map(l => T(l)[0]));
-  FR.RGS.forEach(l => { bad(p.rgDown[l] !== 4 || p.k[l] !== 5, 'Übergang: ' + p.rgDown[l] + ' Absteiger, ' + p.k[l] + ' von oben'); bad(p.need[FR.olOf(l)] !== 10 || p.need[l], 'Übergang: ' + p.need[FR.olOf(l)] + ' Amateure statt 10');
+  FR.RGS.forEach(l => { const k = p.k[l], o = FR.olOf(l); bad(p.rgDown[l] !== Math.max(0, k - 1), 'Übergang: ' + p.rgDown[l] + ' Absteiger, ' + k + ' von oben'); bad(p.need[o] !== (k ? 15 - k : 15) || p.need[l], 'Übergang: ' + p.need[o] + ' Amateure bei ' + k + ' von oben');
+    bad(T('L4NO').concat(T('L4SW')).slice().filter(id => p.next[l].indexOf(id) >= 0).some(id => FR.rgOfTeam(id) !== l), 'Übergang: nicht in der eigenen Region');
     bad(FR.L[l].states.some(st => s.picks[FR.olOf(l)].filter(id => FR.team(id).bl === st).length < 1), 'Übergang: Bundesland ohne Aufsteiger'); });
   nx = FR.nextSeason(st); flow(s, p, nx); before.push([s, snap(s)]);
   bad(keys(nx) !== NEWK || nx.umbau, 'Saison 3 ohne 4. Bundesliga');
-  FR.RGS.forEach(l => bad(T(l).slice(12).concat(s.picks[FR.olOf(l)]).sort().join() !== nx.leagues[FR.olOf(l)].teams.slice().sort().join(), 'neue Oberliga falsch besetzt'));
+  FR.RGS.forEach(l => bad((p.rgDown[l] ? T(l).slice(-p.rgDown[l]) : []).concat(s.picks[FR.olOf(l)].filter(id => nx.leagues[l].teams.indexOf(id) < 0)).sort().join() !== nx.leagues[FR.olOf(l)].teams.slice().sort().join(), 'neue Oberliga falsch besetzt'));
   bad(nx.leagues.BL4.teams.slice().sort().join() !== want.slice().sort().join(), '4. Bundesliga falsch besetzt');
   bad(nx.leagues.BL3.teams.filter(id => T('L4NO').concat(T('L4SW')).indexOf(id) >= 0).length !== 4, 'Aufsteiger aus den 4. Ligen');
   // DFL-Pokal nach der Übergangssaison: alle 96 der Vorsaison
@@ -103,7 +104,7 @@ function T4(s) { let o = []; FR.leaguesOf(s).forEach(l => { const t = FR.table(s
   }
   FR.table = real;
 }
-// Übergangssaison mit allen Verteilungen der zehn Absteiger je 4. Liga, auch 10 zu 0: nie mehr als 4 Absteiger je Regionalliga
+// Übergangssaison mit allen Verteilungen der zehn Absteiger je 4. Liga, auch 10 zu 0: jeder in seiner Region, Ligen immer voll
 {
   const st = oldWorld(); play(FR.current(st)); const s = FR.nextSeason(st), pool = {}, real = FR.table; let fake = {};
   FR.poolOf(s).forEach(id => { const rg = FR.rgOfTeam(id); (pool[rg] = pool[rg] || []).push(id); });
@@ -114,8 +115,8 @@ function T4(s) { let o = []; FR.leaguesOf(s).forEach(l => { const t = FR.table(s
     fake = { L4NO: mk('L4NO', 'RGN', 'RGNO'), L4SW: mk('L4SW', 'RGW', 'RGS') };
     s.leagues.L4NO.teams = fake.L4NO; s.leagues.L4SW.teams = fake.L4SW; s.picks = {}; FR.invalidate(); FR.fillPicks(s);
     const p = FR.transitionPlan(s);
-    FR.RGS.forEach(rg => bad(p.rgDown[rg] !== 4 || p.need[FR.olOf(rg)] !== 10 || p.next[FR.olOf(rg)].length !== 14 || p.next[rg].length !== 16, 'Übergang ' + a + '/' + (10 - a) + ' ' + rg + ': ' + p.rgDown[rg] + ' Absteiger, ' + p.next[rg].length + ' Vereine'));
-    bad(!p.complete || p.next.BL4.length !== 20 || p.moves.filter(m => m.via === 'Nachbarregion').length !== 2 * Math.abs(a - 5), 'Übergang ' + a + '/' + (10 - a));
+    FR.RGS.forEach(rg => bad(p.rgDown[rg] !== Math.max(0, p.k[rg] - 1) || p.direct[FR.olOf(rg)] !== (p.k[rg] ? 0 : 1) || p.next[FR.olOf(rg)].length !== 14 || p.next[rg].length !== 16, 'Übergang ' + a + '/' + (10 - a) + ' ' + rg + ': ' + p.rgDown[rg] + ' Absteiger, ' + p.next[rg].length + ' Vereine'));
+    bad(!p.complete || p.next.BL4.length !== 20 || p.moves.some(m => m.via === 'Nachbarregion') || Object.values(p.need).reduce((x, y) => x + y) !== 40 || p.k.RGN !== a || p.k.RGS !== 10 - a, 'Übergang ' + a + '/' + (10 - a));
     s.leagues.L4NO.teams = keep[0]; s.leagues.L4SW.teams = keep[1]; fake = {};
   }
   FR.table = real;

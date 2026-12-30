@@ -229,7 +229,7 @@
   };
   // moves: Auf- und Absteiger; next: Vereine je Liga der nächsten Saison; need: Plätze für Amateurvereine je Oberliga (früher
   // je Regionalliga); k: Vereine, die von oben in jede Regionalliga kommen; rgDown: Absteiger je Regional- und Oberliga;
-  // olUp: Aufsteiger je Oberliga; toOl: in der nächsten Saison gibt es Oberligen;
+  // olUp: Aufsteiger je Oberliga; direct: Amateurvereine, die beim Start der Oberligen gleich in die Regionalliga kommen; toOl: in der nächsten Saison gibt es Oberligen;
   // start: Startplätze in der 4. Bundesliga am Ende der Übergangssaison ([{id, from, pl}], weder Auf- noch Abstieg)
   // Gibt es nach dieser Saison Oberligen? Immer, außer die nächste Saison ist schon angelegt und hat keine (FR.LEAGUES_18)
   FR.olNext = function (season) {
@@ -250,11 +250,12 @@
     }
     var down = function (lid, n) { return t[lid].slice(-n); };
     var top = function (lid, n) { return t[lid].slice(0, n); };
-    var need = {}, k = { RGN: 0, RGNO: 0, RGW: 0, RGS: 0 }, rgDown = {}, olUp = {};
+    var need = {}, k = { RGN: 0, RGNO: 0, RGW: 0, RGS: 0 }, rgDown = {}, olUp = {}, direct = {};
     var toRg = function (id, from, rg, via) { k[rg]++; move(id, from, rg, 'down', via); };
     // Absteiger: die letzten n, in die Oberliga darunter oder in die Amateurligen
     var rgOut = function (lid, n, to) {
       rgDown[lid] = n;
+      if (!n) return;
       down(lid, n).forEach(function (id) { if (next[lid].indexOf(id) >= 0) move(id, lid, to || null, 'down', to ? '' : FR.amName(id)); });
     };
     // Regionalligen und Oberligen seit der 4. Bundesliga. k Vereine kommen von oben, der Meister steigt auf. Es steigen so viele
@@ -271,9 +272,11 @@
           return rgOut(lid, d);
         }
         if (!t[o]) {
-          // die Oberliga entsteht erst: mit den Absteigern der Regionalliga und Amateurvereinen
-          d = n - 1 + k[lid] - FR.L[lid].size;
-          need[o] = FR.L[o].size - d;
+          // die Oberliga entsteht erst: mit den Absteigern der Regionalliga (alle, die zu viel sind) und Amateurvereinen. Kommt
+          // niemand von oben, fehlt in der Regionalliga ein Verein: der Amateurverein mit dem meisten Ansehen beginnt gleich dort
+          d = Math.max(0, n - 1 + k[lid] - FR.L[lid].size);
+          direct[o] = FR.L[lid].size - (n - 1 + k[lid] - d);
+          need[o] = FR.L[o].size - d + direct[o];
           return rgOut(lid, d, o);
         }
         d = Math.max(2, k[lid]);
@@ -296,15 +299,14 @@
       below();
     } else if (umbau) {
       // Übergangssaison: die 4. Bundesliga entsteht aus den vier Absteigern der 3. Bundesliga, Platz 3–8 beider 4. Ligen und
-      // den vier Regionalliga-Meistern. Platz 9–18 geht in die Regionalligen, je fünf in jede. Aus jeder steigen vier in die
-      // neue Oberliga ab, dort kommen je zehn Amateurvereine dazu
+      // den vier Regionalliga-Meistern. Platz 9–18 geht in die Regionalliga ihrer Region. Von dort steigen so viele in die neue
+      // Oberliga ab, wie von oben kommen (einer weniger, weil der Meister aufsteigt); den Rest der Oberliga füllen Amateurvereine
       down('BL3', 4).forEach(function (id) { move(id, 'BL3', 'BL4', 'down'); });
       ['L4NO', 'L4SW'].forEach(function (lid) {
         top(lid, 2).forEach(function (id) { move(id, lid, 'BL3', 'up'); });
         t[lid].slice(2, 8).forEach(function (id, i) { shift(id, lid, 'BL4'); start.push({ id: id, from: lid, pl: i + 3 }); });
-        // höchstens 5 in dieselbe Regionalliga, dann steigen dort nie mehr als 4 ab: sind es mehr, spielen die mit dem kürzesten
-        // Weg in der Nachbarregion
-        var cap = toOl ? 5 : 6, out = t[lid].slice(8), rgs = FR.RGS.filter(function (r) { return FR.L[r].half === FR.L[lid].half; }), to = {}, away = {};
+        // nur beim Wechsel vom 30.12.2026 ohne Oberligen: höchstens 6 in dieselbe Regionalliga, die übrigen in die Nachbarregion
+        var cap = toOl ? 99 : 6, out = t[lid].slice(8), rgs = FR.RGS.filter(function (r) { return FR.L[r].half === FR.L[lid].half; }), to = {}, away = {};
         out.forEach(function (id) { to[id] = rgForHalf(id, FR.L[lid].half); });
         rgs.forEach(function (r, i) {
           var other = rgs[1 - i], list = out.filter(function (id) { return to[id] === r; });
@@ -372,12 +374,15 @@
     Object.keys(need).forEach(function (lid) {
       var list = (picks[lid] || []).filter(function (id) { return FR.TEAMS[id]; });
       if (list.length !== need[lid]) { ok = false; return; }
-      list.forEach(function (id) {
-        next[lid].push(id);
-        moves.push({ id: id, from: 'AM', to: lid, type: 'up', pl: null, via: FR.amName(id) });
+      var rep = direct[lid] ? FR.ansehenAt(season.year) : null;
+      if (rep) list.sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); });
+      list.forEach(function (id, i) {
+        var to = i < direct[lid] ? FR.L[lid].rg : lid;
+        next[to].push(id);
+        moves.push({ id: id, from: 'AM', to: to, type: 'up', pl: null, via: FR.amName(id) });
       });
     });
-    return { moves: moves, next: next, need: need, complete: ok, k: k, rgDown: rgDown, olUp: olUp, start: start, toOl: toOl };
+    return { moves: moves, next: next, need: need, complete: ok, k: k, rgDown: rgDown, olUp: olUp, direct: direct, start: start, toOl: toOl };
   }
 
   // Amateur-Kandidaten für eine Ober- bzw. Regionalliga: Sammelbecken der Bundesländer dieser Region

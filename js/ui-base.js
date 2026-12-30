@@ -129,6 +129,8 @@
       // jetzt: die ersten Vier der Regionalliga spielen im DFL-Pokal. Solange offen ist, wer von oben kommt, sind nur die letzten
       // Zwei sicher abgestiegen (rot), die zwei davor gefährdet (gelb); in der Oberliga ist nur Platz 1 sicher oben, 2 und 3 vielleicht
       if (season.leagues.BL4 && L.level === 5) rows.forEach(function (r) { if (r.pl > 1 && r.pl <= 4) out[r.id] = 'dfl'; });
+      // Übergangssaison: wie viele absteigen, steht erst mit den 4. Ligen fest; bis dahin gelb
+      if (season.umbau && !UI.fromAboveDone(season)) rows.forEach(function (r) { if (out[r.id] === 'down') out[r.id] = 'rel'; });
       if (season.leagues.BL4 && !UI.fromAboveDone(season)) {
         var sure = season.leagues.OLN ? 2 : 1, n = rows.length;
         rows.forEach(function (r) {
@@ -165,7 +167,7 @@
       var open = !UI.fromAboveDone(season);
       var ol = l.level === 6, to = ol || !UI.planFor(season).toOl ? 'Abstieg in die Amateurligen' : umbau ? 'Abstieg in die neue Oberliga' : 'Abstieg in die Oberliga';
       items = [['var(--green)', ol ? 'Aufstieg in die Regionalliga' : 'Aufstieg in die 4. Bundesliga']].concat(ol && open ? [['var(--z-upq)', 'Aufstieg möglich']] : [], neu && !ol ? [['var(--z-cl)', 'DFL-Pokal (Platz 1–4)']] : [],
-        open && neu ? [['var(--amber)', 'gefährdet, je nach Absteigern von oben'], ['var(--red)', 'sicherer Abstieg']] : [['var(--red)', to]]);
+        open && neu ? [['var(--amber)', 'gefährdet, je nach Absteigern von oben'], ['var(--red)', 'sicherer Abstieg']] : [[open ? 'var(--amber)' : 'var(--red)', to + (open ? ', nach jetzigem Stand' : '')]].slice(umbau && !open && !UI.planFor(season).rgDown[lid] ? 1 : 0));
     } else items = [['var(--green)', 'Aufstieg']].concat(UI.relOpen(season, lid) ? [['var(--amber)', 'Relegation zur 4. Liga']] : [], [['var(--red)', 'Abstieg in die Amateurligen (Anzahl je nach Saison)']]);
     return '<div class="legend">' + items.map(function (i) { return '<span style="--c:' + i[0] + '">' + esc(i[1]) + '</span>'; }).join('') +
       (news || '') + '</div>';

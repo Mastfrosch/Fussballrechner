@@ -134,7 +134,7 @@ allPages('Saison 2 leer');
 FR.simSeason(FR.current(st));
 { // Übergangssaison ohne Auswahl: 40 Plätze in den neuen Oberligen, dann einzeln und automatisch füllen
   const s = FR.current(st), h = check(['abschluss']) || '';
-  if (!/noch 40 offen/.test(h) || (h.match(/0 von 10/g) || []).length !== 4 || (h.match(/neu ab 2028\/29/g) || []).length !== 4 || (h.match(/aus der Regionalliga/g) || []).length !== 4) fails.push('Abschluss der Übergangssaison: neue Oberligen');
+  if (!/noch 40 offen/.test(h) || (h.match(/>0 von \d+</g) || []).length !== 4 || (h.match(/neu ab 2028\/29/g) || []).length !== 4 || /Nachbarregion/.test(h)) fails.push('Abschluss der Übergangssaison: neue Oberligen');
   FR.OLS.forEach(o => { UI.opts.pickRg = o; check(['abschluss']); }); UI.opts.pickRg = null;
   FR.fillPicks(s); if (FR.openPicks(s)) fails.push('Oberligen nicht gefüllt');
 }
