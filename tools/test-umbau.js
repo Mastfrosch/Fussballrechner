@@ -62,8 +62,9 @@ for (let r = 0; r < RUNS; r++) {
       bad(d !== [2, 2, 2, 3, 4][k] || p.rgDown[o] !== d, k + ' von oben: ' + d + '/' + p.rgDown[o] + ' Absteiger'); bad(p.need[o] !== u || p.olUp[o] !== u, k + ' von oben: ' + p.olUp[o] + ' Aufsteiger, ' + p.need[o] + ' Amateure');
       const tl = x => FR.table(s, x).map(r => r.id), nl = x => p.next[x];
       bad(!tl(o).slice(0, u).every(id => nl(l).indexOf(id) >= 0) || !tl(l).slice(16 - d).every(id => nl(o).indexOf(id) >= 0) || !tl(o).slice(14 - d).every(id => FR.OLS.every(z => nl(z).indexOf(id) < 0)), 'Wechsel zwischen Regionalliga und Oberliga'); });
-    ['BL4'].forEach(l => { bad(p.moves.filter(m => m.from === l && m.type === 'up').length !== 3 || p.moves.filter(m => m.from === l && m.type === 'down').length !== 4, '4. Bundesliga Auf/Ab'); });
-    bad(p.moves.filter(m => m.from === 'BL3' && m.type === 'down').length !== 3, '3. Bundesliga Absteiger');
+    ['BL4'].forEach(l => { bad(p.moves.filter(m => m.from === l && m.type === 'up').length !== 4 || p.moves.filter(m => m.from === l && m.type === 'down').length !== 4, '4. Bundesliga Auf/Ab'); });
+    bad(p.moves.filter(m => m.from === 'BL3' && m.type === 'down').length !== 4, '3. Bundesliga Absteiger');
+    { const z = l => { const c = {}; FR.zonesOf(s, l).forEach(x => { c[x[2]] = x[1] - x[0] + 1; }); return c.up + '/' + c.down; }; bad(z('BL2') + z('BL3') + z('BL4') !== '3/33/44/4', 'Tabellenzonen ' + z('BL3') + ' ' + z('BL4')); }
     nx = FR.nextSeason(st); flow(s, p, nx); before.push([s, snap(s)]);
     bad(nx.cups.dfl.teams.length !== 96 || new Set(nx.cups.dfl.teams).size !== 96, 'DFL-Pokal Größe');
     bad(nx.cups.dfl.teams.slice().sort().join() !== D.slice().sort().join(), 'DFL-Pokal: nicht die besten 96 der Vorsaison');
@@ -71,7 +72,7 @@ for (let r = 0; r < RUNS; r++) {
     // Ansehen: Werte der neuen Form
     const lp = (id, k) => (FR.ansehenLines(id, s.year + 1).filter(x => x.year === s.year && x.kind === k)[0] || {}).pts;
     const tb = l => FR.table(s, l).map(x => x.id);
-    bad([lp(tb('BL3')[0], 'liga'), lp(tb('BL3')[19], 'liga'), lp(tb('BL4')[0], 'liga'), lp(tb('BL4')[19], 'liga'), lp(tb('RGS')[0], 'liga'), lp(tb('OLS')[13], 'liga') < 7.1 && lp(tb('OLS')[0], 'liga') >= 13.2 && lp(tb('OLS')[0], 'liga') < lp(tb('RGS')[15], 'liga')].join() !== '151.2,102.2,93.7,60,37.9,true', 'Ansehen neue Form');
+    bad([lp(tb('BL3')[0], 'liga'), lp(tb('BL3')[19], 'liga'), lp(tb('BL4')[0], 'liga'), lp(tb('BL4')[19], 'liga'), lp(tb('RGS')[0], 'liga'), lp(tb('OLS')[13], 'liga') < 7.1 && lp(tb('OLS')[0], 'liga') >= 13.2 && lp(tb('OLS')[0], 'liga') < lp(tb('RGS')[15], 'liga')].join() !== '151.2,100.2,95.7,60,37.9,true', 'Ansehen neue Form');
     bad(lp(FR.cupChampion(s.cups.dfb), 'dfb') !== 240 || lp(FR.cupChampion(s.cups.dfl), 'dfl') !== 160, 'Pokalpunkte'); 
     const lc = s.cups.land.Bayern; bad(lp(FR.cupChampion(lc), 'land') !== 28, 'Landespokal Finale'); bad(lp(lc.rounds[0].ties[0].w || (FR.cupWinner(lc.rounds[0].ties[0]) === lc.rounds[0].ties[0].h ? lc.rounds[0].ties[0].a : lc.rounds[0].ties[0].h), 'land') !== 2, 'Landespokal 1. Runde');
   }
@@ -146,6 +147,17 @@ for (const bis of [0, 6, 9, 17, 26]) {
   const stand = JSON.stringify(s.leagues); FR.migrate(st); bad(JSON.stringify(s.leagues) !== stand, 'Oberliga-Termine zweimal umgestellt');
   play(s); bad(form().some(x => x !== '3/1/3' && x !== 'gleich'), 'Oberliga neu angesetzt');
   FR.OLS.forEach(l => { const so = {}; s.leagues[l].days.forEach(d => d.forEach(m => { if (m[4] === 'So') { so[m[0]] = 1; so[m[1]] = 1; } })); bad(Object.keys(so).length !== 14, 'Verein nie sonntags in ' + l); });
+}
+// Saisons, die bis zum 31.12.2026 mit drei Wechseln zwischen 3. und 4. Bundesliga abgeschlossen wurden, behalten sie; die laufende hat vier
+{
+  const st = FR.newState(), n = (s, l, t) => FR.transitionPlan(s).moves.filter(m => m.from === l && m.type === t).length;
+  const a = FR.current(st); a.tausch = 3; play(a); const b = FR.nextSeason(st); delete a.tausch; delete st.settings.tausch4;
+  const neu = JSON.parse(JSON.stringify(st)); FR.state = neu; FR.invalidate(); FR.migrate(neu); FR.invalidateAll();
+  const x = neu.seasons[0], y = neu.seasons[1], pts = JSON.stringify(FR.ansehenAt(y.year));
+  bad(x.tausch !== 3 || y.tausch || n(x, 'BL3', 'down') !== 3 || n(x, 'BL4', 'up') !== 3 || FR.transitionPlan(x).next.BL4.slice().sort().join() !== y.leagues.BL4.teams.slice().sort().join(), 'abgeschlossene Saison mit drei Wechseln');
+  play(y); bad(n(y, 'BL3', 'down') !== 4 || n(y, 'BL4', 'up') !== 4, 'laufende Saison ohne vier Wechsel'); bad(JSON.stringify(FR.ansehenAt(y.year)) !== pts, 'Ansehen');
+  const z = FR.nextSeason(neu); flow(y, FR.transitionPlan(y), z); FR.migrate(neu); FR.invalidateAll(); bad(y.tausch || n(y, 'BL4', 'up') !== 4, 'neue Regel nach dem Laden');
+  FR.undoSeason(neu); FR.current(neu); bad(FR.current(neu) !== y || n(y, 'BL4', 'up') !== 4, 'Zurücknehmen');
 }
 bad([0, 1, 2, 3, 4].some(k => !seen[k]), 'nicht alle Verteilungen vorgekommen');
 console.log(fails.length ? 'FEHLER:\n' + fails.join('\n') : 'Wechsel zur 4. Bundesliga: alles richtig.');

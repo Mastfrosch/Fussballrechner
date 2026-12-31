@@ -3,7 +3,7 @@
   'use strict';
 
   FR.newState = function () {
-    var st = { v: FR.VERSION, created: new Date().toISOString(), settings: { tools: false }, seasons: [] };
+    var st = { v: FR.VERSION, created: new Date().toISOString(), settings: { tools: false, tausch4: true }, seasons: [] };
     FR.state = st;
     FR.invalidate();
     var start = (globalThis.window || globalThis).FR_START;
@@ -97,6 +97,11 @@
         var gy = ss.items.map(function (it) { return it.y; }).filter(function (y, i, a) { return a.indexOf(y) === i; }).sort(function (a, b) { return a - b; });
         ss.items.forEach(function (it) { it.y = gy.indexOf(it.y); });
       }
+    }
+    // Seit dem 31.12.2026 wechseln zwischen 3. und 4. Bundesliga je vier Vereine statt drei: was schon abgeschlossen ist, bleibt bei drei
+    if (st.settings && !st.settings.tausch4) {
+      st.settings.tausch4 = true;
+      st.seasons.forEach(function (x) { if (x.leagues.BL4 && x.status === 'closed') x.tausch = 3; });
     }
     // Oberligen: drei Konferenzspiele am Samstag und drei am Sonntag, auch an schon angesetzten Spieltagen
     st.seasons.forEach(function (x) { if (x.leagues.OLN) FR.OLS.forEach(function (l) { FR.evenKonf(x, l); }); });

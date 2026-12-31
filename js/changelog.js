@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-31', t: '20:10', titel: 'Je vier Wechsel zwischen 3. und 4. Bundesliga', punkte: [
+      '3. Bundesliga: 4 Absteiger (statt 3)',
+      '4. Bundesliga: 4 Aufsteiger (statt 3)',
+      'Gilt ab der laufenden Saison mit der 4. Bundesliga; schon abgeschlossene Saisons bleiben, wie sie sind'
+    ] },
     { d: '2026-12-31', t: '07:25', titel: 'Oberliga: drei Spiele samstags, drei sonntags', punkte: [
       'Konferenz in den Oberligen: 3 Spiele am Samstag um 14:00 Uhr und 3 am Sonntag um 14:00 Uhr, dazu das Topspiel am Samstag um 17:00 Uhr',
       'Schon terminierte Spieltage sind umgestellt, Paarungen und Ergebnisse bleiben gleich'

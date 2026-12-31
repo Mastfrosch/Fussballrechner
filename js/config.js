@@ -10,20 +10,20 @@
   // FR.LEAGUES_18: nur für Fußballwelten, die am 30.12.2026 begonnen haben (Regionalligen mit 18, noch ohne Oberligen).
   var BL = { id: 'BL', name: 'Bundesliga', short: 'BL', level: 1, size: 20, up: 0, down: 3 };
   var BL2 = { id: 'BL2', name: '2. Bundesliga', short: '2. BL', level: 2, size: 20, up: 3, down: 3 };
-  var bl3 = function (down) { return { id: 'BL3', name: '3. Bundesliga', short: '3. BL', level: 3, size: 20, up: 3, down: down }; };
+  var BL3 = { id: 'BL3', name: '3. Bundesliga', short: '3. BL', level: 3, size: 20, up: 3, down: 4 };
   var RG = [['RGN', 'Regionalliga Nord', 'RL N', 'NO', ['Niedersachsen', 'Bremen', 'Hamburg', 'Schleswig-Holstein', 'Mecklenburg-Vorpommern']],
     ['RGNO', 'Regionalliga Ost', 'RL O', 'NO', ['Berlin', 'Brandenburg', 'Sachsen-Anhalt', 'Sachsen', 'Thüringen']],
     ['RGW', 'Regionalliga West', 'RL W', 'SW', ['Nordrhein-Westfalen', 'Rheinland-Pfalz', 'Saarland', 'Hessen']],
     ['RGS', 'Regionalliga Süd', 'RL S', 'SW', ['Bayern', 'Baden-Württemberg']]];
   var rgs = function (size) { return RG.map(function (r) { return { id: r[0], name: r[1], short: r[2], level: 5, size: size, up: 1, half: r[3], flex: true, states: r[4] }; }); };
-  FR.LEAGUES_OLD = [BL, BL2, bl3(4),
+  FR.LEAGUES_OLD = [BL, BL2, BL3,
     { id: 'L4NO', name: '4. Liga Nordost', short: '4. NO', level: 4, size: 18, up: 2, half: 'NO', flex: true },
     { id: 'L4SW', name: '4. Liga Südwest', short: '4. SW', level: 4, size: 18, up: 2, half: 'SW', flex: true }].concat(rgs(16));
-  var bl4 = { id: 'BL4', name: '4. Bundesliga', short: '4. BL', level: 4, size: 20, up: 3, down: 4 };
+  var bl4 = { id: 'BL4', name: '4. Bundesliga', short: '4. BL', level: 4, size: 20, up: 4, down: 4 };
   // Oberligen: je eine unter jeder Regionalliga, mit demselben Gebiet (rg: ihre Regionalliga)
   var ols = RG.map(function (r) { return { id: r[0].replace('RG', 'OL'), name: r[1].replace('Regionalliga', 'Oberliga'), short: r[2].replace('RL', 'OL'), level: 6, size: 14, half: r[3], flex: true, states: r[4], rg: r[0] }; });
-  FR.LEAGUES_18 = [BL, BL2, bl3(3), bl4].concat(rgs(18));
-  FR.LEAGUES_NEW = [BL, BL2, bl3(3), bl4].concat(rgs(16), ols);
+  FR.LEAGUES_18 = [BL, BL2, BL3, bl4].concat(rgs(18));
+  FR.LEAGUES_NEW = [BL, BL2, BL3, bl4].concat(rgs(16), ols);
   FR.RGS = RG.map(function (r) { return r[0]; });
   FR.OLS = ols.map(function (l) { return l.id; });
   FR.olOf = function (rg) { return rg.replace('RG', 'OL'); };
@@ -54,10 +54,13 @@
 
   // Tabellenzonen (nur Anzeige). Europapokal in der Bundesliga: 1–4 CL, 5–6 EL, 7 ECL; der DFB-Pokalsieger spielt EL.
   // Steht er schon unter den ersten 6, bekommt die Liga einen EL-Platz mehr (5–7 EL, 8 ECL), siehe FR.euroSpots.
-  var UP3 = [1, 3, 'up', 'Aufstieg'], DOWN3 = [18, 20, 'down', 'Abstieg'], DOWN4 = [17, 20, 'down', 'Abstieg'];
+  // Zwischen 3. und 4. Bundesliga wechseln je vier Vereine. Saisons, die vor dem 31.12.2026 mit je drei abgeschlossen wurden, behalten
+  // ihre drei (season.tausch = 3)
+  FR.tausch = function (season) { return season.tausch || 4; };
+  var UP3 = [1, 3, 'up', 'Aufstieg'], UP4 = [1, 4, 'up', 'Aufstieg'], DOWN3 = [18, 20, 'down', 'Abstieg'], DOWN4 = [17, 20, 'down', 'Abstieg'];
   FR.zonesOf = function (season, lid) {
     return { BL: [[1, 4, 'cl', 'Champions League'], [5, 6, 'el', 'Europa League'], [7, 7, 'ecl', 'Conference League'], DOWN3],
-      BL2: [UP3, DOWN3], BL3: [UP3, season.leagues.BL4 ? DOWN3 : DOWN4], BL4: [UP3, DOWN4] }[lid] || null;
+      BL2: [UP3, DOWN3], BL3: [UP3, FR.tausch(season) === 3 ? DOWN3 : DOWN4], BL4: [FR.tausch(season) === 3 ? UP3 : UP4, DOWN4] }[lid] || null;
   };
 
   // Anstoßzeiten je Liga: [Tag, Uhrzeit, Art, Anzahl, Gewicht]. Art: top (Topspiel), reg (regional, kurze Anreise),

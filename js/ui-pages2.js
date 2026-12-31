@@ -826,7 +826,7 @@
       '<div class="ex-club">' + UI.crest(ex) + '<b>' + esc(FR.nameOf(ex)) + '</b><span class="grow"></span><b class="ex-total">' + FR.fmt(total) + '</b></div>' +
       '<div class="stackbar">' + seg + '</div><div class="stacklegend">' + legend + '</div>', true);
     // Ligaplätze je Ligahöhe: Zonen (Aufstieg bzw. Europapokal, Mittelfeld, Abstieg) mit Plätzen und Punkten
-    var L = neu ? [['BL', 0, 3], ['BL2', 3, 3], ['BL3', 3, 3], ['BL4', 3, 4], ['RGN', 1, 2]].concat(season.leagues.OLN ? [['OLN', 2, 2]] : []) : [['BL', 0, 3], ['BL2', 3, 3], ['BL3', 3, 4], ['L4NO', 2, season.umbau ? 0 : 3], ['RGN', 1, season.umbau ? 0 : 3]];
+    var L = neu ? [['BL', 0, 3], ['BL2', 3, 3], ['BL3', 3, FR.tausch(season)], ['BL4', FR.tausch(season), 4], ['RGN', 1, 2]].concat(season.leagues.OLN ? [['OLN', 2, 2]] : []) : [['BL', 0, 3], ['BL2', 3, 3], ['BL3', 3, 4], ['L4NO', 2, season.umbau ? 0 : 3], ['RGN', 1, season.umbau ? 0 : 3]];
     var NAMES = { 1: 'Bundesliga', 2: '2. Bundesliga', 3: '3. Bundesliga', 4: neu ? '4. Bundesliga' : '4. Liga', 5: 'Regionalliga', 6: 'Oberliga' }, amLv = FR.amLevel(season);
     var zonesOf = function (x) {
       var l = FR.L[x[0]], n = season.leagues[l.id].teams.length, up = x[1], down = x[2], P = function (pl) { return FR.placePoints(l.level, pl, n, up, down, A); };

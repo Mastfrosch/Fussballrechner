@@ -22,11 +22,13 @@ Deine eigene Fußballwelt: Du trägst alle Ergebnisse selbst ein, der Rechner f�
 | --- | --- | --- |
 | Bundesliga | 20 | 3 Absteiger |
 | 2. Bundesliga | 20 | 3 Auf-, 3 Absteiger |
-| 3. Bundesliga | 20 | 3 Auf-, 3 Absteiger |
-| 4. Bundesliga | 20 | 3 Auf-, 4 Absteiger in die Regionalliga ihrer Region |
+| 3. Bundesliga | 20 | 3 Auf-, 4 Absteiger |
+| 4. Bundesliga | 20 | 4 Auf-, 4 Absteiger in die Regionalliga ihrer Region |
 | Regionalliga Nord, Ost, West, Süd | je 16 | Meister steigt auf, 2 bis 4 Absteiger in die Oberliga darunter (so viele, wie von oben kommen, mindestens 2) |
 | Oberliga Nord, Ost, West, Süd | je 14 | 1 bis 3 Aufsteiger, gleich viele Absteiger wie in der Regionalliga darüber, 1 bis 3 Amateurvereine rücken nach |
 | Amateurligen | Sammelbecken, je Bundesland eine (Amateurliga Bayern, Amateurliga Berlin …) | keine Ligaspiele; Aufsteiger wählst du im Saisonabschluss aus den Bundesländern der Oberliga |
+
+Saisons, die bis zum 31.12.2026 mit nur drei Wechseln zwischen 3. und 4. Bundesliga abgeschlossen wurden, behalten sie (`season.tausch = 3`, `FR.tausch`).
 
 Wie viele in einer Region auf- und absteigen, hängt davon ab, wie viele der vier Absteiger der 4. Bundesliga dorthin kommen (`plan.k`):
 

@@ -292,9 +292,9 @@
     down('BL2', 3).forEach(function (id) { move(id, 'BL2', 'BL3', 'down'); });
     top('BL3', 3).forEach(function (id) { move(id, 'BL3', 'BL2', 'up'); });
     if (neu) {
-      // 4. Bundesliga: 3 hoch, 4 runter in die Regionalliga ihrer Region
-      down('BL3', 3).forEach(function (id) { move(id, 'BL3', 'BL4', 'down'); });
-      top('BL4', 3).forEach(function (id) { move(id, 'BL4', 'BL3', 'up'); });
+      // 4. Bundesliga: 4 hoch, 4 runter in die Regionalliga ihrer Region
+      down('BL3', FR.tausch(season)).forEach(function (id) { move(id, 'BL3', 'BL4', 'down'); });
+      top('BL4', FR.tausch(season)).forEach(function (id) { move(id, 'BL4', 'BL3', 'up'); });
       down('BL4', 4).forEach(function (id) { toRg(id, 'BL4', FR.rgOfTeam(id)); });
       below();
     } else if (umbau) {
@@ -483,6 +483,7 @@
     state.seasons.pop();
     var prev = FR.current(state);
     prev.status = 'running';
+    delete prev.tausch; // für die wieder laufende Saison gilt die jetzige Zahl der Auf- und Absteiger
     Object.keys(state.gone || {}).forEach(function (id) { if (state.gone[id] > prev.year) delete state.gone[id]; });
     FR.refreshTeams();
     FR.invalidateAll();
