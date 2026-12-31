@@ -54,6 +54,10 @@
     if (!FR.L[lid] || season.leagues[lid]) return lid;
     return FR.L[lid].rg || FR.leaguesOf(season).filter(function (l) { return l.level === FR.L[lid].level; })[0].id;
   };
+  // Die beiden 4. Ligen sind die Vorgeschichte der 4. Bundesliga: wer dort in den Jahren zurückgeht, sieht beide zusammen. Rekorde,
+  // Statistik, Titel und Ewige Tabelle führt jede Liga für sich
+  UI.PAIR = ['L4NO', 'L4SW'];
+  UI.leaguePair = function (season, lid) { return lid === 'BL4' && !season.leagues.BL4 && FR.current(FR.state).leagues.BL4 ? UI.PAIR : null; };
   // Letzte Saison, in der es eine Liga gab (Jahr)
   UI.leagueLast = function (lid) { var l = FR.state.seasons.filter(function (s) { return s.leagues[lid]; }); return l.length ? l[l.length - 1].year : null; };
   // Pokal: rd = Name der Runde, „Sieger“ (Finale) oder leer
@@ -389,8 +393,8 @@
     }).reverse().join('');
     var sub = '';
     if (route[0] === 'liga') {
-      var vs = UI.viewSeason(), cl = UI.leagueIn(vs, route[1]);
-      sub = FR.leaguesOf(vs).map(function (l) { return '<a href="#/liga/' + l.id + '/' + (route[2] || 'tabelle') + '" class="' + (cl === l.id ? 'on' : '') + '">' + esc(l.name) + '</a>'; }).join('');
+      var vs = UI.viewSeason(), cl = UI.leaguePair(vs, route[1]) || [UI.leagueIn(vs, route[1])];
+      sub = FR.leaguesOf(vs).map(function (l) { return '<a href="#/liga/' + l.id + '/' + (route[2] || 'tabelle') + '" class="' + (cl.indexOf(l.id) >= 0 ? 'on' : '') + '">' + esc(l.name) + '</a>'; }).join('');
     } else if (route[0] === 'pokal') {
       var s = UI.viewSeason();
       var ct = function (key) { var t = route[2]; return t && TAB_OK.pokal(key, t) ? '/' + t : ''; };
@@ -483,6 +487,8 @@
     if (route[0] === 'einstellungen' && globalThis.history) { history.replaceState(null, '', '#/menu/einstellungen'); route = UI.route(); }
     // „Gegner & Vergleich“ steht jetzt unter der Bilanz: alte Links umleiten
     if (route[0] === 'verein' && route[2] === 'gegner' && globalThis.history) { history.replaceState(null, '', '#/verein/' + route[1] + '/bilanz' + (route[3] ? '/' + route[3] : '')); route = UI.route(); }
+    // eine der beiden 4. Ligen, aber eine Saison mit der 4. Bundesliga: dort weiter, damit die Jahre davor wieder beide zeigen
+    if (route[0] === 'liga' && UI.PAIR.indexOf(route[1]) >= 0 && UI.viewSeason().leagues.BL4 && globalThis.history) { history.replaceState(null, '', '#/liga/BL4' + (route[2] ? '/' + route[2] : '')); route = UI.route(); }
     // ohne Reiter: den zuletzt gewählten nehmen, wenn es ihn hier gibt
     var ok = TAB_OK[route[0]];
     if (ok && route[1] && !route[2] && UI.lastTab[route[0]] && UI.lastTab[route[0]] !== TAB_DEF[route[0]] && ok(route[1], UI.lastTab[route[0]]) && globalThis.history) {

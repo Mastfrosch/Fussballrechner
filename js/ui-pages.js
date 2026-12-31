@@ -132,6 +132,7 @@
   }
   UI.pages.liga = function (route) {
     var season = UI.viewSeason();
+    if (UI.leaguePair(season, route[1])) return pairPage(season, route);
     var lid = UI.leagueIn(season, FR.L[route[1]] ? route[1] : 'BL');
     var tab = route[2] || 'tabelle';
     var l = FR.L[lid], note = leagueNote(season, l);
@@ -141,6 +142,22 @@
     var body = (UI.leagueTabs[tab] || UI.leagueTabs.tabelle)(season, lid, route);
     return head + body;
   };
+  // 4. Bundesliga in einer Saison vor ihrer Zeit: beide 4. Ligen auf einer Seite, jede mit ihren eigenen Tabellen und Zahlen
+  function pairPage(season, route) {
+    var tab = UI.leagueTabs[route[2]] && route[2] !== 'relegation' ? route[2] : 'tabelle', last = UI.leagueLast(UI.PAIR[0]);
+    var head = '<div class="page-head"><h1>4. Liga Nordost und Südwest</h1><span class="sub">' + season.name + (season.status === 'closed' ? ' · abgeschlossen' : '') + '</span><span class="comp-tag now">Vorgänger der 4. Bundesliga</span></div>' +
+      '<p class="note lg-note">Bis ' + FR.seasonName(last) + ' gab es statt der ' + UI.clLeague('BL4', FR.current(FR.state).year, '<b>4. Bundesliga</b>') + ' diese beiden Ligen. Rekorde, Statistik, Titel und Ewige Tabelle führt jede Liga für sich.' +
+      (season.umbau ? ' In dieser Übergangssaison kam Platz 3–8 in die 4. Bundesliga, ab Platz 9 ging es in die Regionalliga.' : '') + '</p>' +
+      '<div class="tabs">' + LEAGUE_TABS.map(function (t) { return '<a href="#/liga/BL4/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div>';
+    // Karte: alle Vereine beider Ligen auf einer
+    if (tab === 'karte') return head + '<div class="map-only">' + UI.clubMap(season.leagues.L4NO.teams.concat(season.leagues.L4SW.teams), '4. Liga Nordost und Südwest', null) + '</div>';
+    return head + '<div class="lg-pair' + (tab === 'tabelle' ? ' side' : '') + '">' + UI.PAIR.map(function (lid) {
+      // die Ewige Tabelle nennt ihre Liga selbst
+      return '<section>' + (tab === 'ewig' ? '' : '<h2 class="lg-pair-h"><a href="#/liga/' + lid + '/' + tab + '" title="Nur diese Liga zeigen">' + esc(FR.L[lid].name) + '</a></h2>') + UI.leagueTabs[tab](season, lid, route) + '</section>';
+    }).join('') + '</div>';
+  }
+  // Liga in den Links einer Ligaseite: auf der gemeinsamen Seite der 4. Ligen bleibt man dort (der Spieltag gilt dann für beide)
+  function linkLid(season, lid, route) { return route && UI.leaguePair(season, route[1]) ? route[1] : lid; }
   UI.leagueTabs = {};
   UI.leagueTabs.relegation = function (season, lid) {
     var target = UI.relTargetOf(season, lid);
@@ -149,7 +166,7 @@
   UI.leagueTabs.tabelle = function (season, lid, route) {
     var days = season.leagues[lid].days;
     var rows = FR.table(season, lid);
-    var mdKey = 'md:' + lid + ':' + season.year;
+    var to = linkLid(season, lid, route), mdKey = 'md:' + to + ':' + season.year;
     var md = +(route[3] || UI.opts[mdKey] || FR.currentMatchday(season, lid));
     md = Math.max(1, Math.min(days.length, md));
     UI.opts[mdKey] = md;
@@ -158,7 +175,7 @@
     var list = UI.leagueDayGames(season, lid, md);
     var opts = days.map(function (d, i) {
       var done = d.every(FR.played);
-      return '<option value="#/liga/' + lid + '/tabelle/' + (i + 1) + '"' + (i + 1 === md ? ' selected' : '') + '>' + (i + 1) + '. Spieltag' + (done ? ' ✓' : '') + '</option>';
+      return '<option value="#/liga/' + to + '/tabelle/' + (i + 1) + '"' + (i + 1 === md ? ' selected' : '') + '>' + (i + 1) + '. Spieltag' + (done ? ' ✓' : '') + '</option>';
     }).join('');
     var tools = '';
     if (FR.editable(season)) {
@@ -176,8 +193,8 @@
       var any = days[md - 1].some(function (m) { return m[2] != null || m[3] != null; });
       tools += '<button class="btn small" data-act="clearDay" data-lid="' + lid + '" data-md="' + md + '"' + (any ? '' : ' disabled title="Noch keine Ergebnisse eingetragen"') + '>Spieltag leeren</button>';
     }
-    var right = '<div class="card md-card"><div class="card-head"><a class="btn small" href="#/liga/' + lid + '/tabelle/' + Math.max(1, md - 1) + '" aria-label="Vorheriger Spieltag">‹</a>' +
-      '<select class="field" data-nav>' + opts + '</select><a class="btn small" href="#/liga/' + lid + '/tabelle/' + Math.min(days.length, md + 1) + '" aria-label="Nächster Spieltag">›</a><span class="grow"></span>' + tools + '</div>' +
+    var right = '<div class="card md-card"><div class="card-head"><a class="btn small" href="#/liga/' + to + '/tabelle/' + Math.max(1, md - 1) + '" aria-label="Vorheriger Spieltag">‹</a>' +
+      '<select class="field" data-nav>' + opts + '</select><a class="btn small" href="#/liga/' + to + '/tabelle/' + Math.min(days.length, md + 1) + '" aria-label="Nächster Spieltag">›</a><span class="grow"></span>' + tools + '</div>' +
       '<div class="games fill">' + list + '</div></div>';
     return UI.deciderBox(season, lid) + '<div class="twin">' + left + right + '</div>';
   };
@@ -268,7 +285,7 @@
     var short = function (c) { return c.wd + c.time.slice(0, 2); };
     // Blöcke mit Gewichtung, Verlauf und „jeder Termin mindestens einmal“
     var blocks = S.blocks.length ? UI.terminPlan(season, lid, S) : '<div class="card"><div class="card-body muted">Diese Saison wurde noch nach der alten Terminierung angesetzt.</div></div>';
-    blocks += UI.terminWhyCard(season, lid, route && route[3]) + UI.terminRules(season, lid, S);
+    blocks += UI.terminWhyCard(season, lid, route && route[3], linkLid(season, lid, route)) + UI.terminRules(season, lid, S);
     // Wie oft
     var head = '<tr><th>#</th><th class="l">Verein</th>' + cols.map(function (c) { return '<th class="tk k-' + (c.kind || 'normal') + '" title="' + esc(KIND_NAME[c.kind] || '') + '">' + esc(label(c)) + '<small>' + esc(KIND_NAME[c.kind] || '') + '</small></th>'; }).join('') +
       '<th title="Die letzten beiden Spieltage, alle gleichzeitig">Letzte 2</th><th>Offen</th></tr>';
@@ -349,7 +366,7 @@
   // ---------- Warum so terminiert? ----------
   // Je Spieltag eines angesetzten Blocks: links die Anziehungskraft der Vereine beim Terminieren (Ansehen und Erfolg),
   // rechts jedes Spiel mit seinem Termin, Balken für Anziehung und Anreise (mit Rang am Spieltag) und dem Grund.
-  UI.terminWhyCard = function (season, lid, mdArg) {
+  UI.terminWhyCard = function (season, lid, mdArg, to) {
     var pack = season.leagues[lid];
     if (pack.fixed == null || !pack.fixed) return '<div class="card"><div class="card-head"><h2>Warum so terminiert?</h2></div><div class="card-body muted">Noch nichts terminiert. Nach „Jetzt Sp. 1–6 terminieren“ steht hier für jeden Spieltag, warum welches Spiel wo liegt.</div></div>';
     var blocks = FR.packBlocks(pack), lastMd = blocks[pack.fixed - 1][1];
@@ -360,7 +377,7 @@
     var W = FR.terminWhy(season, lid, b);
     if (!W) return '';
     var day = W.days.filter(function (x) { return x.md === md; })[0];
-    var base = '#/liga/' + lid + '/termine/';
+    var base = '#/liga/' + (to || lid) + '/termine/';
     var opts = '';
     for (var bi = 0; bi < pack.fixed; bi++) {
       opts += '<optgroup label="Block ' + (blocks[bi][0] + 1) + '.–' + blocks[bi][1] + '.">';
@@ -822,8 +839,8 @@
     // Relegation gab es nur in den Regionalligen (Zweite gegen Zweite um die 4. Liga), bis zur Übergangssaison
     var hasRel = FR.state.seasons.some(function (x) { return UI.relTargetOf(x, lid); });
     var cols = bl ? 5 : hasRel ? 4 : 3;
-    var closed = FR.state.seasons.filter(function (x) { return x.status === 'closed' && x.leagues[lid]; }).reverse();
-    var calcRows = closed.map(function (x) {
+    var closedOf = function (lid) { return FR.state.seasons.filter(function (x) { return x.status === 'closed' && x.leagues[lid]; }).reverse(); };
+    var rowsOf = function (lid) { return closedOf(lid).map(function (x) {
       var tab = FR.table(x, lid), link = '<td class="l">' + UI.clLeague(lid, x.year, x.name) + '</td>';
       // je Platz Wappen und Name
       var place = function (r, i) { return '<td class="l team hc' + (i ? '' : ' first') + '"><span class="hplace">' + sc(r.id) + '</span></td>'; };
@@ -833,7 +850,8 @@
       var direct = ups.filter(function (m) { return m.via !== 'Relegation' && m.id !== champ; }).map(function (m) { return m.id; });
       var rel = ups.filter(function (m) { return m.via === 'Relegation'; }).map(function (m) { return m.id; });
       return '<tr>' + link + place(tab[0], 0) + '<td class="l team hc">' + many(direct) + '</td>' + (hasRel ? '<td class="l team hc">' + many(rel) + '</td>' : '') + '</tr>';
-    }).join('');
+    }).join(''); };
+    var calcRows = rowsOf(lid);
     var sec = function (txt) { return '<tr class="sec"><td colspan="' + cols + '">' + txt + '</td></tr>'; };
     var body = '';
     if (realRows.length) {
@@ -843,6 +861,10 @@
         sec('Bundesliga ' + blr[blr.length - 1][1] + '–' + blr[0][1]) + blr.map(row).join('') +
         sec('Deutsche Meisterschaft vor der Bundesliga ' + de[de.length - 1][1] + '–' + de[0][1]) + de.map(row).join('');
     } else body = calcRows;
+    // 4. Bundesliga: darunter die beiden 4. Ligen als Vorgeschichte; ihre Titel zählen hier nicht mit
+    var before = lid === 'BL4' ? UI.PAIR.filter(function (x) { return closedOf(x).length; }) : [];
+    if (before.length) body = sec('4. Bundesliga') + (calcRows || '<tr><td class="l muted" colspan="' + cols + '">Noch keine abgeschlossene Saison.</td></tr>') +
+      before.map(function (x) { var c = closedOf(x); return sec('Davor: ' + esc(FR.L[x].name) + ' ' + (c.length > 1 ? c[c.length - 1].name + ' bis ' : '') + c[0].name) + rowsOf(x); }).join('');
     var head = bl ? '<th class="l">Saison</th><th class="l">Meister</th><th class="l">Zweiter</th><th class="l">Dritter</th><th class="l">Vierter</th>'
       : '<th class="l">Saison</th><th class="l">Meister</th><th class="l">' + (hasRel ? 'Weitere Aufsteiger' : 'Aufsteiger') + '</th>' + (hasRel ? '<th class="l">Relegation</th>' : '') + '';
     var colg = '<colgroup><col class="hc-season">' + new Array(cols).join('<col>') + '</colgroup>';
@@ -859,7 +881,7 @@
     }).join('');
     var recHead = realRows.length ? '<thead><tr><th class="l">Verein</th><th>Rechner</th><th>Real</th><th>Gesamt</th></tr></thead>' : '';
     return '<div class="grid hist-grid"><div class="card"><div class="card-head"><h2>' + (bl ? 'Meister und Plätze 2–4' : 'Meister und Aufsteiger') + '</h2>' + (realRows.length ? '<span class="note">Real: alle Deutschen Meister seit 1902/03. Vereine, die es im Rechner nicht gibt, stehen ohne Wappen da.</span>' : '') + '</div><div class="card-body flush">' + list + '</div></div>' +
-      '<div class="card" style="align-self:start"><div class="card-head"><h2>Meistertitel je Verein</h2></div><div class="card-body flush">' + (rec ? '<table class="t">' + recHead + '<tbody>' + rec + '</tbody></table>' : '<div class="empty">–</div>') + '</div></div></div>';
+      '<div class="card" style="align-self:start"><div class="card-head"><h2>Meistertitel je Verein</h2>' + (before.length ? '<span class="note">nur 4. Bundesliga</span>' : '') + '</div><div class="card-body flush">' + (rec ? '<table class="t">' + recHead + '<tbody>' + rec + '</tbody></table>' : '<div class="empty">–</div>') + '</div></div></div>';
   };
 
   // Siegerliste eines Pokals, für alle Pokale gleich aufgebaut: links die Endspiele (Rechner oben, darunter real, soweit

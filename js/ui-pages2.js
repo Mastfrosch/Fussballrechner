@@ -676,9 +676,10 @@
     var tab = ['ligen', 'aenderung', 'erklaerung'].indexOf(route[1]) >= 0 ? route[1] : '';
     // immer die oben gewählte Saison
     var season = UI.viewSeason(), byPl = tab === 'aenderung' && UI.opts.repBy === 'platz', f = UI.opts.repFilter || '', st = UI.opts.repState || '';
-    if (FR.L[f]) f = UI.leagueIn(season, f);
+    // L4: beide 4. Ligen zusammen, das Gegenstück zur 4. Bundesliga in den Jahren davor
+    if (UI.leaguePair(season, f)) f = 'L4'; else if (f === 'L4') f = season.leagues.BL4 ? 'BL4' : 'L4'; else if (FR.L[f]) f = UI.leagueIn(season, f);
     if (f === 'ALLE' && !byPl) f = '';
-    var opts = [['', byPl && !st ? 'Top 300' : byPl || st ? 'Alle Ligen' : 'Alle Vereine']].concat(FR.leaguesOf(season).map(function (l) { return [l.id, l.name]; })).concat([['AM', 'Amateurligen']]).concat(byPl ? [['ALLE', 'Alle Vereine']] : []);
+    var opts = [['', byPl && !st ? 'Top 300' : byPl || st ? 'Alle Ligen' : 'Alle Vereine']].concat([].concat.apply([], FR.leaguesOf(season).map(function (l) { return (l.id === UI.PAIR[0] ? [['L4', 'Beide 4. Ligen']] : []).concat([[l.id, l.name]]); }))).concat([['AM', 'Amateurligen']]).concat(byPl ? [['ALLE', 'Alle Vereine']] : []);
     var tools = tab === 'erklaerung' || tab === 'ligen' ? '' : '<input class="field" placeholder="Verein suchen" data-filter="rep" style="width:220px"><select class="field" data-act-change="repFilter">' +
       opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' +
       '<select class="field" data-act-change="repState" aria-label="Bundesland"><option value="">Alle Bundesländer</option>' + FR.STATES.map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>';
@@ -721,13 +722,14 @@
       .map(function (r) { return { id: r.id, rb: b[r.id], ra: a[r.id], d: b[r.id] - a[r.id], a: r.a }; });
     return { up: list.filter(function (r) { return r.d > 0; }).sort(function (p, q) { return q.d - p.d || p.ra - q.ra; }), down: list.filter(function (r) { return r.d < 0; }).sort(function (p, q) { return p.d - q.d || p.ra - q.ra; }) };
   }
+  function inFilter(lid, f) { return f === 'AM' ? !lid : f === 'L4' ? !!lid && FR.L[lid].level === 4 : lid === f; }
   function repChanges(season, f, st) {
     var x = UI.repChanges(season), places = UI.opts.repBy === 'platz';
     if (places && !x.empty) { var pl = repPlaces(x, f || st); x.up = pl.up; x.down = pl.down; }
     if (f === 'ALLE') f = '';
     var half = function (title, cls, list) {
       list.forEach(function (r, i) { r.pl = i + 1; });
-      list = list.filter(function (r) { var l = FR.leagueOf(season, r.id); return (!f || (f === 'AM' ? !l : l === f)) && (!st || FR.team(r.id).bl === st); });
+      list = list.filter(function (r) { var l = FR.leagueOf(season, r.id); return (!f || inFilter(l, f)) && (!st || FR.team(r.id).bl === st); });
       return '<div class="card"><div class="card-head"><h2 class="' + cls + '">' + title + '</h2><span class="muted">' + FR.fmt(list.length) + '</span><span class="grow"></span><span class="note">' + x.when + '</span></div><div class="card-body flush">' +
         (list.length ? '<table class="t rep-ch"><thead><tr><th>#</th><th class="l">Verein</th><th class="l">Liga</th>' + (places ? '<th title="Platz in der Rangliste vorher">Platz vorher</th><th title="' + (x.live ? 'Platz in der Rangliste, Stand jetzt' : 'Platz in der Rangliste danach') + '">Platz jetzt</th><th>Plätze</th>' : '<th>Vorher</th><th>Nachher</th><th>Änderung</th>') + '</tr></thead><tbody>' + list.map(function (r) {
           var lid = FR.leagueOf(season, r.id);
@@ -759,9 +761,7 @@
     var now = FR.ansehenRanking(season.year), parts = FR.ansehenParts(season.year), prev = UI.prevRanking(season);
     var rows = now.filter(function (r) {
       if (st && FR.team(r.id).bl !== st) return false;
-      if (!f) return true;
-      if (f === 'AM') return !FR.leagueOf(season, r.id);
-      return FR.leagueOf(season, r.id) === f;
+      return !f || inFilter(FR.leagueOf(season, r.id), f);
     });
     var cell = function (v) { v = Math.round(v || 0); return '<td class="num part" data-sort="' + v + '">' + (v ? FR.fmt(v) : '<span class="muted">–</span>') + '</td>'; };
     var body = rows.map(function (r) {

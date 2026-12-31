@@ -3,6 +3,13 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-31', t: '03:44', titel: '4. Ligen als Vorgeschichte der 4. Bundesliga', punkte: [
+      'Wer bei der 4. Bundesliga ist und in den Jahren zurückgeht, sieht dort beide 4. Ligen auf einer Seite: Tabellen und Spieltage nebeneinander, in allen Reitern',
+      'Vor in die Jahre mit der 4. Bundesliga geht es ohne Umweg zurück zu ihr',
+      '4. Bundesliga → Meister & Historie: darunter die Meister der 4. Liga Nordost und Südwest',
+      'Rekorde, Statistik, Titel und Ewige Tabelle führt jede der drei Ligen für sich',
+      'Ansehen: In den Jahren davor lassen sich auch beide 4. Ligen zusammen auswählen'
+    ] },
     { d: '2026-12-30', t: '23:49', titel: 'Übergangssaison: jeder in seiner Region', punkte: [
       'Die Absteiger der 4. Ligen spielen alle in der Regionalliga ihrer Region, niemand muss mehr in die Nachbarregion',
       'Aus einer Regionalliga steigen dafür so viele in die neue Oberliga ab, wie von oben kommen (einer weniger, weil der Meister aufsteigt); nur in diesem einen Jahr',

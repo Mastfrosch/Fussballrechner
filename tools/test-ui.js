@@ -155,11 +155,25 @@ allPages('Saison 3 fertig');
   const cur = FR.current(st), want = (c, t) => { if (!c) fails.push(t); };
   want(cur.leagues.BL4 && st.seasons[1].umbau && !st.seasons[0].umbau && st.seasons[0].leagues.L4NO, 'Reihenfolge der Formen');
   [0, 1].forEach(i => { UI.viewIdx = i; allPages('Ansicht Saison ' + (i + 1)); });
-  UI.viewIdx = 0; want(/Relegation zur 4\. Liga Nordost/.test(txt(UI.pages.liga(['liga', 'RGN', 'relegation']))), 'Relegation der alten Saison'); want(/<h1>4\. Liga Nordost/.test(UI.pages.liga(['liga', 'BL4'])), 'BL4 in alter Saison');
+  UI.viewIdx = 0; want(/Relegation zur 4\. Liga Nordost/.test(txt(UI.pages.liga(['liga', 'RGN', 'relegation']))), 'Relegation der alten Saison'); want(/<h1>4\. Liga Nordost und Südwest/.test(UI.pages.liga(['liga', 'BL4'])), 'BL4 in alter Saison');
+  // 4. Bundesliga in einer Saison davor: jeder Reiter zeigt beide 4. Ligen, die Links bleiben auf der gemeinsamen Seite
+  UI.LEAGUE_TAB_KEYS.filter(t => t !== 'relegation').forEach(t => {
+    const h = check(['liga', 'BL4', t]) || '', names = ids => ids.filter(id => h.indexOf('#/verein/' + id + '"') >= 0).length;
+    want(['L4NO', 'L4SW'].every(l => t === 'historie' ? h.indexOf(FR.L[l].name) >= 0 : names(st.seasons[0].leagues[l].teams) === 18 || t === 'statistik' || t === 'verlauf'), 'Beide 4. Ligen im Reiter ' + t);
+    want((h.match(/#\/liga\/BL4\//g) || []).length >= 10, 'Reiter der gemeinsamen Seite ' + t);
+  });
+  { const h = check(['liga', 'BL4', 'tabelle', '5']); want((h.match(/selected>5\. Spieltag/g) || []).length === 2 && !/#\/liga\/L4..\/tabelle\/\d/.test(h), 'Spieltag für beide 4. Ligen'); }
+  { const h = check(['liga', 'L4SW', 'tabelle']); want(/<h1>4\. Liga Südwest/.test(h) && !/lg-pair/.test(h), 'einzelne 4. Liga'); }
+  UI.opts.repFilter = 'BL4'; want(((check(['ansehen']) || '').match(/class="pos rkpos"/g) || []).length === 36, 'Ansehen beider 4. Ligen'); UI.opts.repFilter = '';
   want(/Liga beendet/.test(UI.pages.liga(['liga', 'L4SW', 'ewig'])), 'Hinweis Liga beendet'); want(/Relegation/.test(UI.pages.liga(['liga', 'RGS'])), 'Reiter Relegation');
   UI.viewIdx = 1; want(/Übergangssaison/.test(UI.pages.liga(['liga', 'L4SW'])) && !/\/relegation/.test(UI.pages.liga(['liga', 'RGS'])), 'Übergangssaison');
   want(!/aus den 4\. Ligen:/i.test(txt(UI.pages.liga(['liga', 'RGS']))), 'keine Zeile, wer von oben kommt');
   UI.viewIdx = null; want(/<h1>4\. Bundesliga/.test(UI.pages.liga(['liga', 'L4NO', 'tabelle'])), 'L4NO in neuer Saison');
+  // eigene Zahlen: Rekorde, Ewige Tabelle und Titel der 4. Bundesliga ohne die 4. Ligen, die in der Historie als Vorgeschichte stehen
+  { const own = st.seasons.filter(s => s.leagues.BL4), n = own.reduce((a, s) => a + FR.leagueGames(s, 'BL4').filter(g => g.hg != null).length, 0), h = check(['liga', 'BL4', 'historie']) || '';
+    want(FR.records('BL4', 10).games === n && FR.eternalTable('BL4').every(r => r.j <= own.length), 'Rekorde der 4. Bundesliga nicht eigen');
+    want(/Davor: 4\. Liga Nordost/.test(h) && /Davor: 4\. Liga Südwest/.test(h) && /nur 4\. Bundesliga/.test(h), 'Vorgeschichte der 4. Bundesliga');
+    want(FR.champions('BL4').every(c => own.some(s => s.name === c.name)), 'Titel der 4. Bundesliga'); }
   const f = UI.pages.archiv(['archiv', 'frueher']); want(/4\. Liga Nordost/.test(f) && /4\. Liga Südwest/.test(f) && (f.match(/\/relegation"/g) || []).length === 2 && /Frühere Ligen/.test(f), 'Frühere Ligen');
   want(!/z-rel/.test(UI.pages.liga(['liga', 'RGN'])) && (UI.pages.liga(['liga', 'RGN']).match(/class="z-dfl/g) || []).length === 3, 'Farben Regionalliga fertig');
   // Oberligen: Spalte bei den Bundesländern, Ebene im Verlauf, Amateure eine Ebene tiefer, frühere Saison zeigt die Regionalliga
