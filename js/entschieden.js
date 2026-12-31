@@ -68,7 +68,7 @@
       return go(0);
     };
     var inner = function (S, i) { return S.reduce(function (s, o) { return s + V[i][o]; }, 0); };
-    return {
+    var lock = {
       points: P, left: L,
       // sicher unter den ersten n: auch wenn er alles verliert, können ihn keine n anderen zusammen einholen
       top: function (id, n) {
@@ -101,8 +101,14 @@
         if (sure + cand.length < n) return true;
         cand.sort(function (a, b) { return P[a] - P[b] || L[a] - L[b]; });
         return !some(cand, n - sure, function (S) { return spread(S, S.map(function (i) { return M - P[i]; }), -1); });
+      },
+      // der beste und der schlechteste Platz, der noch möglich ist: [von, bis]; steht der Platz fest, sind beide gleich
+      range: function (id) {
+        var least = function (dir) { var lo = 1, hi = N; while (lo < hi) { var mid = (lo + hi) >> 1; if (lock[dir](id, mid)) hi = mid; else lo = mid + 1; } return lo; };
+        return [N + 1 - least('bottom'), least('top')];
       }
     };
+    return lock;
   };
 
   // Zwischenspeicher: laufende Saison bis zur nächsten Änderung, abgeschlossene dauerhaft
@@ -207,7 +213,8 @@
     return out;
   }
 
-  // Was schon entschieden ist: [{key, name, ids: [{id, md}], n, max}] in der Reihenfolge der Tabelle. md: seit diesem Spieltag;
+  // Was schon entschieden ist: [{key, name, ids: [{id, md, pl}], n, max}] in der Reihenfolge der Tabelle. pl: [bester, schlechtester Platz],
+  // der noch möglich ist (null beim Pokalsieger aus einer anderen Liga). md: seit diesem Spieltag;
   // null, wenn es auch an der Liga darüber oder am DFB-Pokal lag (cup). Wer schon in einer besseren Gruppe steht, fehlt in den nächsten.
   FR.decided = function (season, lid) {
     return memo(season, 'dec:' + lid, function () {
@@ -226,6 +233,7 @@
           while (lo < hi) { var mid = (lo + hi) >> 1; if (ok(mid)) hi = mid; else lo = mid + 1; }
           return { id: id, md: lo };
         });
+        g.ids.forEach(function (x) { x.pl = season.leagues[lid].teams.indexOf(x.id) < 0 ? null : lockAt(season, lid, N).range(x.id); });
         if (!down) { ids.forEach(function (id) { seen[id] = 1; }); had += ids.length; before = z.n; }
         return g;
       });

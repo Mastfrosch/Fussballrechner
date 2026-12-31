@@ -1560,9 +1560,11 @@ select option, select optgroup, #top select option { background-color: var(--car
 .dc-c > span { display: flex; flex-direction: column; line-height: 1.2; } .dc-c i { font-style: normal; }
 .dc-c b { font-size: calc(12.5px * var(--fs)); white-space: nowrap; }
 .dc-c:hover b { color: var(--x-blue); }
+.dc-c em { font-style: normal; font-weight: 800; font-size: calc(12.5px * var(--fs)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dc-c em.rg { font-weight: 600; font-size: calc(11px * var(--fs)); color: var(--mute); } .dc-bar.t0 em.rg { display: none; }
 .dc-kz { display: none; }
 .dc-bar.t1 { gap: 16px; } .dc-bar.t1 h2 { width: min-content; font-size: calc(12.5px * var(--fs)); line-height: 1.15; }
-.dc-bar.t1 .dc-gs { gap: 4px 18px; } .dc-bar.t1 .dc-g { gap: 4px 10px; } .dc-bar.t1 .dc-c { gap: 5px; } .dc-bar.t1 .dc-c b, .dc-bar.t1 .dc-l b { font-size: calc(11.5px * var(--fs)); } .dc-bar.t1 small { font-size: calc(10px * var(--fs)); }
+.dc-bar.t1 .dc-gs { gap: 4px 18px; } .dc-bar.t1 .dc-g { gap: 4px 10px; } .dc-bar.t1 .dc-c { gap: 5px; } .dc-bar.t1 .dc-c b, .dc-bar.t1 .dc-c em:not(.rg), .dc-bar.t1 .dc-l b { font-size: calc(11.5px * var(--fs)); } .dc-bar.t1 small { font-size: calc(10px * var(--fs)); }
 .dc-bar.t1 .dc-lg { display: none; } .dc-bar.t1 .dc-kz { display: inline; }
 .dc-bar.t2 .dc-g.eu .dc-c > span, .dc-bar.t3 .dc-c > span { display: none; }
 /* Hin- und Rückrunde: daneben die Herbstmeister, so hoch wie die Tabellen */

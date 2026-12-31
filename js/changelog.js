@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-31', t: '22:54', titel: '„Schon entschieden“ mit Plätzen', punkte: [
+      'Vor jedem Verein steht sein Platz, sobald er sicher ist (zum Beispiel „18.“ beim Abstieg)',
+      'Ist der genaue Platz noch offen, stehen grau die Plätze da, die noch möglich sind (zum Beispiel „18–20“)'
+    ] },
     { d: '2026-12-31', t: '22:51', titel: 'Überraschungen als eigener Reiter', punkte: [
       'DFB-Pokal und DFL-Pokal haben einen Reiter „Überraschungen“ mit den Top 15; bei den Rekorden sind sie wieder raus',
       'Wechselst du oben den Pokal, bleibst du jetzt auch bei „Rekorde“ im gleichen Reiter'

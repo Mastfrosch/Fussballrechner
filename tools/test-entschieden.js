@@ -5,7 +5,7 @@ globalThis.window = globalThis;
 ['data.js', 'koordinaten.js', 'dfb-2026.js', 'js/historie.js', 'js/titel.js', 'js/start.js', 'js/farben.js', 'js/config.js', 'js/core.js', 'js/schedule.js', 'js/season.js', 'js/cups.js', 'js/reputation.js', 'js/stats.js', 'js/entschieden.js', 'js/game.js'].forEach(f => require('../' + f));
 FR.save = () => {}; FR.initTeams();
 const runs = +process.argv[2] || 2, fails = [], bad = (c, t) => { if (c && fails.indexOf(t) < 0) fails.push(t); };
-let n1 = 0, n2 = 0, sure1 = 0, inner = 0;
+let n1 = 0, n2 = 0, sure1 = 0, inner = 0, fixed = 0, ranges = 0;
 const ids = FR.TEAM_LIST.slice(0, 7).map(t => t.id);
 for (let r = 0; r < runs * 150; r++) {
   const N = 4 + r % 4, T = ids.slice(0, N), rnd = FR.rng(1000 + r * 7), games = [];
@@ -29,7 +29,7 @@ for (let r = 0; r < runs * 150; r++) {
       worst[x] = Math.max(worst[x], up + 1); best[x] = Math.min(best[x], N - down);
     }
   }
-  T.forEach((id, x) => { for (let k = 1; k < N; k++) {
+  T.forEach((id, x) => { const q = lock.range(id); n1++; bad(q[0] !== best[x] || q[1] !== worst[x], `Plätze ${q} statt ${best[x]},${worst[x]}, Lauf ${r}`); fixed += q[0] === q[1]; for (let k = 1; k < N; k++) {
     const a = lock.top(id, k), b = lock.bottom(id, k); n1 += 2; sure1 += a + b;
     bad(a !== (worst[x] <= k), `oben ${k} von ${N}, Lauf ${r}: ${a} statt ${worst[x] <= k}`);
     bad(b !== (best[x] > N - k), `unten ${k} von ${N}, Lauf ${r}: ${b} statt ${best[x] > N - k}`);
@@ -37,7 +37,7 @@ for (let r = 0; r < runs * 150; r++) {
     if (a && T.filter((o, y) => y !== x && pt[y] + 3 * left[y] >= pt[x]).length >= k) inner++;
   } });
 }
-bad(!inner, 'kein Fall, in dem die Spiele der Konkurrenten untereinander den Ausschlag geben');
+bad(!fixed, 'kein sicherer Platz'); bad(!inner, 'kein Fall, in dem die Spiele der Konkurrenten untereinander den Ausschlag geben');
 // ganze Saisons: alte Form, Übergang, neue Form
 const ALT = require('./start-alt.json'), show = {}, eur = {};
 const euOf = s => { const pl = {}; FR.table(s, 'BL').forEach(r => { pl[r.id] = r.pl; }); return FR.euroSpots(pl, FR.cupChampion(s.cups.dfb)); };
@@ -65,17 +65,18 @@ for (let r = 0; r < runs; r++) {
       // auch den DFB-Pokal unterschiedlich weit, oft noch lange offen
       if (Math.random() < .35) { const c = s.cups.dfb, R = c.rounds[c.rounds.length - 1]; if (R) R.ties.forEach(t => { if (!FR.cupWinner(t) && Math.random() < .85) FR.simCupTie(t, Math.random); }); if (!R || FR.cupRoundDone(R)) FR.drawNext(s, 'dfb'); }
       FR.invalidate();
-      const t0 = Date.now(); L.forEach(l => FR.decided(s, l.id).forEach(g => g.ids.forEach(x => claims.push([l.id, g, x.id, upTo[l.id]])))); show.ms = Math.max(show.ms || 0, Date.now() - t0);
+      const t0 = Date.now(); L.forEach(l => FR.decided(s, l.id).forEach(g => g.ids.forEach(x => claims.push([l.id, g, x.id, upTo[l.id], x.pl])))); show.ms = Math.max(show.ms || 0, Date.now() - t0);
     }
     FR.simSeason(s); FR.fillPicks(s); FR.invalidate();
     const e = endOf(s);
-    claims.forEach(c => { n2++; bad(!right(s, c[0], c[1], c[2], e), `${form} ${c[0]} ${c[1].name} nach ${c[3]} Spieltagen festgelegt, stimmt am Ende nicht`); });
+    claims.forEach(c => { n2++; bad(!right(s, c[0], c[1], c[2], e), `${form} ${c[0]} ${c[1].name} nach ${c[3]} Spieltagen festgelegt, stimmt am Ende nicht`); const pl = e.t[c[0]].indexOf(c[2]) + 1, q = c[4]; if (q) ranges += q[0] < q[1]; bad(q ? pl < q[0] || pl > q[1] : pl > 0, `${form} ${c[0]} Platz ${q} nach ${c[3]} Spieltagen, am Ende ${pl}`); });
     const early = {}; claims.forEach(c => { const k = c[0] + c[1].key + c[2]; early[k] = Math.min(early[k] || 99, c[3]); });
     FR.nextSeason(st);
     L.forEach(l => {
       const N = s.leagues[l.id].days.length, games = FR.leagueGames(s, l.id), D = FR.decided(s, l.id), of = k => (D.find(g => g.key === k) || { ids: [] }).ids.map(x => x.id).sort().join();
       const t = e.t[l.id], mv = (ty) => e.p.moves.filter(m => m.from === l.id && m.type === ty).map(m => m.id), ch = of('champ');
       D.forEach(g => { show[form + ' ' + l.id] = D.map(q => q.name + ' ' + q.ids.length + '/' + q.max).join(', '); bad(g.ids.length !== g.max || g.n !== g.max, `${form} ${l.id} ${g.name}: am Ende ${g.ids.length} von ${g.n}–${g.max}`); });
+      D.forEach(g => g.ids.forEach(x => bad(x.pl ? x.pl[0] !== x.pl[1] || t[x.pl[0] - 1] !== x.id : t.includes(x.id), `${form} ${l.id} Platz am Ende ${x.pl}`)));
       if (ch) bad(ch !== t[0], 'Meister ' + l.id);
       if (l.id === 'BL') { const of2 = v => Object.keys(e.eu).filter(id => e.eu[id] === v).sort().join(), cc = FR.cupChampion(s.cups.dfb); bad([ch].concat(of('cl').split(',')).sort().join() !== of2('cl') || of('el') !== of2('el') || of('ecl') !== of2('ecl'), 'Europapokal ' + of('el') + ' | ' + of2('el')); eur[t.indexOf(cc) < 0 ? 'unten' : t.indexOf(cc) < 6 ? '1-6' : t.indexOf(cc) === 6 ? '7' : '8+'] = 1;
         D.filter(g => g.key === 'el' || g.key === 'ecl').forEach(g => g.ids.forEach(x => bad(x.md == null && !x.cup, 'Europapokal ohne Grund'))); }
@@ -103,4 +104,4 @@ for (let r = 0; r < runs; r++) {
 }
 console.log('DFB-Pokalsieger auf Platz: ' + Object.keys(eur).join(', '));
 console.log(Object.keys(show).filter(k => k !== 'ms').map(k => k + ': ' + show[k]).join('\n'));
-console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 30).join('\n') : `Schon entschieden: alles richtig. ${n1} Fälle durchprobiert (${sure1} sicher, ${inner} davon nur wegen der Spiele untereinander), ${n2} Angaben aus ganzen Saisons, höchstens ${show.ms} ms für alle Ligen.`);
+console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 30).join('\n') : `Schon entschieden: alles richtig. ${n1} Fälle durchprobiert (${sure1} sicher, ${inner} davon nur wegen der Spiele untereinander), ${n2} Angaben aus ganzen Saisons (${ranges} Mal waren noch mehrere Plätze möglich), höchstens ${show.ms} ms für alle Ligen.`);
