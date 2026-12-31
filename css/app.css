@@ -1580,6 +1580,7 @@ select option, select optgroup, #top select option { background-color: var(--car
 .wg-rest { margin: 0; padding: 7px 14px; border-top: 1px solid var(--line); }
 /* Pokalüberraschungen */
 .up-t td.pair { padding-top: 5px; padding-bottom: 5px; }
+.up-r { align-content: start; min-width: 0; }
 /* Vereinsseite, Bilanz: Lieblingsgegner und Angstgegner */
 .rv-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 .rv { padding: 10px 14px 12px; border-top: 3px solid var(--green); } .rv.bad { border-top-color: var(--red); } .rv[data-act] { cursor: pointer; } .rv[data-act]:hover b { color: var(--x-blue); }

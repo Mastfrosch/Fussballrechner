@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-31', t: '22:58', titel: 'Überraschungen je Saison', punkte: [
+      'DFB-Pokal und DFL-Pokal → Überraschungen: rechts alle aus der gewählten Saison, mit den Pfeilen blätterst du in die vergangenen'
+    ] },
     { d: '2026-12-31', t: '22:54', titel: '„Schon entschieden“ mit Plätzen', punkte: [
       'Vor jedem Verein steht sein Platz, sobald er sicher ist (zum Beispiel „18.“ beim Abstieg)',
       'Ist der genaue Platz noch offen, stehen grau die Plätze da, die noch möglich sind (zum Beispiel „18–20“)'

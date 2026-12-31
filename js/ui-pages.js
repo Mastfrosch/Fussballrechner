@@ -1044,7 +1044,7 @@
       (champ ? '<span class="badge gold" style="background:var(--accent2);color:var(--on-accent2);padding:6px 12px;border-radius:14px;font-weight:700">Pokalsieger: ' + esc(FR.nameOf(champ)) + '</span>' : '') + '</div>' +
       '<div class="tabs"><a href="' + base + '/runden" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a><a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a><a href="' + base + '/rekorde" class="' + (tab === 'rekorde' ? 'on' : '') + '">Rekorde</a>' + (ups ? '<a href="' + base + '/ueberraschungen" class="' + (tab === 'ueberraschungen' ? 'on' : '') + '">Überraschungen</a>' : '') + '</div>';
     if (tab === 'rekorde') return head + UI.cupRecords(key);
-    if (tab === 'ueberraschungen') return head + UI.cupUpsets(key);
+    if (tab === 'ueberraschungen') return head + UI.cupUpsets(key, season);
     if (tab === 'termine') return head + UI.cupTermine(season, cup, route[3]);
     if (tab === 'quali' && key === 'dfl') return head + UI.dflQuali(season, cup);
     if (tab === 'quali' && key !== 'dfb') return head + UI.landQuali(season, cup);

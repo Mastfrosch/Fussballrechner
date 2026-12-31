@@ -843,10 +843,11 @@
   UI.filters = {};
   // Pfeile neben der Saisonauswahl: eine Saison zurück oder vor, die Seite bleibt
   function seasonTo(d) { var l = FR.state.seasons; return l[l.indexOf(UI.viewSeason()) + d]; }
-  function seasonBtn(d) {
+  function seasonBtn(d, cls) {
     var s = seasonTo(d), word = d < 0 ? 'Vorherige Saison' : 'Nächste Saison';
-    return '<button class="hist-btn" data-act="seasonStep" data-d="' + d + '" aria-label="' + word + '"' + (s ? ' title="' + word + ': ' + esc(s.name) + '"' : ' disabled') + '>' + (d < 0 ? '‹' : '›') + '</button>';
+    return '<button class="' + (typeof cls === 'string' ? cls : 'hist-btn') + '" data-act="seasonStep" data-d="' + d + '" aria-label="' + word + '"' + (s ? ' title="' + word + ': ' + esc(s.name) + '"' : ' disabled') + '>' + (d < 0 ? '‹' : '›') + '</button>';
   }
+  UI.seasonBtns = function (cls) { return seasonBtn(-1, cls) + seasonBtn(1, cls); };
   UI.actions.seasonStep = function (b) {
     var s = seasonTo(+b.getAttribute('data-d')), l = FR.state.seasons, i = l.indexOf(s);
     if (!s) return;
