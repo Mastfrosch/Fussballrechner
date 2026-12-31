@@ -38,7 +38,7 @@ function allPages(tag) {
   FR.ALL_LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
   FR.ALL_LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'termine', 'ewig', 'karte', 'historie', 'relegation'].forEach(t => routes.push(['liga', l.id, t])));
   routes.push(['pokal', 'fda']);
-  ['dfb', 'dfl', 'Bayern', 'Bremen', 'Berlin'].forEach(k => ['runden', 'termine', 'teilnehmer', 'quali', 'sieger', 'rekorde', 'finaltag'].forEach(t => routes.push(['pokal', k, t])));
+  ['dfb', 'dfl', 'Bayern', 'Bremen', 'Berlin'].forEach(k => ['runden', 'termine', 'teilnehmer', 'quali', 'sieger', 'rekorde', 'ueberraschungen', 'finaltag'].forEach(t => routes.push(['pokal', k, t])));
   ['dfb', 'dfl', 'Bayern', 'Berlin'].forEach(k => ['0', '1', '9'].forEach(r => routes.push(['pokal', k, 'runden', r])));
   ['dfb', 'dfl', 'Bayern', 'Bremen'].forEach(k => ['', '0', '3'].forEach(r => routes.push(['pokal', k, 'termine', r])));
   ids.forEach(id => ['uebersicht', 'spiele', 'bilanz', 'rekorde', 'erfolge', 'ansehen'].forEach(t => routes.push(['verein', id, t])));
@@ -172,7 +172,8 @@ allPages('Saison 3 fertig');
   // „Schon entschieden“, Herbstmeister, Werdegänge
   { const d = check(['liga', 'L4NO', 'tabelle']) || '', b = check(['liga', 'BL', 'tabelle']) || '', h = check(['liga', 'BL', 'hinrueck']) || '';
     want((d.match(/class="dc-c"/g) || []).length >= 3 && !/noch offen/.test(d) && /Meister/.test(d), 'Schon entschieden 4. Liga'); want((b.match(/class="dc-c"/g) || []).length === 11 && /Europa League/.test(b) && /Conference League/.test(b), 'Schon entschieden Bundesliga');
-    ['dfb', 'dfl', 'Bayern'].forEach(k => { const p = check(['pokal', k, 'rekorde']) || ''; want(/Größte Überraschungen/.test(p) && /Meiste Überraschungen/.test(p) && (k === 'Bayern' || /· Ansehen /.test(p)), 'Überraschungen ' + k); });
+    ['dfb', 'dfl'].forEach(k => { const p = check(['pokal', k, 'ueberraschungen']) || ''; want(/Größte Überraschungen/.test(p) && /Meiste Überraschungen/.test(p) && /· Ansehen /.test(p), 'Überraschungen ' + k); });
+    ['dfb', 'dfl', 'Bayern'].forEach(k => want(!/ste Überraschungen/.test(check(['pokal', k, 'rekorde']) || ''), 'Rekorde ohne Überraschungen ' + k)); want(!/Überraschungen/.test(check(['pokal', 'Bayern', 'ueberraschungen']) || ''), 'Landespokal ohne Überraschungen');
     [1, 2, 3].forEach(n => { UI.opts.landBis = n; const w = check(['laender', 'wandel']) || ''; want((w.match(/class="lt-row/g) || []).length === 16 && (w.match(/class="vl-rep/g) || []).length === 16 && new RegExp('<td>' + 20 * n + '</td><td>' + 20 * n + '</td>').test(w), 'Bundesländer im Wandel ' + n); }); UI.opts.landBis = 0;
     want(/Lieblingsgegner/.test(check(['verein', st.seasons[0].leagues.BL.teams[4], 'bilanz']) || ''), 'Lieblingsgegner');
     want(/Herbstmeister/.test(h) && (h.match(/class="plc z-/g) || []).length >= 2, 'Herbstmeister');

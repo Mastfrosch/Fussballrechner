@@ -599,22 +599,26 @@
       '<div class="grid cols-2"><div class="card"><div class="card-head"><h2>' + UI.clLeague(lid, s.year) + '</h2></div><div class="card-body flush">' + UI.table(s, lid, FR.table(s, lid), {}) + '</div>' + UI.legendFor(lid, '', s) + '</div>' +
       '<div class="grid" style="align-content:start">' + mv + '<div class="card"><div class="card-head"><h3>Pokalsieger</h3></div><div class="card-body">' + cups + '</div></div></div></div>';
   };
-  // Pokalüberraschungen: die größten und wer es am häufigsten schafft
-  function upsetCards(scope, card, empty) {
-    var U = FR.upsets(scope), val = function (v) { return v.toLocaleString('de-DE', { minimumFractionDigits: 1 }); };
-    var how = 'Ligen Unterschied plus Zuschlag fürs Ansehen: +1, wenn der Verlierer zehnmal so viel hat, höchstens +2';
+  // Reiter „Überraschungen“ (DFB-Pokal und DFL-Pokal): die größten und wer es am häufigsten schafft, über alle Saisons
+  UI.cupUpsets = function (key) {
+    var U = FR.upsets(key === 'dfl' ? 'DFL' : 'DFB'), top = 15, val = function (v) { return v.toLocaleString('de-DE', { minimumFractionDigits: 1 }); };
+    var card = function (title, body) { return '<div class="card"><div class="card-head"><h2>' + title + '</h2></div><div class="card-body flush">' + (U.list.length ? body() : '<div class="empty">Noch nichts.</div>') + '</div></div>'; };
     var info = function (x) { return UI.cl(FR.seasonName(x.m.y) + ' · ' + esc(x.m.rd), UI.matchHash(x.m), x.m.y); };
     // unter jedem Verein seine Liga und sein Ansehen zu Beginn der Saison
     var line = function (l, r) { return [(l ? esc(FR.L[l].name) : 'Amateure') + ' · Ansehen ' + FR.fmt(r)]; };
-    return card('Größte Überraschungen', U.list.length ? '<table class="t rec-t up-t"><colgroup><col style="width:44px"><col><col style="width:165px"><col style="width:52px"><col style="width:64px"></colgroup><thead><tr><th></th><th></th><th></th><th title="So viele Ligen spielt der Sieger tiefer">Ligen</th><th title="' + how + '">Wert</th></tr></thead><tbody>' + U.list.slice(0, 10).map(function (x, i) {
-      var m = x.m, extra = m.ph != null ? m.ph + ':' + m.pa + ' i.E.' : m.nv ? 'n.V.' : '', ls = {};
-      ls[x.win] = line(x.lw, x.rw); ls[x.lose] = line(x.ll, x.rl);
-      return '<tr><td class="pos">' + (i + 1) + '.</td><td class="pair">' + UI.pairing(m.h, m.a, m.hg + ':' + m.ag, { extra: extra, lines: ls }) + '</td><td class="l muted small">' + info(x) + '</td><td>' + x.d + '</td><td title="' + how + '"><b>' + val(x.v) + '</b></td></tr>';
-    }).join('') + '</tbody></table>' : empty) +
-    card('Meiste Überraschungen', U.clubs.length ? '<table class="t rec-t up-c"><colgroup><col style="width:44px"><col><col style="width:46%"><col style="width:76px"></colgroup><thead><tr><th></th><th class="l">Verein</th><th class="l">Größte</th><th>Anzahl</th></tr></thead><tbody>' + U.clubs.slice(0, 10).map(function (c, i) {
-      return '<tr><td class="pos">' + (i + 1) + '.</td><td class="l team">' + UI.club(c.id) + '</td><td class="l small">gegen ' + esc(FR.shortName(c.best.lose)) + ' <span class="muted">' + info(c.best) + '</span></td><td><b>' + c.n + '</b></td></tr>';
-    }).join('') + '</tbody></table>' : empty);
-  }
+    return '<p class="note">Der Sieger spielt mindestens eine Liga tiefer. Der Wert sind die Ligen dazwischen plus ein Zuschlag fürs Ansehen: +1, wenn der Verlierer zehnmal so viel hat, höchstens +2; hat der Sieger mehr, wird es weniger. Es zählt ab einem Wert von 2: ' + U.list.length + ' Spiele in allen Saisons im Rechner.</p>' +
+      '<div class="grid cols-2 cup-rec">' + card('Größte Überraschungen', function () {
+        return '<table class="t rec-t up-t"><colgroup><col style="width:44px"><col><col style="width:165px"><col style="width:52px"><col style="width:64px"></colgroup><thead><tr><th></th><th></th><th></th><th title="So viele Ligen spielt der Sieger tiefer">Ligen</th><th>Wert</th></tr></thead><tbody>' + U.list.slice(0, top).map(function (x, i) {
+          var m = x.m, extra = m.ph != null ? m.ph + ':' + m.pa + ' i.E.' : m.nv ? 'n.V.' : '', ls = {};
+          ls[x.win] = line(x.lw, x.rw); ls[x.lose] = line(x.ll, x.rl);
+          return '<tr><td class="pos">' + (i + 1) + '.</td><td class="pair">' + UI.pairing(m.h, m.a, m.hg + ':' + m.ag, { extra: extra, lines: ls }) + '</td><td class="l muted small">' + info(x) + '</td><td>' + x.d + '</td><td><b>' + val(x.v) + '</b></td></tr>';
+        }).join('') + '</tbody></table>';
+      }) + card('Meiste Überraschungen', function () {
+        return '<table class="t rec-t up-c"><colgroup><col style="width:44px"><col><col style="width:46%"><col style="width:76px"></colgroup><thead><tr><th></th><th class="l">Verein</th><th class="l">Größte</th><th>Anzahl</th></tr></thead><tbody>' + U.clubs.slice(0, top).map(function (c, i) {
+          return '<tr><td class="pos">' + (i + 1) + '.</td><td class="l team">' + UI.club(c.id) + '</td><td class="l small">gegen ' + esc(FR.shortName(c.best.lose)) + ' <span class="muted">' + info(c.best) + '</span></td><td><b>' + c.n + '</b></td></tr>';
+        }).join('') + '</tbody></table>';
+      }) + '</div>';
+  };
   // Karten mit den Rekorden eines Wettbewerbs (Archiv und Pokalseiten)
   UI.recordBody = function (scope, r, full) {
     // je Karte nur der Rekord selbst; ein Klick klappt die Top 10 auf. full (Pokalseite): Top 10 immer offen
@@ -662,8 +666,8 @@
       body = '<div class="' + (full ? 'grid cols-2 cup-rec' : 'card rec-list') + '">' +
         tally('Meiste Pokalsiege', function (x) { return [x.calc, x.real, x.calc + x.real]; }, hasReal ? ['Rechner', 'Real', 'Gesamt'] : ['Titel']) +
         tally('Meiste Finalteilnahmen', function (x) { return [x.finCalc, x.finReal, x.finCalc + x.finReal]; }, hasReal ? ['Rechner', 'Real', 'Gesamt'] : ['Endspiele']) +
-        games('Höchster Sieg', r.wins, diff) + games('Torreichstes Spiel', r.goals, tore) + upsetCards(scope, card, empty) + '</div>' +
-        '<p class="note">Überraschung: Der Sieger spielt tiefer als der Verlierer. Der Wert sind die Ligen dazwischen plus ein Zuschlag fürs Ansehen (+1, wenn der Verlierer zehnmal so viel hat, höchstens +2; hat der Sieger mehr, wird es weniger). Sie zählt ab einem Wert von 2. Eine Finalteilnahme zählt bei Sieg und Niederlage. ' + (key === 'dfb' ? 'Real: DFB-Pokal seit 1935 und FDGB-Pokal (DDR). ' : hasReal ? ((FR.REAL().landfin[key] || []).some(function (f) { return !f[4] && !f[7]; }) ? 'Real ist von manchen Jahren nur der Sieger bekannt; diese Verlierer fehlen. ' : '') : '') + 'Bei Elfmeterschießen zählt das Ergebnis nach Verlängerung.</p>';
+        games('Höchster Sieg', r.wins, diff) + games('Torreichstes Spiel', r.goals, tore) + '</div>' +
+        '<p class="note">Eine Finalteilnahme zählt bei Sieg und Niederlage. ' + (key === 'dfb' ? 'Real: DFB-Pokal seit 1935 und FDGB-Pokal (DDR). ' : hasReal ? ((FR.REAL().landfin[key] || []).some(function (f) { return !f[4] && !f[7]; }) ? 'Real ist von manchen Jahren nur der Sieger bekannt; diese Verlierer fehlen. ' : '') : '') + 'Bei Elfmeterschießen zählt das Ergebnis nach Verlängerung.</p>';
     }
     return body;
   };

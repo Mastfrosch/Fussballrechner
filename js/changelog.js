@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-31', t: '22:51', titel: 'Überraschungen als eigener Reiter', punkte: [
+      'DFB-Pokal und DFL-Pokal haben einen Reiter „Überraschungen“ mit den Top 15; bei den Rekorden sind sie wieder raus',
+      'Wechselst du oben den Pokal, bleibst du jetzt auch bei „Rekorde“ im gleichen Reiter'
+    ] },
     { d: '2026-12-31', t: '22:47', titel: 'Pokalüberraschungen, Bundesländer im Wandel, Lieblingsgegner', punkte: [
       'Pokale → Rekorde (und Archiv → Rekorde): die größten Überraschungen und wer es am häufigsten schafft. Es zählen die Ligen dazwischen und das Ansehen',
       'Bundesländer → Im Wandel: Liniendiagramm, wie viele Vereine jedes Land seit 2000/01 in den oberen Ligen hatte; ein Klick auf ein Land hebt es hervor',

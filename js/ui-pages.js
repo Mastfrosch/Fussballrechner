@@ -1034,13 +1034,15 @@
     if (key === 'fda' || route[2] === 'finaltag') return '<div class="page-head"><h1>Finaltag der Amateure</h1><span class="sub">' + season.name + '</span></div>' + UI.finaltag(season);
     var cup = FR.cupByKey(season, key);
     if (!cup) return '<div class="card"><div class="empty">' + (key === 'dfl' ? 'Den DFL-Pokal gibt es ab der Saison, die nach diesem Stand neu angelegt wird' + (season === FR.current(FR.state) ? ' (' + FR.seasonName(season.year + 1) + ')' : '') + '. In der Saison ' + season.name + ' wird er noch nicht gespielt.' : 'Diesen Pokal gibt es in der Saison ' + season.name + ' nicht.') + '</div></div>';
-    var tab = route[2] || 'runden';
+    var ups = key === 'dfb' || key === 'dfl';
+    var tab = route[2] && (route[2] !== 'ueberraschungen' || ups) ? route[2] : 'runden';
     var base = '#/pokal/' + encodeURIComponent(key);
     var champ = FR.cupChampion(cup);
     var head = '<div class="page-head"><h1>' + esc(cup.name) + '</h1><span class="sub">' + season.name + ' · ' + cup.teams.length + ' Teilnehmer' + (FR.isLand(cup) ? ' von ' + FR.landPossible(season, key) + ' möglichen' : '') + '</span><span class="grow"></span>' +
       (champ ? '<span class="badge gold" style="background:var(--accent2);color:var(--on-accent2);padding:6px 12px;border-radius:14px;font-weight:700">Pokalsieger: ' + esc(FR.nameOf(champ)) + '</span>' : '') + '</div>' +
-      '<div class="tabs"><a href="' + base + '/runden" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a><a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a><a href="' + base + '/rekorde" class="' + (tab === 'rekorde' ? 'on' : '') + '">Rekorde</a></div>';
+      '<div class="tabs"><a href="' + base + '/runden" class="' + (tab === 'runden' ? 'on' : '') + '">Runden</a><a href="' + base + '/termine" class="' + (tab === 'termine' ? 'on' : '') + '">Terminierung</a><a href="' + base + '/teilnehmer" class="' + (tab === 'teilnehmer' ? 'on' : '') + '">Teilnehmer</a>' + '<a href="' + base + '/quali" class="' + (tab === 'quali' ? 'on' : '') + '">Qualifikation</a><a href="' + base + '/sieger" class="' + (tab === 'sieger' ? 'on' : '') + '">Siegerliste</a><a href="' + base + '/rekorde" class="' + (tab === 'rekorde' ? 'on' : '') + '">Rekorde</a>' + (ups ? '<a href="' + base + '/ueberraschungen" class="' + (tab === 'ueberraschungen' ? 'on' : '') + '">Überraschungen</a>' : '') + '</div>';
     if (tab === 'rekorde') return head + UI.cupRecords(key);
+    if (tab === 'ueberraschungen') return head + UI.cupUpsets(key);
     if (tab === 'termine') return head + UI.cupTermine(season, cup, route[3]);
     if (tab === 'quali' && key === 'dfl') return head + UI.dflQuali(season, cup);
     if (tab === 'quali' && key !== 'dfb') return head + UI.landQuali(season, cup);

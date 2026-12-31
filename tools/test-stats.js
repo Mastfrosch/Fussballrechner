@@ -102,7 +102,7 @@ FR.ALL_LEAGUES.forEach(l => { const A = FR.autumn(l.id); ok(A.length === had(l).
     const e = FR.table(s, l.id); ok(e[x.pl - 1].id === x.id && e[0].id === x.champ && x.done, 'Herbstmeister am Ende', l.id + x.y); }); });
 // Pokalüberraschungen aus den rohen Spielen: Liga und Ansehen neu bestimmt
 { const lvl = (s, id) => { const l = FR.leaguesOf(s).find(x => s.leagues[x.id].teams.includes(id)); return l ? l.level : s.leagues.OLN ? 7 : 6; };
-  ['DFB', 'DFL', 'LP:Bayern', 'LP:Bremen', 'LP:Sachsen'].forEach(k => { const want = [], U = FR.upsets(k);
+  ['DFB', 'DFL'].forEach(k => { const want = [], U = FR.upsets(k);
     raw.filter(m => m.k === k).forEach(m => { const s = st.seasons.find(x => x.year === m.y), lo = m.w === m.h ? m.a : m.h, d = lvl(s, m.w) - lvl(s, lo); if (d < 1) return;
       const A = FR.ansehenAt(m.y), q = Math.log10(((A[lo] || 0) + 100) / ((A[m.w] || 0) + 100)), v = Math.round((d + Math.min(2, Math.max(-1, q))) * 10) / 10; if (v >= 2) want.push([m.y, m.rd, m.w, lo, d, v].join()); });
     ok(U.list.map(x => [x.m.y, x.m.rd, x.win, x.lose, x.d, x.v].join()).sort().join('|') === want.sort().join('|'), 'Pokalüberraschungen', k + ' ' + U.list.length + '/' + want.length);

@@ -429,7 +429,7 @@
   UI.lastTab = {}; UI.lastHash = {};
   var TAB_OK = {
     liga: function (id, t) { return (UI.LEAGUE_TAB_KEYS || []).indexOf(t) >= 0; },
-    pokal: function (key, t) { return ['runden', 'termine', 'teilnehmer', 'quali', 'sieger'].indexOf(t) >= 0; },
+    pokal: function (key, t) { return ['runden', 'termine', 'teilnehmer', 'quali', 'sieger', 'rekorde'].indexOf(t) >= 0 || t === 'ueberraschungen' && (key === 'dfb' || key === 'dfl'); },
     verein: function (id, t) { return (UI.CLUB_TAB_KEYS || []).indexOf(t) >= 0; }
   };
   var TAB_DEF = { liga: 'tabelle', pokal: 'runden', verein: 'uebersicht' };

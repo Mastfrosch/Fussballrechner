@@ -443,7 +443,7 @@
 
   // Pokalüberraschungen: Der Sieger spielt mindestens eine Liga tiefer. Wert = Ligen Unterschied + Zuschlag fürs Ansehen zu Beginn der
   // Saison: +1, wenn der Verlierer zehnmal so viel hat, +2 (höchstens) beim Hundertfachen; hat der Sieger mehr, wird es bis zu 1 weniger.
-  // Als Überraschung zählt es ab einem Wert von 2. scope wie bei FR.records
+  // Als Überraschung zählt es ab einem Wert von 2. scope: DFB oder DFL
   FR.UPSET = { min: 2, up: 2, down: -1, base: 100 };
   FR.upsetValue = function (leagues, repWin, repLose) {
     var U = FR.UPSET, b = Math.log((repLose + U.base) / (repWin + U.base)) / Math.LN10;
@@ -452,7 +452,7 @@
   FR.upsets = function (scope) {
     var one = function (s) {
       var M = memberMap(s), A = FR.ansehenAt(s.year), lv = function (id) { return M[id] ? FR.L[M[id]].level : FR.amLevel(s); };
-      return sortedSeason(s).filter(function (m) { return m.w && (m.c === 'DFB' || m.c === 'DFL' || m.c === 'LP'); }).map(function (m) {
+      return sortedSeason(s).filter(function (m) { return m.w && (m.c === 'DFB' || m.c === 'DFL'); }).map(function (m) {
         var was = function (id) { return m.raw && m.raw[id] || id; }, lose = m.w === m.h ? m.a : m.h, d = lv(was(m.w)) - lv(was(lose));
         if (d < 1) return null;
         var rw = A[m.w] || 0, rl = A[lose] || 0, v = FR.upsetValue(d, rw, rl);
@@ -464,7 +464,7 @@
     });
     return memo('upsets:' + scope, function () {
       var late = { 'Finale': 20, 'Halbfinale': 19, 'Viertelfinale': 18, 'Achtelfinale': 17 }, rank = function (m) { return late[m.rd] || parseInt(m.rd, 10) || 0; };
-      var list = all.filter(function (x) { return scope === 'DFB' || scope === 'DFL' ? x.m.c === scope : x.m.c === 'LP' && x.m.ck === scope.slice(3); });
+      var list = all.filter(function (x) { return x.m.c === scope; });
       var diff = function (x) { return Math.abs(x.m.hg - x.m.ag); };
       list = list.slice().sort(function (a, b) { return b.v - a.v || rank(b.m) - rank(a.m) || diff(b) - diff(a) || b.m.y - a.m.y || FR.nameOf(a.win).localeCompare(FR.nameOf(b.win), 'de'); });
       var by = {};
