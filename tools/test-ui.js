@@ -1,7 +1,7 @@
 // Oberflächentest ohne Browser: jede Seite als HTML erzeugen und auf Fehler prüfen.
 global.window = { scrollY: 0, scrollTo() {} };
 ['../data.js', '../koordinaten.js', '../dfb-2026.js', '../js/historie.js', '../js/titel.js', '../js/umrisse.js', '../js/start.js', '../js/farben.js', '../js/config.js', '../js/core.js', '../js/schedule.js',
-  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/game.js', '../js/store.js', '../js/ui-base.js', '../js/ui-sort.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/ui-verlauf.js', '../js/karte.js', '../js/ui-start.js', '../js/changelog.js', '../js/ui-menu.js'].forEach(f => require(f));
+  '../js/season.js', '../js/cups.js', '../js/reputation.js', '../js/stats.js', '../js/entschieden.js', '../js/game.js', '../js/store.js', '../js/ui-base.js', '../js/ui-sort.js', '../js/ui-pages.js', '../js/ui-pages2.js', '../js/ui-verlauf.js', '../js/karte.js', '../js/ui-start.js', '../js/changelog.js', '../js/ui-menu.js'].forEach(f => require(f));
 FR.save = function () {};
 FR.initTeams();
 const UI = FR.UI;
@@ -33,7 +33,7 @@ function allPages(tag) {
   const bay = FR.TEAM_LIST.find(t => /Bayern München/.test(t.name)).id;
   const ids = [bay, s.leagues.BL3.teams[0], s.leagues.RGS.teams[5], FR.poolOf(s)[0]];
   const routes = [['start'], ['menu'], ['menu', 'speichern'], ['menu', 'einstellungen'], ['menu', 'neu'], ['vereine'], ['ansehen'], ['abschluss'],
-    ['archiv'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'frueher']];
+    ['archiv'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'werdegang'], ['archiv', 'frueher']];
   st.seasons.forEach(x => ['BL3', 'BL4', 'L4NO', 'RGN', 'OLN'].forEach(l => routes.push(['archiv', 'saison', String(x.year), l])));
   FR.ALL_LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
   FR.ALL_LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'termine', 'ewig', 'karte', 'historie', 'relegation'].forEach(t => routes.push(['liga', l.id, t])));
@@ -169,6 +169,11 @@ allPages('Saison 3 fertig');
   });
   { const h = check(['liga', 'BL4', 'tabelle', '5']); want((h.match(/selected>5\. Spieltag/g) || []).length === 2 && !/#\/liga\/L4..\/tabelle\/\d/.test(h), 'Spieltag für beide 4. Ligen'); }
   { const h = check(['liga', 'L4SW', 'tabelle']); want(/<h1>4\. Liga Südwest/.test(h) && !/lg-pair/.test(h), 'einzelne 4. Liga'); }
+  // „Schon entschieden“, Herbstmeister, Werdegänge
+  { const d = check(['liga', 'L4NO', 'tabelle']) || '', b = check(['liga', 'BL', 'tabelle']) || '', h = check(['liga', 'BL', 'hinrueck']) || '';
+    want((d.match(/class="dc-c"/g) || []).length >= 3 && !/noch offen/.test(d) && /Meister/.test(d), 'Schon entschieden 4. Liga'); want((b.match(/class="dc-c"/g) || []).length === 7, 'Schon entschieden Bundesliga');
+    want(/Herbstmeister/.test(h) && (h.match(/class="plc z-/g) || []).length >= 2, 'Herbstmeister');
+    ['BL', 'L4NO', 'OLN', 'RGS'].forEach(l => { UI.opts.stayLid = l; const w = check(['archiv', 'werdegang']) || ''; want(/Größte Aufstiege/.test(w) && /Am längsten dabei/.test(w) && (w.match(/<tr>/g) || []).length > 20, 'Werdegänge ' + l); }); UI.opts.stayLid = ''; }
   UI.opts.repFilter = 'BL4'; want(((check(['ansehen']) || '').match(/class="pos rkpos"/g) || []).length === 36, 'Ansehen beider 4. Ligen'); UI.opts.repFilter = '';
   want(/Liga beendet/.test(UI.pages.liga(['liga', 'L4SW', 'ewig'])), 'Hinweis Liga beendet'); want(/Relegation/.test(UI.pages.liga(['liga', 'RGS'])), 'Reiter Relegation');
   UI.viewIdx = 1; want(/Übergangssaison/.test(UI.pages.liga(['liga', 'L4SW'])) && !/\/relegation/.test(UI.pages.liga(['liga', 'RGS'])), 'Übergangssaison');

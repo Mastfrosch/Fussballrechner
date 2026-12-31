@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-31', t: '22:22', titel: 'Schon entschieden, Herbstmeister, Werdegänge', punkte: [
+      'Unter Tabelle und Spieltag steht „Schon entschieden“: wer rechnerisch sicher Meister ist, in der Champions League spielt, auf- oder absteigt, und seit welchem Spieltag. Alles passt weiter auf eine Seite',
+      'Hin-/Rückrunde: rechts die Herbstmeister aller Saisons und auf welchem Platz sie am Ende standen',
+      'Archiv → Werdegänge: größte Aufstiege, tiefste Abstürze, wer am häufigsten auf- und abgestiegen ist und wer am längsten ununterbrochen in einer Liga spielt'
+    ] },
     { d: '2026-12-31', t: '20:10', titel: 'Je vier Wechsel zwischen 3. und 4. Bundesliga', punkte: [
       '3. Bundesliga: 4 Absteiger (statt 3)',
       '4. Bundesliga: 4 Aufsteiger (statt 3)',

@@ -505,7 +505,7 @@
 
   // ---------- Archiv ----------
   // Frühere Ligen: sobald es die 4. Ligen nicht mehr gibt
-  var ARCH_TABS = [['saisons', 'Saisons'], ['rekorde', 'Rekorde'], ['titel', 'Titelsammler'], ['frueher', 'Frühere Ligen']];
+  var ARCH_TABS = [['saisons', 'Saisons'], ['rekorde', 'Rekorde'], ['titel', 'Titelsammler'], ['werdegang', 'Werdegänge'], ['frueher', 'Frühere Ligen']];
   function oldLeagues() { var cur = FR.current(FR.state); return FR.ALL_LEAGUES.filter(function (l) { return !cur.leagues[l.id] && UI.leagueLast(l.id) != null; }); }
   UI.pages.archiv = function (route) {
     var tab = route[1] || 'saisons';
@@ -524,6 +524,35 @@
     }).join('');
     return '<div class="card narrow w13"><div class="card-body flush"><table class="t"><thead><tr><th class="l">Saison</th><th class="l">Stand</th><th class="l">Deutscher Meister</th><th class="l">DFB-Pokalsieger</th><th class="l">DFL-Pokalsieger</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   };
+  // Werdegänge: größte Aufstiege, tiefste Abstürze, die meisten Wechsel, am längsten in derselben Liga
+  UI.archTabs.werdegang = function () {
+    var C = FR.careers(), cur = FR.current(FR.state), TOP = 10;
+    if (FR.state.seasons.length < 2) return '<div class="card"><div class="empty">Werdegänge gibt es ab dem ersten Saisonwechsel.</div></div>';
+    var years = function (n) { return n + (n === 1 ? ' Jahr' : ' Jahre'); };
+    var place = function (p, id) { return (p.lid ? UI.clLeague(p.lid, p.y) : '<span title="' + esc(FR.amName(id)) + '">Amateure</span>') + ' <span class="muted small">' + FR.seasonName(p.y) + '</span>'; };
+    var today = function (id) { var l = FR.leagueOf(cur, id); return '<td class="l wg-now" data-sort="' + (l ? FR.ALL_LEAGUES.indexOf(FR.L[l]) : 99) + '">' + (FR.isGone(id) ? '<span class="muted">aufgelöst</span>' : l ? UI.clLeague(l, cur.year, esc(FR.L[l].short)) : '<span class="muted">Amateure</span>') + '</td>'; };
+    // same: gleich gut wie der Zehnte; so viele passen nicht mehr in die Liste
+    var box = function (title, note, head, list, row, same, extra) {
+      var rest = list.length > TOP ? list.slice(TOP).filter(function (x) { return same(x, list[TOP - 1]); }).length : 0;
+      return '<div class="card"><div class="card-head"><h2>' + title + '</h2><span class="note">' + note + '</span>' + (extra || '') + '</div><div class="card-body flush">' + (list.length ? '<table class="t wg-t"><thead><tr><th>#</th><th class="l">Verein</th>' + head + '</tr></thead><tbody>' +
+        list.slice(0, TOP).map(function (x, i) { return '<tr><td class="pos">' + (i + 1) + '</td><td class="l team">' + UI.club(x.id) + '</td>' + row(x) + '</tr>'; }).join('') + '</tbody></table>' +
+        (rest ? '<p class="note wg-rest">Dazu ' + (rest === 1 ? 'ein weiterer Verein' : rest + ' weitere Vereine') + ' mit demselben Wert wie Platz ' + TOP + '.</p>' : '') : '<div class="empty">Noch keiner.</div>') + '</div></div>';
+    };
+    var way = function (x) { return '<td class="l">' + place(x.from, x.id) + '</td><td class="l">' + place(x.to, x.id) + '</td><td><b>' + x.n + '</b></td><td>' + x.years + '</td>' + today(x.id); };
+    var wHead = '<th class="l">Von</th><th class="l">Nach</th><th title="So viele Ligen ging es insgesamt hinauf oder hinunter">Ligen</th><th title="In so vielen Jahren">Jahre</th><th class="l">Heute</th>', wSame = function (a, b) { return a.n === b.n && a.years === b.years; };
+    var ls = FR.ALL_LEAGUES.filter(function (l) { return C.stays.some(function (x) { return x.lid === l.id; }); });
+    var lid = ls.some(function (l) { return l.id === UI.opts.stayLid; }) ? UI.opts.stayLid : 'BL';
+    var sel = '<span class="grow"></span><select class="field" data-act-change="stayLid" aria-label="Liga">' + ls.map(function (l) { return '<option value="' + l.id + '"' + (l.id === lid ? ' selected' : '') + '>' + esc(l.name) + '</option>'; }).join('') + '</select>';
+    return '<div class="grid even wg">' +
+      box('Größte Aufstiege', 'die meisten Ligen nach oben, je schneller, desto besser', wHead, C.climbs, way, wSame) +
+      box('Tiefste Abstürze', 'die meisten Ligen nach unten, je schneller, desto tiefer', wHead, C.falls, way, wSame) +
+      box('Auf und Ab', 'Aufstiege und Abstiege zusammen', '<th>Aufstiege</th><th>Abstiege</th><th>Gesamt</th><th class="l">Heute</th>', C.yoyo, function (x) { return '<td class="trend-up">' + x.up + '</td><td class="trend-down">' + x.down + '</td><td><b>' + x.n + '</b></td>' + today(x.id); }, function (a, b) { return a.n === b.n; }) +
+      box('Am längsten dabei', 'ununterbrochen in derselben Liga', '<th class="l">Zeitraum</th><th>Am Stück</th><th class="l">Heute</th>', C.stays.filter(function (x) { return x.lid === lid; }), function (x) {
+        return '<td class="l">' + (x.live && cur.leagues[x.lid] ? 'seit ' + UI.clLeague(x.lid, x.from, FR.seasonName(x.from)) : x.from === x.to ? UI.clLeague(x.lid, x.from, FR.seasonName(x.from)) : UI.clLeague(x.lid, x.from, FR.seasonName(x.from)) + ' bis ' + UI.clLeague(x.lid, x.to, FR.seasonName(x.to))) + '</td><td><b>' + years(x.n) + '</b></td>' + today(x.id);
+      }, function (a, b) { return a.n === b.n; }, sel) + '</div>' +
+      '<p class="note">Alle Saisons im Rechner, die laufende zählt bei „Am längsten dabei“ mit. Bei den Aufstiegen und Abstürzen steht je Verein seine beste oder schlechteste Strecke, erst ab zwei Ligen. Der Startplatz in der 4. Bundesliga nach der Übergangssaison ist weder Aufstieg noch Abstieg.</p>';
+  };
+  UI.actions.stayLid = function (el) { UI.opts.stayLid = el.value; UI.renderKeep(); };
   // Ligen, die es nicht mehr gibt, und die Relegation: Meister je Saison, Links zu Tabelle und Rekorden, alle Relegationsspiele
   UI.archTabs.frueher = function () {
     var old = oldLeagues();

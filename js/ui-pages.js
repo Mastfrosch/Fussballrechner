@@ -196,7 +196,43 @@
     var right = '<div class="card md-card"><div class="card-head"><a class="btn small" href="#/liga/' + to + '/tabelle/' + Math.max(1, md - 1) + '" aria-label="Vorheriger Spieltag">‹</a>' +
       '<select class="field" data-nav>' + opts + '</select><a class="btn small" href="#/liga/' + to + '/tabelle/' + Math.min(days.length, md + 1) + '" aria-label="Nächster Spieltag">›</a><span class="grow"></span>' + tools + '</div>' +
       '<div class="games fill">' + list + '</div></div>';
-    return UI.deciderBox(season, lid) + '<div class="twin">' + left + right + '</div>';
+    return UI.deciderBox(season, lid) + '<div class="twin fit">' + left + right + '</div>' + decidedBar(season, lid);
+  };
+  // „Schon entschieden“ unter Tabelle und Spieltag: was rechnerisch feststeht, mit dem Spieltag, seit dem es so ist
+  var DC = { champ: 'var(--z-champ)', cl: 'var(--z-cl)', up: 'var(--green)', start: 'var(--z-cl)', dfl: 'var(--z-cl)', rel: 'var(--amber)', down: 'var(--red)' };
+  function decidedBar(season, lid) {
+    var groups = FR.decided(season, lid).filter(function (g) { return g.max > 0; });
+    var html = groups.map(function (g) {
+      var all = g.ids.length === g.max, many = g.max > 4;
+      var total = g.n === g.max ? g.n : g.n + '–' + g.max;
+      var clubs = g.ids.map(function (x) {
+        var tip = FR.nameOf(x.id) + ': ' + g.name + (x.md ? ', steht seit dem ' + x.md + '. Spieltag fest' : ', hing auch von der Liga darüber ab');
+        return '<a class="dc-c" href="#/verein/' + x.id + '" title="' + esc(tip) + '">' + UI.crest(x.id) + (many ? '' : '<span><b>' + esc(FR.shortName(x.id)) + '</b>' + (x.md ? '<small>' + x.md + '. Spieltag</small>' : '') + '</span>') + '</a>';
+      }).join('');
+      return '<div class="dc-g' + (many ? ' many' : '') + '"><span class="dc-l"><b style="--c:' + DC[g.key] + '">' + esc(g.name) + '</b><small>' + (all ? '' : (g.ids.length ? g.ids.length + ' von ' + total : 'noch offen')) + '</small></span>' + clubs + '</div>';
+    }).join('');
+    return '<div class="card dc-bar"><h2>Schon entschieden</h2><div class="dc-gs">' + html + '</div></div>';
+  }
+  // Tabelle, Spieltag und „Schon entschieden“ sollen ohne Scrollen auf eine Seite passen: fehlt wenig, rücken die Zeilen der Tabelle
+  // zusammen (erst der Abstand, dann die Wappen ein wenig kleiner). Fehlt viel, bleibt alles, wie es ist, und man scrollt
+  UI.fitTwin = function () {
+    var box = document.querySelector && document.querySelector('#main > .twin.fit > .card');
+    if (!box || !box.style.setProperty) return;
+    ['--tz', '--wk'].forEach(function (k) { box.style.removeProperty(k); });
+    var td = box.querySelector('tbody td'), crest = box.querySelector('tbody .crest'), rows = box.querySelectorAll('tbody tr').length;
+    if (!td || !crest) return;
+    var missing = function () { return document.documentElement.scrollHeight - window.innerHeight; };
+    if (missing() <= 0) return;
+    var main = getComputedStyle(document.getElementById('main')), z = parseFloat(main.getPropertyValue('--z')) || 1, wk = parseFloat(main.getPropertyValue('--wk')) || 1;
+    var pad = parseFloat(getComputedStyle(td).paddingTop), h = parseFloat(getComputedStyle(crest).height), need = 0;
+    // beim zweiten Mal nur noch, was durchs Runden fehlt
+    for (var t = 0, over; t < 3 && (over = missing()) > 0; t++) {
+      need += (over + 1) / z / rows;
+      var fromPad = Math.min(need, 2 * Math.max(0, pad - 0.5)), rest = need - fromPad;
+      if (rest > h - 20) { ['--tz', '--wk'].forEach(function (k) { box.style.removeProperty(k); }); return; }
+      box.style.setProperty('--tz', (pad - fromPad / 2).toFixed(2) + 'px');
+      if (rest > 0) box.style.setProperty('--wk', (wk * (h - rest) / h).toFixed(3));
+    }
   };
   // ---------- Terminierung im Pokal: Termine je Runde, Regeln, warum so terminiert ----------
   UI.cupTermine = function (season, cup, riArg) {
@@ -804,8 +840,19 @@
   };
   UI.leagueTabs.hinrueck = function (season, lid) {
     var half = season.leagues[lid].days.length / 2;
-    return '<div class="twin">' + subTable(season, lid, 'Hinrunde', { to: half }) + subTable(season, lid, 'Rückrunde', { from: half + 1 }) + '</div>';
+    return '<div class="twin hr3">' + subTable(season, lid, 'Hinrunde', { to: half }) + subTable(season, lid, 'Rückrunde', { from: half + 1 }) + autumnCard(lid) + '</div>';
   };
+  // Herbstmeister der Liga: wer nach der Hinrunde vorne lag und was daraus wurde
+  function autumnCard(lid) {
+    var list = FR.autumn(lid), done = list.filter(function (x) { return x.done; }), won = done.filter(function (x) { return x.pl === 1; }).length;
+    var rows = list.map(function (x) {
+      var s = UI.seasonOf(x.y), z = x.done ? UI.zonesFor(s, lid, FR.table(s, lid))[x.id] || '' : '';
+      return '<tr><td class="l">' + UI.clLeague(lid, x.y, x.name) + '</td><td class="l team">' + UI.club(x.id, { short: true }) + '</td><td title="' + x.lead + (x.lead === 1 ? ' Punkt' : ' Punkte') + ' vor ' + esc(FR.nameOf(x.second)) + '">' + x.pkt + '</td>' +
+        '<td data-sort="' + -x.pl + '">' + (x.done ? '<span class="plc z-' + (z || 'mid') + '"' + (x.pl > 1 ? ' title="Meister wurde ' + esc(FR.nameOf(x.champ)) + '"' : '') + '>' + x.pl + '.</span>' : '<span class="muted" title="Die Saison läuft noch">jetzt ' + x.pl + '.</span>') + '</td></tr>';
+    }).join('');
+    return '<div class="card hm"><div class="card-head"><h2>Herbstmeister</h2><span class="grow"></span>' + (done.length ? '<span class="note">' + won + ' von ' + done.length + ' wurden Meister</span>' : '') + '</div>' +
+      '<div class="card-body flush hm-b"><div>' + (rows ? '<table class="t hist"><thead><tr><th class="l">Saison</th><th class="l">Verein</th><th title="Punkte nach der Hinrunde">Pkt</th><th>Am Ende</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="empty">Noch keine Hinrunde fertig gespielt.</div>') + '</div></div></div>';
+  }
 
   UI.leagueTabs.ewig = function (season, lid) {
     var rows = FR.eternalTable(lid);

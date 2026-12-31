@@ -80,6 +80,26 @@ st.seasons.forEach((s, i) => ['dfb', 'dfl', 'Bayern', 'Berlin'].forEach(k => { c
 st.seasons.slice(0, -1).forEach((s, i) => { const nx = st.seasons[i + 1], all = []; FR.leaguesOf(nx).forEach(l => { ok(nx.leagues[l.id].teams.length === l.size, 'Ligagröße', l.id); all.push(...nx.leagues[l.id].teams); }); ok(new Set(all).size === all.length, 'Verein nur in einer Liga', nx.name); });
 // Ausgeglichene Aufsteiger
 if (FR.pickQuota) st.seasons.slice(0, -1).forEach(s => Object.keys(s.picks).forEach(rg => { const c = FR.L[rg].states.map(b => s.picks[rg].filter(id => FR.team(id).bl === b).length); ok(Math.max(...c) - Math.min(...c) <= 1, 'Aufsteiger ausgeglichen', rg + s.name + c); }));
+// Werdegänge: aus den Ligen der Vereine je Saison (nicht aus dem Plan) neu gerechnet, alle Strecken durchprobiert
+{ const C = FR.careers(), S = st.seasons, lv = (s, id) => { const l = FR.leaguesOf(s).find(x => s.leagues[x.id].teams.includes(id)); return l ? l.level : 9; }, lg = (s, id) => (FR.leaguesOf(s).find(x => s.leagues[x.id].teams.includes(id)) || {}).id || null;
+  const fus = new Set([].concat(...Object.entries(FR.MERGED))), U = {}, D = {}, Y = {}; C.climbs.forEach(x => U[x.id] = x); C.falls.forEach(x => D[x.id] = x); C.yoyo.forEach(x => Y[x.id] = x); let most = 0;
+  ids.filter(id => !fus.has(id)).forEach(id => {
+    const L = S.map(s => lv(s, id)), step = L.slice(1).map((x, i) => Math.sign(L[i] - x)), up = step.filter(x => x > 0).length, dn = step.filter(x => x < 0).length;
+    ok((Y[id] ? Y[id].up + '/' + Y[id].down : '0/0') === up + '/' + dn, 'Auf und Ab', id + up + '/' + dn); most = Math.max(most, up + dn);
+    const best = dir => { let n = 0, y = 0; for (let i = 0; i < step.length; i++) for (let j = i + 1; j <= step.length; j++) { const q = dir * step.slice(i, j).reduce((a, b) => a + b, 0); if (q > n || (q === n && n && j - i < y)) { n = q; y = j - i; } } return [n, y]; };
+    [[U, 1], [D, -1]].forEach(([M, dir]) => { const [n, y] = best(dir), x = M[id]; ok(n < 2 ? !x : x && x.n === n && x.years === y && x.to.y - x.from.y === y, dir > 0 ? 'Größter Aufstieg' : 'Tiefster Absturz', id + ' ' + n + '/' + y);
+      if (x) ok(x.from.lid === lg(S.find(s => s.year === x.from.y), id) && x.to.lid === lg(S.find(s => s.year === x.to.y), id), 'Ligen der Strecke', id); });
+    const mine = C.stays.filter(x => x.id === id), runs = []; S.forEach((s, i) => { const l = lg(s, id); if (!l) return; const p = runs[runs.length - 1]; if (p && p.l === l && p.b === s.year - 1) { p.b = s.year; p.n++; } else runs.push({ l, a: s.year, b: s.year, n: 1 }); });
+    ok(mine.map(x => x.lid + x.from + x.to + x.n + (x.live ? 1 : 0)).sort().join() === runs.map(r => r.l + r.a + r.b + r.n + (r.b === S[S.length - 1].year ? 1 : 0)).sort().join(), 'Am längsten dabei', id);
+  });
+  ok(C.yoyo[0].n >= most, 'Auf und Ab Reihenfolge', most); ['climbs', 'falls'].forEach(k => C[k].forEach((x, i, a) => ok(!i || a[i - 1].n > x.n || (a[i - 1].n === x.n && a[i - 1].years <= x.years), 'Werdegänge Reihenfolge', k)));
+  ids.forEach(id => { if (fus.has(id)) return; const t = FR.clubTitles(id); ok(!Y[id] || (t.ups === Y[id].up && t.downs === Y[id].down), 'Auf und Ab wie auf der Vereinsseite', id + t.ups + '/' + t.downs); });
+}
+// Herbstmeister: Punkte, Tordifferenz und Tore der Hinrunde aus den rohen Spielen
+FR.ALL_LEAGUES.forEach(l => { const A = FR.autumn(l.id); ok(A.length === had(l).length, 'Herbstmeister vollständig', l.id);
+  A.forEach(x => { const s = st.seasons.find(q => q.year === x.y), half = s.leagues[l.id].days.length / 2, t = {}; raw.filter(m => m.k === l.id && m.y === x.y && m.md <= half).forEach(m => [[m.h, m.hg, m.ag], [m.a, m.ag, m.hg]].forEach(([id, a, b]) => { const r = t[id] = t[id] || [0, 0, 0]; r[0] += a > b ? 3 : a === b ? 1 : 0; r[1] += a - b; r[2] += a; }));
+    const v = r => r[0] * 1e6 + (r[1] + 500) * 1e3 + r[2], top = Math.max(...Object.values(t).map(v)); ok(v(t[x.id]) === top && t[x.id][0] === x.pkt, 'Herbstmeister', l.id + x.y);
+    const e = FR.table(s, l.id); ok(e[x.pl - 1].id === x.id && e[0].id === x.champ && x.done, 'Herbstmeister am Ende', l.id + x.y); }); });
 console.log(checks + ' Prüfungen,', Object.keys(fails).length, 'Fehlerarten');
 Object.keys(fails).forEach(k => console.log(' ', k, fails[k].length + '×', fails[k].slice(0, 3).join(' ; ')));
 process.exit(Object.keys(fails).length ? 1 : 0);

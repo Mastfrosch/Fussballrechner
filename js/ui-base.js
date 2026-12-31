@@ -511,6 +511,7 @@
     main.innerHTML = html;
     if (UI.applySorts) UI.applySorts();
     if (UI.dashLayout) UI.dashLayout();
+    if (UI.fitTwin) UI.fitTwin();
     if (UI.after) { var fn = UI.after; UI.after = null; fn(); }
     UI.setSaveState(UI.saveState || 'gespeichert');
   };
@@ -748,6 +749,7 @@
       UI.wantScroll = false;
       markEntry();
     });
+    window.addEventListener('resize', function () { if (UI.fitTwin) UI.fitTwin(); });
     UI.popInit();
     // Tabellenverlauf: Verein unter der Maus hervorheben (Wappen links, Linie oder Eintrag unten)
     var hlGame = null;

@@ -930,7 +930,7 @@ body.dash-dragging { cursor: grabbing; }
 .round .games.cols2 .ft-item:nth-child(even of .ft-item) { border-left: 1px solid var(--line); }
 
 /* Tabelle & Spieltag: etwas dichter, damit beides ohne Scrollen auf den Bildschirm passt */
-.twin .t.lt td { padding-top: 2px; padding-bottom: 2px; }
+.twin .t.lt td { padding-top: var(--tz, 2px); padding-bottom: var(--tz, 2px); } /* --tz: von UI.fitTwin, wenn sonst etwas nicht auf die Seite passt */
 .twin .md-card .game { padding-top: 1px; padding-bottom: 1px; }
 .twin .md-card .slot-head { padding-top: 1px; padding-bottom: 1px; }
 
@@ -1544,6 +1544,33 @@ select option, select optgroup, #top select option { background-color: var(--car
 .lg-pair-h a { color: inherit; text-decoration: none; }
 .lg-pair-h a:hover { text-decoration: underline; }
 @media (max-width: 1100px) { .lg-pair.side { grid-template-columns: minmax(0, 1fr); } }
+/* „Schon entschieden“ unter Tabelle und Spieltag */
+#main:has(> .dc-bar) { padding-bottom: 6px; }
+.dc-bar { display: flex; align-items: center; gap: 22px; margin-top: 8px; padding: 4px 14px; min-height: 40px; box-sizing: border-box; }
+.dc-bar h2 { flex: none; margin: 0; font-size: calc(14px * var(--fs)); }
+.dc-gs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px; min-width: 0; }
+.dc-g { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 13px; min-width: 0; }
+.dc-g.many { gap: 4px 6px; }
+.dc-l { display: flex; flex-direction: column; line-height: 1.2; }
+.dc-l b { font-size: calc(12px * var(--fs)); white-space: nowrap; }
+.dc-l b::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: calc(2px * var(--rk)); margin-right: 6px; vertical-align: -1px; background: var(--c); }
+.dc-l small { padding-left: 16px; } .dc-l small:empty { display: none; }
+.dc-bar small { font-size: calc(10.5px * var(--fs)); color: var(--mute); white-space: nowrap; }
+.dc-c { display: flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
+.dc-c span { display: flex; flex-direction: column; line-height: 1.2; }
+.dc-c b { font-size: calc(12.5px * var(--fs)); white-space: nowrap; }
+.dc-c:hover b { color: var(--x-blue); }
+/* Hin- und Rückrunde: daneben die Herbstmeister, so hoch wie die Tabellen */
+.twin.hr3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .72fr); }
+.hm { display: flex; flex-direction: column; min-height: 260px; }
+.hm-b { flex: 1 1 0; min-height: 0; position: relative; }
+.hm-b > div { position: absolute; inset: 0; overflow: auto; }
+.hm .note { margin: 0; }
+@media (max-width: 1500px) { .twin.hr3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .hm { grid-column: 1 / -1; } .hm-b { flex: none; } .hm-b > div { position: static; } }
+/* Archiv: Werdegänge */
+.wg .card-head .note { margin: 0; } .wg .card-head select { height: 30px; }
+.wg-t td.team { max-width: none; } .wg-t td.wg-now { width: 1%; } .wg-t .club, .hm .club { vertical-align: middle; }
+.wg-rest { margin: 0; padding: 7px 14px; border-top: 1px solid var(--line); }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

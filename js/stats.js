@@ -441,6 +441,77 @@
     });
   };
 
+  // Herbstmeister einer Liga: Erster nach der Hinrunde, neueste Saison zuerst. pl: sein Platz am Ende (laufende Saison: jetzt),
+  // done: Liga fertig gespielt, champ: der Meister
+  FR.autumn = function (lid) {
+    var one = function (s) {
+      var half = s.leagues[lid].days.length / 2;
+      if (!s.leagues[lid].days.slice(0, half).every(function (d) { return d.every(FR.played); })) return null;
+      var top = FR.table(s, lid, { to: half }), done = s.status === 'closed' || FR.leagueDone(s, lid), end = FR.table(s, lid);
+      return { y: s.year, name: s.name, id: top[0].id, pkt: top[0].pkt, lead: top[0].pkt - top[1].pkt, done: done, champ: end[0].id, second: top[1].id,
+        pl: end.filter(function (r) { return r.id === top[0].id; })[0].pl };
+    };
+    return memo('autumn:' + lid, function () {
+      return FR.state.seasons.filter(function (s) { return s.leagues[lid]; }).map(function (s) {
+        return s.status === 'closed' ? FR.perm('autumn:' + lid + ':' + s.year, function () { return one(s); }) : one(s);
+      }).filter(Boolean).reverse();
+    });
+  };
+
+  // ---------- Werdegänge (Archiv) ----------
+  // Aus den Wechseln aller abgeschlossenen Saisons. climbs/falls: je Verein sein größter Aufstieg und sein tiefster Absturz, also
+  // die Strecke mit den meisten Aufstiegen (Abstiegen) mehr als Abstiegen (Aufstiegen), bei gleich vielen die kürzeste. yoyo: Auf-
+  // und Abstiege zusammen. stays: ununterbrochene Zeiten in einer Liga. Ein Startplatz in der 4. Bundesliga ist kein Aufstieg.
+  function memberMap(s) {
+    var f = function () { var o = {}; FR.leaguesOf(s).forEach(function (l) { s.leagues[l.id].teams.forEach(function (id) { o[id] = l.id; }); }); return o; };
+    return s.status === 'closed' ? FR.perm('member:' + s.year, f) : f();
+  }
+  FR.careers = function () {
+    return memo('careers', function () {
+      var S = FR.state.seasons, M = S.map(memberMap), step = {}, out = { climbs: [], falls: [], yoyo: [], stays: [] };
+      for (var i = 0; i < S.length - 1; i++) FR.transitionPlan(S[i]).moves.forEach(function (m) {
+        if (m.type !== 'up' && m.type !== 'down') return;
+        (step[m.id] || (step[m.id] = {}))[i] = m.type === 'up' ? 1 : -1;
+      });
+      Object.keys(step).forEach(function (id) {
+        var st = step[id], at = Object.keys(st).map(Number).sort(function (a, b) { return a - b; });
+        var best = function (dir) {
+          var b = null;
+          at.forEach(function (a, x) {
+            var sum = 0;
+            if (st[a] !== dir) return;
+            for (var z = x; z < at.length; z++) {
+              sum += st[at[z]] * dir;
+              var y = at[z] + 1 - a;
+              if (!b || sum > b.n || (sum === b.n && y <= b.years)) b = { id: id, n: sum, years: y, a: a, z: at[z] + 1 };
+            }
+          });
+          return b && { id: id, n: b.n, years: b.years, from: { y: S[b.a].year, lid: M[b.a][id] || null }, to: { y: S[b.z].year, lid: M[b.z][id] || null } };
+        };
+        var u = best(1), d = best(-1), ups = at.filter(function (a) { return st[a] > 0; }).length;
+        if (u && u.n > 1) out.climbs.push(u);
+        if (d && d.n > 1) out.falls.push(d);
+        out.yoyo.push({ id: id, up: ups, down: at.length - ups, n: at.length });
+      });
+      // ununterbrochen in derselben Liga
+      var open = {}, close = function (id) { out.stays.push(open[id]); delete open[id]; };
+      S.forEach(function (s, k) {
+        Object.keys(open).forEach(function (id) { if (M[k][id] !== open[id].lid) close(id); });
+        Object.keys(M[k]).forEach(function (id) {
+          if (!open[id]) open[id] = { id: id, lid: M[k][id], n: 0, from: s.year, to: s.year };
+          open[id].n++; open[id].to = s.year;
+        });
+      });
+      Object.keys(open).forEach(function (id) { open[id].live = true; close(id); });
+      var lv = function (p) { return p.lid ? FR.L[p.lid].level : 9; }, name = function (a, b) { return FR.nameOf(a.id).localeCompare(FR.nameOf(b.id), 'de'); };
+      out.climbs.sort(function (a, b) { return b.n - a.n || a.years - b.years || lv(a.to) - lv(b.to) || b.to.y - a.to.y || name(a, b); });
+      out.falls.sort(function (a, b) { return b.n - a.n || a.years - b.years || lv(a.from) - lv(b.from) || b.to.y - a.to.y || name(a, b); });
+      out.yoyo.sort(function (a, b) { return b.n - a.n || Math.min(b.up, b.down) - Math.min(a.up, a.down) || b.up - a.up || name(a, b); });
+      out.stays.sort(function (a, b) { return b.n - a.n || !!b.live - !!a.live || a.from - b.from || name(a, b); });
+      return out;
+    });
+  };
+
   // Tabellenverlauf: Platz je Spieltag
   FR.positionHistory = function (season, lid) {
     var days = season.leagues[lid].days.length;
