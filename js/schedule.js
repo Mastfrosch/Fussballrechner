@@ -224,6 +224,27 @@
     });
   };
 
+  // Schon angesetzte Spieltage an eine geänderte Zahl von Konferenzspielen je Termin anpassen (Oberligen seit dem 31.12.2026:
+  // drei am Samstag, drei am Sonntag statt vier und zwei). Paarungen, Ergebnisse, Topspiele und Schlussspieltage bleiben.
+  // Verlegt wird zuerst, wer den anderen Termin noch nicht hatte
+  FR.evenKonf = function (season, lid) {
+    var pack = season.leagues[lid], ks = slotObjs(lid, pack.teams.length).filter(function (o) { return o.kind === 'konf'; }), n = {}, moved = 0;
+    if (ks.length !== 2) return 0;
+    var had = function (id) { return n[id] || 0; };
+    pack.days.forEach(function (day) {
+      var on = function (o) { return day.filter(function (m) { return m[6] === 'konf' && m[4] === o.wd && m[5] === o.time; }); };
+      var from = on(ks[0]), to = on(ks[1]);
+      while (from.length > ks[0].cap && to.length < ks[1].cap) {
+        var m = from.slice().sort(function (a, b) {
+          return (!had(b[0]) + !had(b[1])) - (!had(a[0]) + !had(a[1])) || had(a[0]) + had(a[1]) - had(b[0]) - had(b[1]); })[0];
+        m[4] = ks[1].wd; m[5] = ks[1].time; moved++;
+        from = on(ks[0]); to = on(ks[1]);
+      }
+      to.forEach(function (m) { n[m[0]] = had(m[0]) + 1; n[m[1]] = had(m[1]) + 1; });
+    });
+    return moved;
+  };
+
   // Gewichte der Ansetzung (Kosten werden minimiert)
   FR.TERMIN_W = { top: 9, reg: 5, noise: 0.05, opener: 8 };
 

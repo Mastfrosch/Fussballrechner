@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-31', t: '07:25', titel: 'Oberliga: drei Spiele samstags, drei sonntags', punkte: [
+      'Konferenz in den Oberligen: 3 Spiele am Samstag um 14:00 Uhr und 3 am Sonntag um 14:00 Uhr, dazu das Topspiel am Samstag um 17:00 Uhr',
+      'Schon terminierte Spieltage sind umgestellt, Paarungen und Ergebnisse bleiben gleich'
+    ] },
     { d: '2026-12-31', t: '07:13', titel: 'Regionalliga und Oberliga: Abstiegsplätze nach jetzigem Stand', punkte: [
       'Die gelben Plätze („gefährdet“) sind weg. Rot sind einfach so viele Plätze, wie es nach dem jetzigen Stand der Liga darüber sind, und es ändert sich mit jedem Ergebnis',
       'Ebenso in der Oberliga oben: Die Aufstiegsplätze stehen nach jetzigem Stand grün da, „Aufstieg möglich“ gibt es nicht mehr',

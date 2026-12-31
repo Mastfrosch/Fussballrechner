@@ -133,5 +133,19 @@ for (let r = 0; r < 3; r++) {
   const p = FR.transitionPlan(s), nx = FR.nextSeason(st); flow(s, p, nx); bad(keys(nx) !== NEWK, 'von 18 in die neue Form');
   play(nx); const q = FR.transitionPlan(nx), n2 = FR.nextSeason(st); flow(nx, q, n2);
 }
+// Oberligen bis zum 31.12.2026 mit vier Konferenzspielen am Samstag und zwei am Sonntag: schon Angesetztes wird beim Laden 3 und 3
+for (const bis of [0, 6, 9, 17, 26]) {
+  const neu = FR.SLOTS.OL; FR.SLOTS.OL = { slots: neu.slots.map(x => x.slice()), final: neu.final }; FR.SLOTS.OL.slots[0][3] = 4; FR.SLOTS.OL.slots[2][3] = 2;
+  const st = FR.newState(), s = FR.current(st);
+  FR.OLS.forEach(l => { FR.terminNext(s, l); for (let d = 1; d <= bis; d++) FR.simLeagues(s, l, d); });
+  const ohne = () => JSON.stringify(FR.leaguesOf(s).map(l => s.leagues[l.id].days.map(day => day.map(m => FR.L[l.id].level === 6 && m[6] === 'konf' ? m.slice(0, 4).concat(m[5], m[6]) : m)))), z = (day, k) => day.filter(m => m[4] + m[5] + m[6] === k).length;
+  const form = () => FR.OLS.map(l => s.leagues[l].days.map(d => d[0][6] === 'offen' || d[0][6] === 'gleich' ? d[0][6] : [z(d, 'Sa14:00konf'), z(d, 'Sa17:00top'), z(d, 'So14:00konf')].join('/'))).reduce((x, y) => x.concat(y), []);
+  const vor = ohne(), alt = form(); FR.SLOTS.OL = neu; bad(!alt.includes('4/1/2') || alt.includes('3/1/3'), 'Oberliga alt ' + alt);
+  FR.migrate(st); const nach = form();
+  bad(ohne() !== vor || nach.some((x, i) => x !== (alt[i] === '4/1/2' ? '3/1/3' : alt[i])), 'Oberliga-Termine bis ' + bis + ': ' + nach.slice(0, 26));
+  const stand = JSON.stringify(s.leagues); FR.migrate(st); bad(JSON.stringify(s.leagues) !== stand, 'Oberliga-Termine zweimal umgestellt');
+  play(s); bad(form().some(x => x !== '3/1/3' && x !== 'gleich'), 'Oberliga neu angesetzt');
+  FR.OLS.forEach(l => { const so = {}; s.leagues[l].days.forEach(d => d.forEach(m => { if (m[4] === 'So') { so[m[0]] = 1; so[m[1]] = 1; } })); bad(Object.keys(so).length !== 14, 'Verein nie sonntags in ' + l); });
+}
 bad([0, 1, 2, 3, 4].some(k => !seen[k]), 'nicht alle Verteilungen vorgekommen');
 console.log(fails.length ? 'FEHLER:\n' + fails.join('\n') : 'Wechsel zur 4. Bundesliga: alles richtig.');

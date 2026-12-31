@@ -98,6 +98,8 @@
         ss.items.forEach(function (it) { it.y = gy.indexOf(it.y); });
       }
     }
+    // Oberligen: drei Konferenzspiele am Samstag und drei am Sonntag, auch an schon angesetzten Spieltagen
+    st.seasons.forEach(function (x) { if (x.leagues.OLN) FR.OLS.forEach(function (l) { FR.evenKonf(x, l); }); });
     // DFL-Pokalfinale: immer auf neutralem Platz
     st.seasons.forEach(function (x) {
       var d = x.cups && x.cups.dfl;
