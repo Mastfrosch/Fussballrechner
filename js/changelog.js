@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-31', t: '06:49', titel: 'Jahr im Rechner', punkte: [
+      'Oben neben der Saison steht, das wievielte Jahr im Rechner sie ist, zum Beispiel „Jahr 9“. Wer in den Jahren zurückgeht, sieht das Jahr der gewählten Saison'
+    ] },
     { d: '2026-12-31', t: '03:44', titel: '4. Ligen als Vorgeschichte der 4. Bundesliga', punkte: [
       'Wer bei der 4. Bundesliga ist und in den Jahren zurückgeht, sieht dort beide 4. Ligen auf einer Seite: Tabellen und Spieltage nebeneinander, in allen Reitern',
       'Vor in die Jahre mit der 4. Bundesliga geht es ohne Umweg zurück zu ihr',

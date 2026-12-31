@@ -412,6 +412,8 @@
       '<button class="hist-btn" data-act="navFwd" title="Vor (Alt + →)"' + (canF ? '' : ' disabled') + '>›</button>' + '</span>' +
       '<nav class="mainnav">' + nav + '</nav>' +
       '<div class="top-tools">' + topButtons() + '<div class="season-nav">' + seasonBtn(-1) + '<select class="season-pick" data-act-change="season" aria-label="Saison ansehen">' + opts + '</select>' + seasonBtn(1) + '</div>' +
+      // das wievielte Jahr im Rechner die angezeigte Saison ist
+      '<span class="season-yr" title="' + esc(UI.viewSeason().name) + ' ist die ' + (FR.state.seasons.indexOf(UI.viewSeason()) + 1) + '. Saison im Rechner">Jahr ' + (FR.state.seasons.indexOf(UI.viewSeason()) + 1) + '</span>' +
       '<span class="save-dot" id="saveDot">gespeichert</span></div></div>' +
       (sub ? '<nav class="subnav">' + sub + '</nav>' : '');
   }
