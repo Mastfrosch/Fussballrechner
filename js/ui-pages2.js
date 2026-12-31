@@ -1002,7 +1002,7 @@
       '<li>Es bestimmt die Topspiele bei den Anstoßzeiten, die Töpfe im DFB-Pokal und wer in den Landespokalen mitspielt.</li>' +
       '<li>Aus der echten Geschichte zählen die Ligen seit 2000/01 und die Titel: alle Deutschen Meister seit 1903, die DDR-Meister, die DFB- und FDGB-Pokalsieger und die Landespokalsieger. Punkte für Europapokal, DFB-Pokal-Runden und Landespokal-Runden gibt es erst aus Saisons im Rechner.</li>' +
       '<li>Jede Saison im Rechner kommt dazu, sobald die nächste beginnt.</li>' +
-      (neu && FR.state.seasons.some(function (s) { return !s.leagues.BL4; }) ? '<li>Die Punkte hier gelten seit der 4. Bundesliga. Saisons davor und die echte Geschichte behalten die früheren Werte; du siehst sie, wenn du oben eine ältere Saison auswählst.</li>' : !neu ? '<li>Mit der ersten Saison der 4. Bundesliga kommen neue Punkte. Diese Saison und alle davor behalten die Werte hier.</li>' : '') + '</ul>', true);
+      (neu && FR.state.seasons.some(function (s) { return !s.leagues.BL4; }) ? '<li>Die Punkte hier gelten seit der 4. Bundesliga. Saisons davor und die echte Geschichte behalten die früheren Werte; du siehst sie, wenn du oben eine ältere Saison auswählst. Nur die Punkte im DFL-Pokal sind in allen Saisons gleich.</li>' : !neu ? '<li>Mit der ersten Saison der 4. Bundesliga kommen neue Punkte. Diese Saison und alle davor behalten die Werte hier. Nur die Punkte im DFL-Pokal sind in allen Saisons gleich.</li>' : '') + '</ul>', true);
     return '<div class="grid cols-2 ex-grid">' + c1 + c0 + c2 + c3 + cDfl + c3b + c3c + c4 + c5 + c6 + '</div>';
   }
 

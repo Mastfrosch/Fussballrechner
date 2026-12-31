@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-31', t: '22:26', titel: 'Ansehen: neue Punkte im DFL-Pokal', punkte: [
+      '1. Runde 20, 2. Runde 30, 3. Runde 40, Achtelfinale 70, Viertelfinale 90, Halbfinale 120, Finale 160, für den Sieg 35 dazu (zusammen 195)',
+      'Gilt sofort für alle Vereine und alle Saisons, auch die schon gespielten'
+    ] },
     { d: '2026-12-31', t: '22:22', titel: 'Schon entschieden, Herbstmeister, Werdegänge', punkte: [
       'Unter Tabelle und Spieltag steht „Schon entschieden“: wer rechnerisch sicher Meister ist, in der Champions League spielt, auf- oder absteigt, und seit welchem Spieltag. Alles passt weiter auf eine Seite',
       'Hin-/Rückrunde: rechts die Herbstmeister aller Saisons und auf welchem Platz sie am Ende standen',

@@ -119,6 +119,9 @@
   };
 
 
+  // DFL-Pokal: erreichte Runde (nicht aufaddiert), weniger als im DFB-Pokal; wer ein Freilos hat, beginnt in der 2. Runde. Gilt seit dem
+  // 31.12.2026 für alle Saisons gleich, auch für die davor. Vorrunde: nur in Saisons einer früheren Form
+  var DFL = { 'Vorrunde': 10, '1. Runde': 20, '2. Runde': 30, '3. Runde': 40, 'Achtelfinale': 70, 'Viertelfinale': 90, 'Halbfinale': 120, 'Finale': 160 }, DFL_SIEG = 35;
   // Ansehen = Vereinserfolg. Jede Saison bringt Punkte für den Ligaplatz, dazu Europapokal, Pokalrunden und Titel.
   // Ligaplatz nach Zonen: Mittelfeld von top (bester Platz) bis low (schlechtester), gleichmäßig dazwischen.
   // Aufstiegsplätze: 15 % über top, je Platz weiter oben + promo. Abstiegsplätze: 90 % von low, je Platz weiter unten − rel.
@@ -142,9 +145,7 @@
     // DFB-Pokal: erreichte Runde (nicht aufaddiert); der große Sprung ab dem Viertelfinale
     dfb: { '1. Runde': 40, '2. Runde': 55, 'Achtelfinale': 70, 'Viertelfinale': 120, 'Halbfinale': 150, 'Finale': 200 },
     dfbTitle: 50,
-    // DFL-Pokal: erreichte Runde (nicht aufaddiert), weniger als im DFB-Pokal; wer ein Freilos hat, beginnt in der 2. Runde
-    dfl: { 'Vorrunde': 10, '1. Runde': 20, '2. Runde': 30, '3. Runde': 45, 'Achtelfinale': 65, 'Viertelfinale': 80, 'Halbfinale': 100, 'Finale': 140 },
-    dflTitle: 25,
+    dfl: DFL, dflTitle: DFL_SIEG,
     // Landespokal: Halbfinale, Finale und Titel überall gleich. Darunter je überstandener Runde perRound, gezählt ab der
     // 1. Runde (eine Vorrunde früherer Saisons zählt nicht): Mit 33–64 Vereinen 2. Runde 2, Achtelfinale 4, Viertelfinale 6 (auch mit Freilos).
     land: { perRound: 2, 'Halbfinale': 12, 'Finale': 18 },
@@ -159,7 +160,7 @@
   // Werte für Saisons mit der 4. Bundesliga. Abstand vom Letzten einer Liga zum Meister der Liga darunter: Bundesliga zur 2. deutlich,
   // 2. zur 3. und 3. zur 4. klein, 4. Bundesliga zur Regionalliga und Regionalliga zur Oberliga wieder größer. Die Pokale gehen mit:
   // die späten Runden mit der Bundesliga, die Landespokale mit der Regionalliga; die ersten Runden bleiben.
-  // Ältere Saisons und die echte Historie behalten die Werte oben.
+  // Ältere Saisons und die echte Historie behalten die Werte oben (der DFL-Pokal ist überall gleich).
   FR.ANSEHEN_NEW = {
     levels: {
       1: { euro: 6, euroTop: 450, euroLow: 390, top: 366, low: 330, promo: 0, rel: 4 },
@@ -171,7 +172,7 @@
     },
     meister: 180, euro: { cl: 185, el: 140, ecl: 95 },
     dfb: { '1. Runde': 50, '2. Runde': 65, 'Achtelfinale': 85, 'Viertelfinale': 140, 'Halbfinale': 180, 'Finale': 240 }, dfbTitle: 60,
-    dfl: { '1. Runde': 25, '2. Runde': 40, '3. Runde': 55, 'Achtelfinale': 75, 'Viertelfinale': 95, 'Halbfinale': 120, 'Finale': 160 }, dflTitle: 20,
+    dfl: DFL, dflTitle: DFL_SIEG,
     land: { '1. Runde': 2, '2. Runde': 4, 'Achtelfinale': 8, 'Viertelfinale': 13, 'Halbfinale': 20, 'Finale': 28 }, landTitle: 17
   };
   FR.ansehenWerte = function (season) { return season && season.leagues.BL4 ? FR.ANSEHEN_NEW : FR.ANSEHEN; };
