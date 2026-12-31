@@ -1,4 +1,4 @@
-/* Fußballrechner – Was steht rechnerisch schon fest? Meister, Champions League, Aufstieg, DFL-Pokal und Abstieg je Liga, dazu seit
+/* Fußballrechner – Was steht rechnerisch schon fest? Meister, Europapokal (mit DFB-Pokal), Aufstieg, DFL-Pokal und Abstieg je Liga, dazu seit
    welchem Spieltag. Gerechnet wird exakt: ein Platz ist erst sicher, wenn es keine Möglichkeit mehr gibt, wie die offenen
    Spiele ausgehen könnten und er noch verloren geht. Dabei zählt, dass die Konkurrenten auch noch gegeneinander spielen.
    Punktgleichheit gilt als offen, solange noch jemand spielt (die Tordifferenz kann sich beliebig ändern). */
@@ -144,13 +144,35 @@
     });
   }
 
-  // Zonen einer Liga: dir top/bottom, n = Plätze, die sicher dazugehören; max = höchstens so viele; base = so viele sind es immer
+  // Wer den DFB-Pokal noch gewinnen kann; nach dem Endspiel nur der Sieger
+  function cupAlive(season) {
+    var c = season.cups && season.cups.dfb, out = {};
+    if (!c) return [];
+    c.teams.forEach(function (id) { out[id] = 1; });
+    c.rounds.forEach(function (r) { r.ties.forEach(function (t) { var w = FR.cupWinner(t); if (w) delete out[w === t.h ? t.a : t.h]; }); });
+    return Object.keys(out);
+  }
+  // Mindestens Europa League (n = 6) oder mindestens Conference League (n = 7), so wie es FR.euroSpots verteilt: unter den ersten n
+  // reicht immer, als Pokalsieger auch. Einen Platz dahinter reicht es, wenn der Pokalsieger selbst sicher so weit vorne steht und
+  // sein Platz deshalb nachrückt; solange der Pokal läuft, muss das für jeden gelten, der ihn noch gewinnen kann. Der Pokalsieger
+  // kann auch aus einer unteren Liga kommen
+  function euroSure(season, n) {
+    var st = lockAt(season, 'BL', last(season, 'BL')), alive = cupAlive(season), inBl = {};
+    season.leagues.BL.teams.forEach(function (id) { inBl[id] = 1; });
+    var help = alive.length && alive.every(function (w) { return inBl[w] && st.top(w, n + 1); });
+    var out = FR.table(season, 'BL').map(function (r) { return r.id; }).filter(function (id) {
+      return st.top(id, n) || (alive.length === 1 && alive[0] === id) || (st.top(id, n + 1) && (help || alive.every(function (w) { return w === id || (inBl[w] && st.top(w, n + 1)); }) && alive.length));
+    });
+    return alive.length === 1 && !inBl[alive[0]] ? out.concat(alive) : out;
+  }
+
+  // Zonen einer Liga: dir top/bottom (euro: siehe euroSure), n = Plätze, die sicher dazugehören; max = höchstens so viele; base = so viele sind es immer
   // (dafür lässt sich sagen, seit welchem Spieltag es feststeht)
   function zonesOf(season, lid) {
     var L = FR.L[lid], neu = !!season.leagues.BL4, umbau = !neu && !!season.umbau, out = [];
     var top = function (key, name, n, max, base) { out.push({ key: key, name: name, dir: 'top', n: n, max: max || n, base: base == null ? n : base }); };
     var bottom = function (key, name, n, max, base) { out.push({ key: key, name: name, dir: 'bottom', n: n, max: max || n, base: base == null ? n : base }); };
-    if (lid === 'BL') { top('champ', 'Meister', 1); top('cl', 'Champions League', 4); bottom('down', 'Abstieg', 3); return out; }
+    if (lid === 'BL') { top('champ', 'Meister', 1); top('cl', 'Champions League', 4); out.push({ key: 'el', name: 'Europa League', dir: 'euro', n: 7, max: 7, base: 6 }, { key: 'ecl', name: 'Conference League', dir: 'euro', n: 8, max: 8, base: 7 }); bottom('down', 'Abstieg', 3); return out; }
     if (L.level <= 3 || lid === 'BL4') {
       var cnt = {};
       FR.zonesOf(season, lid).forEach(function (z) { cnt[z[2]] = z[1] - z[0] + 1; });
@@ -186,21 +208,25 @@
   }
 
   // Was schon entschieden ist: [{key, name, ids: [{id, md}], n, max}] in der Reihenfolge der Tabelle. md: seit diesem Spieltag;
-  // null, wenn es auch an der Liga darüber lag. Wer schon in einer besseren Gruppe steht, fehlt in den nächsten.
+  // null, wenn es auch an der Liga darüber oder am DFB-Pokal lag (cup). Wer schon in einer besseren Gruppe steht, fehlt in den nächsten.
   FR.decided = function (season, lid) {
     return memo(season, 'dec:' + lid, function () {
-      var N = last(season, lid), size = season.leagues[lid].teams.length, seen = {}, had = 0;
+      var N = last(season, lid), size = season.leagues[lid].teams.length, seen = {}, had = 0, before = 0;
       return zonesOf(season, lid).map(function (z) {
-        var ids = z.n > 0 && z.n < size ? sureIds(season, lid, z.dir, z.n).filter(function (id) { return z.dir === 'bottom' || !seen[id]; }) : [];
-        var g = { key: z.key, name: z.name, n: z.dir === 'top' ? z.n - had : z.n, max: z.dir === 'top' ? z.max - had : z.max };
+        var down = z.dir === 'bottom', euro = z.dir === 'euro', all = !(z.n > 0 && z.n < size) ? [] : euro ? euroSure(season, z.base) : sureIds(season, lid, z.dir, z.n);
+        var ids = all.filter(function (id) { return down || !seen[id]; });
+        // loose: davor ist noch nicht alles vergeben, wer hier steht, kann also noch weiter nach oben kommen
+        var g = { key: z.key, name: z.name, n: down ? z.n : z.n - had, max: down ? z.max : z.max - had, loose: euro && had < before };
         g.ids = ids.map(function (id) {
-          var ok = function (md) { return lockAt(season, lid, md)[z.dir](id, z.base); };
+          var ok = function (md) { return lockAt(season, lid, md)[euro ? 'top' : z.dir](id, z.base); };
+          // cup: nur durch den DFB-Pokal, als Sieger oder weil der Platz des Siegers nachrückt
+          if (euro && (season.leagues.BL.teams.indexOf(id) < 0 || !ok(N))) return { id: id, md: null, cup: FR.cupChampion(season.cups.dfb) === id ? 'sieg' : 'nach' };
           if (!z.base || !ok(N)) return { id: id, md: null };
           var lo = 1, hi = N; // steht es einmal fest, bleibt es dabei: Halbierungssuche
           while (lo < hi) { var mid = (lo + hi) >> 1; if (ok(mid)) hi = mid; else lo = mid + 1; }
           return { id: id, md: lo };
         });
-        if (z.dir === 'top') { ids.forEach(function (id) { seen[id] = 1; }); had += ids.length; }
+        if (!down) { ids.forEach(function (id) { seen[id] = 1; }); had += ids.length; before = z.n; }
         return g;
       });
     });

@@ -1557,9 +1557,14 @@ select option, select optgroup, #top select option { background-color: var(--car
 .dc-l small { padding-left: 16px; } .dc-l small:empty { display: none; }
 .dc-bar small { font-size: calc(10.5px * var(--fs)); color: var(--mute); white-space: nowrap; }
 .dc-c { display: flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
-.dc-c span { display: flex; flex-direction: column; line-height: 1.2; }
+.dc-c > span { display: flex; flex-direction: column; line-height: 1.2; } .dc-c i { font-style: normal; }
 .dc-c b { font-size: calc(12.5px * var(--fs)); white-space: nowrap; }
 .dc-c:hover b { color: var(--x-blue); }
+.dc-kz { display: none; }
+.dc-bar.t1 { gap: 16px; } .dc-bar.t1 h2 { width: min-content; font-size: calc(12.5px * var(--fs)); line-height: 1.15; }
+.dc-bar.t1 .dc-gs { gap: 4px 18px; } .dc-bar.t1 .dc-g { gap: 4px 10px; } .dc-bar.t1 .dc-c { gap: 5px; } .dc-bar.t1 .dc-c b, .dc-bar.t1 .dc-l b { font-size: calc(11.5px * var(--fs)); } .dc-bar.t1 small { font-size: calc(10px * var(--fs)); }
+.dc-bar.t1 .dc-lg { display: none; } .dc-bar.t1 .dc-kz { display: inline; }
+.dc-bar.t2 .dc-g.eu .dc-c > span, .dc-bar.t3 .dc-c > span { display: none; }
 /* Hin- und Rückrunde: daneben die Herbstmeister, so hoch wie die Tabellen */
 .twin.hr3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .72fr); }
 .hm { display: flex; flex-direction: column; min-height: 260px; }
@@ -1571,6 +1576,22 @@ select option, select optgroup, #top select option { background-color: var(--car
 .wg .card-head .note { margin: 0; } .wg .card-head select { height: 30px; }
 .wg-t td.team { max-width: none; } .wg-t td.wg-now { width: 1%; } .wg-t .club, .hm .club { vertical-align: middle; }
 .wg-rest { margin: 0; padding: 7px 14px; border-top: 1px solid var(--line); }
+/* Pokalüberraschungen */
+.up-t td.pair { padding-top: 5px; padding-bottom: 5px; }
+/* Vereinsseite, Bilanz: Lieblingsgegner und Angstgegner */
+.rv-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.rv { padding: 10px 14px 12px; border-top: 3px solid var(--green); } .rv.bad { border-top-color: var(--red); } .rv[data-act] { cursor: pointer; } .rv[data-act]:hover b { color: var(--x-blue); }
+.rv h3 { margin: 0 0 8px; font-size: calc(12px * var(--fs)); color: var(--mute); } .rv .note { margin: 0; }
+.rv-c { display: flex; align-items: center; gap: 12px; } .rv-c > div { flex: 1; min-width: 0; } .rv-c b { display: block; font-size: calc(15px * var(--fs)); } .rv-c div > span:not(.wdl) { display: block; margin: 1px 0 6px; font-size: calc(12px * var(--fs)); color: var(--mute); }
+
+/* Bundesländer im Wandel */
+.lt-grid { display: grid; grid-template-columns: minmax(0, 1fr) 442px; gap: 16px; align-items: start; }
+@media (max-width: 1300px) { .lt-grid { grid-template-columns: minmax(0, 1fr); } }
+.vl-rep.lt-rest { stroke: var(--mute); stroke-width: 1.2; opacity: .28; }
+.chart .lt-end { font-size: calc(12.5px * var(--fs)); fill: var(--ink); } .chart .lt-end .b { font-weight: 800; }
+.lt-row { cursor: pointer; } .lt-row.on td { font-weight: 700; }
+.lt-c { display: inline-block; width: 12px; height: 12px; margin-right: 9px; border: 1px solid var(--line); border-radius: calc(3px * var(--rk)); vertical-align: -1px; box-sizing: border-box; } .lt-row.on .lt-c { border-color: transparent; }
+.lt-sp { display: block; margin: 0 auto; } .lt-sp polyline { fill: none; stroke-width: 2; stroke-linejoin: round; }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

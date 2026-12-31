@@ -199,24 +199,43 @@
     return UI.deciderBox(season, lid) + '<div class="twin fit">' + left + right + '</div>' + decidedBar(season, lid);
   };
   // „Schon entschieden“ unter Tabelle und Spieltag: was rechnerisch feststeht, mit dem Spieltag, seit dem es so ist
-  var DC = { champ: 'var(--z-champ)', cl: 'var(--z-cl)', up: 'var(--green)', start: 'var(--z-cl)', dfl: 'var(--z-cl)', rel: 'var(--amber)', down: 'var(--red)' };
+  var DC = { champ: 'var(--z-champ)', cl: 'var(--z-cl)', el: 'var(--z-el)', ecl: 'var(--z-ecl)', up: 'var(--green)', start: 'var(--z-cl)', dfl: 'var(--z-cl)', rel: 'var(--amber)', down: 'var(--red)' };
+  // für die enge Leiste noch kürzer: ohne Zahlen, und wo der Ort reicht, nur der Ort (das Wappen steht daneben, der ganze Name im Hinweis)
+  var ORT = /^(Borussia|Bayer|Erzgebirge|Hansa|Holstein|Alemannia|Arminia|Eintracht|Fortuna|Werder|Energie|Preußen|Waldhof|Rot-Weiss|Rot-Weiß|Kickers|Carl Zeiss|Dynamo|Wacker|Jahn|Viktoria|Wehen) (?=\S+$)/;
+  function tiny(n) { n = n.replace(/ \d{2,4}(?= |$)/g, ''); return n === 'Bayern München' ? 'Bayern' : n === 'Viktoria Köln' || n === 'Fortuna Köln' ? n : n.replace(ORT, ''); }
+  function nameBoth(id) { var n = FR.shortName(id), k = tiny(n); return k === n ? esc(n) : '<i class="dc-lg">' + esc(n) + '</i><i class="dc-kz">' + esc(k) + '</i>'; }
+  var DC_KURZ = { cl: 'CL', el: 'EL', ecl: 'ECL' };
   function decidedBar(season, lid) {
     var groups = FR.decided(season, lid).filter(function (g) { return g.max > 0; });
     var html = groups.map(function (g) {
-      var all = g.ids.length === g.max, many = g.max > 4;
+      var all = g.ids.length === g.max, many = !DC_KURZ[g.key] && g.max > 4;
       var total = g.n === g.max ? g.n : g.n + '–' + g.max;
       var clubs = g.ids.map(function (x) {
-        var tip = FR.nameOf(x.id) + ': ' + g.name + (x.md ? ', steht seit dem ' + x.md + '. Spieltag fest' : ', hing auch von der Liga darüber ab');
-        return '<a class="dc-c" href="#/verein/' + x.id + '" title="' + esc(tip) + '">' + UI.crest(x.id) + (many ? '' : '<span><b>' + esc(FR.shortName(x.id)) + '</b>' + (x.md ? '<small>' + x.md + '. Spieltag</small>' : '') + '</span>') + '</a>';
+        var tip = FR.nameOf(x.id) + ': ' + (g.loose ? 'mindestens ' : '') + g.name + (x.md ? ', steht seit dem ' + x.md + '. Spieltag fest' : x.cup === 'sieg' ? ' als DFB-Pokalsieger' : x.cup ? ', weil der DFB-Pokalsieger schon über die Liga dabei ist' : ', hing auch von der Liga darüber ab');
+        return '<a class="dc-c" href="#/verein/' + x.id + '" title="' + esc(tip) + '">' + UI.crest(x.id) + (many ? '' : '<span><b>' + nameBoth(x.id) + '</b>' + (x.md ? '<small>' + x.md + '. Spieltag</small>' : x.cup ? '<small>' + (x.cup === 'sieg' ? 'Pokalsieger' : 'durch DFB-Pokal') + '</small>' : '') + '</span>') + '</a>';
       }).join('');
-      return '<div class="dc-g' + (many ? ' many' : '') + '"><span class="dc-l"><b style="--c:' + DC[g.key] + '">' + esc(g.name) + '</b><small>' + (all ? '' : (g.ids.length ? g.ids.length + ' von ' + total : 'noch offen')) + '</small></span>' + clubs + '</div>';
+      return '<div class="dc-g' + (many ? ' many' : '') + (DC_KURZ[g.key] ? ' eu' : '') + '"><span class="dc-l"' + (DC_KURZ[g.key] ? ' title="' + esc(g.name) + '"' : '') + '><b style="--c:' + DC[g.key] + '">' + (DC_KURZ[g.key] ? '<span class="dc-lg">' + esc(g.name) + '</span><span class="dc-kz">' + DC_KURZ[g.key] + '</span>' : esc(g.name)) + '</b><small>' + (all && !g.loose ? '' : !g.ids.length ? 'noch offen' : g.loose ? 'mindestens' : g.ids.length + ' von ' + total) + '</small></span>' + clubs + '</div>';
     }).join('');
     return '<div class="card dc-bar"><h2>Schon entschieden</h2><div class="dc-gs">' + html + '</div></div>';
   }
   // Tabelle, Spieltag und „Schon entschieden“ sollen ohne Scrollen auf eine Seite passen: fehlt wenig, rücken die Zeilen der Tabelle
   // zusammen (erst der Abstand, dann die Wappen ein wenig kleiner). Fehlt viel, bleibt alles, wie es ist, und man scrollt
+  // „Schon entschieden“ in eine Zeile bringen: erst enger und mit Kürzeln, dann im Europapokal nur Wappen, dann überall nur Wappen.
+  // Passt es auch so nicht (schmales Fenster, frühere 4. Ligen nebeneinander), bricht die Leiste um
+  function fitBar(bar) {
+    var gs = bar.querySelector('.dc-gs'), steps = ['', 't1', 't1 t2', 't1 t2 t3'];
+    if (!gs || !gs.children.length) return;
+    for (var i = 0; i < steps.length; i++) {
+      bar.className = 'card dc-bar ' + steps[i];
+      var all = gs.querySelectorAll('.dc-l, .dc-c'), a = all[0].getBoundingClientRect(), z = all[all.length - 1].getBoundingClientRect();
+      if (z.top < a.bottom && z.right <= gs.parentNode.getBoundingClientRect().right) return;
+    }
+    bar.className = 'card dc-bar';
+  }
   UI.fitTwin = function () {
-    var box = document.querySelector && document.querySelector('#main > .twin.fit > .card');
+    if (!document.querySelectorAll) return;
+    Array.prototype.forEach.call(document.querySelectorAll('#main .dc-bar'), fitBar);
+    var box = document.querySelector('#main > .twin.fit > .card');
     if (!box || !box.style.setProperty) return;
     ['--tz', '--wk'].forEach(function (k) { box.style.removeProperty(k); });
     var td = box.querySelector('tbody td'), crest = box.querySelector('tbody .crest'), rows = box.querySelectorAll('tbody tr').length;

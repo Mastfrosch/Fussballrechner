@@ -100,6 +100,21 @@ FR.ALL_LEAGUES.forEach(l => { const A = FR.autumn(l.id); ok(A.length === had(l).
   A.forEach(x => { const s = st.seasons.find(q => q.year === x.y), half = s.leagues[l.id].days.length / 2, t = {}; raw.filter(m => m.k === l.id && m.y === x.y && m.md <= half).forEach(m => [[m.h, m.hg, m.ag], [m.a, m.ag, m.hg]].forEach(([id, a, b]) => { const r = t[id] = t[id] || [0, 0, 0]; r[0] += a > b ? 3 : a === b ? 1 : 0; r[1] += a - b; r[2] += a; }));
     const v = r => r[0] * 1e6 + (r[1] + 500) * 1e3 + r[2], top = Math.max(...Object.values(t).map(v)); ok(v(t[x.id]) === top && t[x.id][0] === x.pkt, 'Herbstmeister', l.id + x.y);
     const e = FR.table(s, l.id); ok(e[x.pl - 1].id === x.id && e[0].id === x.champ && x.done, 'Herbstmeister am Ende', l.id + x.y); }); });
+// Pokalüberraschungen aus den rohen Spielen: Liga und Ansehen neu bestimmt
+{ const lvl = (s, id) => { const l = FR.leaguesOf(s).find(x => s.leagues[x.id].teams.includes(id)); return l ? l.level : s.leagues.OLN ? 7 : 6; };
+  ['DFB', 'DFL', 'LP:Bayern', 'LP:Bremen', 'LP:Sachsen'].forEach(k => { const want = [], U = FR.upsets(k);
+    raw.filter(m => m.k === k).forEach(m => { const s = st.seasons.find(x => x.year === m.y), lo = m.w === m.h ? m.a : m.h, d = lvl(s, m.w) - lvl(s, lo); if (d < 1) return;
+      const A = FR.ansehenAt(m.y), q = Math.log10(((A[lo] || 0) + 100) / ((A[m.w] || 0) + 100)), v = Math.round((d + Math.min(2, Math.max(-1, q))) * 10) / 10; if (v >= 2) want.push([m.y, m.rd, m.w, lo, d, v].join()); });
+    ok(U.list.map(x => [x.m.y, x.m.rd, x.win, x.lose, x.d, x.v].join()).sort().join('|') === want.sort().join('|'), 'Pokalüberraschungen', k + ' ' + U.list.length + '/' + want.length);
+    ok(U.list.every((x, i, a) => !i || a[i - 1].v >= x.v), 'Überraschungen Reihenfolge', k); ok(U.clubs.reduce((n, c) => n + c.n, 0) === want.length && U.clubs.every(c => c.best.v === Math.max(...U.list.filter(x => x.win === c.id).map(x => x.v))), 'Meiste Überraschungen', k); }); }
+// Bundesländer im Wandel
+[1, 2, 3].forEach(mx => { const D = FR.landYears(mx); st.seasons.forEach(s => { const i = D.years.indexOf(s.year), c = {}; FR.leaguesOf(s).filter(l => l.level <= mx).forEach(l => s.leagues[l.id].teams.forEach(id => { const b = FR.team(id).bl; c[b] = (c[b] || 0) + 1; }));
+    ok(FR.STATES.every(b => D.by[b][i] === (c[b] || 0)) && FR.STATES.reduce((n, b) => n + D.by[b][i], 0) === 20 * mx, 'Vereine je Bundesland', s.name + mx); });
+  D.years.filter(y => y < st.seasons[0].year).forEach((y, i) => FR.STATES.forEach(b => ok(D.by[b][i] === FR.TEAM_LIST.filter(t => t.bl === b && (FR_HIST.rows[t.id] || []).some(r => r[0] === y && r[1] <= mx)).length, 'Vereine je Bundesland real', b + y))); });
+// Lieblingsgegner und Angstgegner: kein anderer Gegner ist besser oder schlechter
+ids.forEach(id => { const R = FR.bestWorst(id), by = {}; (byId[id] || []).forEach(m => { const o = m.h === id ? m.a : m.h, x = by[o] = by[o] || [0, 0, 0]; x[0]++; x[1] += m.w === id ? 1 : m.w ? -1 : 0; x[2] += m.h === id ? m.hg - m.ag : m.ag - m.hg; });
+  const L = Object.keys(by).filter(o => by[o][0] >= 3), up = Math.max(0, ...L.map(o => by[o][1])), dn = Math.min(0, ...L.map(o => by[o][1])), val = o => by[o.id][1];
+  ok(up ? R.best && val(R.best) === up && by[R.best.id][2] === Math.max(...L.filter(o => by[o][1] === up).map(o => by[o][2])) : !R.best, 'Lieblingsgegner', id); ok(dn ? R.worst && val(R.worst) === dn && by[R.worst.id][2] === Math.min(...L.filter(o => by[o][1] === dn).map(o => by[o][2])) : !R.worst, 'Angstgegner', id); });
 console.log(checks + ' Prüfungen,', Object.keys(fails).length, 'Fehlerarten');
 Object.keys(fails).forEach(k => console.log(' ', k, fails[k].length + '×', fails[k].slice(0, 3).join(' ; ')));
 process.exit(Object.keys(fails).length ? 1 : 0);

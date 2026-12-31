@@ -396,7 +396,7 @@
           return '<a href="#/pokal/' + encodeURIComponent(st) + ct(st) + '" class="' + (route[1] === st ? 'on' : '') + '">' + esc(st) + '</a>';
         }).join('');
     }
-    if (route[0] === 'laender') sub = '<a href="#/laender" class="' + (route[1] ? '' : 'on') + '">Vergleich</a><span class="sep"></span>' + FR.STATES.map(function (st) { return '<a href="#/laender/' + encodeURIComponent(st) + '" class="' + (route[1] === st ? 'on' : '') + '">' + esc(st) + '</a>'; }).join('');
+    if (route[0] === 'laender') sub = '<a href="#/laender" class="' + (route[1] ? '' : 'on') + '">Vergleich</a><a href="#/laender/wandel" class="' + (route[1] === 'wandel' ? 'on' : '') + '">Im Wandel</a><span class="sep"></span>' + FR.STATES.map(function (st) { return '<a href="#/laender/' + encodeURIComponent(st) + '" class="' + (route[1] === st ? 'on' : '') + '">' + esc(st) + '</a>'; }).join('');
     var canB = UI.nav.pos > 0, canF = UI.nav.pos < UI.nav.list.length - 1;
     return '<div class="top-row"><a class="brand" href="#/menu" title="Hauptmenü"><span class="brand-mark"></span></a>' +
       '<span class="hist-nav"><button class="hist-btn" data-act="navBack" title="Zurück (Alt + ←)"' + (canB ? '' : ' disabled') + '>‹</button>' +

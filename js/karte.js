@@ -202,6 +202,7 @@
 
   UI.pages.laender = function (route) {
     var season = UI.viewSeason(), st = FR.STATES.indexOf(route[1]) >= 0 ? route[1] : '';
+    if (route[1] === 'wandel') return '<div class="page-head"><h1>Bundesländer im Wandel</h1><span class="sub">Vereine in den oberen Ligen</span></div>' + UI.landTrend();
     return st ? landPage(season, st) : overview(season);
   };
   function overview(season) {

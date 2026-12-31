@@ -235,6 +235,74 @@
       '<div class="vl-legend">' + (o && o.ahead ? '<span class="vk live">Stand jetzt, ändert sich noch</span>' : '') + '<span class="note">Die Ligahistorie beginnt 2000/01, deshalb steigen am Anfang fast alle Kurven.</span></div></div></div>';
   };
 
+  // ---------- Bundesländer im Wandel ----------
+  // Bis zu sechs Länder farbig, die übrigen grau; rechts alle Länder mit damals, heute und Veränderung, ein Klick hebt ein Land hervor.
+  // Zu Beginn: die drei größten, dazu die stärksten Gewinner und Verlierer im Rechner. Jedes Land behält seine Farbe, bis man es abwählt
+  var LAND_COL = ['#257de0', '#f47230', '#00b894', '#ee7fac', '#6a4ce2', '#f2a600'], LAND_BIS = [[1, 'Bundesliga'], [2, 'bis 2. Bundesliga'], [3, 'bis 3. Bundesliga']];
+  function landPicks(D) {
+    if (Array.isArray(UI.opts.landLines)) return UI.opts.landLines;
+    var n = D.years.length - 1, k = D.years.indexOf(D.first), now = function (s) { return D.by[s][n]; }, ch = function (s) { return now(s) - D.by[s][k]; }, out = [];
+    var add = function (list, m) { list.forEach(function (s) { if (m > 0 && out.indexOf(s) < 0) { out.push(s); m--; } }); };
+    var L = FR.STATES.slice().sort(function (a, b) { return now(b) - now(a) || a.localeCompare(b, 'de'); });
+    add(L, 3);
+    add(L.filter(function (s) { return ch(s) > 0; }).sort(function (a, b) { return ch(b) - ch(a); }), 1);
+    add(L.filter(function (s) { return ch(s) < 0; }).sort(function (a, b) { return ch(a) - ch(b); }), 2);
+    return out;
+  }
+  UI.landTrend = function () {
+    var max = +UI.opts.landBis || 3, D = FR.landYears(max), pick = landPicks(D), years = D.years, n = years.length, k0 = years.indexOf(D.first);
+    var W = Math.max(520, width() - 470), H = Math.max(360, Math.min(640, height() - 20)), pl = 34, pr = 150, top = 26, foot = 28, cw = (W - pl - pr) / n;
+    var hi = Math.max.apply(null, FR.STATES.map(function (s) { return Math.max.apply(null, D.by[s]); }).concat([4])), step = hi > 12 ? 5 : hi > 6 ? 2 : 1, tops = Math.ceil(hi / step) * step;
+    var x = function (i) { return pl + (i + 0.5) * cw; }, yy = function (v) { return top + (H - top - foot) * (1 - v / tops); };
+    var col = function (i) { return FR.farben.line(LAND_COL[i]); }, slot = {};
+    pick.forEach(function (s, i) { if (s) slot[s] = i; });
+    var svg = eras(years, x, cw, W - pr, H - foot);
+    for (var g = 0; g <= tops; g += step) svg += '<line class="vl-grid' + (g ? '' : ' base') + '" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy(g) + '" y2="' + yy(g) + '"/><text x="' + (pl - 8) + '" y="' + (yy(g) + 4) + '" text-anchor="end">' + g + '</text>';
+    // gleiche Werte liegen nicht genau aufeinander: jede farbige Linie um einen Hauch versetzt
+    var pts = function (s, off) { return D.by[s].map(function (v, i) { return x(i).toFixed(1) + ',' + (yy(v) + off).toFixed(1); }).join(' '); };
+    var rest = FR.STATES.filter(function (s) { return slot[s] == null; }), on = pick.filter(Boolean), ends = [];
+    svg += rest.map(function (s) { return '<polyline class="vl-rep lt-rest" points="' + pts(s, 0) + '"/>'; }).join('');
+    on.forEach(function (s, i) {
+      var off = (i - (on.length - 1) / 2) * 1.4, c = col(slot[s]), v = D.by[s][n - 1];
+      svg += '<polyline class="vl-rep" points="' + pts(s, off) + '" stroke="' + c + '"/><circle cx="' + x(n - 1).toFixed(1) + '" cy="' + (yy(v) + off).toFixed(1) + '" r="4.5" fill="' + c + '"/>';
+      ends.push({ y: yy(v) + off, s: s, v: v, c: c });
+    });
+    // Namen rechts, mit Abstand zueinander
+    ends.sort(function (a, b) { return a.y - b.y; });
+    ends.forEach(function (e, i) { e.t = i ? Math.max(e.y, ends[i - 1].t + 16) : e.y; });
+    for (var q = ends.length - 1, lim = H - foot; q >= 0; q--) { ends[q].t = Math.min(ends[q].t, lim); lim = ends[q].t - 16; }
+    ends.forEach(function (e) { svg += '<path d="M' + (x(n - 1) + 6).toFixed(1) + ' ' + e.y.toFixed(1) + 'L' + (W - pr + 10) + ' ' + e.t.toFixed(1) + '" stroke="' + e.c + '" fill="none" opacity=".6"/><text class="lt-end" x="' + (W - pr + 14) + '" y="' + (e.t + 4).toFixed(1) + '"><tspan class="b">' + e.v + '</tspan> ' + esc(shortLand(e.s)) + '</text>'; });
+    svg += yearAxis(years, x, cw, H - 8);
+    var order = FR.STATES.slice().sort(function (a, b) { return D.by[b][n - 1] - D.by[a][n - 1] || D.by[b][k0] - D.by[a][k0] || a.localeCompare(b, 'de'); });
+    store.laender = { W: W, xs: years.map(function (y, i) { return x(i); }), tip: function (i) {
+      return { t: FR.seasonName(years[i]) + (years[i] < D.first ? ' · real' : ''), rows: on.slice().sort(function (a, b) { return D.by[b][i] - D.by[a][i]; }).map(function (s) { var d = i ? D.by[s][i] - D.by[s][i - 1] : 0; return { c: col(slot[s]), b: String(D.by[s][i]), n: s, t: d ? FR.signed(d) + ' zur Vorsaison' : 'wie davor' }; }) };
+    }, go: function (i) { return years[i] >= D.first ? { y: years[i], to: '#/laender' } : null; } };
+    var ch = function (d) { return '<span class="' + (d > 0 ? 'trend-up' : d < 0 ? 'trend-down' : 'muted') + '">' + (d ? FR.signed(d) : '±0') + '</span>'; };
+    var spark = function (s) {
+      var a = D.by[s].slice(k0), m = Math.max.apply(null, a.concat([1])), lo = Math.min.apply(null, a), r = Math.max(2, m - lo), w = 74, h = 20;
+      return '<svg class="lt-sp" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" aria-hidden="true"><polyline points="' + a.map(function (v, i) { return (3 + (a.length > 1 ? i / (a.length - 1) : 1) * (w - 6)).toFixed(1) + ',' + (h - 3 - (v - lo) / r * (h - 6)).toFixed(1); }).join(' ') + '" stroke="' + (slot[s] != null ? col(slot[s]) : 'var(--mute)') + '"/></svg>';
+    };
+    var rows = order.map(function (s) {
+      var on1 = slot[s] != null;
+      return '<tr class="lt-row' + (on1 ? ' on' : '') + '" data-act="landLine" data-st="' + esc(s) + '" title="' + (on1 ? 'Nicht mehr hervorheben' : 'Im Diagramm hervorheben') + '"><td class="l"><i class="lt-c"' + (on1 ? ' style="background:' + col(slot[s]) + '"' : '') + '></i>' + esc(s) + '</td><td>' + D.by[s][k0] + '</td><td><b>' + D.by[s][n - 1] + '</b></td><td>' + ch(D.by[s][n - 1] - D.by[s][k0]) + '</td><td>' + spark(s) + '</td></tr>';
+    }).join('');
+    var sum = function (i) { return FR.STATES.reduce(function (a, s) { return a + D.by[s][i]; }, 0); };
+    return '<div class="lt-grid"><div class="card vl-card"><div class="card-head"><h2>Vereine je Bundesland</h2><span class="note">jede Saison seit 2000/01</span><span class="grow"></span>' +
+      '<div class="seg">' + LAND_BIS.map(function (b) { return '<button class="' + (b[0] === max ? 'on' : '') + '" data-act="landBis" data-v="' + b[0] + '">' + b[1] + '</button>'; }).join('') + '</div></div><div class="card-body">' +
+      frame('laender', W, H, 520, svg, 'Vereine je Bundesland und Saison. Die Werte im Rechner stehen auch in der Tabelle daneben.') +
+      '<div class="vl-legend"><span class="note">Farbig bis zu sechs Länder, grau alle anderen. In echt sind die Ligen anders groß' + (max === 3 ? ' (bis 2008 zwei Regionalligen als 3. Ebene)' : '') + ', zweite Mannschaften und RB Leipzig zählen nicht mit.</span></div></div></div>' +
+      '<div class="card"><div class="card-body flush"><table class="t lt-t"><thead><tr><th class="l">Bundesland</th><th title="Erste Saison im Rechner">' + short(D.first) + '</th><th>' + short(years[n - 1]) + '</th><th title="Veränderung im Rechner">+/−</th><th>Im Rechner</th></tr></thead><tbody>' + rows + '</tbody><tfoot><tr><td class="l">Gesamt</td><td>' + sum(k0) + '</td><td>' + sum(n - 1) + '</td><td></td><td></td></tr></tfoot></table></div></div></div>';
+  };
+  function shortLand(s) { return { 'Nordrhein-Westfalen': 'NRW', 'Baden-Württemberg': 'Baden-Württ.', 'Mecklenburg-Vorpommern': 'Meckl.-Vorp.', 'Rheinland-Pfalz': 'Rheinl.-Pfalz' }[s] || s; }
+  UI.actions.landBis = function (b) { UI.opts.landBis = +b.getAttribute('data-v'); UI.renderKeep(); };
+  UI.actions.landLine = function (b) {
+    var st = b.getAttribute('data-st'), l = landPicks(FR.landYears(+UI.opts.landBis || 3)).slice(), at = l.indexOf(st);
+    while (l.length < LAND_COL.length) l.push(null);
+    if (at >= 0) l[at] = null; else if (l.indexOf(null) >= 0) l[l.indexOf(null)] = st; else { UI.toast('Höchstens sechs Länder farbig: erst eins abwählen'); return; }
+    UI.opts.landLines = l;
+    UI.renderKeep();
+  };
+
   // ---------- Kästchen zur Saison ----------
   function show(box, i) {
     var s = store[box.getAttribute('data-vlf')], tip = box.querySelector('.vlf-tip'), svg = box.querySelector('svg'), cross = box.querySelector('.vl-cross');

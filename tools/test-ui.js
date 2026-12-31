@@ -171,7 +171,10 @@ allPages('Saison 3 fertig');
   { const h = check(['liga', 'L4SW', 'tabelle']); want(/<h1>4\. Liga Südwest/.test(h) && !/lg-pair/.test(h), 'einzelne 4. Liga'); }
   // „Schon entschieden“, Herbstmeister, Werdegänge
   { const d = check(['liga', 'L4NO', 'tabelle']) || '', b = check(['liga', 'BL', 'tabelle']) || '', h = check(['liga', 'BL', 'hinrueck']) || '';
-    want((d.match(/class="dc-c"/g) || []).length >= 3 && !/noch offen/.test(d) && /Meister/.test(d), 'Schon entschieden 4. Liga'); want((b.match(/class="dc-c"/g) || []).length === 7, 'Schon entschieden Bundesliga');
+    want((d.match(/class="dc-c"/g) || []).length >= 3 && !/noch offen/.test(d) && /Meister/.test(d), 'Schon entschieden 4. Liga'); want((b.match(/class="dc-c"/g) || []).length === 11 && /Europa League/.test(b) && /Conference League/.test(b), 'Schon entschieden Bundesliga');
+    ['dfb', 'dfl', 'Bayern'].forEach(k => { const p = check(['pokal', k, 'rekorde']) || ''; want(/Größte Überraschungen/.test(p) && /Meiste Überraschungen/.test(p) && (k === 'Bayern' || /· Ansehen /.test(p)), 'Überraschungen ' + k); });
+    [1, 2, 3].forEach(n => { UI.opts.landBis = n; const w = check(['laender', 'wandel']) || ''; want((w.match(/class="lt-row/g) || []).length === 16 && (w.match(/class="vl-rep/g) || []).length === 16 && new RegExp('<td>' + 20 * n + '</td><td>' + 20 * n + '</td>').test(w), 'Bundesländer im Wandel ' + n); }); UI.opts.landBis = 0;
+    want(/Lieblingsgegner/.test(check(['verein', st.seasons[0].leagues.BL.teams[4], 'bilanz']) || ''), 'Lieblingsgegner');
     want(/Herbstmeister/.test(h) && (h.match(/class="plc z-/g) || []).length >= 2, 'Herbstmeister');
     ['BL', 'L4NO', 'OLN', 'RGS'].forEach(l => { UI.opts.stayLid = l; const w = check(['archiv', 'werdegang']) || ''; want(/Größte Aufstiege/.test(w) && /Am längsten dabei/.test(w) && (w.match(/<tr>/g) || []).length > 20, 'Werdegänge ' + l); }); UI.opts.stayLid = ''; }
   UI.opts.repFilter = 'BL4'; want(((check(['ansehen']) || '').match(/class="pos rkpos"/g) || []).length === 36, 'Ansehen beider 4. Ligen'); UI.opts.repFilter = '';

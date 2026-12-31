@@ -441,6 +441,64 @@
     });
   };
 
+  // Pokalüberraschungen: Der Sieger spielt mindestens eine Liga tiefer. Wert = Ligen Unterschied + Zuschlag fürs Ansehen zu Beginn der
+  // Saison: +1, wenn der Verlierer zehnmal so viel hat, +2 (höchstens) beim Hundertfachen; hat der Sieger mehr, wird es bis zu 1 weniger.
+  // Als Überraschung zählt es ab einem Wert von 2. scope wie bei FR.records
+  FR.UPSET = { min: 2, up: 2, down: -1, base: 100 };
+  FR.upsetValue = function (leagues, repWin, repLose) {
+    var U = FR.UPSET, b = Math.log((repLose + U.base) / (repWin + U.base)) / Math.LN10;
+    return Math.round((leagues + Math.max(U.down, Math.min(U.up, b))) * 10) / 10;
+  };
+  FR.upsets = function (scope) {
+    var one = function (s) {
+      var M = memberMap(s), A = FR.ansehenAt(s.year), lv = function (id) { return M[id] ? FR.L[M[id]].level : FR.amLevel(s); };
+      return sortedSeason(s).filter(function (m) { return m.w && (m.c === 'DFB' || m.c === 'DFL' || m.c === 'LP'); }).map(function (m) {
+        var was = function (id) { return m.raw && m.raw[id] || id; }, lose = m.w === m.h ? m.a : m.h, d = lv(was(m.w)) - lv(was(lose));
+        if (d < 1) return null;
+        var rw = A[m.w] || 0, rl = A[lose] || 0, v = FR.upsetValue(d, rw, rl);
+        return v < FR.UPSET.min ? null : { m: m, win: m.w, lose: lose, d: d, v: v, rw: rw, rl: rl, lw: M[was(m.w)] || null, ll: M[was(lose)] || null };
+      }).filter(Boolean);
+    };
+    var all = memo('upsets', function () {
+      return [].concat.apply([], FR.state.seasons.map(function (s) { return s.status === 'closed' ? FR.perm('upsets:' + s.year, function () { return one(s); }) : one(s); }));
+    });
+    return memo('upsets:' + scope, function () {
+      var late = { 'Finale': 20, 'Halbfinale': 19, 'Viertelfinale': 18, 'Achtelfinale': 17 }, rank = function (m) { return late[m.rd] || parseInt(m.rd, 10) || 0; };
+      var list = all.filter(function (x) { return scope === 'DFB' || scope === 'DFL' ? x.m.c === scope : x.m.c === 'LP' && x.m.ck === scope.slice(3); });
+      var diff = function (x) { return Math.abs(x.m.hg - x.m.ag); };
+      list = list.slice().sort(function (a, b) { return b.v - a.v || rank(b.m) - rank(a.m) || diff(b) - diff(a) || b.m.y - a.m.y || FR.nameOf(a.win).localeCompare(FR.nameOf(b.win), 'de'); });
+      var by = {};
+      list.forEach(function (x) { var c = by[x.win] || (by[x.win] = { id: x.win, n: 0, best: x }); c.n++; });
+      return { list: list, clubs: Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n - a.n || b.best.v - a.best.v || FR.nameOf(a.id).localeCompare(FR.nameOf(b.id), 'de'); }) };
+    });
+  };
+  // Bundesländer im Wandel: wie viele Vereine je Land und Jahr in den Ligen bis zur Höhe max spielen. Vor dem Rechner die echten Ligen
+  // seit 2000/01 (ohne zweite Mannschaften und Vereine, die es im Rechner nicht gibt). {years, first, by: {Land: [Zahl je Jahr]}}
+  FR.landYears = function (max) {
+    return memo('landyears:' + max, function () {
+      var S = FR.state.seasons, first = S[0].year, years = [], by = {}, y;
+      for (y = 2000; y <= S[S.length - 1].year; y++) years.push(y);
+      FR.STATES.forEach(function (st) { by[st] = years.map(function () { return 0; }); });
+      FR.TEAM_LIST.forEach(function (t) {
+        var a = by[t.bl];
+        if (a) FR.realHistory(t.id).forEach(function (r) { if (r.year >= 2000 && r.year < first && r.level <= max) a[r.year - 2000]++; });
+      });
+      S.forEach(function (s) {
+        FR.leaguesOf(s).forEach(function (l) { if (l.level <= max) s.leagues[l.id].teams.forEach(function (id) { var a = by[FR.team(id).bl]; if (a) a[s.year - 2000]++; }); });
+      });
+      return { years: years, first: first, by: by };
+    });
+  };
+  // Lieblingsgegner und Angstgegner: die meisten Siege mehr als Niederlagen (oder umgekehrt), bei gleich vielen die Tordifferenz;
+  // ab drei Spielen gegeneinander
+  FR.bestWorst = function (id) {
+    var l = FR.opponents(id).filter(function (o) { return o.sp >= 3; });
+    var pick = function (dir) {
+      return l.filter(function (o) { return (o.s - o.n) * dir > 0; }).sort(function (a, b) { return dir * (b.s - b.n - a.s + a.n) || dir * (b.tg - b.gt - a.tg + a.gt) || b.sp - a.sp; })[0] || null;
+    };
+    return { best: pick(1), worst: pick(-1) };
+  };
+
   // Herbstmeister einer Liga: Erster nach der Hinrunde, neueste Saison zuerst. pl: sein Platz am Ende (laufende Saison: jetzt),
   // done: Liga fertig gespielt, champ: der Meister
   FR.autumn = function (lid) {
