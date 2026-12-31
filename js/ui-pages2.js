@@ -138,8 +138,7 @@
     var lvl = function (n) { return ' <span class="lvl">(' + n + ')</span>'; };
     // Platz farbig wie in der Tabelle: Meister golden, Champions League blau, Europa League orange, Conference League
     // dunkelgrün, Aufstieg grün, Relegation orange, Abstieg rot; in abgeschlossenen Saisons nach dem tatsächlichen Wechsel
-    var ZL = { up: 'Aufstieg', upq: 'Aufstieg möglich', cl: 'Champions League', el: 'Europa League', ecl: 'Conference League', rel: 'Relegation', dfl: 'DFL-Pokal', start: 'Startplatz in der 4. Bundesliga', down: 'Abstieg', champ: 'Deutscher Meister' };
-    if (season.leagues.BL4 || season.umbau) ZL.rel = 'gefährdet';
+    var ZL = { up: 'Aufstieg', cl: 'Champions League', el: 'Europa League', ecl: 'Conference League', rel: 'Relegation', dfl: 'DFL-Pokal', start: 'Startplatz in der 4. Bundesliga', down: 'Abstieg', champ: 'Deutscher Meister' };
     var used = {};
     var place = function (pl, z, tip, n) {
       if (z) used[z] = 1;
@@ -168,7 +167,7 @@
         '<td colspan="7"></td></tr>';
     }).join('');
     var head = '<tr><th class="l">Saison</th><th class="l">Liga (Ligahöhe)</th><th>Platz</th><th>Sp</th><th class="tgt">S-U-N</th><th class="tgt" title="Tore und Gegentore">T/GT</th><th>Pkt</th><th class="l">DFB-Pokal</th><th class="l">DFL-Pokal</th><th class="l">Landespokal</th></tr>';
-    var LEG = [['champ', 'var(--z-champ)', 'Deutscher Meister'], ['cl', 'var(--z-cl)', 'Champions League'], ['el', 'var(--z-el)', 'Europa League'], ['ecl', 'var(--z-ecl)', 'Conference League'], ['start', 'var(--z-cl)', ZL.start], ['up', 'var(--green)', 'Aufstieg'], ['upq', 'var(--z-upq)', ZL.upq], ['dfl', 'var(--z-cl)', 'DFL-Pokal'], ['rel', 'var(--amber)', ZL.rel], ['down', 'var(--red)', 'Abstieg']];
+    var LEG = [['champ', 'var(--z-champ)', 'Deutscher Meister'], ['cl', 'var(--z-cl)', 'Champions League'], ['el', 'var(--z-el)', 'Europa League'], ['ecl', 'var(--z-ecl)', 'Conference League'], ['start', 'var(--z-cl)', ZL.start], ['up', 'var(--green)', 'Aufstieg'], ['dfl', 'var(--z-cl)', 'DFL-Pokal'], ['rel', 'var(--amber)', ZL.rel], ['down', 'var(--red)', 'Abstieg']];
     var legend = LEG.filter(function (x) { return used[x[0]]; });
     var table = '<table class="t hist"><thead>' + head + '</thead><tbody>' +
       '<tr class="sec"><td colspan="10">Im Rechner' + (FR.isGone(id) ? ': aufgelöst' + (rows.length ? ' seit ' + FR.seasonName(FR.goneYear(id)) : ', hat hier nie gespielt') : '') + '</td></tr>' + body +

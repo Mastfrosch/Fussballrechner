@@ -143,9 +143,14 @@ if (!/Die neue 4\. Bundesliga/.test(UI.pages.abschluss()) || !/startet die 4\. B
 FR.nextSeason(st);
 { // laufende Saison mit Oberligen: Farben und Zeile, solange offen ist, wer von oben kommt
   const s = FR.current(st); FR.leaguesOf(s).forEach(l => { for (let md = 1; md <= 10; md++) FR.simLeagues(s, l.id, md); });
-  const o = check(['liga', 'OLW']) || '', g = UI.pages.liga(['liga', 'RGW']), n = (h, z) => (h.match(new RegExp('class="z-' + z + '[ "]', 'g')) || []).length;
-  if ([n(o, 'up'), n(o, 'upq'), n(o, 'rel'), n(o, 'down')].join() !== '1,2,2,2' || !/Aufstieg möglich/.test(o)) fails.push('Farben Oberliga offen ' + [n(o, 'up'), n(o, 'upq'), n(o, 'rel'), n(o, 'down')]);
-  if ([n(g, 'up'), n(g, 'dfl'), n(g, 'rel'), n(g, 'down')].join() !== '1,3,2,2') fails.push('Farben Regionalliga offen ' + [n(g, 'up'), n(g, 'dfl'), n(g, 'rel'), n(g, 'down')]);
+  // Plätze in Regionalliga und Oberliga immer nach dem jetzigen Stand der 4. Bundesliga, kein „gefährdet“
+  const T = l => FR.table(s, l).map(r => r.id), ab = T('BL4').slice(-4), n = (h, z) => (h.match(new RegExp('class="z-' + z + '[ "]', 'g')) || []).length;
+  FR.RGS.forEach(rg => {
+    const k = ab.filter(id => FR.rgOfTeam(id) === rg).length, g = check(['liga', rg]) || '', o = check(['liga', FR.olOf(rg)]) || '', d = Math.max(2, k), u = Math.max(1, 3 - k);
+    if ([n(g, 'up'), n(g, 'dfl'), n(g, 'down')].join() !== [1, 3, d].join()) fails.push('Farben ' + rg + ' bei ' + k + ' von oben: ' + [n(g, 'up'), n(g, 'dfl'), n(g, 'down')]);
+    if ([n(o, 'up'), n(o, 'down')].join() !== [u, d].join()) fails.push('Farben ' + FR.olOf(rg) + ' bei ' + k + ' von oben: ' + [n(o, 'up'), n(o, 'down')]);
+    if (/gefährdet|möglich|z-rel|z-upq/.test(g + o)) fails.push('gefährdet noch da: ' + rg);
+  });
 }
 FR.simSeason(FR.current(st));
 allPages('Saison 3 fertig');

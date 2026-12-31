@@ -130,18 +130,9 @@
     if (L.level >= 5) {
       // früher: Platz 2 gelb, solange die Relegation offen ist; danach grün (Aufsteiger, aus dem Plan) oder ein normaler Platz
       if (UI.relOpen(season, lid)) rows.forEach(function (r) { if (r.pl === 2 && !out[r.id]) out[r.id] = 'rel'; });
-      // jetzt: die ersten Vier der Regionalliga spielen im DFL-Pokal. Solange offen ist, wer von oben kommt, sind nur die letzten
-      // Zwei sicher abgestiegen (rot), die zwei davor gefährdet (gelb); in der Oberliga ist nur Platz 1 sicher oben, 2 und 3 vielleicht
+      // jetzt: die ersten Vier der Regionalliga spielen im DFL-Pokal. Auf- und Abstiegsplätze stehen immer nach dem jetzigen Stand
+      // der Ligen darüber da (aus dem Plan) und ändern sich mit ihm
       if (season.leagues.BL4 && L.level === 5) rows.forEach(function (r) { if (r.pl > 1 && r.pl <= 4) out[r.id] = 'dfl'; });
-      // Übergangssaison: wie viele absteigen, steht erst mit den 4. Ligen fest; bis dahin gelb
-      if (season.umbau && !UI.fromAboveDone(season)) rows.forEach(function (r) { if (out[r.id] === 'down') out[r.id] = 'rel'; });
-      if (season.leagues.BL4 && !UI.fromAboveDone(season)) {
-        var sure = season.leagues.OLN ? 2 : 1, n = rows.length;
-        rows.forEach(function (r) {
-          if (r.pl > n - sure) out[r.id] = 'down'; else if (r.pl > n - sure - (sure === 2 ? 2 : 4)) out[r.id] = 'rel';
-          else if (L.level === 6 && r.pl <= 3) out[r.id] = r.pl === 1 ? 'up' : 'upq';
-        });
-      }
     }
     return out;
   };
@@ -168,10 +159,10 @@
     else if (umbau && l.level === 4) items = [['var(--green)', 'Aufstieg in die 3. Bundesliga'], ['var(--z-cl)', 'Startplatz in der neuen 4. Bundesliga'], ['var(--red)', 'Abstieg in die Regionalliga']];
     else if (l.level === 4) items = [['var(--green)', 'Aufstieg'], ['var(--red)', 'Abstieg (Anzahl hängt von der 3. Bundesliga ab)']];
     else if (neu || umbau) {
-      var open = !UI.fromAboveDone(season);
       var ol = l.level === 6, to = ol || !UI.planFor(season).toOl ? 'Abstieg in die Amateurligen' : umbau ? 'Abstieg in die neue Oberliga' : 'Abstieg in die Oberliga';
-      items = [['var(--green)', ol ? 'Aufstieg in die Regionalliga' : 'Aufstieg in die 4. Bundesliga']].concat(ol && open ? [['var(--z-upq)', 'Aufstieg möglich']] : [], neu && !ol ? [['var(--z-cl)', 'DFL-Pokal (Platz 1–4)']] : [],
-        open && neu ? [['var(--amber)', 'gefährdet, je nach Absteigern von oben'], ['var(--red)', 'sicherer Abstieg']] : [[open ? 'var(--amber)' : 'var(--red)', to + (open ? ', nach jetzigem Stand' : '')]].slice(umbau && !open && !UI.planFor(season).rgDown[lid] ? 1 : 0));
+      var none = umbau && UI.fromAboveDone(season) && !UI.planFor(season).rgDown[lid]; // Übergangssaison: hier steigt keiner ab
+      items = [['var(--green)', ol ? 'Aufstieg in die Regionalliga' : 'Aufstieg in die 4. Bundesliga']].concat(neu && !ol ? [['var(--z-cl)', 'DFL-Pokal (Platz 1–4)']] : [],
+        none ? [] : [['var(--red)', to + ' (Anzahl ' + (ol ? 'jeweils ' : '') + 'nach Stand der ' + (umbau ? '4. Ligen' : '4. Bundesliga') + ')']]);
     } else items = [['var(--green)', 'Aufstieg']].concat(UI.relOpen(season, lid) ? [['var(--amber)', 'Relegation zur 4. Liga']] : [], [['var(--red)', 'Abstieg in die Amateurligen (Anzahl je nach Saison)']]);
     return '<div class="legend">' + items.map(function (i) { return '<span style="--c:' + i[0] + '">' + esc(i[1]) + '</span>'; }).join('') +
       (news || '') + '</div>';

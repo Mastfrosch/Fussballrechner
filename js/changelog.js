@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2026-12-31', t: '07:13', titel: 'Regionalliga und Oberliga: Abstiegsplätze nach jetzigem Stand', punkte: [
+      'Die gelben Plätze („gefährdet“) sind weg. Rot sind einfach so viele Plätze, wie es nach dem jetzigen Stand der Liga darüber sind, und es ändert sich mit jedem Ergebnis',
+      'Ebenso in der Oberliga oben: Die Aufstiegsplätze stehen nach jetzigem Stand grün da, „Aufstieg möglich“ gibt es nicht mehr',
+      'In der Übergangssaison richtet sich die Regionalliga genauso nach den beiden 4. Ligen'
+    ] },
     { d: '2026-12-31', t: '06:49', titel: 'Jahr im Rechner', punkte: [
       'Oben neben der Saison steht, das wievielte Jahr im Rechner sie ist, zum Beispiel „Jahr 9“. Wer in den Jahren zurückgeht, sieht das Jahr der gewählten Saison'
     ] },

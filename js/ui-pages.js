@@ -127,7 +127,7 @@
   // Übergangssaison: wie viele aus einer Regionalliga in die neue Oberliga absteigen
   function umbauDown(season, lid) {
     var ol = FR.L[FR.olOf(lid)].name, d = UI.planFor(season).rgDown[lid];
-    if (!UI.fromAboveDone(season)) return 'Wie viele in die neue ' + ol + ' absteigen, steht fest, sobald die 4. Ligen fertig gespielt sind.';
+    if (!UI.fromAboveDone(season)) return 'Nach dem jetzigen Stand der 4. Ligen ' + (d ? (d === 1 ? 'steigt der Letzte' : 'steigen die letzten ' + d) + ' in die neue ' + ol + ' ab.' : 'steigt keiner in die neue ' + ol + ' ab.');
     return d ? (d === 1 ? 'Der Letzte steigt' : 'Die letzten ' + d + ' steigen') + ' in die neue ' + ol + ' ab.' : 'In die neue ' + ol + ' steigt keiner ab.';
   }
   UI.pages.liga = function (route) {
