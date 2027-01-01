@@ -113,7 +113,7 @@ Eine Spielrunde gibt es nicht: Du trägst Spieltage und Pokalrunden in der Reihe
 
 Der Saisonabschluss ist ein eigener Reiter neben Ansehen; er ist hervorgehoben, sobald alle Spiele gespielt sind.
 
-Sind alle Spiele gespielt, zeigt der Saisonabschluss Meister, Auf- und Absteiger. Dazu die Sieger aller Pokale mit Endspiel. Die größten Gewinner und Verlierer beim Ansehen stehen auf der Startseite (Kachel „Ansehen + / −“; während der Saison die Änderung der letzten Saison). Die Aufsteiger aus den Amateurligen wählst du selbst oder füllst die freien Plätze nach Ansehen auf („In die neue Saison“ in der Kopfleiste fragt danach). In der neuen Saison stehen Auf- und Absteiger mit einem kleinen ▲ oder ▼ in der Tabelle. Solange in der neuen Saison noch nichts eingetragen ist, lässt sich der Saisonwechsel zurücknehmen (Startseite oder Einstellungen im Hauptmenü).
+Sind alle Spiele gespielt, zeigt der Saisonabschluss Meister, Auf- und Absteiger. Dazu die Sieger aller Pokale mit Endspiel. Die größten Gewinner und Verlierer beim Ansehen stehen auf der Startseite (Kachel „Ansehen + / −“; während der Saison die Änderung der letzten Saison). Die Aufsteiger aus den Amateurligen wählst du alle selbst; fehlen noch welche, führt „In die neue Saison“ in der Kopfleiste zur Auswahl. In der neuen Saison stehen Auf- und Absteiger mit einem kleinen ▲ oder ▼ in der Tabelle. Solange in der neuen Saison noch nichts eingetragen ist, lässt sich der Saisonwechsel zurücknehmen (Startseite oder Einstellungen im Hauptmenü).
 
 ## Sicherungen
 
@@ -165,7 +165,7 @@ Darüber steht der **Verlauf der Platzierungen** als Liniendiagramm (`js/ui-verl
 
 ## Aufsteiger aus den Amateurligen
 
-- Gewählt wird frei: aus welchen Bundesländern der Oberliga die Vereine kommen, ist egal (`FR.pickRule`, `free`, seit dem 01.01.2027; davor höchstens gleichmäßig verteilt). „Rest auffüllen“ und „Jahr simulieren“ nehmen die Vereine mit dem meisten Ansehen und verteilen sie weiter möglichst gleichmäßig: Der nächste Platz geht an ein Land, das bisher am wenigsten hat. Nur die einmalige Auswahl bei der Umstellung auf acht Oberligen ist noch gleichmäßig begrenzt.
+- Gewählt wird frei: aus welchen Bundesländern der Oberliga die Vereine kommen, ist egal (`FR.pickRule`, `free`, seit dem 01.01.2027; davor höchstens gleichmäßig verteilt). Aufgefüllt wird nichts, auch nicht beim Start der neuen Saison: Fehlen noch Aufsteiger, führt „In die neue Saison“ zur Auswahl. Nur „Jahr simulieren“ (zum Testen) wählt selbst: die Vereine mit dem meisten Ansehen, möglichst gleichmäßig auf die Länder verteilt. Nur die einmalige Auswahl bei der Umstellung auf acht Oberligen ist noch gleichmäßig begrenzt.
 - Saisonabschluss: erst die Übersicht (Meister, Auf- und Absteiger), dann die Auswahl der Aufsteiger, unten die Pokalsieger (erste Zeile DFB- und DFL-Pokal). Auswahl: oben die acht Oberligen mit ihrem Stand, darunter die Plätze und je Bundesland eine Spalte (Sortierung nach Ansehen oder Name, Suche). Ist kein Platz mehr frei, tauscht ein Klick gegen einen gewählten Verein.
 
 ## Bundesländer und Karten

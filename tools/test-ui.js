@@ -137,6 +137,7 @@ FR.simSeason(FR.current(st));
   const s = FR.current(st), h = check(['abschluss']) || '';
   if (!/noch 80 offen/.test(h) || (h.match(/>0 von \d+</g) || []).length !== 8 || (h.match(/neu ab 2028\/29/g) || []).length !== 8 || /Nachbarregion/.test(h)) fails.push('Abschluss der Übergangssaison: neue Oberligen');
   FR.OLS.forEach(o => { UI.opts.pickRg = o; check(['abschluss']); }); UI.opts.pickRg = null;
+  if (/auffüllen/i.test(h) || UI.actions.fillPicks) fails.push('Auffüllen wird noch angeboten');
   FR.fillPicks(s); if (FR.openPicks(s)) fails.push('Oberligen nicht gefüllt');
 }
 check(['abschluss']);

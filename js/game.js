@@ -381,7 +381,8 @@
     FR.simRelegation(season);
     FR.simCups(season);
   };
-  // Offene Plätze der Amateur-Aufsteiger nach Ansehen auffüllen: der nächste Platz geht immer an ein Bundesland, das bisher am
+  // Nur für „Jahr simulieren“ und die Tests (im Saisonabschluss wählt der Nutzer alles selbst): offene Plätze der Amateur-
+  // Aufsteiger nach Ansehen auffüllen: der nächste Platz geht immer an ein Bundesland, das bisher am
   // wenigsten hat, so verteilen sie sich gleichmäßig. Schon Gewähltes bleibt. Liefert die Zahl der neuen.
   // plan: nur bei der Umstellung auf acht Oberligen (FR.olsPlan)
   FR.fillPicks = function (season, plan) {

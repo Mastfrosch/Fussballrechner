@@ -550,7 +550,7 @@
     });
   };
   // Jahr simulieren (zum Testen): offene Spiele auswürfeln, fehlende Aufsteiger aus den Amateurligen automatisch wählen
-  // (die mit dem meisten Ansehen, wie bei „In die neue Saison“), dann direkt die neue Saison, ohne Rückfrage; die Seite bleibt offen
+  // (die mit dem meisten Ansehen), dann direkt die neue Saison, ohne Rückfrage; die Seite bleibt offen
   UI.actions.simYear = function () {
     if (UI.olsFirst()) return;
     var cur = FR.current(FR.state), next = FR.seasonName(cur.year + 1);
@@ -572,10 +572,14 @@
     var cur = FR.current(FR.state);
     if (!FR.progress(cur).done) { UI.toast('Erst wenn alle Spiele gespielt sind'); return; }
     if (!FR.transitionPlan(cur).complete) {
-      var open = FR.openPicks(cur), next = FR.seasonName(cur.year + 1);
+      var open = FR.openPicks(cur);
       if (!open) { UI.go('#/abschluss'); UI.toast('Bei den Aufsteigern aus den Amateurligen sind zu viele gewählt'); return; }
-      UI.confirm('Saison ' + next + ' starten?', (open === 1 ? 'Ein Aufsteiger' : open + ' Aufsteiger') + ' aus den Amateurligen ' + (open === 1 ? 'ist' : 'sind') + ' noch nicht gewählt. Die freien Plätze werden mit den Vereinen mit dem meisten Ansehen aufgefüllt. Selbst wählen kannst du im Saisonabschluss.',
-        'Auffüllen und starten', function () { FR.fillPicks(cur); UI.startNextSeason(); }, function () {});
+      // nichts von selbst auffüllen: zur Auswahl, gleich bei der ersten Oberliga, in der noch etwas fehlt
+      var need = FR.transitionPlan(cur).need;
+      UI.opts.pickRg = Object.keys(need).filter(function (rg) { return ((cur.picks || {})[rg] || []).length < need[rg]; })[0];
+      if (location.hash !== '#/abschluss') UI.go('#/abschluss'); else UI.render();
+      setTimeout(UI.actions.toPicks, 60);
+      UI.toast(open === 1 ? 'Wähle erst noch einen Aufsteiger aus den Amateurligen' : 'Wähle erst noch ' + open + ' Aufsteiger aus den Amateurligen');
       return;
     }
     UI.actions.startNext();

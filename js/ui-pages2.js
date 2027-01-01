@@ -1094,7 +1094,7 @@
       Object.keys(plan.need).forEach(function (rg) { open += Math.max(0, plan.need[rg] - ((season.picks || {})[rg] || []).length); });
       return '<div class="pt am"><div class="pt-head"><span class="pt-lv">' + (plan.toOl ? 7 : 6) + '</span><b>Amateurligen</b></div>' +
         (birth ? '' : '<div class="pt-body">' + col('up', '▲ Aufsteiger in die ' + (plan.toOl ? 'Oberligen' : 'Regionalligen'), ups, function (m) { return short(m.to); }) + '</div>') +
-        (open ? '<div class="pt-open">Noch ' + open + ' Aufsteiger offen · <a href="#picks" data-act="toPicks">jetzt wählen</a> oder <a href="#picks" data-act="fillPicks">nach Ansehen auffüllen</a></div>' : birth ? '<div class="pt-open">' + ups.filter(function (m) { return FR.L[m.to].rg; }).length + ' Vereine steigen in die neuen Oberligen auf.' + ups.filter(function (m) { return !FR.L[m.to].rg; }).map(function (m) { return ' ' + esc(FR.nameOf(m.id)) + ' beginnt gleich in der ' + esc(FR.L[m.to].name) + '.'; }).join('') + '</div>' : '') + '</div>';
+        (open ? '<div class="pt-open">Noch ' + open + ' Aufsteiger offen · <a href="#picks" data-act="toPicks">jetzt wählen</a></div>' : birth ? '<div class="pt-open">' + ups.filter(function (m) { return FR.L[m.to].rg; }).length + ' Vereine steigen in die neuen Oberligen auf.' + ups.filter(function (m) { return !FR.L[m.to].rg; }).map(function (m) { return ' ' + esc(FR.nameOf(m.id)) + ' beginnt gleich in der ' + esc(FR.L[m.to].name) + '.'; }).join('') + '</div>' : '') + '</div>';
     };
     // Oberliga, die zur nächsten Saison entsteht: wer dort startet
     var birth = plan.toOl && !FR.olsOf(season).length;
@@ -1227,12 +1227,12 @@
           return '<button class="pk' + (on ? ' on' : can ? '' : ' swap') + '" data-act="pick" data-rg="' + cur + '" data-id="' + id + '" title="' + (on ? 'Abwählen' : can ? 'Wählen' : 'Tauschen: ersetzt einen gewählten Verein') + '">' + UI.crest(id) + '<span class="pk-n"><b>' + esc(FR.nameOf(id)) + '</b></span><span class="pk-v">' + FR.fmt(rep[id] || 0) + '</span><span class="pk-m">' + (on ? '✓' : can ? '+' : '⇄') + '</span></button>';
         }).join('') || '<div class="empty">' + (q ? 'Kein Treffer.' : 'Kein Verein.') + '</div>') + '</div></div>';
     }).join('');
-    var msg = state[cur] === 'bad' && R.free ? '<div class="pk-warn">Es sind mehr Vereine gewählt, als Plätze frei sind. Wähle einen ab.</div>' : state[cur] === 'bad' ? '<div class="pk-warn">Die Auswahl passt nicht zur Verteilung. Wähle einen Verein ab oder lass sie neu verteilen („Rest auffüllen“).</div>' : '';
+    var msg = state[cur] === 'bad' && R.free ? '<div class="pk-warn">Es sind mehr Vereine gewählt, als Plätze frei sind. Wähle einen ab.</div>' : state[cur] === 'bad' ? '<div class="pk-warn">Die Auswahl passt nicht zur Verteilung. Wähle einen Verein ab.</div>' : '';
     var have = plan.fixed ? '<div class="pk-have"><b>Schon dabei (' + plan.fixed[cur].length + ')</b>' + plan.fixed[cur].map(function (id) { return UI.club(id, { short: true }); }).join('') + '</div>' : '';
     return '<h2 id="picks" style="margin:22px 0 10px">' + (plan.fixed ? 'Neue Vereine aus den Amateurligen' : 'Aufsteiger aus den Amateurligen') + (open ? ' <span class="muted">noch ' + open + ' offen</span>' : '') + '</h2>' +
       '<div class="pk-tabs">' + tabs + '</div>' +
       '<div class="card pk-card"><div class="card-head"><h3>' + esc(FR.L[cur].name) + '</h3><span class="note">' + esc(rule) + '</span><span class="grow"></span>' +
-      '<button class="btn small" data-act="fillPicks" title="Freie Plätze in allen Ligen mit den Vereinen mit dem meisten Ansehen füllen">Rest auffüllen (alle Ligen)</button>' + (chosen.length ? '<button class="btn small" data-act="clearPicks" data-rg="' + cur + '">Auswahl leeren</button>' : '') + '</div>' + have + msg +
+      (chosen.length ? '<button class="btn small" data-act="clearPicks" data-rg="' + cur + '">Auswahl leeren</button>' : '') + '</div>' + have + msg +
       (!R.need && !chosen.length ? '<div class="empty">Die Plätze sind schon vergeben: Es kommen genug Vereine aus den Ligen darüber.</div></div>' : '<div class="pk-slots">' + slots + '</div>' +
       '<div class="pk-tools"><input class="field" placeholder="Verein suchen" data-filter="picks" value="' + esc(UI.opts.pickQuery || '') + '"><span class="muted">Sortieren</span>' + UI.seg('pickSort', [['rep', 'Ansehen'], ['name', 'Name']], sort) +
       '<span class="note">+ wählen · ✓ abwählen · ⇄ tauschen</span></div>' +
@@ -1262,11 +1262,6 @@
     }
     season.picks[rg] = list;
     FR.invalidate(); FR.save(); pickRender();
-  };
-  UI.actions.fillPicks = function () {
-    var s = FR.current(FR.state), n = FR.fillPicks(s, UI.pickPlan(s));
-    pickRender();
-    UI.toast(n === 1 ? '1 Aufsteiger ergänzt' : n + ' Aufsteiger ergänzt');
   };
   var pickTimer = null;
   UI.filters.picks = function (el) {
