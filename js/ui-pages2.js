@@ -1144,7 +1144,7 @@
     var cups = cupSide.map(function (list) { return '<div class="card"><div class="card-body flush"><table class="t hist cuphist ab-cups nosort"><tbody>' + list.map(cupRow).join('') + '</tbody></table></div></div>'; }).join('');
     var picks = UI.pickSection(season, plan);
     var ready = plan.complete;
-    return head + '<div class="banner"><div class="grow"><strong>Alle Spiele sind gespielt.</strong><br>Wähle die Aufsteiger aus den Amateurligen und starte dann die neue Saison. Erst dann werden Auf- und Abstieg und das Ansehen übernommen.' +
+    return head + '<div class="banner"><div class="grow"><strong>Alle Spiele sind gespielt.</strong><br>Wähle <a href="#picks" data-act="toPicks"><b>die Aufsteiger aus den Amateurligen</b></a>' + (ready ? '' : ' (noch ' + FR.openPicks(season) + ')') + ' und starte dann die neue Saison. Erst dann werden Auf- und Abstieg und das Ansehen übernommen.' +
       (season.leagues.BL4 ? '' : '<br><b>' + (season.umbau ? next + ' startet die 4. Bundesliga.</b> Sie ersetzt die beiden 4. Ligen. Unter jeder Regionalliga starten zwei Oberligen mit je 12 Vereinen: die Absteiger der Regionalliga, dazu Amateurvereine.' : next + ' ist die Übergangssaison zur 4. Bundesliga.</b> Die beiden 4. Ligen spielen dann zum letzten Mal: Platz 3–8 kommt in die 4. Bundesliga, ab Platz 9 geht es in die Regionalliga.')) + '</div>' +
       '<button class="btn pri" data-act="startNext"' + (ready ? '' : ' disabled') + '>Neue Saison ' + FR.seasonName(season.year + 1) + ' starten</button></div>' +
       '<h2 style="margin:22px 0 10px">Meister, Auf- und Absteiger</h2>' + cards +

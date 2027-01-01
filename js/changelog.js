@@ -3,14 +3,16 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2027-01-01', t: '23:40', titel: 'Erst wählen, dann neue Saison', punkte: [
+      '„In die neue Saison“ oben bleibt grau, bis im Saisonabschluss alle Aufsteiger aus den Amateurligen gewählt sind'
+    ] },
     { d: '2027-01-01', t: '22:33', titel: '„Schon entschieden“ verbessert', punkte: [
       'Es stehen auch Vereine da, deren Platz sicher ist, bei denen aber noch offen ist, ob er zum Abstieg oder zur Relegation reicht, zum Beispiel „11. Heimstetten, je nach Relegation“',
       'Die möglichen Plätze sind jetzt immer genau; bisher waren es bei vielen offenen Spielen manchmal ein oder zwei zu viel',
       'In Regionalliga und Oberliga steht der Spieltag jetzt bei jedem dabei, beim Aufstieg über die Relegation der Gegner'
     ] },
     { d: '2027-01-01', t: '21:38', titel: '„Rest auffüllen“ ist weg', punkte: [
-      'Die Aufsteiger aus den Amateurligen wählst du alle selbst, der Rechner füllt nichts mehr auf',
-      'Fehlen noch welche, führt „In die neue Saison“ zur Auswahl'
+      'Die Aufsteiger aus den Amateurligen wählst du alle selbst, der Rechner füllt nichts mehr auf'
     ] },
     { d: '2027-01-01', t: '21:14', titel: 'Oberligen: neue Anstoßzeiten', punkte: [
       'Alles am Samstag: ein regionales Spiel um 12:30 Uhr, vier Spiele in der Konferenz um 14:00 Uhr, das Topspiel um 16:00 Uhr',

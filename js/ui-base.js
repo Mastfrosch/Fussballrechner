@@ -420,12 +420,14 @@
     var s = FR.state.settings, v = s.sim && s.sim[key];
     return v != null ? v : key === 'round' || key === 'start' ? !!s.tools : true;
   };
-  // Kopfleiste: alle offenen Spiele simulieren, in die neue Saison (erst wenn alles gespielt ist)
+  // Kopfleiste: alle offenen Spiele simulieren, in die neue Saison (erst wenn alles gespielt ist und alle Aufsteiger aus den Amateurligen
+  // gewählt sind)
   function topButtons() {
-    var cur = FR.current(FR.state), done = FR.progress(cur).done;
+    var cur = FR.current(FR.state), done = FR.progress(cur).done, open = done ? FR.openPicks(cur) : 0;
+    var wait = !done ? 'Geht erst, wenn alle Spiele gespielt sind' : open ? 'Geht erst, wenn alle Aufsteiger aus den Amateurligen gewählt sind (Saisonabschluss, noch ' + open + ')' : !FR.transitionPlan(cur).complete ? 'Bei den Aufsteigern aus den Amateurligen sind zu viele gewählt' : '';
     return (UI.simOn('all') ? '<button class="top-btn" data-act="simAll"' + (done ? ' disabled title="Alle Spiele sind gespielt"' : '') + '>Alle Spiele simulieren</button>' : '') +
       (UI.simOn('year') ? '<button class="top-btn" data-act="simYear" title="Zum Testen: Saison auswürfeln, Aufsteiger automatisch wählen und direkt in die neue Saison">Jahr simulieren</button>' : '') +
-      '<button class="top-btn pri" data-act="toNext"' + (done ? '' : ' disabled title="Geht erst, wenn alle Spiele gespielt sind"') + '>In die neue Saison</button>';
+      '<button class="top-btn pri" data-act="toNext"' + (wait ? ' disabled title="' + wait + '"' : '') + '>In die neue Saison</button>';
   }
   // Was man angeklickt hat, bleibt: der Reiter beim Wechsel der Liga, des Pokals oder des Vereins, und in der Leiste oben
   // führt jeder Bereich dorthin zurück, wo man zuletzt war (Liga, Reiter, Spieltag …)
@@ -571,17 +573,7 @@
   UI.actions.toNext = function () {
     var cur = FR.current(FR.state);
     if (!FR.progress(cur).done) { UI.toast('Erst wenn alle Spiele gespielt sind'); return; }
-    if (!FR.transitionPlan(cur).complete) {
-      var open = FR.openPicks(cur);
-      if (!open) { UI.go('#/abschluss'); UI.toast('Bei den Aufsteigern aus den Amateurligen sind zu viele gewählt'); return; }
-      // nichts von selbst auffüllen: zur Auswahl, gleich bei der ersten Oberliga, in der noch etwas fehlt
-      var need = FR.transitionPlan(cur).need;
-      UI.opts.pickRg = Object.keys(need).filter(function (rg) { return ((cur.picks || {})[rg] || []).length < need[rg]; })[0];
-      if (location.hash !== '#/abschluss') UI.go('#/abschluss'); else UI.render();
-      setTimeout(UI.actions.toPicks, 60);
-      UI.toast(open === 1 ? 'Wähle erst noch einen Aufsteiger aus den Amateurligen' : 'Wähle erst noch ' + open + ' Aufsteiger aus den Amateurligen');
-      return;
-    }
+    if (!FR.transitionPlan(cur).complete) { UI.go('#/abschluss'); return; }
     UI.actions.startNext();
   };
 
