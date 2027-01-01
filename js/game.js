@@ -379,8 +379,8 @@
     FR.simRelegation(season);
     FR.simCups(season);
   };
-  // Offene Plätze der Amateur-Aufsteiger nach Ansehen auffüllen, gleichmäßig auf die Bundesländer verteilt. Schon Gewähltes
-  // bleibt, soweit es zur Verteilung passt. Liefert die Zahl der neuen.
+  // Offene Plätze der Amateur-Aufsteiger nach Ansehen auffüllen: der nächste Platz geht immer an ein Bundesland, das bisher am
+  // wenigsten hat, so verteilen sie sich gleichmäßig. Schon Gewähltes bleibt. Liefert die Zahl der neuen.
   // plan: nur bei der Umstellung auf acht Oberligen (FR.olsPlan)
   FR.fillPicks = function (season, plan) {
     plan = plan || FR.transitionPlan(season);
@@ -389,9 +389,13 @@
     Object.keys(plan.need).forEach(function (rg) {
       var rule = FR.pickRule(season, rg, plan), list = [];
       (season.picks[rg] || []).forEach(function (id) { if (FR.TEAMS[id] && rule.ok(list.concat(id))) list.push(id); });
-      FR.amateurCandidates(season, rg, plan).sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); }).forEach(function (id) {
-        if (list.length < rule.need && list.indexOf(id) < 0 && rule.ok(list.concat(id))) { list.push(id); n++; }
-      });
+      var cands = FR.amateurCandidates(season, rg, plan).filter(function (id) { return list.indexOf(id) < 0; }).sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); });
+      var have = function (id) { var st = FR.team(id).bl; return list.filter(function (x) { return FR.team(x).bl === st; }).length; };
+      while (list.length < rule.need && cands.length) {
+        var few = Math.min.apply(null, rule.states.filter(function (st) { return cands.some(function (id) { return FR.team(id).bl === st; }); }).map(function (st) { return list.filter(function (x) { return FR.team(x).bl === st; }).length; }));
+        var next = cands.filter(function (id) { return have(id) === few; })[0];
+        list.push(next); cands.splice(cands.indexOf(next), 1); n++;
+      }
       season.picks[rg] = list;
     });
     FR.invalidate();

@@ -458,9 +458,13 @@
   // Verteilung der Aufsteiger auf die Bundesländer einer Region, so gleichmäßig wie möglich: 3 Plätze bei 5 Ländern
   // = je Land höchstens 1; 5 Plätze bei 2 Ländern = 3 und 2. max: höchstens so viele je Land; extra: so viele Länder
   // dürfen auf max kommen, die übrigen einen weniger. Hat ein Land zu wenige Kandidaten, geht sein Platz an die anderen.
+  // Seit dem 01.01.2027 gilt das nur noch für die einmalige Auswahl bei der Umstellung auf acht Oberligen (plan.fixed). Im
+  // Saisonabschluss wählt der Nutzer frei (rule.free): beliebig viele aus einem Bundesland der Liga, solange Plätze da sind
   FR.pickRule = function (season, rg, plan) {
     plan = plan || FR.transitionPlan(season);
-    return FR.spreadRule(plan.need[rg], FR.L[rg].states, FR.amateurCandidates(season, rg, plan));
+    var rule = FR.spreadRule(plan.need[rg], FR.L[rg].states, FR.amateurCandidates(season, rg, plan));
+    if (!plan.fixed) { rule.free = true; rule.ok = function (list) { return list.length <= rule.need; }; }
+    return rule;
   };
   FR.spreadRule = function (need, states, cands) {
     var cap = {}, max = 0, sum;

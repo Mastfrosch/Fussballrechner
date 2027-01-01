@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2027-01-01', t: '20:44', titel: 'Aufsteiger aus den Amateurligen frei wählen', punkte: [
+      'Im Saisonabschluss gibt es keine Begrenzung je Bundesland mehr: Du kannst alle Plätze einer Oberliga mit Vereinen aus demselben Land besetzen',
+      '„Rest auffüllen“ nimmt weiter die mit dem meisten Ansehen und verteilt sie gleichmäßig'
+    ] },
     { d: '2027-01-01', t: '20:39', titel: 'Acht Oberligen mit je 12 Vereinen', punkte: [
       'Jede Regionalliga hat jetzt zwei Oberligen: Nord und Niedersachsen, Ost Staffel Nord und Ost Staffel Süd, Nordrhein-Westfalen und Südwest, Bayern und Baden-Württemberg',
       'Schon in der laufenden Saison: Die 56 Oberligisten bleiben und spielen in der Oberliga ihres Bundeslands, die 40 freien Plätze besetzt du selbst mit Amateurvereinen. Beim Öffnen kommt dafür eine eigene Seite, umgestellt wird erst danach (auch wenn der Rechner kurz vorher schon von selbst umgestellt hatte)',

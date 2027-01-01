@@ -164,7 +164,7 @@ Darüber steht der **Verlauf der Platzierungen** als Liniendiagramm (`js/ui-verl
 
 ## Aufsteiger aus den Amateurligen
 
-- Je Oberliga (früher Regionalliga) möglichst gleichmäßig auf die Bundesländer verteilt: 3 Plätze bei 5 Ländern = je Land höchstens 1; 5 Plätze bei 2 Ländern = 3 und 2. Hat ein Land zu wenige Kandidaten, geht der Platz an die anderen. Gilt auch für „Rest auffüllen“ und „Jahr simulieren“.
+- Gewählt wird frei: aus welchen Bundesländern der Oberliga die Vereine kommen, ist egal (`FR.pickRule`, `free`, seit dem 01.01.2027; davor höchstens gleichmäßig verteilt). „Rest auffüllen“ und „Jahr simulieren“ nehmen die Vereine mit dem meisten Ansehen und verteilen sie weiter möglichst gleichmäßig: Der nächste Platz geht an ein Land, das bisher am wenigsten hat. Nur die einmalige Auswahl bei der Umstellung auf acht Oberligen ist noch gleichmäßig begrenzt.
 - Saisonabschluss: erst die Übersicht (Meister, Auf- und Absteiger), dann die Auswahl der Aufsteiger, unten die Pokalsieger (erste Zeile DFB- und DFL-Pokal). Auswahl: oben die acht Oberligen mit ihrem Stand, darunter die Plätze und je Bundesland eine Spalte (Sortierung nach Ansehen oder Name, Suche). Ist kein Platz mehr frei, tauscht ein Klick gegen einen gewählten Verein.
 
 ## Bundesländer und Karten

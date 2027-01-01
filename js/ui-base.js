@@ -573,7 +573,7 @@
     if (!FR.progress(cur).done) { UI.toast('Erst wenn alle Spiele gespielt sind'); return; }
     if (!FR.transitionPlan(cur).complete) {
       var open = FR.openPicks(cur), next = FR.seasonName(cur.year + 1);
-      if (!open) { UI.go('#/abschluss'); UI.toast('Bei den Aufsteigern aus den Amateurligen passt die Verteilung auf die Bundesländer nicht'); return; }
+      if (!open) { UI.go('#/abschluss'); UI.toast('Bei den Aufsteigern aus den Amateurligen sind zu viele gewählt'); return; }
       UI.confirm('Saison ' + next + ' starten?', (open === 1 ? 'Ein Aufsteiger' : open + ' Aufsteiger') + ' aus den Amateurligen ' + (open === 1 ? 'ist' : 'sind') + ' noch nicht gewählt. Die freien Plätze werden mit den Vereinen mit dem meisten Ansehen aufgefüllt. Selbst wählen kannst du im Saisonabschluss.',
         'Auffüllen und starten', function () { FR.fillPicks(cur); UI.startNextSeason(); }, function () {});
       return;

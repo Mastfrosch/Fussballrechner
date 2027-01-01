@@ -1209,7 +1209,8 @@
     // Regel in einem Satz
     var nSt = R.states.length, rule = !R.need ? 'In diesem Jahr rückt hier kein Amateurverein nach.' : nSt === 1 ? R.need + (R.need === 1 ? ' Platz' : ' Plätze') + ' für Vereine aus ' + R.states[0] + '.' : R.need + (R.need === 1 ? ' Platz' : ' Plätze') + ' für ' + nSt + ' Bundesländer: ' +
       (R.max === 1 ? 'aus jedem höchstens 1 Verein.' : R.extra >= nSt ? 'aus jedem ' + R.max + ' Vereine.' : R.extra === 1 ? 'aus einem ' + R.max + ', aus den anderen je ' + (R.max - 1) + '.' : 'aus ' + R.extra + ' je ' + R.max + ', aus den anderen je ' + (R.max - 1) + '.');
-    if (nSt === 2 && R.extra === 1 && R.max > 1) rule = R.need + ' Plätze für 2 Bundesländer: aus einem ' + R.max + ', aus dem anderen ' + (R.max - 1) + '.';
+    if (R.free && R.need && nSt > 1) rule = R.need + (R.need === 1 ? ' Platz' : ' Plätze') + ', frei wählbar aus ' + (nSt === 2 ? 'beiden' : 'allen ' + nSt) + ' Bundesländern.';
+    else if (nSt === 2 && R.extra === 1 && R.max > 1) rule = R.need + ' Plätze für 2 Bundesländer: aus einem ' + R.max + ', aus dem anderen ' + (R.max - 1) + '.';
     if (plan.direct[cur]) rule += ' Der Verein mit dem meisten Ansehen beginnt gleich in der ' + FR.L[FR.L[cur].rg].name + ', dort ist ein Platz frei.';
     var sort = UI.opts.pickSort === 'name' ? 'name' : 'rep';
     var cand = FR.amateurCandidates(season, cur, plan);
@@ -1219,14 +1220,14 @@
         return sort === 'name' ? FR.nameOf(a).localeCompare(FR.nameOf(b), 'de') : byRep;
       });
       var n = per[st] || 0, pips = '';
-      for (var i = 0; i < Math.max(R.max, n); i++) pips += '<i class="' + (i < n ? 'on' : '') + '"></i>';
-      return '<div class="pk-col' + (n ? ' has' : '') + (n > R.max ? ' bad' : '') + '"><div class="pk-col-h"><b>' + esc(st) + '</b><span class="pk-pips" title="' + n + ' gewählt, höchstens ' + R.max + '">' + pips + '</span><small>' + n + ' von max. ' + R.max + '</small></div>' +
+      if (!R.free) for (var i = 0; i < Math.max(R.max, n); i++) pips += '<i class="' + (i < n ? 'on' : '') + '"></i>';
+      return '<div class="pk-col' + (n ? ' has' : '') + (!R.free && n > R.max ? ' bad' : '') + '"><div class="pk-col-h"><b>' + esc(st) + '</b>' + (R.free ? '<small>' + (n ? n + ' gewählt' : '') + '</small>' : '<span class="pk-pips" title="' + n + ' gewählt, höchstens ' + R.max + '">' + pips + '</span><small>' + n + ' von max. ' + R.max + '</small>') + '</div>' +
         '<div class="pk-list" data-st="' + esc(st) + '">' + (ids.map(function (id) {
           var on = chosen.indexOf(id) >= 0, can = on || R.ok(chosen.concat(id));
           return '<button class="pk' + (on ? ' on' : can ? '' : ' swap') + '" data-act="pick" data-rg="' + cur + '" data-id="' + id + '" title="' + (on ? 'Abwählen' : can ? 'Wählen' : 'Tauschen: ersetzt einen gewählten Verein') + '">' + UI.crest(id) + '<span class="pk-n"><b>' + esc(FR.nameOf(id)) + '</b></span><span class="pk-v">' + FR.fmt(rep[id] || 0) + '</span><span class="pk-m">' + (on ? '✓' : can ? '+' : '⇄') + '</span></button>';
         }).join('') || '<div class="empty">' + (q ? 'Kein Treffer.' : 'Kein Verein.') + '</div>') + '</div></div>';
     }).join('');
-    var msg = state[cur] === 'bad' ? '<div class="pk-warn">Die Auswahl passt nicht zur Verteilung. Wähle einen Verein ab oder lass sie neu verteilen („Rest auffüllen“).</div>' : '';
+    var msg = state[cur] === 'bad' && R.free ? '<div class="pk-warn">Es sind mehr Vereine gewählt, als Plätze frei sind. Wähle einen ab.</div>' : state[cur] === 'bad' ? '<div class="pk-warn">Die Auswahl passt nicht zur Verteilung. Wähle einen Verein ab oder lass sie neu verteilen („Rest auffüllen“).</div>' : '';
     var have = plan.fixed ? '<div class="pk-have"><b>Schon dabei (' + plan.fixed[cur].length + ')</b>' + plan.fixed[cur].map(function (id) { return UI.club(id, { short: true }); }).join('') + '</div>' : '';
     return '<h2 id="picks" style="margin:22px 0 10px">' + (plan.fixed ? 'Neue Vereine aus den Amateurligen' : 'Aufsteiger aus den Amateurligen') + (open ? ' <span class="muted">noch ' + open + ' offen</span>' : '') + '</h2>' +
       '<div class="pk-tabs">' + tabs + '</div>' +

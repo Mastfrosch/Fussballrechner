@@ -173,6 +173,18 @@ const umgestellt = (s, alt, wo) => { bad(keys(s) !== NEWK, wo + ': nicht umgeste
   FR.newOls(st); bad(ohneOl(s) !== rest, 'Umstellung ändert mehr als die Oberligen'); umgestellt(s, alt, 'laufende Saison');
   const stand = snap(s); bad(FR.newOls(st) || FR.olsDue(st), 'noch einmal fällig'); FR.migrate(st); bad(snap(s) !== stand, 'zweimal umgestellt'); play(s); const p = FR.transitionPlan(s); regeln(s, p, 'nach der Umstellung'); const nx = FR.nextSeason(st); flow(s, p, nx); bad(keys(nx) !== NEWK, 'Folgesaison');
 }
+// Saisonabschluss: frei wählbar, auch alle aus einem Bundesland; „Rest auffüllen“ lässt Gewähltes stehen und verteilt den Rest gleichmäßig nach Ansehen
+{ const st = FR.newState(); let eins = 0;
+  for (let y = 0; y < 4; y++) {
+    const s = FR.current(st); FR.simSeason(s); s.picks = {}; FR.invalidate(); let p = FR.transitionPlan(s); const rep = FR.ansehenAt(s.year), A = {}; Object.keys(p.need).forEach(o => { A[o] = FR.amateurCandidates(s, o, p).sort((a, b) => (rep[b] || 0) - (rep[a] || 0)); });
+    FR.fillPicks(s); Object.keys(p.need).forEach(o => { const je = LAND[o].map(b => s.picks[o].filter(id => FR.team(id).bl === b)), n = je.map(x => x.length); bad(s.picks[o].length !== p.need[o] || Math.max(...n) - Math.min(...n) > 1, 'Auffüllen ungleich ' + o + ' ' + n);
+      je.forEach((x, i) => bad(x.slice().sort().join() !== A[o].filter(id => FR.team(id).bl === LAND[o][i]).slice(0, x.length).sort().join(), 'Auffüllen nicht nach Ansehen')); });
+    FR.OLS.forEach(o => { const b = LAND[o][LAND[o].length - 1]; s.picks[o] = A[o].filter(id => FR.team(id).bl === b).slice(3, 3 + p.need[o]); if (LAND[o].length > 1 && p.need[o] > 1) eins++; bad(!FR.pickRule(s, o, p).ok(s.picks[o]), 'alle aus einem Land nicht erlaubt'); bad(FR.pickRule(s, o, p).ok(s.picks[o].concat(A[o][0])), 'mehr als Plätze erlaubt'); });
+    if (y % 2) FR.OLS.forEach(o => { const w = s.picks[o].slice(0, 1); s.picks[o] = w.slice(); FR.invalidate(); FR.fillPicks(s); bad(!s.picks[o].includes(w[0]) || s.picks[o].length !== p.need[o], 'Auffüllen mit eigener Wahl ' + o); });
+    FR.invalidate(); p = FR.transitionPlan(s); bad(!p.complete || p.unbalanced, 'freie Wahl nicht vollständig'); const wahl = JSON.parse(JSON.stringify(s.picks)), nx = FR.nextSeason(st); bad(!nx, 'kein Wechsel mit freier Wahl'); flow(s, p, nx); FR.OLS.forEach(o => bad(wahl[o].some(id => !nx.leagues[o].teams.includes(id)), 'freie Wahl nicht übernommen ' + o));
+  }
+  bad(!eins, 'nie mehrere aus einem Land');
+}
 // von selbst umgestellt (Fassung von 20:29 Uhr): die bisherigen Oberligen kommen aus der Sicherung zurück, was danach eingetragen wurde, bleibt
 { const st = oldWorld(); play(FR.current(st)); const u = FR.nextSeason(st); FR.simSeason(u); const echt = FR.olNext; FR.olNext = x => x.umbau ? FR.OLS14 : echt(x); FR.invalidate(); FR.autoPicks(u); const split = FR.splitOls; FR.splitOls = c => c; const s = FR.nextSeason(st); FR.splitOls = split; FR.olNext = echt; FR.invalidateAll();
   const alt = JSON.parse(JSON.stringify(st)); FR.newOls(st); FR.simLeagues(s, 'BL', 1); const bl = JSON.stringify(s.leagues.BL); bad(!FR.olsAuto(st) || !FR.olsBack(st, alt), 'nicht zurückgeholt');
