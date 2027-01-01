@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2027-01-01', t: '19:59', titel: 'Wappen im Spielplan nicht mehr anklickbar', punkte: [
+      'Wo du Ergebnisse einträgst, führt das Wappen neben Plus und Minus nicht mehr zum Verein. Der Name führt weiter hin, sonst überall auch das Wappen'
+    ] },
     { d: '2027-01-01', t: '17:14', titel: '„Schon entschieden“: mögliche Plätze immer sichtbar', punkte: [
       'Solange ein Platz rechnerisch noch möglich ist, steht er da (zum Beispiel „18–20“), auch in einem schmaleren Fenster'
     ] },
