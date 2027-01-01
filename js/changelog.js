@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2027-01-01', t: '22:33', titel: '„Schon entschieden“ verbessert', punkte: [
+      'Es stehen auch Vereine da, deren Platz sicher ist, bei denen aber noch offen ist, ob er zum Abstieg oder zur Relegation reicht, zum Beispiel „11. Heimstetten, je nach Relegation“',
+      'Die möglichen Plätze sind jetzt immer genau; bisher waren es bei vielen offenen Spielen manchmal ein oder zwei zu viel',
+      'In Regionalliga und Oberliga steht der Spieltag jetzt bei jedem dabei, beim Aufstieg über die Relegation der Gegner'
+    ] },
     { d: '2027-01-01', t: '21:38', titel: '„Rest auffüllen“ ist weg', punkte: [
       'Die Aufsteiger aus den Amateurligen wählst du alle selbst, der Rechner füllt nichts mehr auf',
       'Fehlen noch welche, führt „In die neue Saison“ zur Auswahl'

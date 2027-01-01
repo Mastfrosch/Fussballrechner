@@ -28,36 +28,86 @@
     };
     // Lassen sich die Spiele der Gruppe untereinander so verteilen, dass es für alle reicht?
     // want > 0: jeder holt mindestens lim[i] Punkte; want < 0: jeder holt höchstens lim[i]
+    // Jedes Spiel sind zwei Hälften: Sieg = beide (3 Punkte), Unentschieden = jeder eine (1 Punkt). Zuerst werden nur die Hälften verteilt
+    // (Flussproblem): Geht schon das nicht, geht es gar nicht. Geht es, passen aber die Punkte noch nicht, wird ein strittiges Spiel der
+    // Reihe nach auf seine drei Ausgänge festgelegt und neu verteilt
     var spread = function (S, lim, want) {
-      var g = [], left = S.map(function () { return 0; }), nodes = 0, a, b, c;
-      for (a = 0; a < S.length; a++) for (b = a + 1; b < S.length; b++) for (c = 0; c < V[S[a]][S[b]]; c++) { g.push([a, b]); left[a]++; left[b]++; }
-      var go = function (k) {
-        var sum = 0, ok = true, m;
-        for (m = 0; m < S.length; m++) {
-          if (want > 0) { if (lim[m] > 0) { ok = false; sum += lim[m]; if (lim[m] > 3 * left[m]) return false; } }
-          else { if (lim[m] < 0) return false; sum += lim[m]; if (lim[m] < 3 * left[m]) ok = false; }
+      var K = S.length, g = [], of = S.map(function () { return []; }), nodes = 0, a, b, c;
+      for (a = 0; a < K; a++) for (b = a + 1; b < K; b++) for (c = 0; c < V[S[a]][S[b]]; c++) { of[a].push(g.length); of[b].push(g.length); g.push({ t: [a, b], x: [0, 0], on: true }); }
+      var side = function (e, i) { return g[e].t[0] === i ? 0 : 1; };
+      var go = function () {
+        var goal = [], load = [], i, e, m, k, ok = true;
+        for (i = 0; i < K; i++) {
+          for (m = 0, k = 0; k < of[i].length; k++) if (g[of[i][k]].on) m++;
+          var w = lim[i];
+          if (want > 0) {
+            goal[i] = w <= 0 ? 0 : 2 * Math.floor(w / 3) + w % 3; load[i] = 0;
+            if (w > 3 * m) return false;
+            if (w > 0) ok = false;
+          } else {
+            if (w < 0) return false;
+            goal[i] = w <= m ? w : m + Math.min(m, (w - m) >> 1); load[i] = m;
+            if (w < 3 * m) ok = false;
+          }
         }
         if (ok) return true;
-        if (want > 0 ? sum > 3 * (g.length - k) : sum < 2 * (g.length - k)) return false;
-        if (k === g.length) return want < 0;
-        if (++nodes > MAX_NODES) return true;
-        var x = g[k][0], y = g[k][1], xf = lim[x] >= lim[y], res = xf ? [[3, 0], [1, 1], [0, 3]] : [[0, 3], [1, 1], [3, 0]], hit = false;
-        left[x]--; left[y]--;
-        for (m = 0; m < 3 && !hit; m++) {
-          lim[x] -= res[m][0]; lim[y] -= res[m][1];
-          hit = go(k + 1);
-          lim[x] += res[m][0]; lim[y] += res[m][1];
+        g.forEach(function (q) { q.x[0] = q.x[1] = want > 0 ? 0 : 1; });
+        for (i = 0; i < K; i++) while (want > 0 ? load[i] < goal[i] : load[i] > goal[i]) {
+          // Weg suchen, auf dem i eine Hälfte mehr (want > 0) oder weniger bekommt
+          var from = [], via = [], seen = [], queue = [i], end = -1, last = -1;
+          seen[i] = true;
+          for (var qi = 0; qi < queue.length && end < 0; qi++) {
+            var u = queue[qi];
+            for (k = 0; k < of[u].length; k++) {
+              e = of[u][k]; var q = g[e], s = side(e, u), v = q.t[1 - s];
+              if (!q.on) continue;
+              if (want > 0) {
+                if (q.x[s] > 1) continue;
+                if (q.x[0] + q.x[1] < 2) { end = u; last = e; break; }
+              } else {
+                if (q.x[s] < 1) continue;
+                if (load[v] < goal[v]) { end = u; last = e; load[v]++; break; }
+              }
+              if (!seen[v]) { seen[v] = true; from[v] = u; via[v] = e; queue.push(v); }
+            }
+          }
+          if (end < 0) return false;
+          var d = want > 0 ? 1 : -1, t = end;
+          g[last].x[side(last, t)] += d; if (want < 0) g[last].x[1 - side(last, t)]++;
+          while (t !== i) { e = via[t]; g[e].x[side(e, t)] -= d; g[e].x[side(e, from[t])] += d; t = from[t]; }
+          load[i] += d;
         }
-        left[x]++; left[y]++;
+        // Punkte nachrechnen
+        var pts = S.map(function () { return 0; }), free = [];
+        g.forEach(function (q, n) {
+          if (!q.on) return;
+          var x = q.x[0], y = q.x[1];
+          if (x && y) { pts[q.t[0]]++; pts[q.t[1]]++; } else if (x) pts[q.t[0]] += 3; else if (y) pts[q.t[1]] += 3; else free.push(n);
+        });
+        free.forEach(function (n) { var t = g[n].t; pts[pts[t[0]] < lim[t[0]] ? t[0] : t[1]] += 3; });
+        for (i = 0; i < K; i++) if (want > 0 ? pts[i] < lim[i] : pts[i] > lim[i]) break;
+        if (i === K) return true;
+        if (++nodes > MAX_NODES) return true;
+        e = of[i].filter(function (n) { var q = g[n]; return q.on && (want > 0 ? q.x[0] === 1 && q.x[1] === 1 : q.x[side(n, i)] === 2); })[0];
+        var j = g[e].t[1 - side(e, i)], res = want > 0 ? [[3, 0], [0, 3], [1, 1]] : [[1, 1], [0, 3], [3, 0]], hit = false;
+        g[e].on = false;
+        for (m = 0; m < 3 && !hit; m++) {
+          lim[i] -= res[m][0]; lim[j] -= res[m][1];
+          hit = go();
+          lim[i] += res[m][0]; lim[j] += res[m][1];
+        }
+        g[e].on = true;
         return hit;
       };
-      return go(0);
+      return go();
     };
-    // Gibt es k aus den Kandidaten, die es zusammen schaffen? Die aussichtsreichsten zuerst
+    // Gibt es k aus den Kandidaten, die es zusammen schaffen? Die aussichtsreichsten zuerst; schaffen es ein paar schon ohne die
+    // übrigen nicht, braucht man keine weiteren dazuzunehmen
     var some = function (cand, k, test) {
-      var tries = 0, pick = [];
+      var tries = 0, pick = [], cut = false;
       var go = function (from) {
-        if (pick.length === k) return ++tries > MAX_TRY || test(pick);
+        if (pick.length === k) { if (++tries > MAX_TRY || test(pick)) return true; cut = true; return false; }
+        if (cut && pick.length > 1 && !test(pick)) return false;
         for (var q = from; q <= cand.length - (k - pick.length); q++) {
           pick.push(cand[q]);
           if (go(q + 1)) return true;
@@ -188,13 +238,13 @@
     return alive.length === 1 && !inBl[alive[0]] ? out.concat(alive) : out;
   }
 
-  // Zonen einer Liga: dir top/bottom (euro: siehe euroSure), n = Plätze, die sicher dazugehören; max = höchstens so viele; base = so viele sind es immer
-  // (dafür lässt sich sagen, seit welchem Spieltag es feststeht)
+  // Zonen einer Liga: dir top/bottom (euro: siehe euroSure), n = Plätze, die sicher dazugehören; max = höchstens so viele; why = woran es liegt,
+  // wenn es noch mehr werden können; base = beim Europapokal die Plätze, die auch ohne den DFB-Pokal reichen
   function zonesOf(season, lid) {
     var L = FR.L[lid], neu = !!season.leagues.BL4, umbau = !neu && !!season.umbau, out = [];
-    var top = function (key, name, n, max, base) { out.push({ key: key, name: name, dir: 'top', n: n, max: max || n, base: base == null ? n : base }); };
-    var bottom = function (key, name, n, max, base) { out.push({ key: key, name: name, dir: 'bottom', n: n, max: max || n, base: base == null ? n : base }); };
-    if (lid === 'BL') { top('champ', 'Meister', 1); top('cl', 'Champions League', 4); out.push({ key: 'el', name: 'Europa League', dir: 'euro', n: 7, max: 7, base: 6 }, { key: 'ecl', name: 'Conference League', dir: 'euro', n: 8, max: 8, base: 7 }); bottom('down', 'Abstieg', 3); return out; }
+    var top = function (key, name, n, max, why) { out.push({ key: key, name: name, dir: 'top', n: n, max: max || n, why: why }); };
+    var bottom = function (key, name, n, max, why) { out.push({ key: key, name: name, dir: 'bottom', n: n, max: max || n, why: why }); };
+    if (lid === 'BL') { top('champ', 'Meister', 1); top('cl', 'Champions League', 4); out.push({ key: 'el', name: 'Europa League', dir: 'euro', n: 7, max: 7, base: 6 }, { key: 'ecl', name: 'Conference League', dir: 'euro', n: 8, max: 8, base: 7, why: 'DFB-Pokal' }); bottom('down', 'Abstieg', 3); return out; }
     if (L.level <= 3 || lid === 'BL4') {
       var cnt = {};
       FR.zonesOf(season, lid).forEach(function (z) { cnt[z[2]] = z[1] - z[0] + 1; });
@@ -207,7 +257,7 @@
     if (L.level === 4) {
       top('champ', 'Meister', 1); top('up', 'Aufstieg', 2);
       if (umbau) { top('start', '4. Bundesliga', 8); bottom('down', 'Regionalliga', 10); }
-      else if (done) bottom('down', 'Abstieg', moved(lid, 'down'), 0, 1);
+      else if (done) bottom('down', 'Abstieg', moved(lid, 'down'));
       return out;
     }
     var rg = L.level === 6 ? L.rg : lid, two = FR.olsOf(season) === FR.OLS, a = neu || umbau ? fromAbove(season, rg) : null, d, u;
@@ -217,9 +267,9 @@
       var won = w && season.leagues[lid].teams.indexOf(w) >= 0, c = fromRg(season, lid);
       u = [won ? 2 : 1, won || (a[0] === 0 && !w) ? 2 : 1];
       top('up', 'Meister und Aufsteiger', 1);
-      if (won) top('win', 'Aufstieg nach Relegation', 2, 2, 0);
-      else if (a[0] === 0) top('rel', 'Relegation', a[1] === 0 ? 2 : 1, 2, 0);
-      bottom('down', 'Abstieg', Math.max(1, c[0] + 1 - u[1]), Math.max(1, c[1] + 1 - u[0]), 1);
+      if (won) { top('win', 'Aufstieg nach Relegation', 2); out[1].rel = tie.legs[0][0] === w ? tie.legs[0][1] : tie.legs[0][0]; }
+      else if (a[0] === 0) top('rel', 'Relegation', a[1] === 0 ? 2 : 1, 2, '4. Bundesliga');
+      bottom('down', 'Abstieg', Math.max(1, c[0] + 1 - u[1]), Math.max(1, c[1] + 1 - u[0]), c[0] === c[1] ? 'Relegation' : 'Regionalliga');
       return out;
     }
     if (L.level === 5) {
@@ -232,32 +282,36 @@
       d = a.map(function (k) { return rgDowns(season, rg, k); });
       u = [Math.max(1, 3 - a[1]), Math.max(1, 3 - a[0])];
     } else return out;
-    if (L.level === 6) top('up', 'Aufstieg', u[0], u[1], 1);
-    bottom('down', 'Abstieg', d[0], d[1], neu ? 2 : 0);
+    if (L.level === 6) top('up', 'Aufstieg', u[0], u[1], '4. Bundesliga');
+    bottom('down', 'Abstieg', d[0], d[1], neu ? '4. Bundesliga' : '4. Liga');
     return out;
   }
 
   // Was schon entschieden ist: [{key, name, ids: [{id, md, pl}], n, max}] in der Reihenfolge der Tabelle. pl: [bester, schlechtester Platz],
   // der noch möglich ist (null beim Pokalsieger aus einer anderen Liga). md: seit diesem Spieltag;
-  // null, wenn es auch an der Liga darüber oder am DFB-Pokal lag (cup). Wer schon in einer besseren Gruppe steht, fehlt in den nächsten.
+  // null, wenn es am DFB-Pokal (cup) oder an der Relegation lag (rel: der Gegner). Hängt die Zahl der Plätze an der Liga darüber und steht
+  // sie schon fest, zählt der Spieltag, seit dem es in der eigenen Liga für so viele Plätze reicht.
+  // may: [{id, pl}], wer sicher auf einem Platz steht, der noch dazukommen kann (n bis max, woran es liegt: why).
+  // Wer schon in einer besseren Gruppe steht, fehlt in den nächsten.
   FR.decided = function (season, lid) {
     return memo(season, 'dec:' + lid, function () {
       var N = last(season, lid), size = season.leagues[lid].teams.length, seen = {}, had = 0, before = 0;
       return zonesOf(season, lid).map(function (z) {
-        var down = z.dir === 'bottom', euro = z.dir === 'euro', all = !(z.n > 0 && z.n < size) ? [] : euro ? euroSure(season, z.base) : sureIds(season, lid, z.dir, z.n);
+        var down = z.dir === 'bottom', euro = z.dir === 'euro', need = euro ? z.base : z.n, all = !(z.n > 0 && z.n < size) ? [] : euro ? euroSure(season, need) : sureIds(season, lid, z.dir, z.n);
         var ids = all.filter(function (id) { return down || !seen[id]; });
         // loose: davor ist noch nicht alles vergeben, wer hier steht, kann also noch weiter nach oben kommen
-        var g = { key: z.key, name: z.name, n: down ? z.n : z.n - had, max: down ? z.max : z.max - had, loose: euro && had < before };
+        var g = { key: z.key, name: z.name, n: down ? z.n : z.n - had, max: down ? z.max : z.max - had, of: need, why: z.why, loose: euro && had < before };
         g.ids = ids.map(function (id) {
-          var ok = function (md) { return lockAt(season, lid, md)[euro ? 'top' : z.dir](id, z.base); };
+          var ok = function (md) { return lockAt(season, lid, md)[euro ? 'top' : z.dir](id, need); };
           // cup: nur durch den DFB-Pokal, als Sieger oder weil der Platz des Siegers nachrückt
           if (euro && (season.leagues.BL.teams.indexOf(id) < 0 || !ok(N))) return { id: id, md: null, cup: FR.cupChampion(season.cups.dfb) === id ? 'sieg' : 'nach' };
-          if (!z.base || !ok(N)) return { id: id, md: null };
+          if (z.rel) return { id: id, md: null, rel: z.rel };
           var lo = 1, hi = N; // steht es einmal fest, bleibt es dabei: Halbierungssuche
           while (lo < hi) { var mid = (lo + hi) >> 1; if (ok(mid)) hi = mid; else lo = mid + 1; }
           return { id: id, md: lo };
         });
-        g.ids.forEach(function (x) { x.pl = season.leagues[lid].teams.indexOf(x.id) < 0 ? null : lockAt(season, lid, N).range(x.id); });
+        g.may = !z.why || z.max <= need || z.max >= size ? [] : sureIds(season, lid, down ? 'bottom' : 'top', z.max).filter(function (id) { return ids.indexOf(id) < 0 && (down || !seen[id]); }).map(function (id) { return { id: id }; });
+        g.ids.concat(g.may).forEach(function (x) { x.pl = season.leagues[lid].teams.indexOf(x.id) < 0 ? null : lockAt(season, lid, N).range(x.id); });
         if (!down) { ids.forEach(function (id) { seen[id] = 1; }); had += ids.length; before = z.n; }
         return g;
       });

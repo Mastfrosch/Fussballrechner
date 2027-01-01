@@ -213,12 +213,15 @@
     var html = groups.map(function (g) {
       var all = g.ids.length === g.max, many = !DC_KURZ[g.key] && g.max > 4;
       var total = g.n === g.max ? g.n : g.n + '–' + g.max;
-      var clubs = g.ids.map(function (x) {
-        var tip = FR.nameOf(x.id) + ': ' + (g.loose ? 'mindestens ' : '') + g.name + (x.md ? ', steht seit dem ' + x.md + '. Spieltag fest' : x.cup === 'sieg' ? ' als DFB-Pokalsieger' : x.cup ? ', weil der DFB-Pokalsieger schon über die Liga dabei ist' : ', hing auch von der Liga darüber ab') +
-          (!x.pl ? '' : x.pl[0] === x.pl[1] ? '. Platz ' + x.pl[0] + ' ist sicher' : '. Möglich ist noch Platz ' + x.pl[0] + ' bis ' + x.pl[1]);
-        return '<a class="dc-c" href="#/verein/' + x.id + '" title="' + esc(tip) + '">' + (!x.pl ? '' : x.pl[0] === x.pl[1] ? '<em>' + x.pl[0] + '.</em>' : '<em class="rg">' + x.pl[0] + '–' + x.pl[1] + '</em>') + UI.crest(x.id) + (many ? '' : '<span><b>' + nameBoth(x.id) + '</b>' + (x.md ? '<small>' + x.md + '. Spieltag</small>' : x.cup ? '<small>' + (x.cup === 'sieg' ? 'Pokalsieger' : 'durch DFB-Pokal') + '</small>' : '') + '</span>') + '</a>';
-      }).join('');
-      return '<div class="dc-g' + (many ? ' many' : '') + (DC_KURZ[g.key] ? ' eu' : '') + '"><span class="dc-l"' + (DC_KURZ[g.key] ? ' title="' + esc(g.name) + '"' : '') + '><b style="--c:' + DC[g.key] + '">' + (DC_KURZ[g.key] ? '<span class="dc-lg">' + esc(g.name) + '</span><span class="dc-kz">' + DC_KURZ[g.key] + '</span>' : esc(g.name)) + '</b><small>' + (all && !g.loose ? '' : !g.ids.length ? 'noch offen' : g.loose ? 'mindestens' : g.ids.length + ' von ' + total) + '</small></span>' + clubs + '</div>';
+      // may: steht sicher auf einem Platz, bei dem noch offen ist, ob er dazugehört (zum Beispiel 11. bei einem oder zwei Absteigern)
+      var club = function (x, may) {
+        var one = x.pl && x.pl[0] === x.pl[1], platz = !x.pl ? '' : one ? '. Platz ' + x.pl[0] + ' ist sicher' : '. Möglich ist noch Platz ' + x.pl[0] + ' bis ' + x.pl[1];
+        var tip = FR.nameOf(x.id) + ': ' + (may ? g.name + ' noch nicht sicher, hängt ' + (one ? '' : 'auch ') + 'an: ' + g.why : (g.loose ? 'mindestens ' : '') + g.name + (x.md ? ', steht seit dem ' + x.md + '. Spieltag fest' : x.rel ? ' gegen ' + FR.nameOf(x.rel) : x.cup === 'sieg' ? ' als DFB-Pokalsieger' : x.cup ? ', weil der DFB-Pokalsieger schon über die Liga dabei ist' : '')) + platz;
+        var sub = may ? (one ? 'je nach ' + g.why : 'noch nicht sicher') : x.md ? x.md + '. Spieltag' : x.rel ? 'gegen ' + FR.shortName(x.rel) : x.cup ? (x.cup === 'sieg' ? 'Pokalsieger' : 'durch DFB-Pokal') : '';
+        return '<a class="dc-c' + (may ? ' may' : '') + '" href="#/verein/' + x.id + '" title="' + esc(tip) + '">' + (!x.pl ? '' : one ? '<em>' + x.pl[0] + '.</em>' : '<em class="rg">' + x.pl[0] + '–' + x.pl[1] + '</em>') + UI.crest(x.id) + (many ? '' : '<span><b>' + nameBoth(x.id) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>') + '</a>';
+      };
+      var sure = g.ids.map(function (x) { return club(x); }).join(''), may = g.may.map(function (x) { return club(x, true); }).join(''), clubs = g.key === 'down' ? may + sure : sure + may;
+      return '<div class="dc-g' + (many ? ' many' : '') + (DC_KURZ[g.key] ? ' eu' : '') + '"><span class="dc-l"' + (DC_KURZ[g.key] ? ' title="' + esc(g.name) + '"' : '') + '><b style="--c:' + DC[g.key] + '">' + (DC_KURZ[g.key] ? '<span class="dc-lg">' + esc(g.name) + '</span><span class="dc-kz">' + DC_KURZ[g.key] + '</span>' : esc(g.name)) + '</b><small>' + (all && !g.loose ? '' : !g.ids.length && (!g.may.length || !g.n) ? 'noch offen' : g.loose ? 'mindestens' : g.ids.length + ' von ' + total) + '</small></span>' + clubs + '</div>';
     }).join('');
     return '<div class="card dc-bar"><h2>Schon entschieden</h2><div class="dc-gs">' + html + '</div></div>';
   }
