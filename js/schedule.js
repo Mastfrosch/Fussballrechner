@@ -245,6 +245,17 @@
     return moved;
   };
 
+  // Haben angesetzte Spieltage Termine, die es in der Liga nicht mehr gibt (Oberligen: bis zum 01.01.2027 auch am Sonntag), werden
+  // alle angesetzten Blöcke der laufenden Saison neu angesetzt. Paarungen und Ergebnisse bleiben, offene Blöcke bleiben offen
+  FR.newSlots = function (season, lid, prev) {
+    var pack = season.leagues[lid], keys = slotObjs(lid, pack.teams.length).map(function (o) { return o.key; }), was = pack.fixed, end = pack.days.length - FR.FINAL_DAYS;
+    if (!was || !pack.days.some(function (day, d) { return d < end && day.some(function (m) { return m[6] !== 'offen' && keys.indexOf(m[4] + '|' + m[5]) < 0; }); })) return false;
+    pack.days.forEach(function (day, d) { if (d < end) day.forEach(function (m) { m[4] = null; m[5] = null; m[6] = 'offen'; }); });
+    pack.fixed = 0;
+    while (pack.fixed < was && FR.terminNext(season, lid, prev)) { /* weiter */ }
+    return true;
+  };
+
   // Gewichte der Ansetzung (Kosten werden minimiert)
   FR.TERMIN_W = { top: 9, reg: 5, noise: 0.05, opener: 8 };
 

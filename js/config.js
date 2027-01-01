@@ -91,8 +91,8 @@
     L4:  { slots: [['Fr', '19:00', 'reg', 2], ['Sa', '14:00', 'konf', 3], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
     RG:  { slots: [['Sa', '14:00', 'konf', 4], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
     RG18: { slots: [['Sa', '14:00', 'konf', 5], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
-    // drei Spiele am Samstag, drei am Sonntag
-    OL:  { slots: [['Sa', '14:00', 'konf', 2], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
+    // acht Oberligen: alles am Samstag (seit dem 01.01.2027, 21:06 Uhr; die vier Oberligen davor auch am Sonntag)
+    OL:  { slots: [['Sa', '12:30', 'reg', 1], ['Sa', '14:00', 'konf', 4], ['Sa', '16:00', 'top', 1, 1]], final: ['Sa', '14:00'] },
     OL14: { slots: [['Sa', '14:00', 'konf', 3], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] }
   };
   // n: Vereine der Liga (die Regionalligen hatten kurz 18 statt 16)

@@ -3,6 +3,10 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2027-01-01', t: '21:14', titel: 'Oberligen: neue Anstoßzeiten', punkte: [
+      'Alles am Samstag: ein regionales Spiel um 12:30 Uhr, vier Spiele in der Konferenz um 14:00 Uhr, das Topspiel um 16:00 Uhr',
+      'Gilt schon für diese Saison; was in der Oberliga Nord schon terminiert war, ist neu angesetzt'
+    ] },
     { d: '2027-01-01', t: '20:44', titel: 'Aufsteiger aus den Amateurligen frei wählen', punkte: [
       'Im Saisonabschluss gibt es keine Begrenzung je Bundesland mehr: Du kannst alle Plätze einer Oberliga mit Vereinen aus demselben Land besetzen',
       '„Rest auffüllen“ nimmt weiter die mit dem meisten Ansehen und verteilt sie gleichmäßig'

@@ -208,6 +208,16 @@ for (let r = 0; r < 4; r++) {
     bad(keys(s) !== K14 || p14.ols !== FR.OLS14, 'Übergang in vier Oberligen'); const alt = FR.OLS14.flatMap(l => s.leagues[l].teams); FR.migrate(st); FR.newOls(st); FR.invalidateAll(); umgestellt(s, alt, 'nach dem Übergang');
     const p = FR.transitionPlan(u); flow(u, p, s); bad(!p.complete || FR.leaguesOf(s).some(l => p.next[l.id].slice().sort().join() !== s.leagues[l.id].teams.slice().sort().join()), 'Plan der Übergangssaison passt nicht zur Besetzung'); direktes += Object.values(p.direct).reduce((a, b) => a + b, 0); }
 }
+// Acht Oberligen nur am Samstag (12:30 regional, 14:00 Konferenz, 16:00 Topspiel): mit den Zeiten davor Angesetztes wird beim Laden neu angesetzt
+for (const bis of [0, 3, 6, 9]) {
+  const neu = FR.SLOTS.OL, st = welt14(), s = FR.current(st); FR.SLOTS.OL = { slots: [['Sa', '14:00', 'konf', 2], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] };
+  FR.newOls(st); const L = l => s.leagues[l], [X, Y] = ['OLNH', 'OLBY']; FR.terminNext(s, X); for (let d = 1; d <= bis; d++) FR.simLeagues(s, X, d);
+  const roh = () => JSON.stringify(FR.leaguesOf(s).map(l => L(l.id).days.map(d => d.map(m => FR.OLS.includes(l.id) ? m.slice(0, 4) : m)))), fix = () => FR.OLS.map(l => L(l).fixed).join(), v = roh(), f = fix(), offen = JSON.stringify(L(Y)); bad(!JSON.stringify(L(X)).includes('"So"'), 'Test Sonntag');
+  FR.SLOTS.OL = neu; FR.migrate(st); const form = d => d.map(m => m[4] + m[5] + m[6]).sort().join(' '), SOLL = ['Sa12:30reg', 'Sa14:00konf', 'Sa14:00konf', 'Sa14:00konf', 'Sa14:00konf', 'Sa16:00top'].join(' ');
+  bad(roh() !== v || fix() !== f || JSON.stringify(L(Y)) !== offen, 'neue Zeiten ändern mehr als die Termine'); const ang = L(X).days.slice(0, 20).filter(d => d[0][6] !== 'offen'); bad(ang.length !== (bis > 6 ? 11 : 6) || ang.some(d => form(d) !== SOLL), 'Oberliga Samstag ' + bis + ' ' + ang.length);
+  const j = JSON.stringify(s); FR.migrate(st); bad(JSON.stringify(s) !== j, 'zweites Laden setzt neu an'); play(s);
+  FR.OLS.forEach(l => { L(l).days.forEach((d, i) => bad(i < 20 ? form(d) !== SOLL : d.some(m => m[4] + m[5] !== 'Sa14:00'), 'Oberliga-Termine ' + l + ' ' + (i + 1))); L(l).teams.forEach(id => ['reg', 'konf'].forEach(k => bad(!L(l).days.some(d => d.some(m => m[6] === k && (m[0] === id || m[1] === id))), 'Verein ohne Termin ' + k))); });
+}
 // Oberligen bis zum 31.12.2026 mit vier Konferenzspielen am Samstag und zwei am Sonntag: schon Angesetztes wird beim Laden 3 und 3
 for (const bis of [6, 9, 17, 26]) {
   const neu = FR.SLOTS.OL14; FR.SLOTS.OL14 = { slots: neu.slots.map(x => x.slice()), final: neu.final }; FR.SLOTS.OL14.slots[0][3] = 4; FR.SLOTS.OL14.slots[2][3] = 2;
@@ -220,9 +230,6 @@ for (const bis of [6, 9, 17, 26]) {
   bad(ohne() !== vor || nach.some((x, i) => x !== (alt[i] === '4/1/2' ? '3/1/3' : alt[i])), 'Oberliga-Termine bis ' + bis + ': ' + nach.slice(0, 26));
   play(s); bad(form().some(x => x !== '3/1/3' && x !== 'gleich'), 'Oberliga neu angesetzt');
 }
-// Oberligen heute: je Spieltag drei Spiele am Samstag (eins davon das Topspiel) und drei am Sonntag, am Ende alle gleichzeitig; jeder spielt auch sonntags
-{ const st = FR.newState(), s = FR.current(st); FR.OLS.forEach(l => FR.simLeagues(s, l)); FR.OLS.forEach(l => { const so = {}; s.leagues[l].days.forEach((d, i) => { const c = {}; d.forEach(m => { const k = m[4] + m[5] + m[6]; c[k] = (c[k] || 0) + 1; if (m[4] === 'So') so[m[0]] = so[m[1]] = 1; });
-    bad(i < 20 ? c['Sa14:00konf'] !== 2 || c['Sa17:00top'] !== 1 || c['So14:00konf'] !== 3 : c['Sa14:00gleich'] !== 6, 'Termine ' + l + ' ' + (i + 1) + ' ' + JSON.stringify(c)); }); bad(Object.keys(so).length !== 12, 'Verein nie sonntags in ' + l); }); }
 // Saisons, die bis zum 31.12.2026 mit drei Wechseln zwischen 3. und 4. Bundesliga abgeschlossen wurden, behalten sie; die laufende hat vier
 {
   const st = FR.newState(), n = (s, l, t) => FR.transitionPlan(s).moves.filter(m => m.from === l && m.type === t).length;
