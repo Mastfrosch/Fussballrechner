@@ -112,6 +112,12 @@ for (let k = 0; k < N; k++) {
 t0 = Date.now();
 const rank = FR.ansehenRanking();
 console.log('Ansehen', Date.now() - t0, 'ms. Top 5:', rank.slice(0, 5).map(r => FR.shortName(r.id) + ' ' + FR.fmt(r.v)).join(', '));
+// echte Titel bringen dieselben Punkte wie im Rechner, echte Pokalrunden gibt es nicht
+{ const R = FR.REAL(), cnt = {}; FR.TEAM_LIST.forEach(t => { const L = FR.ansehenLines(t.id, 2026).filter(l => l.real), T = FR.realTitles(t.id), n = p => L.filter(l => l.kind === 'titel' && l.pts === p).length;
+    if (L.some(l => l.kind !== 'liga' && l.kind !== 'titel')) fails.push('echte Pokalrunde ' + t.name);
+    [[150, T.dfb.length + T.fdgb.length, 'DFB'], [15, T.land.length, 'Landespokal'], [180, T.dm.length + T.ddr.length, 'Meister']].forEach(x => { cnt[x[2]] = (cnt[x[2]] || 0) + x[1]; if (n(x[0]) !== x[1]) fails.push('echte Titel ' + x[2] + ' ' + t.name + ': ' + n(x[0]) + ' statt ' + x[1]); });
+    if (L.filter(l => l.kind === 'titel').length !== n(150) + n(15) + n(180)) fails.push('echter Titel mit anderem Wert ' + t.name); });
+  console.log('Echte Titel geprüft', JSON.stringify(cnt)); }
 // Ansehen aus den Pokalen: jeder Verein bekommt die Runde, in der er zuletzt gespielt hat, der Sieger dazu den Titel
 st.seasons.filter(s => s.status === 'closed').forEach(s => {
     const PKT = { dfb: { '1. Runde': 50, '2. Runde': 70, Achtelfinale: 90, Viertelfinale: 150, Halbfinale: 180, Finale: 250, sieg: 150 }, dfl: { '1. Runde': 30, '2. Runde': 35, '3. Runde': 45, Achtelfinale: 75, Viertelfinale: 95, Halbfinale: 130, Finale: 170, sieg: 80 },

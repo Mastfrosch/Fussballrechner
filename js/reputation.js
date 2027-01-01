@@ -200,13 +200,13 @@
     [['dfb', 'DFB-Pokal'], ['fdgb', 'FDGB-Pokal']].forEach(function (c) {
       R[c[0]].forEach(function (f) {
         var y = f[0] - 1;
-        push(f[3], { year: y, sn: f[1], kind: 'titel', title: true, label: c[1] + '-Titel', pts: A.real.dfbTitle });
+        push(f[3], { year: y, sn: f[1], kind: 'titel', title: true, label: c[1] + '-Titel', pts: A.dfbTitle });
       });
     });
     Object.keys(R.land).forEach(function (id) {
       R.land[id].forEach(function (l) {
         var y = l[1] - 1, sn = FR.seasonName(y);
-        push(id, { year: y, sn: sn, kind: 'titel', title: true, label: 'Titel Landespokal ' + l[0], pts: A.real.landTitle });
+        push(id, { year: y, sn: sn, kind: 'titel', title: true, label: 'Titel Landespokal ' + l[0], pts: A.landTitle });
       });
     });
     realLinesAll = out;

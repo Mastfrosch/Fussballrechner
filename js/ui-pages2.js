@@ -967,7 +967,7 @@
       return '<div class="hbar"><span class="hb-l">' + x[0] + '<small>' + x[3] + '</small></span><span class="hb-t"><i style="width:' + (x[1] / maxE * 100).toFixed(1) + '%;background:' + x[2] + '"></i></span><b>+' + x[1] + '</b></div>';
     }).join('') + '</div>';
     var c3c = card('5 · Europapokal und Titel', hbars +
-      '<p class="note">Europapokal im Rechner: Platz 1–4 Champions League, 5–6 Europa League, 7 Conference League; der DFB-Pokalsieger spielt Europa League. Steht er schon unter den ersten 6, spielt der 7. Europa League und der 8. Conference League. Es zählt die Teilnahme, Spiele im Europapokal gibt es im Rechner nicht. Von den echten Pokalsiegen zählt nur der Titel: DFB-Pokal ' + FR.ANSEHEN.real.dfbTitle + ', Landespokal ' + FR.ANSEHEN.real.landTitle + '.</p>');
+      '<p class="note">Europapokal im Rechner: Platz 1–4 Champions League, 5–6 Europa League, 7 Conference League; der DFB-Pokalsieger spielt Europa League. Steht er schon unter den ersten 6, spielt der 7. Europa League und der 8. Conference League. Es zählt die Teilnahme, Spiele im Europapokal gibt es im Rechner nicht. Echte Meistertitel und Pokalsiege von früher bringen als Titel dieselben Punkte wie im Rechner, nur ohne die Punkte für die Runden.</p>');
     // Alles auf einen Blick: jede Quelle auf einer gemeinsamen Achse (logarithmisch)
     var lp0 = lpCups.filter(function (c) { return c.key === 'Bayern'; })[0] || lpCups[0], AB = { 'Achtelfinale': 'AF', 'Viertelfinale': 'VF', 'Halbfinale': 'HF', 'Finale': 'F' };
     var landRow = lp0.names.map(function (r) { return [FR.landRoundPoints(r, A), 0, AB[r] || r.replace(' Runde', ' R')]; }).filter(function (x) { return x[0]; });

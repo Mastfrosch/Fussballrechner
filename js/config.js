@@ -120,7 +120,7 @@
 
 
   // Pokale: erreichte Runde (nicht aufaddiert), der Sieger bekommt SIEG dazu. Gilt seit dem 01.01.2027 für alle Saisons im Rechner gleich,
-  // auch für die davor. DFL-Pokal: wer ein Freilos hat, beginnt in der 2. Runde; Vorrunde nur in Saisons einer früheren Form.
+  // auch für die davor. Echte Pokalsiege (DFB-, FDGB- und Landespokale) zählen mit demselben SIEG, die Runden gibt es dort nicht. DFL-Pokal: wer ein Freilos hat, beginnt in der 2. Runde; Vorrunde nur in Saisons einer früheren Form.
   // Landespokal: 3. Runde nur in früheren Saisons mit bis zu 128 Vereinen, deren Vorrunde zählt nicht; mit 32 Vereinen folgt auf die
   // 1. Runde gleich das Achtelfinale
   var DFB = { '1. Runde': 50, '2. Runde': 70, 'Achtelfinale': 90, 'Viertelfinale': 150, 'Halbfinale': 180, 'Finale': 250 }, DFB_SIEG = 150;
@@ -147,8 +147,6 @@
     // Europapokal nach heutigem Schlüssel: 1–4 Champions League, 5 Europa League, 6 Conference League, Pokalsieger Europa League
     euro: { cl: 175, el: 130, ecl: 90 },
     dfb: DFB, dfbTitle: DFB_SIEG, dfl: DFL, dflTitle: DFL_SIEG, land: LAND, landTitle: LAND_SIEG,
-    // echte Pokalsiege (DFB-Pokal und FDGB-Pokal, Landespokale): nur der Titel zählt, mit eigenem Wert
-    real: { dfbTitle: 50, landTitle: 12 },
     // Gewicht nach Alter: 1–5 ×2, 6–10 ×1,5, 11–20 ×1, danach jedes Jahr 0,05 weniger. Ab dem 35. Jahr behalten nur
     // Saisons bis zur 3. Liga (Ligahöhe 1–3) und DFB-Pokal-Endspiele den Grundwert 0,25, alles andere zählt 0.
     weights: [[5, 2], [10, 1.5], [20, 1]], fade: 0.05, floor: 0.25, floorFrom: 35, keepLevel: 3,

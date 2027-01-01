@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2027-01-01', t: '15:44', titel: 'Echte Pokalsiege mit denselben Punkten', punkte: [
+      'Echte Titel zählen beim Ansehen jetzt so viel wie im Rechner: DFB-Pokal (und FDGB-Pokal) 150, Landespokal 15, Meister wie bisher 180. Je älter, desto weniger'
+    ] },
     { d: '2027-01-01', t: '15:34', titel: 'Landespokale mit 64 oder 32 Vereinen, neue Pokalpunkte', punkte: [
       'Ab der nächsten Saison: Bayern, Baden-Württemberg, Hessen, Niedersachsen, Nordrhein-Westfalen und Rheinland-Pfalz spielen mit 64 Vereinen (16 gelost), alle anderen Länder mit 32 (8 gelost)',
       'Zuerst sind alle aus einer Liga dabei, dann geht es nach Ansehen. Kommen viele über die Liga, wird weniger gelost. Die laufende Saison bleibt, wie sie ist',
