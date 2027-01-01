@@ -3,6 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2027-01-01', t: '17:14', titel: '„Schon entschieden“: mögliche Plätze immer sichtbar', punkte: [
+      'Solange ein Platz rechnerisch noch möglich ist, steht er da (zum Beispiel „18–20“), auch in einem schmaleren Fenster'
+    ] },
     { d: '2027-01-01', t: '15:44', titel: 'Echte Pokalsiege mit denselben Punkten', punkte: [
       'Echte Titel zählen beim Ansehen jetzt so viel wie im Rechner: DFB-Pokal (und FDGB-Pokal) 150, Landespokal 15, Meister wie bisher 180. Je älter, desto weniger'
     ] },

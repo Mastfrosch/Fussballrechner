@@ -222,10 +222,11 @@
   }
   // Tabelle, Spieltag und „Schon entschieden“ sollen ohne Scrollen auf eine Seite passen: fehlt wenig, rücken die Zeilen der Tabelle
   // zusammen (erst der Abstand, dann die Wappen ein wenig kleiner). Fehlt viel, bleibt alles, wie es ist, und man scrollt
-  // „Schon entschieden“ in eine Zeile bringen: erst enger und mit Kürzeln, dann ohne die noch möglichen Plätze, dann im Europapokal nur Wappen, dann überall nur Wappen.
+  // „Schon entschieden“ in eine Zeile bringen: erst enger und mit Kürzeln, dann im Europapokal nur Wappen, dann überall nur Wappen.
+  // Die noch möglichen Plätze bleiben immer stehen.
   // Passt es auch so nicht (schmales Fenster, frühere 4. Ligen nebeneinander), bricht die Leiste um
   function fitBar(bar) {
-    var gs = bar.querySelector('.dc-gs'), steps = ['', 't1', 't1 t0', 't1 t0 t2', 't1 t0 t2 t3'];
+    var gs = bar.querySelector('.dc-gs'), steps = ['', 't1', 't1 t2', 't1 t2 t3'];
     if (!gs || !gs.children.length) return;
     for (var i = 0; i < steps.length; i++) {
       bar.className = 'card dc-bar ' + steps[i];
