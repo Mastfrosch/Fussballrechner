@@ -5,8 +5,29 @@ globalThis.window = globalThis;
 FR.save = () => {};
 FR.initTeams();
 const fails = [], bad = (c, t) => { if (c && fails.indexOf(t) < 0) fails.push(t); };
-const OLDK = 'BL,BL2,BL3,L4NO,L4SW,RGN,RGNO,RGW,RGS', NEWK = 'BL,BL2,BL3,BL4,RGN,RGNO,RGW,RGS,OLN,OLNO,OLW,OLS';
+const OLDK = 'BL,BL2,BL3,L4NO,L4SW,RGN,RGNO,RGW,RGS', NEWK = 'BL,BL2,BL3,BL4,RGN,RGNO,RGW,RGS,OLNH,OLNI,OLON,OLOS,OLNW,OLSW,OLBY,OLBW', K14 = 'BL,BL2,BL3,BL4,RGN,RGNO,RGW,RGS,OLN,OLNO,OLW,OLS';
+// Gebiete der Oberligen, wie der Nutzer sie am 01.01.2027 festgelegt hat
+const LAND = { OLNH: ['Schleswig-Holstein', 'Hamburg', 'Mecklenburg-Vorpommern'], OLNI: ['Niedersachsen', 'Bremen'], OLON: ['Berlin', 'Brandenburg', 'Sachsen-Anhalt'], OLOS: ['Sachsen', 'Thüringen'], OLNW: ['Nordrhein-Westfalen'], OLSW: ['Rheinland-Pfalz', 'Saarland', 'Hessen'], OLBY: ['Bayern'], OLBW: ['Baden-Württemberg'] };
+const UNTER = { RGN: ['OLNH', 'OLNI'], RGNO: ['OLON', 'OLOS'], RGW: ['OLNW', 'OLSW'], RGS: ['OLBY', 'OLBW'] }, olVon = id => Object.keys(LAND).find(o => LAND[o].includes(FR.team(id).bl));
 const keys = s => FR.leaguesOf(s).map(l => l.id).join();
+// Auf- und Abstieg zwischen Regionalliga, Oberligen und Amateuren nach den Regeln vom 01.01.2027, unabhängig vom Plan nachgerechnet
+const regeln = (s, p, wo) => {
+  const T = l => FR.table(s, l).map(x => x.id), ab = T('BL4').slice(-4), rgVon = id => Object.keys(UNTER).find(g => UNTER[g].includes(olVon(id)));
+  const rel = [];
+  Object.keys(UNTER).forEach(g => {
+    const k = ab.filter(id => rgVon(id) === g).length, d = [2, 2, 3, 4, 5][k], auf = k ? 2 : 3, weg = T(g).slice(-d), tie = (s.relegation || {})[g]; seen[k] = (seen[k] || 0) + 1;
+    let sieger = null; if (auf % 2) { rel.push(g); const z = UNTER[g].map(o => T(o)[1]); bad(!tie || z.slice().sort().join() !== [tie.a, tie.b].sort().join(), wo + ': Relegation ' + g + ' nicht zwischen den Zweiten'); sieger = FR.tieWinner(tie); bad(!z.includes(sieger), wo + ': kein Relegationssieger'); }
+    bad(p.rgDown[g] !== d, `${wo}: ${g} ${p.rgDown[g]} Absteiger bei ${k} von oben`);
+    const up = UNTER[g].map(o => T(o)[0]).concat(sieger || []);
+    bad(p.next[g].slice().sort().join() !== T(g).slice(1, 16 - d).concat(up, ab.filter(id => rgVon(id) === g)).sort().join(), `${wo}: ${g} falsch besetzt`);
+    UNTER[g].forEach(o => { const c = weg.filter(id => olVon(id) === o), u = 1 + (sieger && T(o).includes(sieger) ? 1 : 0), out = Math.max(1, c.length + 1 - u), am = 12 - (12 - u - out + c.length), kenn = `${c.length} rein, ${u} hoch`;
+      arten[kenn] = out + ' runter, ' + am + ' Amateure'; bad(am < 1 || am > 3, wo + ': ' + am + ' Amateure'); bad(p.need[o] !== am || p.olUp[o] !== u || p.rgDown[o] !== out, `${wo}: ${o} ${p.olUp[o]} hoch, ${p.rgDown[o]} runter, ${p.need[o]} Amateure statt ${u}/${out}/${am}`);
+      const bleibt = T(o).slice(1, 12 - out).filter(id => id !== sieger), wahl = (s.picks[o] || []); bad(wahl.length !== am || wahl.some(id => olVon(id) !== o || FR.leagueOf(s, id)), wo + ': Auswahl ' + o);
+      bad(p.next[o].slice().sort().join() !== bleibt.concat(c, wahl).sort().join(), `${wo}: ${o} falsch besetzt`); });
+  });
+  bad(Object.keys(s.relegation || {}).sort().join() !== rel.sort().join(), wo + ': Relegationen ' + Object.keys(s.relegation || {}));
+};
+const arten = {}; let direktes = 0, voll = 0;
 const seen = {}; // vorgekommene Zahl der Vereine von oben je Regionalliga
 const snap = s => JSON.stringify([s.leagues, s.relegation, s.cups, s.decider]);
 const play = s => { FR.simSeason(s); bad(!FR.progress(s).done, 'Saison nicht fertig'); FR.autoPicks(s); };
@@ -38,12 +59,13 @@ for (let r = 0; r < RUNS; r++) {
   p = FR.transitionPlan(s);
   const T = lid => FR.table(s, lid).map(x => x.id);
   const want = T('BL3').slice(16).concat(T('L4NO').slice(2, 8), T('L4SW').slice(2, 8), FR.RGS.map(l => T(l)[0]));
-  FR.RGS.forEach(l => { const k = p.k[l], o = FR.olOf(l); bad(p.rgDown[l] !== Math.max(0, k - 1), 'Übergang: ' + p.rgDown[l] + ' Absteiger, ' + k + ' von oben'); bad(p.need[o] !== (k ? 15 - k : 15) || p.need[l], 'Übergang: ' + p.need[o] + ' Amateure bei ' + k + ' von oben');
-    bad(T('L4NO').concat(T('L4SW')).slice().filter(id => p.next[l].indexOf(id) >= 0).some(id => FR.rgOfTeam(id) !== l), 'Übergang: nicht in der eigenen Region');
-    bad(FR.L[l].states.some(st => s.picks[FR.olOf(l)].filter(id => FR.team(id).bl === st).length < 1), 'Übergang: Bundesland ohne Aufsteiger'); });
+  FR.RGS.forEach(l => { const k = p.k[l], d = Math.max(0, k - 1), weg = d ? T(l).slice(-d) : []; bad(p.rgDown[l] !== d, 'Übergang: ' + p.rgDown[l] + ' Absteiger, ' + k + ' von oben');
+    bad(UNTER[l].reduce((n, o) => n + p.need[o], 0) !== 24 - d + (k ? 0 : 1) || p.need[l], 'Übergang: Amateure bei ' + k + ' von oben'); UNTER[l].forEach(o => { bad(p.need[o] !== 12 - weg.filter(id => olVon(id) === o).length + (p.direct[o] || 0), 'Übergang: ' + o + ' ' + p.need[o]);
+      bad(LAND[o].some(b => s.picks[o].filter(id => FR.team(id).bl === b).length < 1), 'Übergang: Bundesland ohne Aufsteiger'); });
+    bad(T('L4NO').concat(T('L4SW')).slice().filter(id => p.next[l].indexOf(id) >= 0).some(id => FR.rgOfTeam(id) !== l), 'Übergang: nicht in der eigenen Region'); });
   nx = FR.nextSeason(st); flow(s, p, nx); before.push([s, snap(s)]);
   bad(keys(nx) !== NEWK || nx.umbau, 'Saison 3 ohne 4. Bundesliga');
-  FR.RGS.forEach(l => bad((p.rgDown[l] ? T(l).slice(-p.rgDown[l]) : []).concat(s.picks[FR.olOf(l)].filter(id => nx.leagues[l].teams.indexOf(id) < 0)).sort().join() !== nx.leagues[FR.olOf(l)].teams.slice().sort().join(), 'neue Oberliga falsch besetzt'));
+  FR.RGS.forEach(l => UNTER[l].forEach(o => bad((p.rgDown[l] ? T(l).slice(-p.rgDown[l]).filter(id => olVon(id) === o) : []).concat(s.picks[o].filter(id => nx.leagues[l].teams.indexOf(id) < 0)).sort().join() !== nx.leagues[o].teams.slice().sort().join(), 'neue Oberliga falsch besetzt')));
   bad(nx.leagues.BL4.teams.slice().sort().join() !== want.slice().sort().join(), '4. Bundesliga falsch besetzt');
   bad(nx.leagues.BL3.teams.filter(id => T('L4NO').concat(T('L4SW')).indexOf(id) >= 0).length !== 4, 'Aufsteiger aus den 4. Ligen');
   // DFL-Pokal nach der Übergangssaison: alle 96 der Vorsaison
@@ -57,11 +79,7 @@ for (let r = 0; r < RUNS; r++) {
   // 3. ff. neue Form
   for (let y = 0; y < 4; y++) {
     s = nx; play(s); p = FR.transitionPlan(s); const D = T4(s);
-    FR.RGS.forEach(l => { const k = p.k[l], d = p.rgDown[l]; seen[k] = (seen[k] || 0) + 1;
-      const o = FR.olOf(l), u = [3, 2, 1, 1, 1][k];
-      bad(d !== [2, 2, 2, 3, 4][k] || p.rgDown[o] !== d, k + ' von oben: ' + d + '/' + p.rgDown[o] + ' Absteiger'); bad(p.need[o] !== u || p.olUp[o] !== u, k + ' von oben: ' + p.olUp[o] + ' Aufsteiger, ' + p.need[o] + ' Amateure');
-      const tl = x => FR.table(s, x).map(r => r.id), nl = x => p.next[x];
-      bad(!tl(o).slice(0, u).every(id => nl(l).indexOf(id) >= 0) || !tl(l).slice(16 - d).every(id => nl(o).indexOf(id) >= 0) || !tl(o).slice(14 - d).every(id => FR.OLS.every(z => nl(z).indexOf(id) < 0)), 'Wechsel zwischen Regionalliga und Oberliga'); });
+    regeln(s, p, s.name); bad(s.relWeeks.length !== 2, 'keine Termine für die Relegation');
     ['BL4'].forEach(l => { bad(p.moves.filter(m => m.from === l && m.type === 'up').length !== 4 || p.moves.filter(m => m.from === l && m.type === 'down').length !== 4, '4. Bundesliga Auf/Ab'); });
     bad(p.moves.filter(m => m.from === 'BL3' && m.type === 'down').length !== 4, '3. Bundesliga Absteiger');
     { const z = l => { const c = {}; FR.zonesOf(s, l).forEach(x => { c[x[2]] = x[1] - x[0] + 1; }); return c.up + '/' + c.down; }; bad(z('BL2') + z('BL3') + z('BL4') !== '3/33/44/4', 'Tabellenzonen ' + z('BL3') + ' ' + z('BL4')); }
@@ -72,7 +90,7 @@ for (let r = 0; r < RUNS; r++) {
     // Ansehen: Werte der neuen Form
     const lp = (id, k) => (FR.ansehenLines(id, s.year + 1).filter(x => x.year === s.year && x.kind === k)[0] || {}).pts;
     const tb = l => FR.table(s, l).map(x => x.id);
-    bad([lp(tb('BL3')[0], 'liga'), lp(tb('BL3')[19], 'liga'), lp(tb('BL4')[0], 'liga'), lp(tb('BL4')[19], 'liga'), lp(tb('RGS')[0], 'liga'), lp(tb('OLS')[13], 'liga') < 7.1 && lp(tb('OLS')[0], 'liga') >= 13.2 && lp(tb('OLS')[0], 'liga') < lp(tb('RGS')[15], 'liga')].join() !== '151.2,100.2,95.7,60,37.9,true', 'Ansehen neue Form');
+    bad([lp(tb('BL3')[0], 'liga'), lp(tb('BL3')[19], 'liga'), lp(tb('BL4')[0], 'liga'), lp(tb('BL4')[19], 'liga'), lp(tb('RGS')[0], 'liga'), FR.OLS.every(o => lp(tb(o)[11], 'liga') < 7.3 && lp(tb(o)[0], 'liga') >= 13.2 && lp(tb(o)[0], 'liga') < lp(tb('RGS')[15], 'liga'))].join() !== '151.2,100.2,95.7,60,37.9,true', 'Ansehen neue Form');
     bad(lp(FR.cupChampion(s.cups.dfb), 'dfb') !== 250 || lp(FR.cupChampion(s.cups.dfl), 'dfl') !== 170, 'Pokalpunkte');
     { const last = x => { const t = x.ties; return t.map(q => FR.cupWinner(q) === q.h ? q.a : q.h); }, want = { '1. Runde': 30, '2. Runde': 35, '3. Runde': 45, 'Achtelfinale': 75, 'Viertelfinale': 95, 'Halbfinale': 130, 'Finale': 170 };
       st.seasons.filter(x => x.year <= s.year).forEach(x => x.cups.dfl.rounds.forEach(r => last(r).forEach(id => { const p = (FR.ansehenLines(id, s.year + 1).filter(q => q.year === x.year && q.kind === 'dfl' && !q.title)[0] || {}).pts; bad(p !== want[r.name], x.name + ' DFL-Pokal ' + r.name + ': ' + p); }))); } 
@@ -82,7 +100,7 @@ for (let r = 0; r < RUNS; r++) {
   before.forEach(x => bad(snap(x[0]) !== x[1], 'abgeschlossene Saison verändert ' + x[0].name));
   bad(FR.champions('L4NO').length !== 2 || FR.champions('BL4').length !== 4 || FR.champions('RGN').length !== 6, 'Meisterlisten');
   bad(FR.eternalTable('L4SW').reduce((n, x) => n + x.sp, 0) !== 2 * 18 * 34, 'Ewige Tabelle 4. Liga');
-  bad(FR.allMatches().filter(m => m.c === 'REL').length !== 4, 'Relegationsspiele');
+  bad(FR.allMatches().filter(m => m.c === 'REL').length !== 2 * st.seasons.reduce((n, x) => n + Object.keys(x.relegation || {}).length, 0), 'Relegationsspiele');
   bad(FR.records('L4NO', 5).seasons !== 36 || FR.records('BL4', 5).seasons !== 80, 'Rekorde');
   // speichern, laden, weiter
   const copy = JSON.parse(JSON.stringify(st)), rep = JSON.stringify(FR.ansehenAt(nx.year)); FR.state = copy; FR.migrate(copy); FR.invalidateAll();
@@ -96,14 +114,17 @@ function T4(s) { let o = []; FR.leaguesOf(s).forEach(l => { const t = FR.table(s
   const bl4 = s.leagues.BL4.teams, orig = bl4.slice(), pool = {}; FR.poolOf(s).forEach(id => { const rg = FR.rgOfTeam(id); (pool[rg] = pool[rg] || []).push(id); });
   const T = {}; FR.leaguesOf(s).forEach(l => { T[l.id] = s.leagues[l.id].teams; });
   const real = FR.table; let fake = null;
-  FR.table = (x, lid, o) => x === s && lid === 'BL4' && fake ? fake.map((id, i) => ({ id, pl: i + 1 })) : real(x, lid, o);
+  FR.table = (x, lid, o) => x === s && fake && fake[lid] ? fake[lid].map((id, i) => ({ id, pl: i + 1 })) : real(x, lid, o);
   for (let a = 0; a <= 4; a++) for (let b = 0; a + b <= 4; b++) for (let c = 0; a + b + c <= 4; c++) {
     const n = [a, b, c, 4 - a - b - c], last = []; FR.RGS.forEach((rg, i) => { for (let z = 0; z < n[i]; z++) last.push(pool[rg][z]); });
-    fake = orig.slice(0, 16).concat(last);
-    s.leagues.BL4.teams = fake; s.picks = {}; FR.invalidate(); FR.fillPicks(s);
-    const p = FR.transitionPlan(s);
-    FR.RGS.forEach((rg, i) => { seen[n[i]] = (seen[n[i]] || 0) + 1; const o = FR.olOf(rg); bad(p.rgDown[rg] > 4 || p.rgDown[rg] < 2 || p.need[o] < 1 || p.need[o] > 3 || p.next[o].length !== 14, 'Verteilung ' + n.join('/')); bad(p.next[rg].length !== 16, 'Verteilung ' + n.join('/') + ' ergibt ' + p.next[rg].length); });
-    bad(!p.complete, 'Verteilung ' + n.join('/') + ' nicht vollständig');
+    // dazu alle Aufteilungen der Regionalliga-Absteiger auf die beiden Oberligen: 0 bis alle in die erste
+    for (let t = 0; t <= 5; t++) {
+      const used = {}; last.forEach(id => { used[id] = 1; }); fake = { BL4: orig.slice(0, 16).concat(last) };
+      FR.RGS.forEach((g, i) => { const d = [2, 2, 3, 4, 5][n[i]], x = Math.min(t, d), aus = o => pool[g].filter(id => olVon(id) === o && !used[id]), w = aus(UNTER[g][0]).slice(0, x).concat(aus(UNTER[g][1]).slice(0, d - x)); fake[g] = T[g].slice(0, 16 - d).concat(w); });
+      Object.keys(fake).forEach(l => { s.leagues[l].teams = fake[l]; }); s.relegation = {}; s.picks = {}; FR.invalidate(); FR.syncRelegation(s); FR.simRelegation(s); FR.fillPicks(s);
+      const p = FR.transitionPlan(s), wo = 'Verteilung ' + n.join('/') + ' ' + t; regeln(s, p, wo); bad(!p.complete, wo + ' nicht vollständig'); FR.leaguesOf(p.next).forEach(l => bad(p.next[l.id].length !== l.size, wo + ' ' + l.id + ' ' + p.next[l.id].length));
+      const zwei = {}; Object.keys(p.next).forEach(l => p.next[l].forEach(id => { bad(zwei[id], wo + ' doppelt'); zwei[id] = 1; }));
+    }
   }
   FR.table = real;
 }
@@ -118,8 +139,8 @@ function T4(s) { let o = []; FR.leaguesOf(s).forEach(l => { const t = FR.table(s
     fake = { L4NO: mk('L4NO', 'RGN', 'RGNO'), L4SW: mk('L4SW', 'RGW', 'RGS') };
     s.leagues.L4NO.teams = fake.L4NO; s.leagues.L4SW.teams = fake.L4SW; s.picks = {}; FR.invalidate(); FR.fillPicks(s);
     const p = FR.transitionPlan(s);
-    FR.RGS.forEach(rg => bad(p.rgDown[rg] !== Math.max(0, p.k[rg] - 1) || p.direct[FR.olOf(rg)] !== (p.k[rg] ? 0 : 1) || p.next[FR.olOf(rg)].length !== 14 || p.next[rg].length !== 16, 'Übergang ' + a + '/' + (10 - a) + ' ' + rg + ': ' + p.rgDown[rg] + ' Absteiger, ' + p.next[rg].length + ' Vereine'));
-    bad(!p.complete || p.next.BL4.length !== 20 || p.moves.some(m => m.via === 'Nachbarregion') || Object.values(p.need).reduce((x, y) => x + y) !== 40 || p.k.RGN !== a || p.k.RGS !== 10 - a, 'Übergang ' + a + '/' + (10 - a));
+    FR.RGS.forEach(rg => bad(p.rgDown[rg] !== Math.max(0, p.k[rg] - 1) || UNTER[rg].reduce((x, o) => x + (p.direct[o] || 0), 0) !== (p.k[rg] ? 0 : 1) || UNTER[rg].some(o => p.next[o].length !== 12) || p.next[rg].length !== 16, 'Übergang ' + a + '/' + (10 - a) + ' ' + rg + ': ' + p.rgDown[rg] + ' Absteiger, ' + p.next[rg].length + ' Vereine'));
+    bad(!p.complete || p.next.BL4.length !== 20 || p.moves.some(m => m.via === 'Nachbarregion') || Object.values(p.need).reduce((x, y) => x + y) !== 80 || p.k.RGN !== a || p.k.RGS !== 10 - a, 'Übergang ' + a + '/' + (10 - a));
     s.leagues.L4NO.teams = keep[0]; s.leagues.L4SW.teams = keep[1]; fake = {};
   }
   FR.table = real;
@@ -128,28 +149,53 @@ function T4(s) { let o = []; FR.leaguesOf(s).forEach(l => { const t = FR.table(s
 for (let r = 0; r < 3; r++) {
   const st = FR.newState(), c = FR.current(st).leagues, comp = {};
   ['BL', 'BL2', 'BL3', 'BL4'].forEach(l => { comp[l] = c[l].teams.slice(); });
-  FR.RGS.forEach(l => { comp[l] = c[l].teams.concat(c[FR.olOf(l)].teams.slice(0, 2)); });
+  FR.RGS.forEach(l => { comp[l] = c[l].teams.concat(c[UNTER[l][0]].teams[0], c[UNTER[l][1]].teams[0]); });
   st.seasons[0] = FR.createSeason(2026, comp, null); FR.invalidateAll();
   let s = FR.current(st); bad(FR.leaguesOf(s) !== FR.LEAGUES_18 || s.leagues.RGN.days.length !== 34, 'Form mit 18'); play(s);
   // damals schon gewählte Aufsteiger wandern in die Oberliga
-  const pick = s.picks.OLN.slice(0, 1); s.picks = { RGN: pick }; FR.migrate(st); bad(s.picks.RGN || s.picks.OLN.join() !== pick.join(), 'Auswahl nicht übernommen'); FR.fillPicks(s); bad(s.picks.OLN.indexOf(pick[0]) < 0, 'Auswahl verloren');
+  const pick = [s.picks.OLNH[0], s.picks.OLNI[0]]; s.picks = { RGN: pick }; FR.migrate(st); bad(s.picks.RGN || s.picks.OLNH.join() !== pick[0] || s.picks.OLNI.join() !== pick[1], 'Auswahl nicht übernommen'); FR.fillPicks(s); bad(s.picks.OLNH.indexOf(pick[0]) < 0, 'Auswahl verloren');
   const p = FR.transitionPlan(s), nx = FR.nextSeason(st); flow(s, p, nx); bad(keys(nx) !== NEWK, 'von 18 in die neue Form');
   play(nx); const q = FR.transitionPlan(nx), n2 = FR.nextSeason(st); flow(nx, q, n2);
 }
+// Bis zum 01.01.2027: vier Oberligen mit 14 Vereinen. Fußballwelt in dieser Form, auch nach einer Übergangssaison
+const welt14 = () => { const st = FR.newState(), c = FR.current(st).leagues, comp = {}, used = {}, G = FR.ansehenRanking(2026).map(x => x.id).filter(id => FR.TEAMS[id] && !FR.MERGED[id]);
+  ['BL', 'BL2', 'BL3', 'BL4', 'RGN', 'RGNO', 'RGW', 'RGS'].forEach(l => { comp[l] = c[l].teams.slice(); comp[l].forEach(id => { used[id] = 1; }); });
+  FR.RGS.forEach(g => { comp[FR.olOf(g)] = G.filter(id => !used[id] && FR.rgOfTeam(id) === g).slice(0, 14); }); st.seasons[0] = FR.createSeason(2026, comp, null); FR.invalidateAll(); return st; };
+const ohneOl = s => JSON.stringify([FR.LEAGUES_14.slice(0, 8).map(l => s.leagues[l.id]), s.cups, s.decider, s.weeks, s.salt]);
+const umgestellt = (s, alt, wo) => { bad(keys(s) !== NEWK, wo + ': nicht umgestellt'); const neu = FR.OLS.flatMap(o => s.leagues[o].teams); { const rep = FR.ansehenAt(s.year); FR.OLS.forEach(o => { const da = alt.filter(id => olVon(id) === o).sort((a, b) => (rep[b] || 0) - (rep[a] || 0)); bad(da.slice(0, 12).some(id => !s.leagues[o].teams.includes(id)), wo + ': Oberligist verloren'); voll = Math.max(voll, da.length); }); } bad(new Set(FR.leaguesOf(s).flatMap(l => s.leagues[l.id].teams)).size !== 240, wo + ': Vereine doppelt');
+  const rep = FR.ansehenAt(s.year); FR.OLS.forEach(o => { const t = s.leagues[o].teams, dazu = t.filter(id => !alt.includes(id)), je = LAND[o].map(b => dazu.filter(id => FR.team(id).bl === b).length); bad(t.length !== 12 || t.some(id => olVon(id) !== o) || s.leagues[o].days.length !== 22 || s.leagues[o].weeks.length !== 22, wo + ': ' + o);
+    bad(Math.max(...je) - Math.min(...je) > 1, wo + ': ungleich verteilt ' + je); LAND[o].forEach((b, i) => { const frei = FR.TEAM_LIST.filter(x => x.bl === b && !FR.leagueOf(s, x.id)).map(x => rep[x.id] || 0); bad(je[i] && Math.min(...dazu.filter(id => FR.team(id).bl === b).map(id => rep[id] || 0)) < Math.max(...frei), wo + ': nicht nach Ansehen ' + o); }); }); };
+{ // nichts gespielt: beim Laden umgestellt, alles andere bleibt; ein Ergebnis in einer Oberliga: erst nach der Saison
+  const st = welt14(), s = FR.current(st); bad(keys(s) !== K14, 'Form mit vier Oberligen'); FR.LEAGUES_14.slice(0, 8).forEach(l => FR.simLeagues(s, l.id)); FR.simCups(s); FR.OLS14.forEach(l => FR.terminNext(s, l));
+  const alt = FR.OLS14.flatMap(l => s.leagues[l].teams), rest = ohneOl(s); FR.migrate(st); bad(ohneOl(s) !== rest, 'Umstellung ändert mehr als die Oberligen'); umgestellt(s, alt, 'laufende Saison');
+  const stand = snap(s); FR.migrate(st); bad(snap(s) !== stand, 'zweimal umgestellt'); play(s); const p = FR.transitionPlan(s); regeln(s, p, 'nach der Umstellung'); const nx = FR.nextSeason(st); flow(s, p, nx); bad(keys(nx) !== NEWK, 'Folgesaison');
+}
+for (let r = 0; r < 4; r++) {
+  const st = welt14(), s = FR.current(st); FR.simLeagues(s, 'OLW', 1); FR.migrate(st); bad(keys(s) !== K14, 'umgestellt, obwohl schon gespielt'); play(s); let p = FR.transitionPlan(s);
+  FR.RGS.forEach(l => { const k = p.k[l], o = FR.olOf(l), u = [3, 2, 1, 1, 1][k], d = [2, 2, 2, 3, 4][k]; bad(p.rgDown[l] !== d || p.rgDown[o] !== d || p.olUp[o] !== u || p.need[o] !== u || p.next[o].length !== 14, 'frühere Regel ' + k); });
+  const nx = FR.nextSeason(st), vor = FR.OLS14.flatMap(o => p.next[o]); bad(vor.length !== 56, '56 Oberligisten'); umgestellt(nx, vor, 'nach der Saison'); play(nx); p = FR.transitionPlan(nx); regeln(nx, p, 'danach'); const n2 = FR.nextSeason(st); flow(nx, p, n2);
+  bad(FR.champions('OLN').length !== 1 || FR.champions('OLNH').length !== 1, 'Meister früherer Oberligen');
+}
+{ // Übergangssaison mit Auswahl für vier Oberligen: Plan und neue Besetzung passen nach der Umstellung zusammen
+  for (let r = 0; r < 6; r++) { const st = oldWorld(); play(FR.current(st)); const u = FR.nextSeason(st); FR.simSeason(u); const echt = FR.olNext; FR.olNext = x => x.umbau ? FR.OLS14 : echt(x); FR.invalidate(); FR.autoPicks(u); const p14 = FR.transitionPlan(u), split = FR.splitOls; FR.splitOls = c => c; const s = FR.nextSeason(st); FR.splitOls = split; FR.olNext = echt; FR.invalidateAll();
+    bad(keys(s) !== K14 || p14.ols !== FR.OLS14, 'Übergang in vier Oberligen'); const alt = FR.OLS14.flatMap(l => s.leagues[l].teams); FR.migrate(st); FR.invalidateAll(); umgestellt(s, alt, 'nach dem Übergang');
+    const p = FR.transitionPlan(u); flow(u, p, s); bad(!p.complete || FR.leaguesOf(s).some(l => p.next[l.id].slice().sort().join() !== s.leagues[l.id].teams.slice().sort().join()), 'Plan der Übergangssaison passt nicht zur Besetzung'); direktes += Object.values(p.direct).reduce((a, b) => a + b, 0); }
+}
 // Oberligen bis zum 31.12.2026 mit vier Konferenzspielen am Samstag und zwei am Sonntag: schon Angesetztes wird beim Laden 3 und 3
-for (const bis of [0, 6, 9, 17, 26]) {
-  const neu = FR.SLOTS.OL; FR.SLOTS.OL = { slots: neu.slots.map(x => x.slice()), final: neu.final }; FR.SLOTS.OL.slots[0][3] = 4; FR.SLOTS.OL.slots[2][3] = 2;
-  const st = FR.newState(), s = FR.current(st);
-  FR.OLS.forEach(l => { FR.terminNext(s, l); for (let d = 1; d <= bis; d++) FR.simLeagues(s, l, d); });
+for (const bis of [6, 9, 17, 26]) {
+  const neu = FR.SLOTS.OL14; FR.SLOTS.OL14 = { slots: neu.slots.map(x => x.slice()), final: neu.final }; FR.SLOTS.OL14.slots[0][3] = 4; FR.SLOTS.OL14.slots[2][3] = 2;
+  const st = welt14(), s = FR.current(st);
+  FR.OLS14.forEach(l => { FR.terminNext(s, l); for (let d = 1; d <= bis; d++) FR.simLeagues(s, l, d); });
   const ohne = () => JSON.stringify(FR.leaguesOf(s).map(l => s.leagues[l.id].days.map(day => day.map(m => FR.L[l.id].level === 6 && m[6] === 'konf' ? m.slice(0, 4).concat(m[5], m[6]) : m)))), z = (day, k) => day.filter(m => m[4] + m[5] + m[6] === k).length;
-  const form = () => FR.OLS.map(l => s.leagues[l].days.map(d => d[0][6] === 'offen' || d[0][6] === 'gleich' ? d[0][6] : [z(d, 'Sa14:00konf'), z(d, 'Sa17:00top'), z(d, 'So14:00konf')].join('/'))).reduce((x, y) => x.concat(y), []);
-  const vor = ohne(), alt = form(); FR.SLOTS.OL = neu; bad(!alt.includes('4/1/2') || alt.includes('3/1/3'), 'Oberliga alt ' + alt);
+  const form = () => FR.OLS14.map(l => s.leagues[l].days.map(d => d[0][6] === 'offen' || d[0][6] === 'gleich' ? d[0][6] : [z(d, 'Sa14:00konf'), z(d, 'Sa17:00top'), z(d, 'So14:00konf')].join('/'))).reduce((x, y) => x.concat(y), []);
+  const vor = ohne(), alt = form(); FR.SLOTS.OL14 = neu; bad(!alt.includes('4/1/2') || alt.includes('3/1/3'), 'Oberliga alt ' + alt);
   FR.migrate(st); const nach = form();
   bad(ohne() !== vor || nach.some((x, i) => x !== (alt[i] === '4/1/2' ? '3/1/3' : alt[i])), 'Oberliga-Termine bis ' + bis + ': ' + nach.slice(0, 26));
-  const stand = JSON.stringify(s.leagues); FR.migrate(st); bad(JSON.stringify(s.leagues) !== stand, 'Oberliga-Termine zweimal umgestellt');
   play(s); bad(form().some(x => x !== '3/1/3' && x !== 'gleich'), 'Oberliga neu angesetzt');
-  FR.OLS.forEach(l => { const so = {}; s.leagues[l].days.forEach(d => d.forEach(m => { if (m[4] === 'So') { so[m[0]] = 1; so[m[1]] = 1; } })); bad(Object.keys(so).length !== 14, 'Verein nie sonntags in ' + l); });
 }
+// Oberligen heute: je Spieltag drei Spiele am Samstag (eins davon das Topspiel) und drei am Sonntag, am Ende alle gleichzeitig; jeder spielt auch sonntags
+{ const st = FR.newState(), s = FR.current(st); FR.OLS.forEach(l => FR.simLeagues(s, l)); FR.OLS.forEach(l => { const so = {}; s.leagues[l].days.forEach((d, i) => { const c = {}; d.forEach(m => { const k = m[4] + m[5] + m[6]; c[k] = (c[k] || 0) + 1; if (m[4] === 'So') so[m[0]] = so[m[1]] = 1; });
+    bad(i < 20 ? c['Sa14:00konf'] !== 2 || c['Sa17:00top'] !== 1 || c['So14:00konf'] !== 3 : c['Sa14:00gleich'] !== 6, 'Termine ' + l + ' ' + (i + 1) + ' ' + JSON.stringify(c)); }); bad(Object.keys(so).length !== 12, 'Verein nie sonntags in ' + l); }); }
 // Saisons, die bis zum 31.12.2026 mit drei Wechseln zwischen 3. und 4. Bundesliga abgeschlossen wurden, behalten sie; die laufende hat vier
 {
   const st = FR.newState(), n = (s, l, t) => FR.transitionPlan(s).moves.filter(m => m.from === l && m.type === t).length;
@@ -162,4 +208,5 @@ for (const bis of [0, 6, 9, 17, 26]) {
   FR.undoSeason(neu); FR.current(neu); bad(FR.current(neu) !== y || n(y, 'BL4', 'up') !== 4, 'Zurücknehmen');
 }
 bad([0, 1, 2, 3, 4].some(k => !seen[k]), 'nicht alle Verteilungen vorgekommen');
+if (process.argv[3]) console.log(Object.keys(arten).sort().map(k => k + ': ' + arten[k]).join('\n'), '\ngleich in die Regionalliga:', direktes, '\nmeiste bisherige Oberligisten eines Gebiets:', voll);
 console.log(fails.length ? 'FEHLER:\n' + fails.join('\n') : 'Wechsel zur 4. Bundesliga: alles richtig.');

@@ -137,7 +137,25 @@
     return days.length;
   };
 
-  // ---------- Relegation zur 4. Liga ----------
+  // ---------- Relegation ----------
+  // Wie viele Vereine steigen aus den beiden Oberligen einer Regionalliga auf? k: Vereine, die aus der 4. Bundesliga kommen. Der Meister
+  // jeder Oberliga ist fest dabei; kommt keiner von oben, sind es drei, und die beiden Zweiten spielen um den dritten Platz
+  FR.olUps = function (k) { return Math.max(2, 3 - k); };
+  // Relegationen einer Saison: {Ziel-Liga: [Liga, Liga]}, gespielt von den beiden Zweiten. Unter den Regionalligen nach dem jetzigen
+  // Stand der 4. Bundesliga; er steht fest, wenn sie fertig ist
+  FR.relOf = function (season) {
+    var out = {}, R = FR.RELEGATION;
+    if (!season.leagues.BL4) return season.umbau ? out : { L4NO: R.L4NO, L4SW: R.L4SW };
+    if (FR.olsOf(season) !== FR.OLS) return out;
+    var down = FR.table(season, 'BL4').slice(-4).map(function (x) { return FR.rgOfTeam(x.id); });
+    FR.RGS.forEach(function (rg) { if (FR.olUps(down.filter(function (x) { return x === rg; }).length) % 2) out[rg] = R[rg]; });
+    return out;
+  };
+  // Angesetzte Duelle, die gelten: [[Ziel-Liga, Duell]]. Ändert sich nachträglich, wer absteigt, kann eins überflüssig werden
+  FR.relTies = function (season) {
+    var keys = Object.keys(season.relegation || {}), R = keys.length ? FR.relOf(season) : {};
+    return keys.filter(function (t) { return R[t]; }).map(function (t) { return [t, season.relegation[t]]; });
+  };
   // Ein Duell: legs = [[h,a,hg,ag,wochentag,zeit,art],[...]]. Das Rückspiel ist das Endergebnis (nach Verlängerung,
   // wenn ext.nv). Steht es insgesamt unentschieden (Auswärtstore zählen nicht), entscheidet das Elfmeterschießen ext.ph/ext.pa.
   FR.tieWinner = function (tie) {
@@ -157,14 +175,15 @@
     return l1[2] + l2[3] === l1[3] + l2[2];
   };
 
-  // Relegation anlegen bzw. auffrischen, sobald beide Regionalligen fertig sind.
+  // Relegation anlegen bzw. auffrischen, sobald beide Ligen fertig sind (bei den Oberligen auch die 4. Bundesliga).
   FR.syncRelegation = function (season) {
     FR.syncDeciders(season);
     season.relegation = season.relegation || {};
     var REL = FR.relOf(season);
+    Object.keys(season.relegation).forEach(function (t) { if (!REL[t] && !season.relegation[t].legs.some(FR.played)) delete season.relegation[t]; });
     Object.keys(REL).forEach(function (target) {
       var pair = REL[target];
-      var ready = pair.every(function (lid) { return FR.leagueDone(season, lid); });
+      var ready = pair.concat(season.leagues.BL4 ? ['BL4'] : []).every(function (lid) { return FR.leagueDone(season, lid); });
       var cur = season.relegation[target];
       if (!ready) {
         if (cur && !cur.legs.some(FR.played)) delete season.relegation[target];
@@ -229,20 +248,24 @@
   };
   // moves: Auf- und Absteiger; next: Vereine je Liga der nächsten Saison; need: Plätze für Amateurvereine je Oberliga (früher
   // je Regionalliga); k: Vereine, die von oben in jede Regionalliga kommen; rgDown: Absteiger je Regional- und Oberliga;
-  // olUp: Aufsteiger je Oberliga; direct: Amateurvereine, die beim Start der Oberligen gleich in die Regionalliga kommen; toOl: in der nächsten Saison gibt es Oberligen;
+  // olUp: Aufsteiger je Oberliga; direct: Amateurvereine, die beim Start der Oberligen gleich in die Regionalliga kommen; ols: Oberligen der
+  // nächsten Saison, toOl: gibt es dann welche;
   // start: Startplätze in der 4. Bundesliga am Ende der Übergangssaison ([{id, from, pl}], weder Auf- noch Abstieg)
-  // Gibt es nach dieser Saison Oberligen? Immer, außer die nächste Saison ist schon angelegt und hat keine (FR.LEAGUES_18)
+  // Oberligen der nächsten Saison, [] wenn es keine gibt. Ist sie schon angelegt, zählt ihre Form. Eine Saison mit den früheren vier
+  // Oberligen wird nach deren Regeln abgeschlossen, danach teilt FR.splitOls sie auf
   FR.olNext = function (season) {
     var l = FR.state ? FR.state.seasons : [], nx = l[l.indexOf(season) + 1];
-    return !!(season.leagues.BL4 || season.umbau) && !(l.indexOf(season) >= 0 && nx && !nx.leagues.OLN);
+    if (!season.leagues.BL4 && !season.umbau) return [];
+    if (FR.olsOf(season) === FR.OLS14) return FR.OLS14;
+    return l.indexOf(season) >= 0 && nx ? FR.olsOf(nx) : FR.OLS;
   };
   function buildPlan(season) {
-    var t = {}, neu = !!season.leagues.BL4, umbau = !neu && !!season.umbau, toOl = FR.olNext(season);
+    var t = {}, neu = !!season.leagues.BL4, umbau = !neu && !!season.umbau, ols = FR.olNext(season), toOl = ols.length > 0;
     FR.leaguesOf(season).forEach(function (l) { t[l.id] = FR.table(season, l.id).map(function (r) { return r.id; }); });
     var moves = [], next = {}, start = [];
     FR.leaguesOf(season).forEach(function (l) { next[l.id] = t[l.id].slice(); });
     if (umbau) next.BL4 = [];
-    if (toOl) FR.OLS.forEach(function (o) { next[o] = next[o] || []; });
+    ols.forEach(function (o) { next[o] = next[o] || []; });
     function shift(id, from, to) { next[from].splice(next[from].indexOf(id), 1); if (to) next[to].push(id); }
     function move(id, from, to, type, via) {
       shift(id, from, to);
@@ -258,33 +281,68 @@
       if (!n) return;
       down(lid, n).forEach(function (id) { if (next[lid].indexOf(id) >= 0) move(id, lid, to || null, 'down', to ? '' : FR.amName(id)); });
     };
-    // Regionalligen und Oberligen seit der 4. Bundesliga. k Vereine kommen von oben, der Meister steigt auf. Es steigen so viele
-    // ab, wie von oben kommen, mindestens 2 (also 2 bis 4); aus der Oberliga steigen dann 3, 2, 1, 1 oder 1 Vereine auf. In der
-    // Oberliga ist es ebenso: gleich viele Absteiger, gleich viele Amateurvereine rücken nach.
-    var below = function () {
-      FR.RGS.forEach(function (lid) {
-        var o = FR.olOf(lid), n = t[lid].length, d;
-        move(t[lid][0], lid, 'BL4', 'up');
-        if (!toOl) {
-          // Wechsel vom 30.12.2026 in Regionalligen mit 18 Vereinen ohne Oberligen
-          d = Math.min(4, Math.max(2, umbau ? k[lid] - 2 : k[lid] + 1));
-          need[lid] = 18 - (n - 1 + k[lid] - d);
-          return rgOut(lid, d);
-        }
-        if (!t[o]) {
-          // die Oberliga entsteht erst: mit den Absteigern der Regionalliga (alle, die zu viel sind) und Amateurvereinen. Kommt
-          // niemand von oben, fehlt in der Regionalliga ein Verein: der Amateurverein mit dem meisten Ansehen beginnt gleich dort
-          d = Math.max(0, n - 1 + k[lid] - FR.L[lid].size);
-          direct[o] = FR.L[lid].size - (n - 1 + k[lid] - d);
-          need[o] = FR.L[o].size - d + direct[o];
-          return rgOut(lid, d, o);
-        }
-        d = Math.max(2, k[lid]);
-        olUp[o] = need[o] = d - k[lid] + 1;
-        rgOut(lid, d, o);
-        top(o, olUp[o]).forEach(function (id) { move(id, o, lid, 'up'); });
-        rgOut(o, d);
+    // Regionalligen und Oberligen seit der 4. Bundesliga. k Vereine kommen von oben, der Meister steigt auf
+    var below = function () { FR.RGS.forEach(ols === FR.OLS ? twoOls : ols.length ? oneOl : noOl); };
+    // Zwei Oberligen je Regionalliga. Jede hat einen festen Aufsteiger und einen festen Absteiger, der Rest hängt davon ab, wie viele von
+    // oben kommen: Kommt keiner aus der 4. Bundesliga, steigen drei auf (der dritte nach einer Relegation der Zweiten), sonst zwei. Aus der
+    // Regionalliga steigen so viele ab, dass es wieder 16 sind (2, 2, 3, 4 oder 5), jeder in die Oberliga seines Bundeslands. Von dort
+    // steigen so viele ab, wie mehr kommen als aufsteigen und dazu einer, der einem Amateurverein Platz macht
+    var twoOls = function (lid) {
+      var pair = FR.olsUnder(lid), n = t[lid].length, size = FR.L[lid].size, c = {}, d, u;
+      move(t[lid][0], lid, 'BL4', 'up');
+      pair.forEach(function (o) { c[o] = 0; });
+      var fall = function () { rgDown[lid] = d; if (d) down(lid, d).forEach(function (id) { var o = FR.olOfTeam(id); c[o]++; move(id, lid, o, 'down'); }); };
+      if (!t[pair[0]]) {
+        // die Oberligen entstehen erst: mit den Absteigern der Regionalliga (alle, die zu viel sind) und Amateurvereinen. Kommt
+        // niemand von oben, fehlt in der Regionalliga ein Verein: der Amateurverein mit dem meisten Ansehen beginnt gleich dort
+        d = Math.max(0, n - 1 + k[lid] - size); fall();
+        pair.forEach(function (o) { need[o] = FR.L[o].size - c[o]; });
+        var free = size - (n - 1 + k[lid] - d);
+        if (free) { var first = startsIn(pair, c); direct[first] = free; need[first] += free; }
+        return;
+      }
+      u = FR.olUps(k[lid]); d = k[lid] + u - 1; fall();
+      var tie = u % 2 && season.relegation && season.relegation[lid], w = tie && !tie.stale ? FR.tieWinner(tie) : null, sure = Math.floor(u / 2);
+      pair.forEach(function (o) {
+        top(o, sure).forEach(function (id) { move(id, o, lid, 'up'); });
+        olUp[o] = sure;
+        if (w && t[o].indexOf(w) >= sure) { olUp[o]++; move(w, o, lid, 'up', 'Relegation'); }
+        var out = Math.max(1, c[o] + 1 - olUp[o]);
+        need[o] = out + olUp[o] - c[o];
+        rgOut(o, out);
       });
+    };
+    // Aus welcher der beiden Oberligen kommt der Amateurverein, der gleich in der Regionalliga beginnt? Nachträglich: wo einer mehr gewählt ist
+    var startsIn = function (pair, c) {
+      var full = pair.filter(function (o) { return ((season.picks || {})[o] || []).length > FR.L[o].size - c[o]; })[0];
+      if (season.status === 'closed' && full) return full;
+      var rep = FR.ansehenAt(season.year), best = {};
+      FR.poolOf(season).forEach(function (id) { var o = FR.olOfTeam(id); best[o] = Math.max(best[o] || 0, rep[id] || 0); });
+      return best[pair[1]] > best[pair[0]] ? pair[1] : pair[0];
+    };
+    // Wechsel vom 30.12.2026 in Regionalligen mit 18 Vereinen ohne Oberligen
+    var noOl = function (lid) {
+      var n = t[lid].length, d = Math.min(4, Math.max(2, umbau ? k[lid] - 2 : k[lid] + 1));
+      move(t[lid][0], lid, 'BL4', 'up');
+      need[lid] = 18 - (n - 1 + k[lid] - d);
+      rgOut(lid, d);
+    };
+    // Frühere Form mit einer Oberliga je Regionalliga (14 Vereine): so viele Absteiger, wie von oben kommen, mindestens 2; aus der Oberliga
+    // steigen dann 3, 2, 1, 1 oder 1 Vereine auf und gleich viele ab, und gleich viele Amateurvereine rücken nach
+    var oneOl = function (lid) {
+      var o = FR.olOf(lid), n = t[lid].length, d;
+      move(t[lid][0], lid, 'BL4', 'up');
+      if (!t[o]) {
+        d = Math.max(0, n - 1 + k[lid] - FR.L[lid].size);
+        direct[o] = FR.L[lid].size - (n - 1 + k[lid] - d);
+        need[o] = FR.L[o].size - d + direct[o];
+        return rgOut(lid, d, o);
+      }
+      d = Math.max(2, k[lid]);
+      olUp[o] = need[o] = d - k[lid] + 1;
+      rgOut(lid, d, o);
+      top(o, olUp[o]).forEach(function (id) { move(id, o, lid, 'up'); });
+      rgOut(o, d);
     };
     // feste Wechsel oben
     down('BL', 3).forEach(function (id) { move(id, 'BL', 'BL2', 'down'); });
@@ -333,7 +391,7 @@
       // Regionalligen: Meister direkt, Relegationssieger
       var ups = { RGN: 1, RGNO: 1, RGW: 1, RGS: 1 };
       FR.RGS.forEach(function (lid) { move(t[lid][0], lid, FR.L[lid].half === 'NO' ? 'L4NO' : 'L4SW', 'up'); });
-      Object.keys(FR.RELEGATION).forEach(function (target) {
+      ['L4NO', 'L4SW'].forEach(function (target) {
         var tie = season.relegation && season.relegation[target];
         var w = tie && FR.tieWinner(tie);
         if (!w) return;
@@ -382,7 +440,7 @@
         moves.push({ id: id, from: 'AM', to: to, type: 'up', pl: null, via: FR.amName(id) });
       });
     });
-    return { moves: moves, next: next, need: need, complete: ok, k: k, rgDown: rgDown, olUp: olUp, direct: direct, start: start, toOl: toOl };
+    return { moves: moves, next: next, need: need, complete: ok, k: k, rgDown: rgDown, olUp: olUp, direct: direct, start: start, toOl: toOl, ols: ols };
   }
 
   // Amateur-Kandidaten für eine Ober- bzw. Regionalliga: Sammelbecken der Bundesländer dieser Region
@@ -402,9 +460,12 @@
   // dürfen auf max kommen, die übrigen einen weniger. Hat ein Land zu wenige Kandidaten, geht sein Platz an die anderen.
   FR.pickRule = function (season, rg, plan) {
     plan = plan || FR.transitionPlan(season);
-    var need = plan.need[rg], states = FR.L[rg].states, cap = {}, max = 0, sum;
+    return FR.spreadRule(plan.need[rg], FR.L[rg].states, FR.amateurCandidates(season, rg, plan));
+  };
+  FR.spreadRule = function (need, states, cands) {
+    var cap = {}, max = 0, sum;
     states.forEach(function (st) { cap[st] = 0; });
-    FR.amateurCandidates(season, rg, plan).forEach(function (id) { cap[FR.team(id).bl]++; });
+    cands.forEach(function (id) { cap[FR.team(id).bl]++; });
     var filled = function (n) { return states.reduce(function (x, st) { return x + Math.min(cap[st], n); }, 0); };
     do { max++; sum = filled(max); } while (sum < need && filled(max + 1) > sum);
     var rule = { need: need, max: max, extra: need - filled(max - 1), cap: cap, states: states };
@@ -424,12 +485,66 @@
   };
 
   // ---------- Saison anlegen ----------
+  // Startaufstellung und Spielplan einer Liga, ihre Vereine stehen schon in season.leagues
+  function setUp(season, lid, tags, rep, cal) {
+    var teams = FR.startOrder(lid, season.leagues[lid].teams, tags, rep);
+    season.leagues[lid] = { teams: teams };
+    // der Meister eröffnet die Saison mit einem Heimspiel (am Freitag, siehe Terminierung)
+    var champ = FR.openerClub ? FR.openerClub(season, lid, tags) : null;
+    season.leagues[lid] = { teams: teams, weeks: cal.leagues[lid], days: FR.buildLeagueSchedule(lid, teams, season.year, season.salt, champ), fixed: 0, bl: 2 };
+  }
+  // Aus vier Oberligen mit 14 Vereinen werden acht mit 12: Jeder Verein kommt in die Oberliga seines Bundeslands (sind es dort zu viele,
+  // bleiben die mit dem meisten Ansehen), den Rest füllen Amateurvereine nach Ansehen, gleichmäßig auf die Bundesländer verteilt wie
+  // sonst im Saisonabschluss. comp: {Liga: Vereine}
+  FR.splitOls = function (comp, year) {
+    var out = {}, rep = FR.ansehenAt(year), used = {}, best = function (a, b) { return (rep[b] || 0) - (rep[a] || 0); };
+    FR.OLS.forEach(function (o) { out[o] = []; });
+    FR.OLS14.forEach(function (l) { comp[l].forEach(function (id) { out[FR.olOfTeam(id)].push(id); }); });
+    FR.OLS.forEach(function (o) { out[o] = out[o].sort(best).slice(0, FR.L[o].size); });
+    Object.keys(comp).forEach(function (l) { if (FR.OLS14.indexOf(l) < 0) out[l] = comp[l]; });
+    Object.keys(out).forEach(function (l) { out[l].forEach(function (id) { used[id] = 1; }); });
+    FR.OLS.forEach(function (o) {
+      var cands = FR.TEAM_LIST.filter(function (x) { return !used[x.id] && FR.STATE_OL[x.bl] === o; }).map(function (x) { return x.id; }).sort(best);
+      var rule = FR.spreadRule(FR.L[o].size - out[o].length, FR.L[o].states, cands), add = [];
+      cands.forEach(function (id) { if (add.length < rule.need && rule.ok(add.concat(id))) add.push(id); });
+      out[o] = out[o].concat(add);
+    });
+    return out;
+  };
+  // Die laufende Saison auf acht Oberligen umstellen, solange in den vier bisherigen noch nichts eingetragen ist (01.01.2027). Alles andere
+  // bleibt: Ligen darüber, Pokale, Ansehen. Auch die Auswahl der Amateurvereine aus der Saison davor wird auf die neuen Oberligen verteilt,
+  // damit Aufstieg und Herkunft stimmen
+  FR.olsDue = function (state) {
+    var s = FR.current(state);
+    return !!s && s.status !== 'closed' && FR.olsOf(s) === FR.OLS14 &&
+      !FR.OLS14.some(function (l) { return s.leagues[l].days.some(function (d) { return d.some(function (m) { return m[2] != null || m[3] != null; }); }); });
+  };
+  FR.newOls = function (state) {
+    var s = FR.current(state), prev = state.seasons[state.seasons.length - 2] || null, comp = {};
+    if (!FR.olsDue(state)) return false;
+    FR.leaguesOf(s).forEach(function (l) { comp[l.id] = s.leagues[l.id].teams; });
+    comp = FR.splitOls(comp, s.year);
+    FR.OLS14.forEach(function (l) { delete s.leagues[l]; });
+    FR.OLS.forEach(function (o) { s.leagues[o] = { teams: comp[o] }; });
+    if (prev && !FR.olsOf(prev).length) {
+      prev.picks = {};
+      FR.OLS.forEach(function (o) { prev.picks[o] = []; });
+      FR.OLS.concat(FR.RGS).forEach(function (l) { s.leagues[l].teams.forEach(function (id) { if (!FR.leagueOf(prev, id)) prev.picks[FR.olOfTeam(id)].push(id); }); });
+    }
+    FR.invalidateAll();
+    var cal = FR.buildCalendar(FR.LEAGUES_NEW, true), tags = FR.seasonTags(s, prev), rep = FR.ansehenAt(s.year), fin = s.weeks.length - 1;
+    FR.OLS.forEach(function (o) { setUp(s, o, tags, rep, cal); });
+    s.relWeeks = [fin - 0.6, fin - 0.4]; // zwischen DFL-Pokalfinale und Pokalfinals, ohne die Wochen der Pokale zu verschieben
+    s.picks = {};
+    FR.invalidateAll();
+    return true;
+  };
   FR.createSeason = function (y, compositions, prev) {
     var rep = FR.ansehenAt ? FR.ansehenAt(y) : {};
     // Form der Ligen: Folgt auf eine Saison der früheren Form noch eine, ist das die Übergangssaison; danach kommt die
     // jetzige Form mit der 4. Bundesliga. Neue Fußballwelten beginnen gleich in der jetzigen Form
     var L = FR.leaguesOf(compositions), umbau = !compositions.BL4 && !!prev;
-    var cal = FR.buildCalendar(L, !compositions.BL4 && !umbau);
+    var cal = FR.buildCalendar(L, (!compositions.BL4 && !umbau) || FR.olsOf(compositions) === FR.OLS);
     // salt: Zufallszahl je Saison, damit nicht jede Fußballwelt denselben Spielplan und dieselben Auslosungen bekommt
     var season = { year: y, name: FR.seasonName(y), status: 'running', startOrder: FR.START_ORDER, cupRules: FR.CUP_RULES, weeks: cal.weeks, relWeeks: cal.rel,
       salt: String(Math.floor(Math.random() * 1e9)),
@@ -438,13 +553,7 @@
     // Startaufstellung: Europapokal bzw. Absteiger oben, Aufsteiger unten, dazwischen nach Ansehen
     L.forEach(function (l) { season.leagues[l.id] = { teams: compositions[l.id].slice() }; });
     var tags = FR.seasonTags ? FR.seasonTags(season, prev || null) : {};
-    L.forEach(function (l) {
-      var teams = FR.startOrder(l.id, season.leagues[l.id].teams, tags, rep);
-      season.leagues[l.id] = { teams: teams };
-      // der Meister eröffnet die Saison mit einem Heimspiel (am Freitag, siehe Terminierung)
-      var champ = FR.openerClub ? FR.openerClub(season, l.id, tags) : null;
-      season.leagues[l.id] = { teams: teams, weeks: cal.leagues[l.id], days: FR.buildLeagueSchedule(l.id, teams, y, season.salt, champ), fixed: 0, bl: 2 };
-    });
+    L.forEach(function (l) { setUp(season, l.id, tags, rep, cal); });
     if (FR.setupCups) FR.setupCups(season, prev, rep, cal);
     return season;
   };
@@ -464,7 +573,8 @@
       FR.refreshTeams();
     }
     FR.invalidateAll(!due.length);
-    var season = FR.createSeason(cur.year + 1, plan.next, cur);
+    var next = FR.olsOf(plan.next) === FR.OLS14 ? FR.splitOls(plan.next, cur.year + 1) : plan.next;
+    var season = FR.createSeason(cur.year + 1, next, cur);
     state.seasons.push(season);
     FR.invalidate();
     return season;

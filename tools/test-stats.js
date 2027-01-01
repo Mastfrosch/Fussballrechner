@@ -45,7 +45,7 @@ st.seasons.forEach((s, si) => FR.leaguesOf(s).forEach(l => {
   // Tabellenverlauf endet auf dem Tabellenplatz
   if (si === st.seasons.length - 1) { const h = FR.positionHistory(s, l.id); R.forEach(r => ok(h.rows[r.id][h.days - 1] === r.pl, 'Tabellenverlauf Ende', l.id)); }
 }));
-FR.ALL_LEAGUES.forEach(l => FR.eternalTable(l.id).forEach(r => { const e = ew[l.id][r.id]; ['j','sp','s','u','n','tg','gt','pkt','titles'].forEach(k => ok(e[k] === r[k], 'Ewige Tabelle ' + k, l.id)); }));
+FR.ALL_LEAGUES.filter(l => ew[l.id] || FR.eternalTable(l.id).length).forEach(l => FR.eternalTable(l.id).forEach(r => { const e = ew[l.id][r.id]; ['j','sp','s','u','n','tg','gt','pkt','titles'].forEach(k => ok(e[k] === r[k], 'Ewige Tabelle ' + k, l.id)); }));
 FR.ALL_LEAGUES.forEach(l => ok(FR.champions(l.id).length === had(l).length, 'Meisterliste vollständig', l.id + ' ' + FR.champions(l.id).length));
 // Vereine
 const ids = FR.TEAM_LIST.map(t => t.id), byId = {}; raw.forEach(m => { (byId[m.h] = byId[m.h] || []).push(m); (byId[m.a] = byId[m.a] || []).push(m); });
@@ -60,7 +60,7 @@ ids.forEach(id => {
   if (ms.length) { const o = FR.opponents(id)[0].id, a = FR.h2h(id, o).sum, b = FR.h2h(o, id).sum; ok(a.s === b.n && a.n === b.s && a.u === b.u && a.tg === b.gt, 'Direkter Vergleich spiegelbildlich', id); }
   const t = FR.clubTitles(id), c = cupW[id] || {};
   ['dfb','dfl','land'].forEach(k => ok((c[k] || []).join() === t[k].join(), 'Vereinstitel ' + k, id + ':' + t[k] + '|' + c[k]));
-  FR.ALL_LEAGUES.forEach(l => ok(champs[l.id].filter(x => x[1] === id).map(x => x[0]).join() === (t.leagues[l.id] || []).join(), 'Vereinstitel Liga', id + l.id));
+  FR.ALL_LEAGUES.forEach(l => ok((champs[l.id] || []).filter(x => x[1] === id).map(x => x[0]).join() === (t.leagues[l.id] || []).join(), 'Vereinstitel Liga', id + l.id));
   // Pokalreichweite
   FR.clubSeasons(id).forEach(r => { [['dfb','DFB'],['dfl','DFL']].forEach(([k, K]) => { const g = ms.filter(m => m.y === r.y && m.k === K); if (g.length) { const last = g[g.length - 1]; const want = last.rd === 'Finale' ? (last.w === id ? 'Sieger' : 'Finale') : last.rd; ok(r[k] === want, 'Erreichte Runde ' + K, id + r.y + ' ' + r[k] + ' statt ' + want); } else ok(!r[k], 'Runde ohne Teilnahme ' + K, id + r[k]); }); });
   const sch = st.seasons.reduce((n, s) => n + FR.clubSchedule(s, id).length, 0); ok(sch === ms.length, 'Spielplan des Vereins vollständig', id + sch + '/' + ms.length);
@@ -68,7 +68,7 @@ ids.forEach(id => {
 const ts = {}; FR.titleSplit().forEach(x => ts[x.id] = x.calc);
 ids.forEach(id => { const c = cupW[id] || {}, t = ts[id] || { bl: 0, dfb: 0, dfl: 0, land: 0, leagues: 0 }; ['dfb','dfl','land'].forEach(k => ok((c[k] || []).length === t[k], 'Titelsammler ' + k, id)); ok(champs.BL.filter(x => x[1] === id).length === t.bl, 'Titelsammler Meister', id); });
 // Rekorde
-FR.ALL_LEAGUES.forEach(l => { const r = FR.records(l.id, 10), g = raw.filter(m => m.k === l.id), sr = seasonRows[l.id];
+FR.ALL_LEAGUES.filter(l => seasonRows[l.id]).forEach(l => { const r = FR.records(l.id, 10), g = raw.filter(m => m.k === l.id), sr = seasonRows[l.id];
   ok(r.games === g.length, 'Rekorde Spiele', l.id); ok(Math.abs(r.wins[0].hg - r.wins[0].ag) === Math.max(...g.map(m => Math.abs(m.hg - m.ag))), 'Höchster Sieg', l.id); ok(r.goals[0].hg + r.goals[0].ag === Math.max(...g.map(m => m.hg + m.ag)), 'Torreichstes', l.id);
   [['mostPts','pkt',1],['fewestPts','pkt',0],['mostGoals','tg',1],['fewestGoals','tg',0],['mostWins','s',1],['fewestWins','s',0],['mostLosses','n',1],['fewestLosses','n',0]].forEach(([k, f, d]) => ok(r[k][0][f] === Math[d ? 'max' : 'min'](...sr.map(x => x[f])), 'Rekord ' + k, l.id));
   const best = { S: 0, U: 0, N: 0, unb: 0 }; new Set([].concat(...g.map(m => [m.h, m.a]))).forEach(id => { const c = { S: 0, U: 0, N: 0, unb: 0 }; let py = null; g.filter(m => m.h === id || m.a === id).sort((a, b) => a.y - b.y || a.md - b.md).forEach(m => { if (py !== null && m.y > py + 1) Object.keys(c).forEach(k => c[k] = 0); py = m.y; const e = m.w === id ? 'S' : m.w === null ? 'U' : 'N'; ['S','U','N'].forEach(k => c[k] = k === e ? c[k] + 1 : 0); c.unb = e === 'N' ? 0 : c.unb + 1; Object.keys(c).forEach(k => best[k] = Math.max(best[k], c[k])); }); });
@@ -101,7 +101,7 @@ FR.ALL_LEAGUES.forEach(l => { const A = FR.autumn(l.id); ok(A.length === had(l).
     const v = r => r[0] * 1e6 + (r[1] + 500) * 1e3 + r[2], top = Math.max(...Object.values(t).map(v)); ok(v(t[x.id]) === top && t[x.id][0] === x.pkt, 'Herbstmeister', l.id + x.y);
     const e = FR.table(s, l.id); ok(e[x.pl - 1].id === x.id && e[0].id === x.champ && x.done, 'Herbstmeister am Ende', l.id + x.y); }); });
 // Pokalüberraschungen aus den rohen Spielen: Liga und Ansehen neu bestimmt
-{ const lvl = (s, id) => { const l = FR.leaguesOf(s).find(x => s.leagues[x.id].teams.includes(id)); return l ? l.level : s.leagues.OLN ? 7 : 6; };
+{ const lvl = (s, id) => { const l = FR.leaguesOf(s).find(x => s.leagues[x.id].teams.includes(id)); return l ? l.level : FR.olsOf(s).length ? 7 : 6; };
   ['DFB', 'DFL'].forEach(k => { const want = [], U = FR.upsets(k);
     raw.filter(m => m.k === k).forEach(m => { const s = st.seasons.find(x => x.year === m.y), lo = m.w === m.h ? m.a : m.h, d = lvl(s, m.w) - lvl(s, lo); if (d < 1) return;
       const A = FR.ansehenAt(m.y), q = Math.log10(((A[lo] || 0) + 100) / ((A[m.w] || 0) + 100)), v = Math.round((d + Math.min(2, Math.max(-1, q))) * 10) / 10; if (v >= 2) want.push([m.y, m.rd, m.w, lo, d, v].join()); });

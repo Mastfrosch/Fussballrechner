@@ -23,8 +23,8 @@
           h: t.h, a: t.a, hg: t.hg, ag: t.ag, nv: !!t.nv || t.ph != null, ph: t.ph, pa: t.pa, w: FR.cupWinner(t), n: true });
       });
     });
-    Object.keys(season.relegation || {}).forEach(function (target) {
-      var tie = season.relegation[target];
+    FR.relTies(season).forEach(function (e) {
+      var target = e[0], tie = e[1];
       var winner = FR.tieWinner(tie);
       tie.legs.forEach(function (m, i) {
         if (!FR.played(m)) return;
@@ -122,8 +122,8 @@
     Object.keys(season.decider || {}).forEach(function (k) {
       season.decider[k].forEach(function (t) { if (t.h === id || t.a === id) list.push({ y: 0, wk: FR.deciderWeek(season, k), d: t.d, t: t.t, comp: FR.L[k].name, rd: 'Entscheidungsspiel', h: t.h, a: t.a, hg: t.hg, ag: t.ag, score: FR.cupScoreFor(t, id), w: FR.cupWinner(t), n: true, go: '#/liga/' + k + '/tabelle' }); });
     });
-    Object.keys(season.relegation || {}).forEach(function (k) {
-      season.relegation[k].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) list.push({ y: 0, wk: season.relWeeks[i], d: m[4], t: m[5], comp: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3], go: '#/liga/' + k + '/tabelle' }); });
+    FR.relTies(season).forEach(function (e) {
+      e[1].legs.forEach(function (m, i) { if (m[0] === id || m[1] === id) list.push({ y: 0, wk: season.relWeeks[i], d: m[4], t: m[5], comp: 'Relegation', rd: i ? 'Rückspiel' : 'Hinspiel', h: m[0], a: m[1], hg: m[2], ag: m[3], go: '#/liga/' + FR.RELEGATION[e[0]][0] + '/relegation' }); });
     });
     FR.cupList(season).forEach(function (cup) {
       cup.rounds.forEach(function (r, ri) {

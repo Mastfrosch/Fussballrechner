@@ -83,11 +83,11 @@
   // Alle Ebenen bis zur Amateurliga stehen immer da (sechs, mit den Oberligen sieben), jede mit jedem Platz. Links heißen sie wie in echt, rechts wie im Rechner.
   var REAL = { 1: ['Bundesliga'], 2: ['2. Bundesliga'], 3: ['3. Liga', 'bis 2008 Regionalliga'], 4: ['Regionalliga', 'bis 2008 Oberliga'], 5: ['Oberliga', 'bis 2008 Verbandsliga'], 6: ['Verbandsliga', 'bis 2008 Landesliga'], 7: [''] };
   var CALC = { 1: 'Bundesliga', 2: '2. Bundesliga', 3: '3. Bundesliga', 5: 'Regionalliga', 6: 'Amateurliga', 7: 'Amateurliga' };
-  var hasOl = function () { return FR.state.seasons.some(function (s) { return s.leagues.OLN; }); };
+  var hasOl = function () { return FR.state.seasons.some(function (s) { return FR.olsOf(s).length; }); };
   // Ebene 4 im Rechner: 4. Liga, seit dem Wechsel 4. Bundesliga
   function calcName(lvl) {
     if (lvl === 6 && hasOl()) {
-      var first = FR.state.seasons.filter(function (s) { return s.leagues.OLN; })[0];
+      var first = FR.state.seasons.filter(function (s) { return FR.olsOf(s).length; })[0];
       return ['Oberliga'].concat(first !== FR.state.seasons[0] ? ['davor Amateure'] : []);
     }
     if (lvl !== 4) return [CALC[lvl] || ''];

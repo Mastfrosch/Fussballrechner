@@ -141,7 +141,7 @@
   // ---------- Bundesländer ----------
   var GROUPS = [['BL', 'BL', 'Bundesliga'], ['BL2', '2. BL', '2. Bundesliga'], ['BL3', '3. BL', '3. Bundesliga'], ['L4', '4. Liga', '4. Liga Nordost und Südwest'], ['RG', 'RL', 'Regionalligen'], ['OL', 'OL', 'Oberligen']];
   // Spalten einer Saison: seit dem Wechsel heißt die vierte 4. Bundesliga, dazu kommen die Oberligen
-  var groupsOf = function (season) { return GROUPS.filter(function (g) { return g[0] !== 'OL' || season.leagues.OLN; }).map(function (g) { return g[0] === 'L4' && season.leagues.BL4 ? ['L4', '4. BL', '4. Bundesliga'] : g; }); };
+  var groupsOf = function (season) { return GROUPS.filter(function (g) { return g[0] !== 'OL' || FR.olsOf(season).length; }).map(function (g) { return g[0] === 'L4' && season.leagues.BL4 ? ['L4', '4. BL', '4. Bundesliga'] : g; }); };
   var groupOf = function (lid) { return FR.L[lid].level === 4 ? 'L4' : FR.L[lid].level === 5 ? 'RG' : FR.L[lid].level === 6 ? 'OL' : lid; };
   var SCOPES = [['all', 'Gesamt'], ['calc', 'Im Rechner'], ['real', 'In echt']];
   function scope() { return UI.opts.landScope || 'all'; }

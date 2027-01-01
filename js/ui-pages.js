@@ -88,7 +88,7 @@
     var tie = season.relegation && season.relegation[target];
     var pair = FR.RELEGATION[target];
     var head = '<div class="card-head"><h3>Relegation zur ' + esc(FR.L[target].name) + '</h3><span class="grow"></span><span class="muted">Zweiter ' + esc(FR.L[pair[0]].name) + ' gegen Zweiter ' + esc(FR.L[pair[1]].name) + '</span></div>';
-    if (!tie) return '<div class="card">' + head + '<div class="card-body note">Die Relegation wird angesetzt, sobald beide Regionalligen fertig gespielt sind. Sie kommt nach dem letzten Spieltag.</div></div>';
+    if (!tie) return '<div class="card">' + head + '<div class="card-body note">' + (season.leagues.BL4 ? 'Die Relegation wird angesetzt, sobald beide Oberligen und die 4. Bundesliga fertig gespielt sind.' : 'Die Relegation wird angesetzt, sobald beide Regionalligen fertig gespielt sind. Sie kommt nach dem letzten Spieltag.') + '</div></div>';
     var editable = FR.editable(season);
     var rows = UI.slotList(tie.legs.map(function (m, i) {
       var o = { h: m[0], a: m[1], hg: m[2], ag: m[3], key: 'R|' + target + '|' + i, editable: editable, tag: i ? 'Rückspiel' : 'Hinspiel' };
@@ -105,7 +105,7 @@
     }));
     var w = FR.tieWinner(tie);
     var res = w ? '<div class="card-body"><b>' + esc(FR.nameOf(w)) + '</b> steigt in die ' + esc(FR.L[target].name) + ' auf.</div>' : '';
-    if (tie.stale) res += '<div class="card-body note">Achtung: Die Regionalliga-Tabellen haben sich geändert. Die Paarung passt nicht mehr zu den Zweiten. Lösche die Relegationsergebnisse, dann wird neu angesetzt.</div>';
+    if (tie.stale) res += '<div class="card-body note">Achtung: Die Tabellen haben sich geändert. Die Paarung passt nicht mehr zu den Zweiten. Lösche die Relegationsergebnisse, dann wird neu angesetzt.</div>';
     return '<div class="card">' + head + '<div class="games">' + rows + '</div>' + res + '</div>';
   };
 
@@ -126,7 +126,7 @@
   }
   // Übergangssaison: wie viele aus einer Regionalliga in die neue Oberliga absteigen
   function umbauDown(season, lid) {
-    var ol = FR.L[FR.olOf(lid)].name, d = UI.planFor(season).rgDown[lid];
+    var ols = UI.planFor(season).ols, ol = ols === FR.OLS14 ? FR.L[FR.olOf(lid)].name : 'Oberliga', d = UI.planFor(season).rgDown[lid];
     if (!UI.fromAboveDone(season)) return 'Nach dem jetzigen Stand der 4. Ligen ' + (d ? (d === 1 ? 'steigt der Letzte' : 'steigen die letzten ' + d) + ' in die neue ' + ol + ' ab.' : 'steigt keiner in die neue ' + ol + ' ab.');
     return d ? (d === 1 ? 'Der Letzte steigt' : 'Die letzten ' + d + ' steigen') + ' in die neue ' + ol + ' ab.' : 'In die neue ' + ol + ' steigt keiner ab.';
   }
@@ -161,7 +161,7 @@
   UI.leagueTabs = {};
   UI.leagueTabs.relegation = function (season, lid) {
     var target = UI.relTargetOf(season, lid);
-    return UI.relegationBox(season, target) + '<p class="note">Die Zweiten der ' + FR.RELEGATION[target].map(function (x) { return esc(FR.L[x].name); }).join(' und der ') + ' spielen in Hin- und Rückspiel um einen Platz in der ' + esc(FR.L[target].name) + '.</p>';
+    return UI.relegationBox(season, target) + '<p class="note">Die Zweiten der ' + FR.RELEGATION[target].map(function (x) { return esc(FR.L[x].name); }).join(' und der ') + ' spielen in Hin- und Rückspiel um einen Platz in der ' + esc(FR.L[target].name) + '.' + (season.leagues.BL4 ? ' Es gibt sie nur, wenn aus den beiden Oberligen zusammen eine ungerade Zahl von Vereinen aufsteigt, also wenn kein Verein aus der 4. Bundesliga in die ' + esc(FR.L[target].name) + ' absteigt.' : '') + '</p>';
   };
   UI.leagueTabs.tabelle = function (season, lid, route) {
     var days = season.leagues[lid].days;
@@ -200,7 +200,7 @@
   };
   // „Schon entschieden“ unter Tabelle und Spieltag: was rechnerisch feststeht, mit dem Spieltag, seit dem es so ist. Vor dem Wappen der
   // Platz, wenn er sicher ist („18.“), sonst die Plätze, die noch möglich sind („18–20“)
-  var DC = { champ: 'var(--z-champ)', cl: 'var(--z-cl)', el: 'var(--z-el)', ecl: 'var(--z-ecl)', up: 'var(--green)', start: 'var(--z-cl)', dfl: 'var(--z-cl)', rel: 'var(--amber)', down: 'var(--red)' };
+  var DC = { champ: 'var(--z-champ)', cl: 'var(--z-cl)', el: 'var(--z-el)', ecl: 'var(--z-ecl)', win: 'var(--green)', up: 'var(--green)', start: 'var(--z-cl)', dfl: 'var(--z-cl)', rel: 'var(--amber)', down: 'var(--red)' };
   // für die enge Leiste noch kürzer: ohne Zahlen, und wo der Ort reicht, nur der Ort (das Wappen steht daneben, der ganze Name im Hinweis)
   var ORT = /^(Borussia|Bayer|Erzgebirge|Hansa|Holstein|Alemannia|Arminia|Eintracht|Fortuna|Werder|Energie|Preußen|Waldhof|Rot-Weiss|Rot-Weiß|Kickers|Carl Zeiss|Dynamo|Wacker|Jahn|Viktoria|Wehen) (?=\S+$)/;
   function tiny(n) { n = n.replace(/ \d{2,4}(?= |$)/g, ''); return n === 'Bayern München' ? 'Bayern' : n === 'Viktoria Köln' || n === 'Fortuna Köln' ? n : n.replace(ORT, ''); }

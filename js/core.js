@@ -82,6 +82,7 @@
   // Liga eines Vereins in einer Saison als Name, Amateure mit Bundesland
   FR.leagueName = function (season, id) { var lid = FR.leagueOf(season, id); return lid ? FR.L[lid].name : FR.amName(id); };
   FR.rgOfTeam = function (id) { return FR.STATE_RG[FR.team(id).bl] || ''; };
+  FR.olOfTeam = function (id) { return FR.STATE_OL[FR.team(id).bl] || ''; };
   FR.halfOfTeam = function (id) { return FR.halfOfState(FR.team(id).bl); };
 
   // Kurzname für enge Spalten

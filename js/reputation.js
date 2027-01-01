@@ -109,7 +109,7 @@
     });
     // Übergangssaison: viele Absteiger aus den 4. Ligen und Regionalligen, nur in diesem Jahr ohne Abzug für den Abstieg
     if (season.umbau) downs.L4NO = downs.L4SW = 0;
-    if (season.umbau && FR.olNext(season)) FR.RGS.forEach(function (l) { downs[l] = 0; });
+    if (season.umbau && FR.olNext(season).length) FR.RGS.forEach(function (l) { downs[l] = 0; });
     var inLeague = {}, blPlaces = {};
     FR.leaguesOf(season).forEach(function (l) {
       var tab = FR.table(season, l.id);

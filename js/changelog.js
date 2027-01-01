@@ -3,6 +3,14 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2027-01-01', t: '20:29', titel: 'Acht Oberligen mit je 12 Vereinen', punkte: [
+      'Jede Regionalliga hat jetzt zwei Oberligen: Nord und Niedersachsen, Ost Staffel Nord und Ost Staffel Süd, Nordrhein-Westfalen und Südwest, Bayern und Baden-Württemberg',
+      'Schon in der laufenden Saison: Die 56 Oberligisten bleiben und spielen in der Oberliga ihres Bundeslands, dazu kommen 40 Amateure mit dem meisten Ansehen. Vorher legt der Rechner eine Sicherung an',
+      'Je Oberliga ein fester Aufsteiger und ein fester Absteiger, der Rest je nachdem, wie viele von oben kommen',
+      'Ist die Zahl der Aufsteiger ungerade, spielen die beiden Zweiten in Hin- und Rückspiel Relegation (neuer Reiter in der Oberliga)',
+      'Je Spieltag drei Spiele am Samstag (eins davon das Topspiel) und drei am Sonntag',
+      'In den Pokalen dieser Saison stehen überall die neuen Liganamen, auch in den schon gespielten Runden'
+    ] },
     { d: '2027-01-01', t: '19:59', titel: 'Wappen im Spielplan nicht mehr anklickbar', punkte: [
       'Wo du Ergebnisse einträgst, führt das Wappen neben Plus und Minus nicht mehr zum Verein. Der Name führt weiter hin, sonst überall auch das Wappen'
     ] },

@@ -69,8 +69,9 @@ Object.keys(CASES).forEach(name => {
 // Wahl der Aufsteiger, die schon feststand
 {
   const st = FR.newState(); delete st.gone; FR.refreshTeams(); FR.invalidateAll();
-  FR.current(st).picks = { OLS: [OLD, 't001'] }; FR.migrate(st);
-  bad((FR.current(st).picks.OLS || []).join() !== NEU + ',t001', 'Vorgewählter Aufsteiger: ' + FR.current(st).picks.OLS);
+  FR.current(st).picks = { OLBW: [OLD, 't001'] }; FR.migrate(st);
+  bad((FR.current(st).picks.OLBW || []).join() !== NEU + ',t001', 'Vorgewählter Aufsteiger: ' + FR.current(st).picks.OLBW);
+  FR.current(st).picks = { OLS: [OLD, 't001'] }; FR.migrate(st); bad(FR.current(st).picks.OLS || FR.current(st).picks.OLBW.join() !== NEU || FR.current(st).picks.OLBY.join() !== 't001', 'Auswahl aus der früheren Oberliga Süd nicht aufgeteilt');
 }
 bad((window.FR_HIST.rows[OLD] || []).length < 14 || (window.FR_HIST.rows[NEU] || []).length < 14 || !FR.realHistory(OLD).length, 'echte Historie fehlt');
 console.log(fails.length ? 'FEHLER:\n' + fails.slice(0, 30).join('\n') : 'Zusammenlegung: alles richtig.');

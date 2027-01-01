@@ -34,7 +34,7 @@ function allPages(tag) {
   const ids = [bay, s.leagues.BL3.teams[0], s.leagues.RGS.teams[5], FR.poolOf(s)[0]];
   const routes = [['start'], ['menu'], ['menu', 'speichern'], ['menu', 'einstellungen'], ['menu', 'neu'], ['vereine'], ['ansehen'], ['abschluss'],
     ['archiv'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'werdegang'], ['archiv', 'frueher']];
-  st.seasons.forEach(x => ['BL3', 'BL4', 'L4NO', 'RGN', 'OLN'].forEach(l => routes.push(['archiv', 'saison', String(x.year), l])));
+  st.seasons.forEach(x => ['BL3', 'BL4', 'L4NO', 'RGN', 'OLNH', 'OLBW'].forEach(l => routes.push(['archiv', 'saison', String(x.year), l])));
   FR.ALL_LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
   FR.ALL_LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'termine', 'ewig', 'karte', 'historie', 'relegation'].forEach(t => routes.push(['liga', l.id, t])));
   routes.push(['pokal', 'fda']);
@@ -45,7 +45,7 @@ function allPages(tag) {
   routes.push(['verein', bay, 'bilanz', s.leagues.BL.teams[3]], ['verein', bay, 'gegner', s.leagues.BL.teams[3]], ['laender'], ['ansehen', 'aenderung'], ['ansehen', 'ligen'], ['ansehen', 'erklaerung'], ['menu', 'wappen']);
   UI.opts.side = 'home'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'h2'; check(['liga', 'BL', 'tabelle']); UI.opts.side = 'all';
   routes.forEach(check);
-  ['BL', 'BL4', 'L4NO', 'RGS', 'OLS', 'DFB', 'DFL', 'LP:Bayern', 'LP:Bremen'].forEach(sc => { UI.opts.recScope = sc; check(['archiv', 'rekorde']); });
+  ['BL', 'BL4', 'L4NO', 'RGS', 'OLBY', 'DFB', 'DFL', 'LP:Bayern', 'LP:Bremen'].forEach(sc => { UI.opts.recScope = sc; check(['archiv', 'rekorde']); });
   // jeder Pokalsieg ist auch eine Finalteilnahme
   ['dfb', 'dfl'].concat(FR.STATES).forEach(k => UI.cupCounts(k).forEach(x => { if (x.finCalc < x.calc || x.finReal < x.real) fails.push('Finalteilnahmen ' + k + ' ' + x.name); }));
   UI.opts.recScope = null;
@@ -132,9 +132,9 @@ allPages('Saison 2 leer');
   if (!k || k.pl !== 10 || k.move) fails.push('Koblenz 2007/08: ' + JSON.stringify(k));
 }
 FR.simSeason(FR.current(st));
-{ // Übergangssaison ohne Auswahl: 40 Plätze in den neuen Oberligen, dann einzeln und automatisch füllen
+{ // Übergangssaison ohne Auswahl: 80 Plätze in den neuen Oberligen, dann einzeln und automatisch füllen
   const s = FR.current(st), h = check(['abschluss']) || '';
-  if (!/noch 40 offen/.test(h) || (h.match(/>0 von \d+</g) || []).length !== 4 || (h.match(/neu ab 2028\/29/g) || []).length !== 4 || /Nachbarregion/.test(h)) fails.push('Abschluss der Übergangssaison: neue Oberligen');
+  if (!/noch 80 offen/.test(h) || (h.match(/>0 von \d+</g) || []).length !== 8 || (h.match(/neu ab 2028\/29/g) || []).length !== 8 || /Nachbarregion/.test(h)) fails.push('Abschluss der Übergangssaison: neue Oberligen');
   FR.OLS.forEach(o => { UI.opts.pickRg = o; check(['abschluss']); }); UI.opts.pickRg = null;
   FR.fillPicks(s); if (FR.openPicks(s)) fails.push('Oberligen nicht gefüllt');
 }
@@ -146,10 +146,15 @@ FR.nextSeason(st);
   // Plätze in Regionalliga und Oberliga immer nach dem jetzigen Stand der 4. Bundesliga, kein „gefährdet“
   const T = l => FR.table(s, l).map(r => r.id), ab = T('BL4').slice(-4), n = (h, z) => (h.match(new RegExp('class="z-' + z + '[ "]', 'g')) || []).length;
   FR.RGS.forEach(rg => {
-    const k = ab.filter(id => FR.rgOfTeam(id) === rg).length, g = check(['liga', rg]) || '', o = check(['liga', FR.olOf(rg)]) || '', d = Math.max(2, k), u = Math.max(1, 3 - k);
+    const k = ab.filter(id => FR.rgOfTeam(id) === rg).length, g = check(['liga', rg]) || '', d = [2, 2, 3, 4, 5][k], weg = T(rg).slice(-d);
     if ([n(g, 'up'), n(g, 'dfl'), n(g, 'down')].join() !== [1, 3, d].join()) fails.push('Farben ' + rg + ' bei ' + k + ' von oben: ' + [n(g, 'up'), n(g, 'dfl'), n(g, 'down')]);
-    if ([n(o, 'up'), n(o, 'down')].join() !== [u, d].join()) fails.push('Farben ' + FR.olOf(rg) + ' bei ' + k + ' von oben: ' + [n(o, 'up'), n(o, 'down')]);
-    if (/gefährdet|möglich|z-rel|z-upq/.test(g + o)) fails.push('gefährdet noch da: ' + rg);
+    // Oberligen: der Meister grün, der Zweite gelb, wenn keiner von oben kommt (Relegation), Absteiger nach dem Stand der Regionalliga
+    FR.olsUnder(rg).forEach(x => { const o = check(['liga', x]) || '', c = weg.filter(id => FR.L[x].states.includes(FR.team(id).bl)).length;
+      if ([n(o, 'up'), n(o, 'rel'), n(o, 'down')].join() !== [1, k ? 0 : 1, Math.max(1, c)].join()) fails.push('Farben ' + x + ' bei ' + k + ' von oben, ' + c + ' aus der Regionalliga: ' + [n(o, 'up'), n(o, 'rel'), n(o, 'down')]);
+      if (/relegation" class="[^"]*">Relegation</.test(o) !== !k || /Relegation der Zweiten/.test(o) !== !k) fails.push('Reiter Relegation ' + x);
+      const rb = check(['liga', x, 'relegation']) || ''; if (!k && !/wird angesetzt, sobald beide Oberligen/.test(rb)) fails.push('Relegation noch offen ' + x);
+      if (/gefährdet|möglich|z-upq/.test(o)) fails.push('gefährdet noch da: ' + x); });
+    if (/gefährdet|möglich|z-rel|z-upq/.test(g)) fails.push('gefährdet noch da: ' + rg);
   });
 }
 FR.simSeason(FR.current(st));
@@ -179,7 +184,7 @@ allPages('Saison 3 fertig');
     [1, 2, 3].forEach(n => { UI.opts.landBis = n; const w = check(['laender', 'wandel']) || ''; want((w.match(/class="lt-row/g) || []).length === 16 && (w.match(/class="vl-rep/g) || []).length === 16 && new RegExp('<td>' + 20 * n + '</td><td>' + 20 * n + '</td>').test(w), 'Bundesländer im Wandel ' + n); }); UI.opts.landBis = 0;
     want(/Lieblingsgegner/.test(check(['verein', st.seasons[0].leagues.BL.teams[4], 'bilanz']) || ''), 'Lieblingsgegner');
     want(/Herbstmeister/.test(h) && (h.match(/class="plc z-/g) || []).length >= 2, 'Herbstmeister');
-    ['BL', 'L4NO', 'OLN', 'RGS'].forEach(l => { UI.opts.stayLid = l; const w = check(['archiv', 'werdegang']) || ''; want(/Größte Aufstiege/.test(w) && /Am längsten dabei/.test(w) && (w.match(/<tr>/g) || []).length > 20, 'Werdegänge ' + l); }); UI.opts.stayLid = ''; }
+    ['BL', 'L4NO', 'OLNH', 'RGS'].forEach(l => { UI.opts.stayLid = l; const w = check(['archiv', 'werdegang']) || ''; want(/Größte Aufstiege/.test(w) && /Am längsten dabei/.test(w) && (w.match(/<tr>/g) || []).length > 20, 'Werdegänge ' + l); }); UI.opts.stayLid = ''; }
   UI.opts.repFilter = 'BL4'; want(((check(['ansehen']) || '').match(/class="pos rkpos"/g) || []).length === 36, 'Ansehen beider 4. Ligen'); UI.opts.repFilter = '';
   want(/Liga beendet/.test(UI.pages.liga(['liga', 'L4SW', 'ewig'])), 'Hinweis Liga beendet'); want(/Relegation/.test(UI.pages.liga(['liga', 'RGS'])), 'Reiter Relegation');
   UI.viewIdx = 1; want(/Übergangssaison/.test(UI.pages.liga(['liga', 'L4SW'])) && !/\/relegation/.test(UI.pages.liga(['liga', 'RGS'])), 'Übergangssaison');
@@ -193,10 +198,10 @@ allPages('Saison 3 fertig');
   const f = UI.pages.archiv(['archiv', 'frueher']); want(/4\. Liga Nordost/.test(f) && /4\. Liga Südwest/.test(f) && (f.match(/\/relegation"/g) || []).length === 2 && /Frühere Ligen/.test(f), 'Frühere Ligen');
   want(!/z-rel/.test(UI.pages.liga(['liga', 'RGN'])) && (UI.pages.liga(['liga', 'RGN']).match(/class="z-dfl/g) || []).length === 3, 'Farben Regionalliga fertig');
   // Oberligen: Spalte bei den Bundesländern, Ebene im Verlauf, Amateure eine Ebene tiefer, frühere Saison zeigt die Regionalliga
-  want(/<th title="Oberligen">OL<\/th>/.test(UI.pages.laender(['laender'])), 'Spalte Oberligen'); const ol = cur.leagues.OLN.teams[2], am = FR.poolOf(cur)[0];
+  want(/<th title="Oberligen">OL<\/th>/.test(UI.pages.laender(['laender'])), 'Spalte Oberligen'); const ol = cur.leagues.OLNH.teams[2], am = FR.poolOf(cur)[0];
   want(/Oberliga Nord<\/a> <span class="lvl">\(6\)/.test(UI.pages.verein(['verein', ol])) && FR.clubSeasons(am).map(x => x.level).join() === '6,6,7', 'Ligahöhe Oberliga und Amateure ' + FR.clubSeasons(am).map(x => x.level));
   want(/>Oberliga<.*davor Amateure/.test(UI.placeChart(ol)), 'Verlauf mit Oberliga');
-  UI.viewIdx = 0; want(/<h1>Regionalliga Nord/.test(UI.pages.liga(['liga', 'OLN'])) && !/title="Oberligen"/.test(UI.pages.laender(['laender'])), 'Oberliga in alter Saison'); UI.viewIdx = null;
+  UI.viewIdx = 0; want(/<h1>Regionalliga Nord/.test(UI.pages.liga(['liga', 'OLNI'])) && !/title="Oberligen"/.test(UI.pages.laender(['laender'])), 'Oberliga in alter Saison'); UI.viewIdx = null;
   // Filter: Ansehen nach Bundesland; Zahl der Vereine; mögliche Teilnehmer
   UI.opts.repState = 'Saarland'; const r = UI.pages.ansehen(['ansehen']); want((r.match(/<tr data-name/g) || []).length === FR.TEAM_LIST.filter(t => t.bl === 'Saarland').length, 'Ansehen nach Bundesland');
   UI.opts.repFilter = 'RGW'; want((UI.pages.ansehen(['ansehen']).match(/<tr data-name/g) || []).length === cur.leagues.RGW.teams.filter(id => FR.team(id).bl === 'Saarland').length, 'Ansehen nach Bundesland und Liga');

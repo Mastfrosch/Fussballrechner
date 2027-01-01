@@ -148,7 +148,7 @@ console.log('JSON-Größe je Saison ca.', Math.round(JSON.stringify(st).length /
   FR.leaguesOf(s).forEach(l => { const D = FR.deciders(s, l.id), t = T[l.id];
     if (D.length !== k * (k - 1) / 2) fails.push('Entscheidungsspiel fehlt ' + l.id + ' ' + D.length);
     if (FR.leagueDone(s, l.id) || FR.table(s, l.id)[0].id !== t[k - 1]) fails.push('Offenes Entscheidungsspiel ' + l.id); });
-  if (Object.keys(s.relegation).length || FR.progress(s).relegation || Object.keys(FR.relOf(s)).length !== (k === 3 ? 2 : 0)) fails.push('Relegation vor dem Entscheidungsspiel');
+  if (Object.keys(s.relegation).length || FR.progress(s).relegation || Object.keys(FR.relOf(s)).length !== (k === 3 ? 2 : FR.RGS.filter(g => !FR.table(s, 'BL4').slice(-4).some(r => FR.rgOfTeam(r.id) === g)).length)) fails.push('Relegation vor dem Entscheidungsspiel');
   const pts = FR.table(s, 'BL')[0].pkt, D = FR.deciders(s, 'BL');
   D.forEach((g, i) => { const w = T.BL[0] === g.h || T.BL[0] === g.a ? T.BL[0] : g.h; FR.setDecider(s, 'BL', i, 1, 1); if (FR.cupWinner(g)) fails.push('Unentschieden entscheidet'); FR.setDeciderPens(s, 'BL', i, g.h === w ? 5 : 3, g.h === w ? 3 : 5); });
   const r = FR.table(s, 'BL'); if (r[0].id !== T.BL[0] || r[0].pkt !== pts || r[0].pl !== 1) fails.push('Sieger des Entscheidungsspiels nicht vorne');

@@ -24,35 +24,53 @@ Deine eigene Fußballwelt: Du trägst alle Ergebnisse selbst ein, der Rechner f�
 | 2. Bundesliga | 20 | 3 Auf-, 3 Absteiger |
 | 3. Bundesliga | 20 | 3 Auf-, 4 Absteiger |
 | 4. Bundesliga | 20 | 4 Auf-, 4 Absteiger in die Regionalliga ihrer Region |
-| Regionalliga Nord, Ost, West, Süd | je 16 | Meister steigt auf, 2 bis 4 Absteiger in die Oberliga darunter (so viele, wie von oben kommen, mindestens 2) |
-| Oberliga Nord, Ost, West, Süd | je 14 | 1 bis 3 Aufsteiger, gleich viele Absteiger wie in der Regionalliga darüber, 1 bis 3 Amateurvereine rücken nach |
+| Regionalliga Nord, Ost, West, Süd | je 16 | Meister steigt auf, 2 bis 5 Absteiger, jeder in die Oberliga seines Bundeslands |
+| 8 Oberligen, zwei je Regionalliga | je 12 | 1 fester Aufsteiger (Meister) und 1 fester Absteiger, der Rest hängt davon ab, wie viele von oben kommen; 1 bis 3 Amateurvereine rücken nach |
 | Amateurligen | Sammelbecken, je Bundesland eine (Amateurliga Bayern, Amateurliga Berlin …) | keine Ligaspiele; Aufsteiger wählst du im Saisonabschluss aus den Bundesländern der Oberliga |
 
 Saisons, die bis zum 31.12.2026 mit nur drei Wechseln zwischen 3. und 4. Bundesliga abgeschlossen wurden, behalten sie (`season.tausch = 3`, `FR.tausch`).
 
-Wie viele in einer Region auf- und absteigen, hängt davon ab, wie viele der vier Absteiger der 4. Bundesliga dorthin kommen (`plan.k`):
+| Regionalliga | 1. Oberliga | 2. Oberliga |
+|---|---|---|
+| Nord | Oberliga Nord (Schleswig-Holstein, Hamburg, Mecklenburg-Vorpommern) | Oberliga Niedersachsen (mit Bremen) |
+| Ost | Oberliga Ost Staffel Nord (Berlin, Brandenburg, Sachsen-Anhalt) | Oberliga Ost Staffel Süd (Sachsen, Thüringen) |
+| West | Oberliga Nordrhein-Westfalen | Oberliga Südwest (Rheinland-Pfalz, Saarland, Hessen) |
+| Süd | Oberliga Bayern | Oberliga Baden-Württemberg |
 
-| Von oben | Absteiger Regionalliga | Aufsteiger Oberliga | Absteiger Oberliga | Amateure rücken nach |
+Wie viele in einer Region auf- und absteigen, hängt davon ab, wie viele der vier Absteiger der 4. Bundesliga dorthin kommen (`plan.k`, `FR.olUps`):
+
+| Von oben | Aufsteiger aus beiden Oberligen | Absteiger Regionalliga |
+|---|---|---|
+| 0 | 3: beide Meister und der Sieger der Relegation | 2 |
+| 1 | 2: beide Meister | 2 |
+| 2 | 2 | 3 |
+| 3 | 2 | 4 |
+| 4 | 2 | 5 |
+
+Ist die Zahl der Aufsteiger ungerade, spielen die beiden Zweiten in Hin- und Rückspiel um den letzten Platz (`FR.relOf`, Reiter „Relegation“ in beiden Oberligen; angesetzt, sobald beide und die 4. Bundesliga fertig sind). Aus einer Oberliga steigen so viele ab, wie mehr aus der Regionalliga kommen als aufsteigen, und dazu einer, mindestens 1:
+
+| Aus der Regionalliga | Absteiger bei 1 Aufsteiger | Amateure | Absteiger bei 2 Aufsteigern | Amateure |
 |---|---|---|---|---|
-| 0 | 2 | 3 | 2 | 3 |
-| 1 | 2 | 2 | 2 | 2 |
-| 2 | 2 | 1 | 2 | 1 |
-| 3 | 3 | 1 | 3 | 1 |
-| 4 | 4 | 1 | 4 | 1 |
+| 0 | 1 | 2 | 1 | 3 |
+| 1 | 1 | 1 | 1 | 2 |
+| 2 | 2 | 1 | 1 | 1 |
+| 3, 4, 5 | 3, 4, 5 | 1 | | |
+
+Vom 30.12.2026 bis zum 01.01.2027 gab es eine Oberliga je Regionalliga mit 14 Vereinen (`FR.LEAGUES_14`, `FR.OLS14`, in der Anzeige „(alt)“). Ist in der laufenden Saison in keiner davon etwas eingetragen, teilt `FR.newOls` sie beim Laden auf: Jeder Oberligist kommt in die Oberliga seines Bundeslands, den Rest füllen Amateurvereine nach Ansehen, gleichmäßig auf die Bundesländer verteilt; vorher legt der Rechner eine Sicherung an. Alles andere bleibt, auch die Landespokale der Saison. Ist schon etwas eingetragen, endet die Saison nach den früheren Regeln, und aufgeteilt wird zur nächsten (`FR.splitOls`).
 
 ### Wechsel zur 4. Bundesliga
 
-Bis zum 30.12.2026 gab es statt der 4. Bundesliga die 4. Liga Nordost und die 4. Liga Südwest (je 18, aus der 3. Bundesliga stiegen 4 ab) über Regionalligen mit 16 Vereinen, und die Zweiten der Regionalligen spielten Relegation. Jede Saison hat ihre eigene Form (`FR.leaguesOf(season)`: `FR.LEAGUES_NEW`, sobald sie `BL4` enthält, sonst `FR.LEAGUES_OLD`; alle Ligen aller Formen: `FR.ALL_LEAGUES`; `FR.LEAGUES_18` gibt es nur in Fußballwelten, die am 30.12.2026 begonnen haben: Regionalligen mit 18 Vereinen, noch ohne Oberligen, sie wechseln nach einer Saison in die jetzige Form). Ein laufender Spielstand wechselt so:
+Bis zum 30.12.2026 gab es statt der 4. Bundesliga die 4. Liga Nordost und die 4. Liga Südwest (je 18, aus der 3. Bundesliga stiegen 4 ab) über Regionalligen mit 16 Vereinen, und die Zweiten der Regionalligen spielten Relegation. Jede Saison hat ihre eigene Form (`FR.leaguesOf(season)`: `FR.LEAGUES_NEW`, sobald sie `BL4` enthält, sonst `FR.LEAGUES_OLD`; alle Ligen aller Formen: `FR.ALL_LEAGUES`; `FR.LEAGUES_18` gibt es nur in Fußballwelten, die am 30.12.2026 begonnen haben: Regionalligen mit 18 Vereinen, noch ohne Oberligen, sie wechseln nach einer Saison in die jetzige Form; `FR.LEAGUES_14` siehe oben). Ein laufender Spielstand wechselt so:
 
 1. Die laufende Saison endet wie begonnen, mit Relegation.
-2. Die nächste ist die Übergangssaison (`season.umbau`): dieselben Ligen zum letzten Mal, ohne Relegation. In beiden 4. Ligen steigt Platz 1–2 auf, Platz 3–8 kommt in die 4. Bundesliga (`plan.start`), Platz 9–18 geht in die Regionalliga; dazu kommen die 4 Absteiger der 3. Bundesliga und die 4 Regionalliga-Meister. Jeder spielt danach in seiner Region. Aus einer Regionalliga steigen so viele in die neue Oberliga ab, wie aus der 4. Liga kommen, einer weniger, weil der Meister aufsteigt (0 bis 9). Den Rest der Oberliga füllen Amateurvereine, die du auswählst, zusammen immer 40. Kommt niemand von oben, beginnt der Amateurverein mit dem meisten Ansehen gleich in der Regionalliga (`plan.direct`). Beim Ansehen fällt in den 4. Ligen und Regionalligen der Abzug für den Abstieg weg.
+2. Die nächste ist die Übergangssaison (`season.umbau`): dieselben Ligen zum letzten Mal, ohne Relegation. In beiden 4. Ligen steigt Platz 1–2 auf, Platz 3–8 kommt in die 4. Bundesliga (`plan.start`), Platz 9–18 geht in die Regionalliga; dazu kommen die 4 Absteiger der 3. Bundesliga und die 4 Regionalliga-Meister. Jeder spielt danach in seiner Region. Aus einer Regionalliga steigen so viele in die neue Oberliga ab, wie aus der 4. Liga kommen, einer weniger, weil der Meister aufsteigt (0 bis 9). Jeder kommt in die Oberliga seines Bundeslands. Den Rest der acht Oberligen füllen Amateurvereine, die du auswählst, zusammen immer 80. Kommt niemand von oben, beginnt der Amateurverein mit dem meisten Ansehen gleich in der Regionalliga (`plan.direct`). Beim Ansehen fällt in den 4. Ligen und Regionalligen der Abzug für den Abstieg weg.
 3. Danach gilt die Tabelle oben. DFL-Pokal in der ersten Saison: alle 96 aus der Bundesliga bis zu den 4. Ligen der Übergangssaison.
 
 Alte Saisons, Ligen und Relegationsspiele bleiben abrufbar: oben die Saison wählen oder Archiv → Frühere Ligen. Fehlt eine Liga in der gewählten Saison, zeigt die Seite die gleich hohe, für eine Oberliga die Regionalliga darüber (`UI.leagueIn`). Die beiden 4. Ligen sind die Vorgeschichte der 4. Bundesliga: `#/liga/BL4` zeigt in einer Saison davor beide auf einer Seite (`UI.leaguePair`), und unter Meister & Historie stehen ihre Meister unter denen der 4. Bundesliga. Rekorde, Statistik, Titel und Ewige Tabelle führt jede Liga für sich. `node tools/test-umbau.js` spielt den Wechsel mit allen Verteilungen durch, `tools/start-alt.json` ist dafür die Einteilung in der früheren Form.
 
 In den Tabellen steht hinter den Vereinen, was sie in der Saison davor erreicht haben: (M) Meister der Bundesliga (spielt damit Champions League, daher kein extra (CL)), (CL) (EL) (ECL) Europapokal, (P) DFB-Pokalsieger (spielt Europa League, wenn er nicht über die Liga in die Champions League kommt), (Auf) Aufsteiger, (Ab) Absteiger; erst ab der zweiten Saison, also nach einer Saison im Rechner. In den Pokalen steht nur (P) beim Titelverteidiger, im DFB-Pokal und in jedem Landespokal für dessen eigenen Sieger, im Spielplan der Ligen nichts. Fährt man im Spielplan über ein Spiel, sind die beiden Vereine in der Tabelle hervorgehoben.
 
-Die erste Saison 2026/27 ist nach dem Ansehen eingeteilt (echte Geschichte bis 2025/26): Platz 1–20 der Rangliste Bundesliga, 21–40 2. Bundesliga, 41–60 3. Bundesliga, 61–80 4. Bundesliga, danach je Regionalliga die nächsten 16 und je Oberliga die nächsten 14 aus ihren Bundesländern; alle anderen sind Amateure. Das gilt für jedes neue Spiel, ein laufender Spielstand bleibt, wie er ist. RB Leipzig und zweite Mannschaften sind nicht dabei, außer SSV Jeddeloh II. Greuther Fürth heißt SpVgg Fürth.
+Die erste Saison 2026/27 ist nach dem Ansehen eingeteilt (echte Geschichte bis 2025/26): Platz 1–20 der Rangliste Bundesliga, 21–40 2. Bundesliga, 41–60 3. Bundesliga, 61–80 4. Bundesliga, danach je Regionalliga die nächsten 16 und je Oberliga die nächsten 12 aus ihren Bundesländern; alle anderen sind Amateure. Das gilt für jedes neue Spiel, ein laufender Spielstand bleibt, wie er ist. RB Leipzig und zweite Mannschaften sind nicht dabei, außer SSV Jeddeloh II. Greuther Fürth heißt SpVgg Fürth.
 
 ## Spielplan und Eintragen
 
@@ -147,7 +165,7 @@ Darüber steht der **Verlauf der Platzierungen** als Liniendiagramm (`js/ui-verl
 ## Aufsteiger aus den Amateurligen
 
 - Je Oberliga (früher Regionalliga) möglichst gleichmäßig auf die Bundesländer verteilt: 3 Plätze bei 5 Ländern = je Land höchstens 1; 5 Plätze bei 2 Ländern = 3 und 2. Hat ein Land zu wenige Kandidaten, geht der Platz an die anderen. Gilt auch für „Rest auffüllen“ und „Jahr simulieren“.
-- Saisonabschluss: erst die Übersicht (Meister, Auf- und Absteiger), dann die Auswahl der Aufsteiger, unten die Pokalsieger (erste Zeile DFB- und DFL-Pokal). Auswahl: oben die vier Oberligen mit ihrem Stand, darunter die Plätze und je Bundesland eine Spalte (Sortierung nach Ansehen oder Name, Suche). Ist kein Platz mehr frei, tauscht ein Klick gegen einen gewählten Verein.
+- Saisonabschluss: erst die Übersicht (Meister, Auf- und Absteiger), dann die Auswahl der Aufsteiger, unten die Pokalsieger (erste Zeile DFB- und DFL-Pokal). Auswahl: oben die acht Oberligen mit ihrem Stand, darunter die Plätze und je Bundesland eine Spalte (Sortierung nach Ansehen oder Name, Suche). Ist kein Platz mehr frei, tauscht ein Klick gegen einen gewählten Verein.
 
 ## Bundesländer und Karten
 

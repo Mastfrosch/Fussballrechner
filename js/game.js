@@ -33,10 +33,15 @@
       });
     });
     // Seit es Oberligen gibt, rücken die Amateurvereine dort nach: schon gewählte Aufsteiger wandern mit
-    if (run && run.status !== 'closed' && run.picks && FR.olNext(run)) FR.RGS.forEach(function (rg) {
-      if (!run.picks[rg]) return;
-      if (run.picks[rg].length && !(run.picks[FR.olOf(rg)] || []).length) run.picks[FR.olOf(rg)] = run.picks[rg];
-      delete run.picks[rg];
+    // (auch von der einen Oberliga je Regionalliga in die beiden von heute)
+    if (run && run.status !== 'closed' && run.picks && FR.olNext(run).length) FR.RGS.concat(FR.olNext(run) === FR.OLS ? FR.OLS14 : []).forEach(function (l) {
+      var list = run.picks[l];
+      if (!list) return;
+      delete run.picks[l];
+      list.forEach(function (id) {
+        var o = FR.olNext(run) === FR.OLS ? FR.olOfTeam(id) : FR.olOf(l), have = run.picks[o] = run.picks[o] || [];
+        if (have.indexOf(id) < 0) have.push(id);
+      });
     });
     // Die Chronik-Kachel gibt es nicht mehr: aus der gespeicherten Startseite nehmen; die Kachel links daneben in
     // derselben Reihe bekommt ihren Platz
@@ -104,7 +109,7 @@
       st.seasons.forEach(function (x) { if (x.leagues.BL4 && x.status === 'closed') x.tausch = 3; });
     }
     // Oberligen: drei Konferenzspiele am Samstag und drei am Sonntag, auch an schon angesetzten Spieltagen
-    st.seasons.forEach(function (x) { if (x.leagues.OLN) FR.OLS.forEach(function (l) { FR.evenKonf(x, l); }); });
+    st.seasons.forEach(function (x) { if (FR.olsOf(x) === FR.OLS14) FR.OLS14.forEach(function (l) { FR.evenKonf(x, l); }); });
     // DFL-Pokalfinale: immer auf neutralem Platz
     st.seasons.forEach(function (x) {
       var d = x.cups && x.cups.dfl;
@@ -193,6 +198,8 @@
         tie.ext = x;
       });
     });
+    // Seit dem 01.01.2027 hat jede Regionalliga zwei Oberligen
+    FR.newOls(st);
     return st;
   };
 
@@ -362,8 +369,8 @@
     var rnd = Math.random, dec = FR.openDeciders(season);
     dec.forEach(function (lid) { FR.deciders(season, lid).forEach(function (t) { if (!FR.cupWinner(t)) simTie(t, rnd); }); });
     if (dec.length) FR.syncRelegation(season); // jetzt stehen die Zweiten fest
-    Object.keys(season.relegation || {}).forEach(function (k) {
-      var tie = season.relegation[k];
+    FR.relTies(season).forEach(function (x) {
+      var tie = x[1];
       tie.legs.forEach(function (m) { if (!FR.played(m)) { var g = FR.simGoals(rnd); m[2] = g[0]; m[3] = g[1]; } });
       if (FR.tieNeedsExtra(tie) && !FR.tieWinner(tie)) tie.ext = { nv: true, ph: 5, pa: 4 };
     });

@@ -5,9 +5,10 @@
   // Ligapyramide. level: Spielklasse. up/down: feste Auf- und Abstiegsplätze, flexible Werte (flex) rechnet season.js
   // passend zur Ligagröße aus. Jede Saison hat ihre eigene Form (FR.leaguesOf):
   // früher: 4. Liga Nordost und Südwest über vier Regionalligen mit 16 Vereinen, dazu die Relegation der Zweiten
-  // jetzt: eingleisige 4. Bundesliga, vier Regionalligen mit 16 und darunter vier Oberligen mit 14 Vereinen, ohne Relegation
+  // jetzt: eingleisige 4. Bundesliga, vier Regionalligen mit 16 Vereinen, unter jeder zwei Oberligen mit 12 (seit dem 01.01.2027)
   // Dazwischen liegt die Übergangssaison (season.umbau): noch die früheren Ligen, aber mit den Wechseln in die jetzige Form.
   // FR.LEAGUES_18: nur für Fußballwelten, die am 30.12.2026 begonnen haben (Regionalligen mit 18, noch ohne Oberligen).
+  // FR.LEAGUES_14: Saisons, in denen bis zum 01.01.2027 schon in einer Oberliga gespielt war (vier Oberligen mit 14 Vereinen).
   var BL = { id: 'BL', name: 'Bundesliga', short: 'BL', level: 1, size: 20, up: 0, down: 3 };
   var BL2 = { id: 'BL2', name: '2. Bundesliga', short: '2. BL', level: 2, size: 20, up: 3, down: 3 };
   var BL3 = { id: 'BL3', name: '3. Bundesliga', short: '3. BL', level: 3, size: 20, up: 3, down: 4 };
@@ -20,35 +21,51 @@
     { id: 'L4NO', name: '4. Liga Nordost', short: '4. NO', level: 4, size: 18, up: 2, half: 'NO', flex: true },
     { id: 'L4SW', name: '4. Liga Südwest', short: '4. SW', level: 4, size: 18, up: 2, half: 'SW', flex: true }].concat(rgs(16));
   var bl4 = { id: 'BL4', name: '4. Bundesliga', short: '4. BL', level: 4, size: 20, up: 4, down: 4 };
-  // Oberligen: je eine unter jeder Regionalliga, mit demselben Gebiet (rg: ihre Regionalliga)
-  var ols = RG.map(function (r) { return { id: r[0].replace('RG', 'OL'), name: r[1].replace('Regionalliga', 'Oberliga'), short: r[2].replace('RL', 'OL'), level: 6, size: 14, half: r[3], flex: true, states: r[4], rg: r[0] }; });
+  // Oberligen: je zwei unter jeder Regionalliga, nach Bundesländern geteilt (rg: ihre Regionalliga)
+  var ols = [['OLNH', 'Nord', 'Nord', 'RGN', ['Schleswig-Holstein', 'Hamburg', 'Mecklenburg-Vorpommern']], ['OLNI', 'Niedersachsen', 'NDS', 'RGN', ['Niedersachsen', 'Bremen']],
+    ['OLON', 'Ost Staffel Nord', 'Ost-N', 'RGNO', ['Berlin', 'Brandenburg', 'Sachsen-Anhalt']], ['OLOS', 'Ost Staffel Süd', 'Ost-S', 'RGNO', ['Sachsen', 'Thüringen']],
+    ['OLNW', 'Nordrhein-Westfalen', 'NRW', 'RGW', ['Nordrhein-Westfalen']], ['OLSW', 'Südwest', 'SW', 'RGW', ['Rheinland-Pfalz', 'Saarland', 'Hessen']],
+    ['OLBY', 'Bayern', 'BAY', 'RGS', ['Bayern']], ['OLBW', 'Baden-Württemberg', 'BW', 'RGS', ['Baden-Württemberg']]].map(function (o) {
+    return { id: o[0], name: 'Oberliga ' + o[1], short: 'OL ' + o[2], nav: 'OL ' + (o[2] === 'NRW' ? 'NRW' : o[1].replace('Staffel ', '')), level: 6, size: 12, half: RG.filter(function (r) { return r[0] === o[3]; })[0][3], flex: true, states: o[4], rg: o[3] }; });
+  // frühere Oberligen: eine je Regionalliga, mit demselben Gebiet
+  var ols14 = RG.map(function (r) { return { id: r[0].replace('RG', 'OL'), name: r[1].replace('Regionalliga', 'Oberliga') + ' (alt)', short: r[2].replace('RL', 'OL'), level: 6, size: 14, half: r[3], flex: true, states: r[4], rg: r[0] }; });
   FR.LEAGUES_18 = [BL, BL2, BL3, bl4].concat(rgs(18));
+  FR.LEAGUES_14 = [BL, BL2, BL3, bl4].concat(rgs(16), ols14);
   FR.LEAGUES_NEW = [BL, BL2, BL3, bl4].concat(rgs(16), ols);
   FR.RGS = RG.map(function (r) { return r[0]; });
   FR.OLS = ols.map(function (l) { return l.id; });
+  FR.OLS14 = ols14.map(function (l) { return l.id; });
+  // die beiden Oberligen unter einer Regionalliga; olOf: die eine in der früheren Form
+  FR.olsUnder = function (rg) { return ols.filter(function (l) { return l.rg === rg; }).map(function (l) { return l.id; }); };
   FR.olOf = function (rg) { return rg.replace('RG', 'OL'); };
+  // Oberligen einer Saison oder Aufstellung ([] in Saisons ohne)
+  FR.olsOf = function (season) { var x = season.leagues || season; return x[FR.OLS[0]] ? FR.OLS : x[FR.OLS14[0]] ? FR.OLS14 : []; };
   // Ligen einer Saison (auch für eine Aufstellung {Liga: Vereine})
-  FR.leaguesOf = function (season) { var x = season.leagues || season; return !x.BL4 ? FR.LEAGUES_OLD : x.OLN ? FR.LEAGUES_NEW : FR.LEAGUES_18; };
+  FR.leaguesOf = function (season) { var x = season.leagues || season; var o = FR.olsOf(x); return !x.BL4 ? FR.LEAGUES_OLD : o === FR.OLS ? FR.LEAGUES_NEW : o.length ? FR.LEAGUES_14 : FR.LEAGUES_18; };
   // alle Ligen aller Formen, für alles über mehrere Saisons (Name, Höhe, Region sind überall gleich)
-  FR.ALL_LEAGUES = FR.LEAGUES_NEW.slice(0, 4).concat(FR.LEAGUES_OLD.slice(3, 5), FR.LEAGUES_NEW.slice(4));
+  FR.ALL_LEAGUES = FR.LEAGUES_NEW.slice(0, 4).concat(FR.LEAGUES_OLD.slice(3, 5), FR.LEAGUES_NEW.slice(4), ols14);
   FR.L = {};
   FR.ALL_LEAGUES.forEach(function (l) { FR.L[l.id] = l; });
   // Ligahöhe der Amateurligen: unter den Oberligen 7, in Saisons ohne Oberligen 6
-  FR.amLevel = function (season) { return season.leagues.OLN ? 7 : 6; };
+  FR.amLevel = function (season) { return FR.olsOf(season).length ? 7 : 6; };
 
   // Aufgelöste Vereine und der Verein, in dem sie aufgehen (Historie zusammengelegt). In einem laufenden Spielstand gilt
   // das ab der nächsten Saison: state.gone[id] = erste Saison ohne den Verein (siehe core.js, „Aufgelöste Vereine“).
   // Seine Seite mit der eigenen Historie bleibt, gekennzeichnet als aufgelöst.
   FR.MERGED = { t723: 't2002' }; // SGK Heidelberg → SG HD-Kirchheim
 
-  // Relegation zur 4. Liga (nur frühere Form, nicht mehr in der Übergangssaison): die beiden Zweiten einer Hälfte spielen
-  // in Hin- und Rückspiel. FR.relOf: Relegationen einer Saison.
+  // Relegation: die beiden Zweiten spielen in Hin- und Rückspiel um den letzten Platz in der Liga darüber. Früher die Zweiten der
+  // Regionalligen um die 4. Liga; seit es unter jeder Regionalliga zwei Oberligen gibt, deren Zweite um die Regionalliga, aber nur, wenn
+  // die Zahl der Aufsteiger ungerade ist. Welche es in einer Saison gibt, sagt FR.relOf (season.js)
   FR.RELEGATION = { L4NO: ['RGN', 'RGNO'], L4SW: ['RGW', 'RGS'] };
-  FR.relOf = function (season) { return season.umbau || season.leagues.BL4 ? {} : FR.RELEGATION; };
+  FR.RGS.forEach(function (r) { FR.RELEGATION[r] = FR.olsUnder(r); });
 
   // Bundesland -> Regionalliga
   FR.STATE_RG = {};
   RG.forEach(function (r) { r[4].forEach(function (s) { FR.STATE_RG[s] = r[0]; }); });
+  // Bundesland -> Oberliga
+  FR.STATE_OL = {};
+  ols.forEach(function (l) { l.states.forEach(function (s) { FR.STATE_OL[s] = l.id; }); });
   FR.STATES = Object.keys(FR.STATE_RG).sort(function (a, b) { return a.localeCompare(b, 'de'); });
   FR.halfOfState = function (st) { var rg = FR.L[FR.STATE_RG[st]]; return rg ? rg.half : ''; };
 
@@ -74,12 +91,14 @@
     L4:  { slots: [['Fr', '19:00', 'reg', 2], ['Sa', '14:00', 'konf', 3], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
     RG:  { slots: [['Sa', '14:00', 'konf', 4], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
     RG18: { slots: [['Sa', '14:00', 'konf', 5], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
-    OL:  { slots: [['Sa', '14:00', 'konf', 3], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] }
+    // drei Spiele am Samstag, drei am Sonntag
+    OL:  { slots: [['Sa', '14:00', 'konf', 2], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] },
+    OL14: { slots: [['Sa', '14:00', 'konf', 3], ['Sa', '17:00', 'top', 1, 1], ['So', '14:00', 'konf', 3]], final: ['Sa', '14:00'] }
   };
   // n: Vereine der Liga (die Regionalligen hatten kurz 18 statt 16)
   FR.slotsFor = function (lid, n) {
     if (FR.SLOTS[lid]) return FR.SLOTS[lid];
-    return FR.L[lid].level === 6 ? FR.SLOTS.OL : FR.L[lid].level === 4 ? FR.SLOTS.L4 : n > 16 ? FR.SLOTS.RG18 : FR.SLOTS.RG;
+    return FR.L[lid].level === 6 ? (FR.OLS14.indexOf(lid) >= 0 ? FR.SLOTS.OL14 : FR.SLOTS.OL) : FR.L[lid].level === 4 ? FR.SLOTS.L4 : n > 16 ? FR.SLOTS.RG18 : FR.SLOTS.RG;
   };
   // DFB-Pokal je Runde (Pokal unter der Woche: Di/Mi)
   // DFB-Pokal: Termine je Runde [Tag, Uhrzeit, Art, Anzahl]. Topspiel = Paarungen mit dem meisten Ansehen,

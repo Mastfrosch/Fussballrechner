@@ -49,9 +49,10 @@
     return '#/liga/' + lid + '/tabelle' + (md || (s && s.status === 'closed' && s.leagues[lid]) ? '/' + (md || s.leagues[lid].days.length) : '');
   };
   // Die Liga, die in einer Saison gemeint ist: gibt es sie dort nicht (4. Ligen vor, 4. Bundesliga nach der Übergangssaison), die gleich
-  // hohe; für eine Oberliga vor ihrer Zeit die Regionalliga ihrer Region
+  // hohe; für eine Oberliga vor ihrer Zeit die Regionalliga ihrer Region, zwischen den früheren vier und den acht von heute die der Region
   UI.leagueIn = function (season, lid) {
     if (!FR.L[lid] || season.leagues[lid]) return lid;
+    if (FR.L[lid].rg && FR.olsOf(season).length) return FR.olsOf(season) === FR.OLS ? FR.olsUnder(FR.L[lid].rg)[0] : FR.olOf(FR.L[lid].rg);
     return FR.L[lid].rg || FR.leaguesOf(season).filter(function (l) { return l.level === FR.L[lid].level; })[0].id;
   };
   // Die beiden 4. Ligen sind die Vorgeschichte der 4. Bundesliga: wer dort in den Jahren zurückgeht, sieht beide zusammen. Rekorde,
@@ -101,9 +102,9 @@
     if (!planMemo[k]) planMemo = {}, planMemo[k] = FR.transitionPlan(season);
     return planMemo[k];
   };
-  // Relegation, um die der Zweite einer Regionalliga in dieser Saison spielt (Ziel-Liga), sonst null
+  // Relegation, um die der Zweite einer Liga in dieser Saison spielt (Ziel-Liga), sonst null
   UI.relTargetOf = function (season, lid) { var R = FR.relOf(season); return Object.keys(R).filter(function (t) { return R[t].indexOf(lid) >= 0; })[0] || null; };
-  // Ist die Relegation einer Regionalliga offen?
+  // Ist die Relegation einer Liga offen?
   UI.relOpen = function (season, lid) { var t = UI.relTargetOf(season, lid); return !!t && !FR.tieWinner((season.relegation || {})[t]); };
   // Steht schon fest, wie viele Vereine von oben in die Regionalligen kommen? (davon hängt auch die Oberliga darunter ab)
   UI.fromAboveDone = function (season) { return FR.leaguesOf(season).every(function (l) { return l.level !== 4 || FR.leagueDone(season, l.id); }); };
@@ -128,7 +129,7 @@
     // Übergangssaison: Startplätze in der 4. Bundesliga
     plan.start.forEach(function (m) { if (m.from === lid) out[m.id] = 'start'; });
     if (L.level >= 5) {
-      // früher: Platz 2 gelb, solange die Relegation offen ist; danach grün (Aufsteiger, aus dem Plan) oder ein normaler Platz
+      // Platz 2 gelb, solange die Relegation offen ist (früher der Regionalligen, heute der Oberligen); danach grün (Aufsteiger, aus dem Plan) oder ein normaler Platz
       if (UI.relOpen(season, lid)) rows.forEach(function (r) { if (r.pl === 2 && !out[r.id]) out[r.id] = 'rel'; });
       // jetzt: die ersten Vier der Regionalliga spielen im DFL-Pokal. Auf- und Abstiegsplätze stehen immer nach dem jetzigen Stand
       // der Ligen darüber da (aus dem Plan) und ändern sich mit ihm
@@ -162,7 +163,8 @@
       var ol = l.level === 6, to = ol || !UI.planFor(season).toOl ? 'Abstieg in die Amateurligen' : umbau ? 'Abstieg in die neue Oberliga' : 'Abstieg in die Oberliga';
       var none = umbau && UI.fromAboveDone(season) && !UI.planFor(season).rgDown[lid]; // Übergangssaison: hier steigt keiner ab
       items = [['var(--green)', ol ? 'Aufstieg in die Regionalliga' : 'Aufstieg in die 4. Bundesliga']].concat(neu && !ol ? [['var(--z-cl)', 'DFL-Pokal (Platz 1–4)']] : [],
-        none ? [] : [['var(--red)', to + ' (Anzahl ' + (ol ? 'jeweils ' : '') + 'nach Stand der ' + (umbau ? '4. Ligen' : '4. Bundesliga') + ')']]);
+        ol && UI.relOpen(season, lid) ? [['var(--amber)', 'Relegation der Zweiten zur Regionalliga']] : [],
+        none ? [] : [['var(--red)', to + ' (Anzahl ' + (ol ? 'jeweils ' : '') + 'nach Stand der ' + (umbau ? '4. Ligen' : ol && FR.olsOf(season) === FR.OLS ? 'Regionalliga' : '4. Bundesliga') + ')']]);
     } else items = [['var(--green)', 'Aufstieg']].concat(UI.relOpen(season, lid) ? [['var(--amber)', 'Relegation zur 4. Liga']] : [], [['var(--red)', 'Abstieg in die Amateurligen (Anzahl je nach Saison)']]);
     return '<div class="legend">' + items.map(function (i) { return '<span style="--c:' + i[0] + '">' + esc(i[1]) + '</span>'; }).join('') +
       (news || '') + '</div>';
@@ -386,7 +388,7 @@
     var sub = '';
     if (route[0] === 'liga') {
       var vs = UI.viewSeason(), cl = UI.leaguePair(vs, route[1]) || [UI.leagueIn(vs, route[1])];
-      sub = FR.leaguesOf(vs).map(function (l) { return '<a href="#/liga/' + l.id + '/' + (route[2] || 'tabelle') + '" class="' + (cl.indexOf(l.id) >= 0 ? 'on' : '') + '">' + esc(l.name) + '</a>'; }).join('');
+      sub = FR.leaguesOf(vs).map(function (l) { return '<a href="#/liga/' + l.id + '/' + (route[2] && (route[2] !== 'relegation' || UI.relTargetOf(vs, l.id)) ? route[2] : 'tabelle') + '" class="' + (cl.indexOf(l.id) >= 0 ? 'on' : '') + '"' + (l.nav ? ' title="' + esc(l.name) + '"' : '') + '>' + esc(l.nav || l.name) + '</a>'; }).join('');
     } else if (route[0] === 'pokal') {
       var s = UI.viewSeason();
       var ct = function (key) { var t = route[2]; return t && TAB_OK.pokal(key, t) ? '/' + t : ''; };

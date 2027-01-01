@@ -6,7 +6,14 @@
   FR.onSaveState = UI.setSaveState;
   UI.bind();
   FR.load().then(function (st) {
-    if (FR.validState(st)) { FR.state = st; FR.invalidate(); FR.migrate(st); FR.invalidateAll(); }
+    if (FR.validState(st)) {
+      FR.state = st; FR.invalidate();
+      // vor der einmaligen Umstellung auf acht Oberligen eine Sicherung, danach gleich speichern
+      var due = FR.olsDue(st);
+      if (due) FR.backup('Vor der Umstellung auf acht Oberligen');
+      FR.migrate(st); FR.invalidateAll();
+      if (due) FR.saveNow();
+    }
     else { FR.newState(); FR.saveNow(); }
     FR.prepareSlots().then(UI.refreshSaves);
     // Ohne Seitenangabe (App geöffnet) zuerst das Menü

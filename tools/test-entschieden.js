@@ -48,6 +48,7 @@ const right = (s, l, g, id, e) => { // stimmt es am Ende?
   if (g.key === 'el') return e.eu[id] === 'cl' || e.eu[id] === 'el';
   if (g.key === 'ecl') return !!e.eu[id];
   if (l === 'BL') return g.key === 'cl' ? pl <= 4 : !!m && m.type === 'down';
+  if (g.key === 'win') return pl === 2 && !!m && m.type === 'up';
   if (g.key === 'up') return !!m && m.type === 'up';
   if (g.key === 'start') return pl <= 8;
   if (g.key === 'dfl') return pl <= 4;
@@ -80,11 +81,11 @@ for (let r = 0; r < runs; r++) {
       if (ch) bad(ch !== t[0], 'Meister ' + l.id);
       if (l.id === 'BL') { const of2 = v => Object.keys(e.eu).filter(id => e.eu[id] === v).sort().join(), cc = FR.cupChampion(s.cups.dfb); bad([ch].concat(of('cl').split(',')).sort().join() !== of2('cl') || of('el') !== of2('el') || of('ecl') !== of2('ecl'), 'Europapokal ' + of('el') + ' | ' + of2('el')); eur[t.indexOf(cc) < 0 ? 'unten' : t.indexOf(cc) < 6 ? '1-6' : t.indexOf(cc) === 6 ? '7' : '8+'] = 1;
         D.filter(g => g.key === 'el' || g.key === 'ecl').forEach(g => g.ids.forEach(x => bad(x.md == null && !x.cup, 'Europapokal ohne Grund'))); }
-      const up = mv('up').filter(id => id !== ch && !(form === 'alt' && FR.L[l.id].level === 5 && id !== t[0])).sort().join(); if (l.id !== 'BL') bad(of('up') !== up, `${form} ${l.id} Aufsteiger`);
+      const up = mv('up').filter(id => id !== ch && !(form === 'alt' && FR.L[l.id].level === 5 && id !== t[0])).sort().join(); if (l.id !== 'BL') bad((of('up') ? of('up').split(',') : []).concat(of('win') || []).sort().join() !== up, `${form} ${l.id} Aufsteiger`);
       if (!(form === 'alt' && FR.L[l.id].level === 5)) bad(of('down') !== mv('down').sort().join(), `${form} ${l.id} Absteiger`);
       // seit welchem Spieltag: der Reihe nach geprüft, und davor darf es nicht festgestanden haben
       D.forEach(g => g.ids.forEach(x => { if (x.md == null) return; n2++;
-        const Z = { champ: 1, cl: 4, start: 8, dfl: 4, rel: 2, el: 6, ecl: 7, up: FR.L[l.id].level === 6 || FR.L[l.id].level === 5 ? 1 : FR.L[l.id].level === 4 && l.id !== 'BL4' ? 2 : l.id === 'BL4' ? 4 : 3, down: FR.L[l.id].level === 5 || FR.L[l.id].level === 6 ? 2 : l.id === 'BL4' || l.id === 'BL3' ? 4 : FR.L[l.id].level === 4 ? (form === 'umbau' ? 10 : 1) : 3 }[g.key];
+        const Z = { champ: 1, cl: 4, start: 8, dfl: 4, rel: 2, el: 6, ecl: 7, up: FR.L[l.id].level === 6 || FR.L[l.id].level === 5 ? 1 : FR.L[l.id].level === 4 && l.id !== 'BL4' ? 2 : l.id === 'BL4' ? 4 : 3, down: FR.L[l.id].level === 6 ? 1 : FR.L[l.id].level === 5 ? 2 : l.id === 'BL4' || l.id === 'BL3' ? 4 : FR.L[l.id].level === 4 ? (form === 'umbau' ? 10 : 1) : 3 }[g.key];
         let first = 0; for (let md = 1; md <= N && !first; md++) if (FR.tableLock(s.leagues[l.id].teams, games, md, md === N ? FR.deciders(s, l.id) : null)[g.key === 'down' ? 'bottom' : 'top'](x.id, Z)) first = md;
         bad(first !== x.md, `${form} ${l.id} ${g.name} seit ${x.md} statt ${first}`);
       }));

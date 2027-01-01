@@ -150,6 +150,22 @@
     });
   }
 
+  // Absteiger einer Regionalliga, wenn k Vereine von oben kommen (wie im Plan für den Saisonwechsel): beim Start der Oberligen alle, die zu viel
+  // sind; mit zwei Oberligen so viele, dass Platz für ihre Aufsteiger ist; mit einer so viele, wie von oben kommen, mindestens zwei
+  function rgDowns(season, rg, k) {
+    var ols = FR.olsOf(season);
+    return !ols.length ? Math.max(0, season.leagues[rg].teams.length - 1 + k - FR.L[rg].size) : ols === FR.OLS ? k + FR.olUps(k) - 1 : Math.max(2, k);
+  }
+  // Wie viele Vereine kommen mindestens und höchstens aus der Regionalliga in eine der beiden Oberligen darunter? [von, bis]
+  function fromRg(season, ol) {
+    return memo(season, 'c:' + ol, function () {
+      var rg = FR.L[ol].rg, d = fromAbove(season, rg).map(function (k) { return rgDowns(season, rg, k); }), size = season.leagues[rg].teams.length;
+      var mine = function (id) { return FR.olOfTeam(id) === ol; }, sure = sureIds(season, rg, 'bottom', d[0]), safe = sureIds(season, rg, 'top', size - d[1]);
+      var may = season.leagues[rg].teams.filter(function (id) { return safe.indexOf(id) < 0; }), own = may.filter(mine).length;
+      return [Math.max(sure.filter(mine).length, d[0] - (may.length - own)), Math.min(own, d[1])];
+    });
+  }
+
   // Wer den DFB-Pokal noch gewinnen kann; nach dem Endspiel nur der Sieger
   function cupAlive(season) {
     var c = season.cups && season.cups.dfb, out = {};
@@ -194,18 +210,26 @@
       else if (done) bottom('down', 'Abstieg', moved(lid, 'down'), 0, 1);
       return out;
     }
-    var rg = L.level === 6 ? L.rg : lid, a, d, u;
+    var rg = L.level === 6 ? L.rg : lid, two = FR.olsOf(season) === FR.OLS, a = neu || umbau ? fromAbove(season, rg) : null, d, u;
+    if (L.level === 6 && two) {
+      // zwei Oberligen: der Meister steigt auf; kommt niemand aus der 4. Bundesliga, spielen die Zweiten eine Relegation um den dritten Platz
+      var tie = FR.relTies(season).filter(function (x) { return x[0] === rg; }).map(function (x) { return x[1]; })[0], w = tie && !tie.stale ? FR.tieWinner(tie) : null;
+      var won = w && season.leagues[lid].teams.indexOf(w) >= 0, c = fromRg(season, lid);
+      u = [won ? 2 : 1, won || (a[0] === 0 && !w) ? 2 : 1];
+      top('up', 'Meister und Aufsteiger', 1);
+      if (won) top('win', 'Aufstieg nach Relegation', 2, 2, 0);
+      else if (a[0] === 0) top('rel', 'Relegation', a[1] === 0 ? 2 : 1, 2, 0);
+      bottom('down', 'Abstieg', Math.max(1, c[0] + 1 - u[1]), Math.max(1, c[1] + 1 - u[0]), 1);
+      return out;
+    }
     if (L.level === 5) {
       top('up', 'Meister und Aufsteiger', 1);
       if (neu) top('dfl', 'DFL-Pokal', 4);
       else if (!umbau) top('rel', 'Relegation', 2);
     } else top('champ', 'Meister', 1);
     if (done) { d = [moved(lid, 'down'), moved(lid, 'down')]; u = [moved(lid, 'up'), moved(lid, 'up')]; }
-    else if (neu || umbau) {
-      a = fromAbove(season, rg);
-      var size = season.leagues[rg].teams.length, fresh = !season.leagues[FR.olOf(rg)];
-      // wie im Plan für den Saisonwechsel: so viele, wie von oben kommen, mindestens zwei; beim Start der Oberligen alle, die zu viel sind
-      d = a.map(function (k) { return fresh ? Math.max(0, size - 1 + k - FR.L[rg].size) : Math.max(2, k); });
+    else if (a) {
+      d = a.map(function (k) { return rgDowns(season, rg, k); });
       u = [Math.max(1, 3 - a[1]), Math.max(1, 3 - a[0])];
     } else return out;
     if (L.level === 6) top('up', 'Aufstieg', u[0], u[1], 1);
