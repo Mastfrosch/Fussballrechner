@@ -1152,6 +1152,31 @@
       '<h2 style="margin:22px 0 10px">Pokalsieger</h2><div class="grid cols-2 ab-cups2">' + cups + '</div>' +
       '<p class="note" style="margin-top:14px">Die Änderung beim Ansehen steht auf der <a href="#/start"><b>Startseite</b></a>.</p>';
   };
+  // Woran sich die Auswahl richtet: am Saisonwechsel oder, einmalig, an der Umstellung auf acht Oberligen
+  UI.pickPlan = function (season) { return FR.olsDue(FR.state) ? FR.olsPlan(FR.state) : FR.transitionPlan(season); };
+  // ---------- Umstellung auf acht Oberligen (einmalig, 01.01.2027) ----------
+  UI.pages.oberligen = function () {
+    var season = FR.current(FR.state), head = '<div class="page-head"><h1>Acht neue Oberligen</h1><span class="sub">' + season.name + '</span></div>';
+    if (!FR.olsDue(FR.state)) return head + '<div class="card"><div class="empty">Hier ist nichts mehr zu tun.</div></div>';
+    var plan = FR.olsPlan(FR.state), open = 0, all = 0, have = 0;
+    season.picks = season.picks || {};
+    var ok = FR.OLS.every(function (o) { return FR.pickRule(season, o, plan).ok(season.picks[o] || []); });
+    FR.OLS.forEach(function (o) { all += plan.need[o]; have += plan.fixed[o].length; open += Math.max(0, plan.need[o] - (season.picks[o] || []).length); });
+    return head + '<div class="banner"><div class="grow"><strong>Jede Regionalliga bekommt zwei Oberligen mit je 12 Vereinen.</strong><br>Deine ' + have + ' Oberligisten sind schon eingeteilt, jeder in der Oberliga seines Bundeslands. Wähle noch ' + all + ' Amateurvereine dazu. Umgestellt wird erst, wenn du auf den Knopf drückst; bis dahin bleibt alles, wie es ist, und deine Auswahl ist gespeichert.</div>' +
+      '<button class="btn pri" data-act="startOls"' + (open || !ok ? ' disabled' : '') + '>' + (open ? 'Noch ' + open + ' wählen' : 'Oberligen starten') + '</button></div>' + UI.pickSection(season, plan);
+  };
+  // Hinweis auf anderen Seiten, solange die Auswahl offen ist
+  UI.olsBanner = function () {
+    return FR.olsDue(FR.state) ? '<div class="banner"><div class="grow"><strong>Acht neue Oberligen</strong><br>Wähle die Amateurvereine dafür aus. Erst danach wird umgestellt, trag bis dahin in den Oberligen nichts ein.</div><a class="btn pri" href="#/oberligen">Vereine auswählen</a></div>' : '';
+  };
+  UI.actions.startOls = function () {
+    UI.confirm('Oberligen starten?', 'Die vier bisherigen Oberligen werden zu acht mit je 12 Vereinen und neuem Spielplan. Alles andere bleibt. Vorher legt der Rechner eine Sicherung an.', 'Oberligen starten', function () {
+      FR.backup('Vor der Umstellung auf acht Oberligen');
+      if (!FR.newOls(FR.state)) { UI.toast('Das ging nicht. In einer Oberliga ist schon etwas eingetragen.'); return; }
+      FR.saveNow(); UI.backupList = null; UI.opts = {};
+      UI.go('#/liga/' + FR.OLS[0]); UI.toast('Die acht Oberligen stehen');
+    });
+  };
   UI.actions.toPicks = function () { var el = document.getElementById('picks'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   // ---------- Aufsteiger aus den Amateurligen ----------
   // Oben die Oberligen (früher Regionalligen) mit ihrem Stand, darunter die gewählte: Plätze, dann je Bundesland eine Spalte
@@ -1201,10 +1226,11 @@
         }).join('') || '<div class="empty">' + (q ? 'Kein Treffer.' : 'Kein Verein.') + '</div>') + '</div></div>';
     }).join('');
     var msg = state[cur] === 'bad' ? '<div class="pk-warn">Die Auswahl passt nicht zur Verteilung. Wähle einen Verein ab oder lass sie neu verteilen („Rest auffüllen“).</div>' : '';
-    return '<h2 id="picks" style="margin:22px 0 10px">Aufsteiger aus den Amateurligen' + (open ? ' <span class="muted">noch ' + open + ' offen</span>' : '') + '</h2>' +
+    var have = plan.fixed ? '<div class="pk-have"><b>Schon dabei (' + plan.fixed[cur].length + ')</b>' + plan.fixed[cur].map(function (id) { return UI.club(id, { short: true }); }).join('') + '</div>' : '';
+    return '<h2 id="picks" style="margin:22px 0 10px">' + (plan.fixed ? 'Neue Vereine aus den Amateurligen' : 'Aufsteiger aus den Amateurligen') + (open ? ' <span class="muted">noch ' + open + ' offen</span>' : '') + '</h2>' +
       '<div class="pk-tabs">' + tabs + '</div>' +
       '<div class="card pk-card"><div class="card-head"><h3>' + esc(FR.L[cur].name) + '</h3><span class="note">' + esc(rule) + '</span><span class="grow"></span>' +
-      '<button class="btn small" data-act="fillPicks" title="Freie Plätze in allen Ligen mit den Vereinen mit dem meisten Ansehen füllen">Rest auffüllen (alle Ligen)</button>' + (chosen.length ? '<button class="btn small" data-act="clearPicks" data-rg="' + cur + '">Auswahl leeren</button>' : '') + '</div>' + msg +
+      '<button class="btn small" data-act="fillPicks" title="Freie Plätze in allen Ligen mit den Vereinen mit dem meisten Ansehen füllen">Rest auffüllen (alle Ligen)</button>' + (chosen.length ? '<button class="btn small" data-act="clearPicks" data-rg="' + cur + '">Auswahl leeren</button>' : '') + '</div>' + have + msg +
       (!R.need && !chosen.length ? '<div class="empty">Die Plätze sind schon vergeben: Es kommen genug Vereine aus den Ligen darüber.</div></div>' : '<div class="pk-slots">' + slots + '</div>' +
       '<div class="pk-tools"><input class="field" placeholder="Verein suchen" data-filter="picks" value="' + esc(UI.opts.pickQuery || '') + '"><span class="muted">Sortieren</span>' + UI.seg('pickSort', [['rep', 'Ansehen'], ['name', 'Name']], sort) +
       '<span class="note">+ wählen · ✓ abwählen · ⇄ tauschen</span></div>' +
@@ -1221,7 +1247,7 @@
   UI.actions.clearPicks = function (b) { FR.current(FR.state).picks[b.getAttribute('data-rg')] = []; FR.invalidate(); FR.save(); pickRender(); };
   UI.actions.pick = function (b) {
     var season = FR.current(FR.state), rg = b.getAttribute('data-rg'), id = b.getAttribute('data-id');
-    var rule = FR.pickRule(season, rg), list = ((season.picks = season.picks || {})[rg] || []).slice(), i = list.indexOf(id);
+    var rule = FR.pickRule(season, rg, UI.pickPlan(season)), list = ((season.picks = season.picks || {})[rg] || []).slice(), i = list.indexOf(id);
     if (i >= 0) list.splice(i, 1);
     else if (rule.ok(list.concat(id))) list.push(id);
     else {
@@ -1236,7 +1262,7 @@
     FR.invalidate(); FR.save(); pickRender();
   };
   UI.actions.fillPicks = function () {
-    var n = FR.fillPicks(FR.current(FR.state));
+    var s = FR.current(FR.state), n = FR.fillPicks(s, UI.pickPlan(s));
     pickRender();
     UI.toast(n === 1 ? '1 Aufsteiger ergänzt' : n + ' Aufsteiger ergänzt');
   };
@@ -1282,7 +1308,7 @@
   UI.replaceState = function (st, msg) {
     FR.state = st; FR.invalidate(); FR.migrate(st); FR.invalidateAll(); FR.saveNow();
     UI.viewIdx = null; UI.opts = {}; UI.backupList = null; UI.menuFresh = false;
-    UI.go('#/start'); UI.toast(msg); UI.refreshSaves();
+    UI.go(FR.olsDue(st) ? '#/oberligen' : '#/start'); UI.toast(msg); UI.refreshSaves();
   };
   UI.actions.downloadBackup = function (b) {
     var key = b.getAttribute('data-key');

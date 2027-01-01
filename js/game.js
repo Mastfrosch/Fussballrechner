@@ -198,8 +198,6 @@
         tie.ext = x;
       });
     });
-    // Seit dem 01.01.2027 hat jede Regionalliga zwei Oberligen
-    FR.newOls(st);
     return st;
   };
 
@@ -383,8 +381,10 @@
   };
   // Offene Plätze der Amateur-Aufsteiger nach Ansehen auffüllen, gleichmäßig auf die Bundesländer verteilt. Schon Gewähltes
   // bleibt, soweit es zur Verteilung passt. Liefert die Zahl der neuen.
-  FR.fillPicks = function (season) {
-    var plan = FR.transitionPlan(season), rep = FR.ansehenAt(season.year), n = 0;
+  // plan: nur bei der Umstellung auf acht Oberligen (FR.olsPlan)
+  FR.fillPicks = function (season, plan) {
+    plan = plan || FR.transitionPlan(season);
+    var rep = FR.ansehenAt(season.year), n = 0;
     season.picks = season.picks || {};
     Object.keys(plan.need).forEach(function (rg) {
       var rule = FR.pickRule(season, rg, plan), list = [];

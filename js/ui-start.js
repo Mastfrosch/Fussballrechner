@@ -43,8 +43,8 @@
   var lastPos = {}, lastHeight = 0, fitCache = {};
   UI.pages.start = function () {
     var season = FR.current(FR.state), list = items();
-    var banner = '';
-    if (FR.canUndoSeason(FR.state)) banner = '<div class="banner"><div class="grow"><strong>Neue Saison ' + season.name + '</strong><br>Noch ist nichts eingetragen. Der Saisonwechsel lässt sich zurücknehmen.</div>' +
+    var banner = UI.olsBanner();
+    if (FR.canUndoSeason(FR.state)) banner += '<div class="banner"><div class="grow"><strong>Neue Saison ' + season.name + '</strong><br>Noch ist nichts eingetragen. Der Saisonwechsel lässt sich zurücknehmen.</div>' +
       '<button class="btn" data-act="undoSeason">Saisonwechsel zurücknehmen</button></div>';
     var tiles = list.map(function (it) {
       var html;

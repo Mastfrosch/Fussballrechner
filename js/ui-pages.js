@@ -109,8 +109,8 @@
     return '<div class="card">' + head + '<div class="games">' + rows + '</div>' + res + '</div>';
   };
 
-  UI.actions.simSeason = function () { FR.simSeason(FR.current(FR.state)); UI.render(); UI.toast('Saison simuliert'); };
-  UI.actions.simLeagues = function () { var s = FR.current(FR.state); FR.simLeagues(s); FR.simRelegation(s); UI.render(); };
+  UI.actions.simSeason = function () { if (UI.olsFirst()) return; FR.simSeason(FR.current(FR.state)); UI.render(); UI.toast('Saison simuliert'); };
+  UI.actions.simLeagues = function () { if (UI.olsFirst()) return; var s = FR.current(FR.state); FR.simLeagues(s); FR.simRelegation(s); UI.render(); };
   UI.actions.simCups = function () { FR.simCups(FR.current(FR.state)); UI.render(); };
 
   // ---------- Liga ----------
@@ -139,6 +139,8 @@
     var head = '<div class="page-head"><h1>' + esc(l.name) + '</h1><span class="sub">' + season.name + (season.status === 'closed' ? ' · abgeschlossen' : '') + '</span>' + (FR.current(FR.state).leagues[lid] ? '' : '<span class="comp-tag now">Liga beendet</span>') + '</div>' +
       (note ? '<p class="note lg-note">' + note + '</p>' : '') + '<div class="tabs">' + LEAGUE_TABS.concat(UI.relTargetOf(season, lid) ? [['relegation', 'Relegation']] : []).map(function (t) { return '<a href="#/liga/' + lid + '/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div>';
     if (tab === 'relegation' && !UI.relTargetOf(season, lid)) tab = 'tabelle';
+    // vor der Umstellung auf acht Oberligen wird in den bisherigen nichts mehr eingetragen
+    if (FR.OLS14.indexOf(lid) >= 0 && season === FR.current(FR.state) && FR.olsDue(FR.state)) return head + UI.olsBanner();
     var body = (UI.leagueTabs[tab] || UI.leagueTabs.tabelle)(season, lid, route);
     return head + body;
   };

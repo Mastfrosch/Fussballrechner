@@ -38,6 +38,7 @@ function allPages(tag) {
   FR.ALL_LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
   FR.ALL_LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'termine', 'ewig', 'karte', 'historie', 'relegation'].forEach(t => routes.push(['liga', l.id, t])));
   routes.push(['pokal', 'fda']);
+  routes.push(['oberligen']);
   ['dfb', 'dfl', 'Bayern', 'Bremen', 'Berlin'].forEach(k => ['runden', 'termine', 'teilnehmer', 'quali', 'sieger', 'rekorde', 'ueberraschungen', 'finaltag'].forEach(t => routes.push(['pokal', k, t])));
   ['dfb', 'dfl', 'Bayern', 'Berlin'].forEach(k => ['0', '1', '9'].forEach(r => routes.push(['pokal', k, 'runden', r])));
   ['dfb', 'dfl', 'Bayern', 'Bremen'].forEach(k => ['', '0', '3'].forEach(r => routes.push(['pokal', k, 'termine', r])));

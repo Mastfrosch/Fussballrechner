@@ -495,8 +495,8 @@
   }
   // Aus vier Oberligen mit 14 Vereinen werden acht mit 12: Jeder Verein kommt in die Oberliga seines Bundeslands (sind es dort zu viele,
   // bleiben die mit dem meisten Ansehen), den Rest füllen Amateurvereine nach Ansehen, gleichmäßig auf die Bundesländer verteilt wie
-  // sonst im Saisonabschluss. comp: {Liga: Vereine}
-  FR.splitOls = function (comp, year) {
+  // sonst im Saisonabschluss, oder die, die der Nutzer gewählt hat (picks: {Oberliga: Vereine}). comp: {Liga: Vereine}
+  FR.splitOls = function (comp, year, picks) {
     var out = {}, rep = FR.ansehenAt(year), used = {}, best = function (a, b) { return (rep[b] || 0) - (rep[a] || 0); };
     FR.OLS.forEach(function (o) { out[o] = []; });
     FR.OLS14.forEach(function (l) { comp[l].forEach(function (id) { out[FR.olOfTeam(id)].push(id); }); });
@@ -505,13 +505,14 @@
     Object.keys(out).forEach(function (l) { out[l].forEach(function (id) { used[id] = 1; }); });
     FR.OLS.forEach(function (o) {
       var cands = FR.TEAM_LIST.filter(function (x) { return !used[x.id] && FR.STATE_OL[x.bl] === o; }).map(function (x) { return x.id; }).sort(best);
-      var rule = FR.spreadRule(FR.L[o].size - out[o].length, FR.L[o].states, cands), add = [];
-      cands.forEach(function (id) { if (add.length < rule.need && rule.ok(add.concat(id))) add.push(id); });
+      var rule = FR.spreadRule(FR.L[o].size - out[o].length, FR.L[o].states, cands), add = ((picks || {})[o] || []).filter(function (id) { return cands.indexOf(id) >= 0; }).slice(0, rule.need);
+      if (add.length < rule.need) cands.forEach(function (id) { if (add.length < rule.need && rule.ok(add.concat(id))) add.push(id); });
       out[o] = out[o].concat(add);
     });
     return out;
   };
-  // Die laufende Saison auf acht Oberligen umstellen, solange in den vier bisherigen noch nichts eingetragen ist (01.01.2027). Alles andere
+  // Die laufende Saison auf acht Oberligen umstellen, solange in den vier bisherigen noch nichts eingetragen ist (01.01.2027). Die neuen
+  // Amateurvereine wählt der Nutzer vorher selbst (Seite #/oberligen, gespeichert in season.picks; was fehlt, füllt das Ansehen). Alles andere
   // bleibt: Ligen darüber, Pokale, Ansehen. Auch die Auswahl der Amateurvereine aus der Saison davor wird auf die neuen Oberligen verteilt,
   // damit Aufstieg und Herkunft stimmen
   FR.olsDue = function (state) {
@@ -519,11 +520,21 @@
     return !!s && s.status !== 'closed' && FR.olsOf(s) === FR.OLS14 &&
       !FR.OLS14.some(function (l) { return s.leagues[l].days.some(function (d) { return d.some(function (m) { return m[2] != null || m[3] != null; }); }); });
   };
+  // Auswahl der Amateurvereine dafür, in der Form des Plans für den Saisonwechsel. fixed: wer in jeder neuen Oberliga schon feststeht
+  FR.olsPlan = function (state) {
+    var s = FR.current(state), rep = FR.ansehenAt(s.year), fixed = {}, need = {};
+    FR.OLS.forEach(function (o) {
+      fixed[o] = [].concat.apply([], FR.OLS14.map(function (l) { return s.leagues[l].teams; })).filter(function (id) { return FR.olOfTeam(id) === o; })
+        .sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); }).slice(0, FR.L[o].size);
+      need[o] = FR.L[o].size - fixed[o].length;
+    });
+    return { ols: FR.OLS, toOl: true, direct: {}, moves: [], need: need, fixed: fixed };
+  };
   FR.newOls = function (state) {
     var s = FR.current(state), prev = state.seasons[state.seasons.length - 2] || null, comp = {};
     if (!FR.olsDue(state)) return false;
     FR.leaguesOf(s).forEach(function (l) { comp[l.id] = s.leagues[l.id].teams; });
-    comp = FR.splitOls(comp, s.year);
+    comp = FR.splitOls(comp, s.year, s.picks);
     FR.OLS14.forEach(function (l) { delete s.leagues[l]; });
     FR.OLS.forEach(function (o) { s.leagues[o] = { teams: comp[o] }; });
     if (prev && !FR.olsOf(prev).length) {

@@ -8,11 +8,9 @@
   FR.load().then(function (st) {
     if (FR.validState(st)) {
       FR.state = st; FR.invalidate();
-      // vor der einmaligen Umstellung auf acht Oberligen eine Sicherung, danach gleich speichern
-      var due = FR.olsDue(st);
-      if (due) FR.backup('Vor der Umstellung auf acht Oberligen');
       FR.migrate(st); FR.invalidateAll();
-      if (due) FR.saveNow();
+      // acht Oberligen: zuerst wählt der Nutzer die neuen Amateurvereine
+      if (FR.olsDue(st)) history.replaceState(null, '', '#/oberligen');
     }
     else { FR.newState(); FR.saveNow(); }
     FR.prepareSlots().then(UI.refreshSaves);

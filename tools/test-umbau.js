@@ -167,18 +167,28 @@ const umgestellt = (s, alt, wo) => { bad(keys(s) !== NEWK, wo + ': nicht umgeste
     bad(Math.max(...je) - Math.min(...je) > 1, wo + ': ungleich verteilt ' + je); LAND[o].forEach((b, i) => { const frei = FR.TEAM_LIST.filter(x => x.bl === b && !FR.leagueOf(s, x.id)).map(x => rep[x.id] || 0); bad(je[i] && Math.min(...dazu.filter(id => FR.team(id).bl === b).map(id => rep[id] || 0)) < Math.max(...frei), wo + ': nicht nach Ansehen ' + o); }); }); };
 { // nichts gespielt: beim Laden umgestellt, alles andere bleibt; ein Ergebnis in einer Oberliga: erst nach der Saison
   const st = welt14(), s = FR.current(st); bad(keys(s) !== K14, 'Form mit vier Oberligen'); FR.LEAGUES_14.slice(0, 8).forEach(l => FR.simLeagues(s, l.id)); FR.simCups(s); FR.OLS14.forEach(l => FR.terminNext(s, l));
-  const alt = FR.OLS14.flatMap(l => s.leagues[l].teams), rest = ohneOl(s); FR.migrate(st); bad(ohneOl(s) !== rest, 'Umstellung ändert mehr als die Oberligen'); umgestellt(s, alt, 'laufende Saison');
-  const stand = snap(s); FR.migrate(st); bad(snap(s) !== stand, 'zweimal umgestellt'); play(s); const p = FR.transitionPlan(s); regeln(s, p, 'nach der Umstellung'); const nx = FR.nextSeason(st); flow(s, p, nx); bad(keys(nx) !== NEWK, 'Folgesaison');
+  const alt = FR.OLS14.flatMap(l => s.leagues[l].teams), rest = ohneOl(s);
+  // beim Laden passiert noch nichts: erst wählt der Nutzer, dann wird umgestellt
+  const vorher = snap(s); FR.migrate(st); bad(snap(s) !== vorher || !FR.olsDue(st), 'ohne Auswahl umgestellt');
+  FR.newOls(st); bad(ohneOl(s) !== rest, 'Umstellung ändert mehr als die Oberligen'); umgestellt(s, alt, 'laufende Saison');
+  const stand = snap(s); bad(FR.newOls(st) || FR.olsDue(st), 'noch einmal fällig'); FR.migrate(st); bad(snap(s) !== stand, 'zweimal umgestellt'); play(s); const p = FR.transitionPlan(s); regeln(s, p, 'nach der Umstellung'); const nx = FR.nextSeason(st); flow(s, p, nx); bad(keys(nx) !== NEWK, 'Folgesaison');
+}
+// eigene Auswahl: nicht die mit dem meisten Ansehen, sondern zufällige, die zur Verteilung passen; genau die sind danach drin
+for (let r = 0; r < 4; r++) {
+  const st = welt14(), s = FR.current(st), p = FR.olsPlan(st), alt = FR.OLS14.flatMap(l => s.leagues[l].teams), wahl = {}; s.picks = {};
+  FR.OLS.forEach(o => { const R = FR.pickRule(s, o, p), L = []; bad(p.fixed[o].length + p.need[o] !== 12 || p.fixed[o].some(id => olVon(id) !== o || !alt.includes(id)), 'Plan der Auswahl ' + o); FR.amateurCandidates(s, o, p).sort(() => Math.random() - .5).forEach(id => { if (L.length < R.need && R.ok(L.concat(id))) L.push(id); }); wahl[o] = L; if (r) s.picks[o] = L.slice(); });
+  const halb = r === 3 ? FR.OLS[0] : null; if (halb) s.picks[halb] = wahl[halb].slice(0, 1); FR.fillPicks(s, p); if (r) FR.OLS.forEach(o => bad(wahl[o].slice(0, o === halb ? 1 : 99).some(id => !s.picks[o].includes(id)), 'Auffüllen wirft Gewähltes raus')); const soll = {}; FR.OLS.forEach(o => { soll[o] = p.fixed[o].concat(s.picks[o]).sort().join(); bad(s.picks[o].length !== p.need[o], 'Auffüllen ' + o); });
+  FR.migrate(st); FR.newOls(st); FR.OLS.forEach(o => bad(s.leagues[o].teams.slice().sort().join() !== soll[o], 'eigene Auswahl nicht übernommen ' + o)); bad(Object.keys(s.picks).length, 'Auswahl noch da'); play(s); const q = FR.transitionPlan(s); regeln(s, q, 'nach eigener Auswahl'); flow(s, q, FR.nextSeason(st));
 }
 for (let r = 0; r < 4; r++) {
-  const st = welt14(), s = FR.current(st); FR.simLeagues(s, 'OLW', 1); FR.migrate(st); bad(keys(s) !== K14, 'umgestellt, obwohl schon gespielt'); play(s); let p = FR.transitionPlan(s);
+  const st = welt14(), s = FR.current(st); FR.simLeagues(s, 'OLW', 1); FR.migrate(st); bad(FR.olsDue(st) || FR.newOls(st) || keys(s) !== K14, 'umgestellt, obwohl schon gespielt'); play(s); let p = FR.transitionPlan(s);
   FR.RGS.forEach(l => { const k = p.k[l], o = FR.olOf(l), u = [3, 2, 1, 1, 1][k], d = [2, 2, 2, 3, 4][k]; bad(p.rgDown[l] !== d || p.rgDown[o] !== d || p.olUp[o] !== u || p.need[o] !== u || p.next[o].length !== 14, 'frühere Regel ' + k); });
   const nx = FR.nextSeason(st), vor = FR.OLS14.flatMap(o => p.next[o]); bad(vor.length !== 56, '56 Oberligisten'); umgestellt(nx, vor, 'nach der Saison'); play(nx); p = FR.transitionPlan(nx); regeln(nx, p, 'danach'); const n2 = FR.nextSeason(st); flow(nx, p, n2);
   bad(FR.champions('OLN').length !== 1 || FR.champions('OLNH').length !== 1, 'Meister früherer Oberligen');
 }
 { // Übergangssaison mit Auswahl für vier Oberligen: Plan und neue Besetzung passen nach der Umstellung zusammen
   for (let r = 0; r < 6; r++) { const st = oldWorld(); play(FR.current(st)); const u = FR.nextSeason(st); FR.simSeason(u); const echt = FR.olNext; FR.olNext = x => x.umbau ? FR.OLS14 : echt(x); FR.invalidate(); FR.autoPicks(u); const p14 = FR.transitionPlan(u), split = FR.splitOls; FR.splitOls = c => c; const s = FR.nextSeason(st); FR.splitOls = split; FR.olNext = echt; FR.invalidateAll();
-    bad(keys(s) !== K14 || p14.ols !== FR.OLS14, 'Übergang in vier Oberligen'); const alt = FR.OLS14.flatMap(l => s.leagues[l].teams); FR.migrate(st); FR.invalidateAll(); umgestellt(s, alt, 'nach dem Übergang');
+    bad(keys(s) !== K14 || p14.ols !== FR.OLS14, 'Übergang in vier Oberligen'); const alt = FR.OLS14.flatMap(l => s.leagues[l].teams); FR.migrate(st); FR.newOls(st); FR.invalidateAll(); umgestellt(s, alt, 'nach dem Übergang');
     const p = FR.transitionPlan(u); flow(u, p, s); bad(!p.complete || FR.leaguesOf(s).some(l => p.next[l.id].slice().sort().join() !== s.leagues[l.id].teams.slice().sort().join()), 'Plan der Übergangssaison passt nicht zur Besetzung'); direktes += Object.values(p.direct).reduce((a, b) => a + b, 0); }
 }
 // Oberligen bis zum 31.12.2026 mit vier Konferenzspielen am Samstag und zwei am Sonntag: schon Angesetztes wird beim Laden 3 und 3

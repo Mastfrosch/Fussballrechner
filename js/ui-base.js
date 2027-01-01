@@ -530,8 +530,15 @@
   // ---------- Ergebnis-Eingabe ----------
   UI.actions.navBack = function () { navStep(-1); };
   UI.actions.navFwd = function () { navStep(1); };
+  // Solange die Amateurvereine für die acht Oberligen noch nicht gewählt sind, wird nicht simuliert (sonst wären die bisherigen gespielt)
+  UI.olsFirst = function () {
+    if (!FR.olsDue(FR.state)) return false;
+    UI.go('#/oberligen'); UI.toast('Wähle zuerst die Vereine für die neuen Oberligen');
+    return true;
+  };
   UI.actions.simAll = function () {
     var cur = FR.current(FR.state);
+    if (UI.olsFirst()) return;
     if (FR.progress(cur).done) return;
     UI.confirm('Alle Spiele simulieren?', 'Alle noch offenen Liga-, Relegations- und Pokalspiele der Saison ' + cur.name + ' werden ausgewürfelt. Schon eingetragene Ergebnisse bleiben. Der Stand davor wird im Browser gesichert (Einstellungen).', 'Simulieren', function () {
       FR.backup('Vor „Alle Spiele simulieren“ ' + cur.name);
@@ -545,6 +552,7 @@
   // Jahr simulieren (zum Testen): offene Spiele auswürfeln, fehlende Aufsteiger aus den Amateurligen automatisch wählen
   // (die mit dem meisten Ansehen, wie bei „In die neue Saison“), dann direkt die neue Saison, ohne Rückfrage; die Seite bleibt offen
   UI.actions.simYear = function () {
+    if (UI.olsFirst()) return;
     var cur = FR.current(FR.state), next = FR.seasonName(cur.year + 1);
     (function () {
       FR.backup('Vor „Jahr simulieren“ ' + cur.name);

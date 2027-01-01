@@ -3,9 +3,9 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
-    { d: '2027-01-01', t: '20:29', titel: 'Acht Oberligen mit je 12 Vereinen', punkte: [
+    { d: '2027-01-01', t: '20:34', titel: 'Acht Oberligen mit je 12 Vereinen', punkte: [
       'Jede Regionalliga hat jetzt zwei Oberligen: Nord und Niedersachsen, Ost Staffel Nord und Ost Staffel Süd, Nordrhein-Westfalen und Südwest, Bayern und Baden-Württemberg',
-      'Schon in der laufenden Saison: Die 56 Oberligisten bleiben und spielen in der Oberliga ihres Bundeslands, dazu kommen 40 Amateure mit dem meisten Ansehen. Vorher legt der Rechner eine Sicherung an',
+      'Schon in der laufenden Saison: Die 56 Oberligisten bleiben und spielen in der Oberliga ihres Bundeslands, die 40 freien Plätze besetzt du selbst mit Amateurvereinen. Beim Öffnen kommt dafür eine eigene Seite, umgestellt wird erst danach',
       'Je Oberliga ein fester Aufsteiger und ein fester Absteiger, der Rest je nachdem, wie viele von oben kommen',
       'Ist die Zahl der Aufsteiger ungerade, spielen die beiden Zweiten in Hin- und Rückspiel Relegation (neuer Reiter in der Oberliga)',
       'Je Spieltag drei Spiele am Samstag (eins davon das Topspiel) und drei am Sonntag',
