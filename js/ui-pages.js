@@ -1105,7 +1105,7 @@
           return '<div class="pot-group"><h3>' + esc(g.name) + ' <span class="muted">' + g.ids.length + '</span></h3><div class="pg-list">' + g.ids.map(function (id) { return '<div style="padding:3px 0">' + UI.club(id) + UI.cupHolderTag(season, cup, id) + '</div>'; }).join('') + '</div></div>';
         }).join('') + '</div></div>';
       if (key === 'dfl') return head + '<p class="note">Alle ' + cup.teams.length + ' Vereine, die in der Saison ' + esc(season.name) + ' in der Bundesliga bis zu den beiden 4. Ligen spielen. In welcher Runde jeder einsteigt, steht unter Qualifikation.</p><div class="card"><div class="card-body pot-groups">' + groups(cup.teams) + '</div></div>';
-      var big = (cup.lucky || []).length > 0; // Feld begrenzt, Größe wie in der Saison gespeichert
+      var big = (cup.lucky || []).length > 0 || cup.feld >= 2; // Feld begrenzt, Größe wie in der Saison gespeichert
       var fieldNote = cup.v >= 2 ? '<p class="note">' + (big ? cup.teams.length + ' Vereine: zuerst alle Vereine aus einer Liga (ab 3. Bundesliga abwärts), dann die Amateure nach Ansehen; ' + (cup.lucky || []).length + ' Amateure sind zufällig gelost („gelost“), damit nicht immer dieselben dabei sind.'
         : 'Alle Vereine aus ' + esc(key) + ' ab 3. Bundesliga abwärts sind dabei: zuerst die aus einer Liga, dann die Amateure nach Ansehen.') +
         (FR.landShort(cup) ? ' In der ' + esc(cup.names[0]) + ' spielen die letzten ' + 2 * FR.landShort(cup) + ' dieser Reihenfolge, die besten ' + (cup.teams.length - 2 * FR.landShort(cup)) + ' haben ein Freilos.' : '') + '</p>' : '';
@@ -1245,7 +1245,7 @@
         }).join('') + '</tbody></table></div></div>';
     };
     var n = cup.teams.length;
-    var big = (cup.lucky || []).length > 0;
+    var big = (cup.lucky || []).length > 0 || cup.feld >= 2;
     var note = cup.v >= 2 ? (big ? cup.teams.length + ' Vereine aus ' + esc(cup.key) + ': zuerst alle aus einer Liga, dann Amateure nach Ansehen; ' + (cup.lucky || []).length + ' Amateure sind ausgelost.'
       : 'Alle Vereine aus ' + esc(cup.key) + ' ab der 3. Bundesliga abwärts sind dabei: zuerst die aus einer Liga, dann die Amateure nach Ansehen.') : 'Teilnehmer nach Liga und Ansehen.';
     if (vor) note += ' ' + n + ' Teilnehmer: In der ' + esc(cup.names[0]) + ' spielen die letzten ' + 2 * vor + ' der Rangfolge (' + vor + (vor === 1 ? ' Spiel' : ' Spiele') + '), die besten ' + (n - 2 * vor) + ' haben ein Freilos und steigen in der ' + esc(cup.names[1] || 'nächsten Runde') + ' ein. Danach sind es ' + (n - vor) + '.';

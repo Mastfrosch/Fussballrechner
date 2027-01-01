@@ -24,6 +24,7 @@ const fails = [];
   }
 });
 const N = +process.argv[2] || 4;
+let landMin = 99, landLg = 0, cupPts = 0;
 for (let k = 0; k < N; k++) {
   const s = FR.current(st);
   t0 = Date.now();
@@ -47,13 +48,23 @@ for (let k = 0; k < N; k++) {
   });
   // Pokal
   FR.cupList(s).forEach(c => { if (!FR.cupChampion(c)) fails.push(s.name + ' ' + c.key + ' ohne Sieger'); if (c.key === 'dfb' && c.teams.length !== 64) fails.push('DFB ' + c.teams.length); });
-  // Landespokale: höchstens 64, alle Ligavereine dabei, 16 geloste Amateure nur bei vollem Feld, keine Vorrunde
+  // Landespokale: sechs große Länder 64 (16 gelost), die anderen 32 (8 gelost); erst alle aus einer Liga, dann nach Ansehen, dann die Gelosten;
+  // füllt die Liga schon mehr Plätze, sind es weniger Geloste. Alles neu bestimmt
+  const GROSS = ['Bayern', 'Baden-Württemberg', 'Hessen', 'Niedersachsen', 'Nordrhein-Westfalen', 'Rheinland-Pfalz'], repNow = FR.ansehenAt(s.year);
   FR.cupList(s).filter(FR.isLand).forEach(c => {
-    const cand = FR.TEAM_LIST.filter(t => t.bl === c.key && FR.levelOf(s, t.id) >= 3).map(t => t.id), f = c.rounds[0];
-    if (c.teams.length !== Math.min(64, cand.length) || (c.lucky || []).length !== (cand.length > 64 ? Math.min(16, 64 - cand.filter(id => FR.leagueOf(s, id)).length) : 0)) fails.push(s.name + ' ' + c.key + ' Feld ' + c.teams.length);
-    if (cand.some(id => FR.leagueOf(s, id) && c.teams.indexOf(id) < 0)) fails.push(s.name + ' ' + c.key + ' Ligaverein fehlt');
-    if (c.names[0] === 'Vorrunde' || f.ties.length * 2 + (f.byes || []).length !== c.teams.length) fails.push(s.name + ' ' + c.key + ' erste Runde');
+    const big = GROSS.includes(c.key), size = big ? 64 : 32, cand = FR.TEAM_LIST.filter(t => t.bl === c.key && FR.levelOf(s, t.id) >= 3).map(t => t.id), f = c.rounds[0], lk = c.lucky || [];
+    const lg = cand.filter(id => FR.leagueOf(s, id)), rest = cand.filter(id => !FR.leagueOf(s, id) && !c.teams.includes(id)), seats = size - Math.min(size, lg.length), rn = Math.min(big ? 16 : 8, seats);
+    const byRep = c.teams.filter(id => !FR.leagueOf(s, id) && !lk.includes(id)), v = id => repNow[id] || 0;
+    if (c.teams.length !== size || new Set(c.teams).size !== size || cand.length < size) fails.push(s.name + ' ' + c.key + ' Feld ' + c.teams.length);
+    if (lg.length <= size && lg.some(id => !c.teams.includes(id))) fails.push(s.name + ' ' + c.key + ' Ligaverein fehlt');
+    if (lk.length !== rn || lk.some(id => FR.leagueOf(s, id) || !c.teams.includes(id)) || byRep.length !== seats - rn) fails.push(s.name + ' ' + c.key + ' gelost ' + lk.length + ' Ansehen ' + byRep.length);
+    if (byRep.length && Math.min(...byRep.map(v)) < Math.max(...lk.concat(rest).map(v))) fails.push(s.name + ' ' + c.key + ' Reihenfolge nach Ansehen');
+    if (c.names.join() !== (big ? '1. Runde,2. Runde,' : '1. Runde,') + 'Achtelfinale,Viertelfinale,Halbfinale,Finale' || f.ties.length * 2 !== size || (f.byes || []).length || c.weeks.length !== c.names.length) fails.push(s.name + ' ' + c.key + ' Runden ' + c.names);
+    landMin = Math.min(landMin, rn); landLg = Math.max(landLg, lg.length / size);
   });
+  // kommen schon viele über die Liga, bleiben weniger Plätze zum Losen; sind es mehr als Plätze, sind die besten dabei
+  [1, 3, 8, 12, -2].forEach(free => { const lg = FR.TEAM_LIST.filter(t => t.bl === 'Bayern' && FR.levelOf(s, t.id) >= 3 && FR.leagueOf(s, t.id)).length, T = FR.landField(s, 'Bayern', repNow, [lg + free, 8]), n = T.filter(id => FR.leagueOf(s, id)).length;
+    if (T.length !== lg + free || n !== Math.min(lg, lg + free) || (T.lucky || []).length !== Math.max(0, Math.min(8, free))) fails.push('Feld mit vielen Ligavereinen ' + free + ': ' + T.length + '/' + n + '/' + (T.lucky || []).length); });
   // DFL-Pokal: 96 Vereine, die vier Bundesligen und je Regionalliga vier (nach der Vorsaison, siehe test-umbau.js); 1. Runde die 64 Letzten am Wochenende, die besten 32
   // Freilos; ab der 2. Runde 64, Los komplett zufällig; Finale Samstag neutral; Rangfolge nach der letzten Saison;
   // 1. Runde jeder Vorrunden-Sieger gegen einen Gesetzten (64); niedrigere Liga zu Hause
@@ -101,6 +112,16 @@ for (let k = 0; k < N; k++) {
 t0 = Date.now();
 const rank = FR.ansehenRanking();
 console.log('Ansehen', Date.now() - t0, 'ms. Top 5:', rank.slice(0, 5).map(r => FR.shortName(r.id) + ' ' + FR.fmt(r.v)).join(', '));
+// Ansehen aus den Pokalen: jeder Verein bekommt die Runde, in der er zuletzt gespielt hat, der Sieger dazu den Titel
+st.seasons.filter(s => s.status === 'closed').forEach(s => {
+    const PKT = { dfb: { '1. Runde': 50, '2. Runde': 70, Achtelfinale: 90, Viertelfinale: 150, Halbfinale: 180, Finale: 250, sieg: 150 }, dfl: { '1. Runde': 30, '2. Runde': 35, '3. Runde': 45, Achtelfinale: 75, Viertelfinale: 95, Halbfinale: 130, Finale: 170, sieg: 80 },
+      land: { '1. Runde': 4, '2. Runde': 8, Achtelfinale: 12, Viertelfinale: 16, Halbfinale: 20, Finale: 35, sieg: 15 } }, want = {}, got = {};
+    FR.cupList(s).forEach(c => { const k = FR.isLand(c) ? 'land' : c.key, lastR = {}, w = FR.cupWinner(c.rounds[c.rounds.length - 1].ties[0]); c.rounds.forEach(r => r.ties.forEach(t => { lastR[t.h] = lastR[t.a] = r.name; }));
+      Object.keys(lastR).forEach(id => { want[id] = (want[id] || 0) + PKT[k][lastR[id]] + (id === w ? PKT[k].sieg : 0); }); });
+    FR.TEAM_LIST.forEach(t => { got[t.id] = FR.ansehenLines(t.id, s.year + 1).filter(l => l.year === s.year && !l.real && (['dfb', 'dfl', 'land'].includes(l.kind) || l.kind === 'titel' && /Pokal|pokal/.test(l.label))).reduce((n, l) => n + l.pts, 0); cupPts++;
+      if (got[t.id] !== (want[t.id] || 0)) fails.push(s.name + ' Pokalpunkte ' + t.name + ': ' + got[t.id] + ' statt ' + (want[t.id] || 0)); });
+});
+console.log('Landespokale: mindestens ' + landMin + ' gelost, höchstens ' + Math.round(landLg * 100) + ' % der Plätze über die Liga; ' + cupPts + ' Mal Pokalpunkte nachgerechnet');
 t0 = Date.now();
 const ew = FR.eternalTable('BL');
 console.log('Ewige BL', Date.now() - t0, 'ms', ew.slice(0, 3).map(r => FR.shortName(r.id) + ' ' + r.pkt).join(', '));

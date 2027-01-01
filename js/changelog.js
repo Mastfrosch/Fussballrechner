@@ -3,6 +3,14 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2027-01-01', t: '15:34', titel: 'Landespokale mit 64 oder 32 Vereinen, neue Pokalpunkte', punkte: [
+      'Ab der nächsten Saison: Bayern, Baden-Württemberg, Hessen, Niedersachsen, Nordrhein-Westfalen und Rheinland-Pfalz spielen mit 64 Vereinen (16 gelost), alle anderen Länder mit 32 (8 gelost)',
+      'Zuerst sind alle aus einer Liga dabei, dann geht es nach Ansehen. Kommen viele über die Liga, wird weniger gelost. Die laufende Saison bleibt, wie sie ist',
+      'DFL-Pokal: 30, 35, 45, 75, 95, 130, 170, Sieg +80',
+      'DFB-Pokal: 50, 70, 90, 150, 180, 250, Sieg +150',
+      'Landespokal: 4, 8, 12, 16, 20, 35, Sieg +15',
+      'Die neuen Punkte gelten für alle Saisons im Rechner, das Ansehen ist schon neu gerechnet'
+    ] },
     { d: '2026-12-31', t: '22:58', titel: 'Überraschungen je Saison', punkte: [
       'DFB-Pokal und DFL-Pokal → Überraschungen: rechts alle aus der gewählten Saison, mit den Pfeilen blätterst du in die vergangenen'
     ] },

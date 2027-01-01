@@ -89,15 +89,8 @@
   };
   var EURO_NAME = { cl: 'Champions League', el: 'Europa League', ecl: 'Conference League' };
 
-  // Landespokal-Punkte für die erreichte Runde: Halbfinale und Finale fest, darunter je Runde seit der 1. Runde perRound
-  // (seit der 4. Bundesliga hat jede Runde einen festen Wert)
-  FR.landRoundPoints = function (cup, round, W) {
-    var L = (W || A).land;
-    if (L[round] || !L.perRound) return L[round] || 0;
-    var i = cup.names.indexOf(round);
-    if (i < 0) return 0;
-    return Math.max(0, i - (cup.names[0] === 'Vorrunde' ? 1 : 0)) * L.perRound;
-  };
+  // Landespokal-Punkte für die erreichte Runde, in jedem Land gleich (eine Vorrunde früherer Saisons zählt nicht)
+  FR.landRoundPoints = function (round, W) { return (W || A).land[round] || 0; };
   // Punkte-Zeilen einer abgeschlossenen Saison je Verein
   function seasonLines(season) {
     if (season.status === 'closed') return FR.perm('lines:' + season.year, function () { return buildLines(season); });
@@ -138,7 +131,7 @@
       var reach = FR.cupReach(cup), dfb = cup.key === 'dfb', dfl = cup.key === 'dfl';
       Object.keys(reach).forEach(function (id) {
         var r = reach[id], won = r === 'Sieger', round = won ? 'Finale' : r;
-        var pts = dfb ? W.dfb[round] : dfl ? W.dfl[round] : FR.landRoundPoints(cup, round, W);
+        var pts = dfb ? W.dfb[round] : dfl ? W.dfl[round] : FR.landRoundPoints(round, W);
         if (pts) push(id, { kind: dfb ? 'dfb' : dfl ? 'dfl' : 'land', keep: dfb && round === 'Finale', label: cup.name + ': ' + r, pts: pts });
         if (won) push(id, { kind: 'titel', title: true, label: dfb ? 'DFB-Pokal-Titel' : dfl ? 'DFL-Pokal-Titel' : 'Titel ' + cup.name, pts: dfb ? W.dfbTitle : dfl ? W.dflTitle : W.landTitle });
       });
@@ -207,13 +200,13 @@
     [['dfb', 'DFB-Pokal'], ['fdgb', 'FDGB-Pokal']].forEach(function (c) {
       R[c[0]].forEach(function (f) {
         var y = f[0] - 1;
-        push(f[3], { year: y, sn: f[1], kind: 'titel', title: true, label: c[1] + '-Titel', pts: A.dfbTitle });
+        push(f[3], { year: y, sn: f[1], kind: 'titel', title: true, label: c[1] + '-Titel', pts: A.real.dfbTitle });
       });
     });
     Object.keys(R.land).forEach(function (id) {
       R.land[id].forEach(function (l) {
         var y = l[1] - 1, sn = FR.seasonName(y);
-        push(id, { year: y, sn: sn, kind: 'titel', title: true, label: 'Titel Landespokal ' + l[0], pts: A.landTitle });
+        push(id, { year: y, sn: sn, kind: 'titel', title: true, label: 'Titel Landespokal ' + l[0], pts: A.real.landTitle });
       });
     });
     realLinesAll = out;

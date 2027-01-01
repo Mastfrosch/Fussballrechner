@@ -934,11 +934,11 @@
     // Landespokal: je Größe (Zahl der Runden bis zum Viertelfinale); Halbfinale, Finale, Sieg überall gleich
     var lpCups = FR.cupList(season).filter(FR.isLand);
     var groups = [128, 64, 32].map(function (P) {
-      var names = FR.landNames(P), cup = { names: names };
+      var names = FR.landNames(P);
       var states = lpCups.filter(function (c) { return Math.pow(2, c.names.length - (c.names[0] === 'Vorrunde' ? 1 : 0)) === P; });
       var size = states.map(function (c) { return c.teams.length; }), lo = Math.min.apply(null, size), hi = Math.max.apply(null, size);
       states = states.map(function (c) { return c.key; });
-      return { P: P, n: lo === hi ? lo : lo + '–' + hi, pts: function (r) { return names.indexOf(r) < 0 ? null : FR.landRoundPoints(cup, r, A); }, states: states };
+      return { P: P, n: lo === hi ? lo : lo + '–' + hi, pts: function (r) { return names.indexOf(r) < 0 ? null : FR.landRoundPoints(r, A); }, states: states };
     }).filter(function (g) { return g.states.length; });
     var LR = ['1. Runde', '2. Runde', '3. Runde', 'Achtelfinale', 'Viertelfinale'].filter(function (r) { return groups.some(function (g) { return g.pts(r) != null; }); }), LS = ['#a87a00', '#e0a800', '#f1cf63'];
     var maxL = A.land.Finale, hL = function (v) { return Math.max(3, Math.round(v / maxL * 130)); };
@@ -954,7 +954,9 @@
       return '<span><i class="dot" style="background:' + LS[gi] + '"></i><b>' + g.n + ' Teilnehmer' + '</b>' + (g.states.length ? ' <span class="muted">(' + esc(g.states.join(', ')) + ')</span>' : '') + '</span>';
     }).join('');
     var c3b = card('4 · Landespokal',
-      '<p>' + (neu ? 'Jede Runde bringt in jedem Land gleich viel, schon die 1. Runde zählt; wer ein Freilos hat, steigt in der 2. Runde ein.' : 'Halbfinale, Finale und Titel bringen in jedem Land gleich viel. Darunter gibt es ' + A.land.perRound + ' Punkte je überstandener Runde ab der 1. Runde' + (lpCups.some(function (c) { return c.names[0] === 'Vorrunde'; }) ? ' (die Vorrunde zählt nicht)' : ', ein Freilos zählt wie ein Sieg') + '.' + (groups.length > 1 ? ' Wer in einem großen Landespokal mehr Runden spielen muss, bekommt bis zum Viertelfinale also mehr.' : '')) + '</p>' +
+      '<p>Es zählt die Runde, die ein Verein erreicht (nicht aufaddiert), in jedem Land gleich viel. Der Sieger bekommt zusätzlich den Titel.' +
+      (groups.length > 1 && groups.some(function (g) { return g.P === 32; }) ? ' Mit ' + groups.filter(function (g) { return g.P === 32; })[0].n + ' Teilnehmern folgt auf die 1. Runde gleich das Achtelfinale.' : '') +
+      (lpCups.some(function (c) { return c.names[0] === 'Vorrunde'; }) ? ' Die Vorrunde zählt nicht.' : lpCups.some(FR.landShort) ? ' Wer ein Freilos hat, steigt in der 2. Runde ein.' : '') + '</p>' +
       '<div class="lchart">' + lpCols + '</div><div class="stacklegend lp-legend">' + lpLegend + '</div>' +
       '<p class="note">Der Landespokalsieger spielt in der nächsten Saison im DFB-Pokal (1. Runde: +' + A.dfb['1. Runde'] + ').</p>');
     // Europapokal und Titel als Balken
@@ -965,10 +967,10 @@
       return '<div class="hbar"><span class="hb-l">' + x[0] + '<small>' + x[3] + '</small></span><span class="hb-t"><i style="width:' + (x[1] / maxE * 100).toFixed(1) + '%;background:' + x[2] + '"></i></span><b>+' + x[1] + '</b></div>';
     }).join('') + '</div>';
     var c3c = card('5 · Europapokal und Titel', hbars +
-      '<p class="note">Europapokal im Rechner: Platz 1–4 Champions League, 5–6 Europa League, 7 Conference League; der DFB-Pokalsieger spielt Europa League. Steht er schon unter den ersten 6, spielt der 7. Europa League und der 8. Conference League. Es zählt die Teilnahme, Spiele im Europapokal gibt es im Rechner nicht.</p>');
+      '<p class="note">Europapokal im Rechner: Platz 1–4 Champions League, 5–6 Europa League, 7 Conference League; der DFB-Pokalsieger spielt Europa League. Steht er schon unter den ersten 6, spielt der 7. Europa League und der 8. Conference League. Es zählt die Teilnahme, Spiele im Europapokal gibt es im Rechner nicht. Von den echten Pokalsiegen zählt nur der Titel: DFB-Pokal ' + FR.ANSEHEN.real.dfbTitle + ', Landespokal ' + FR.ANSEHEN.real.landTitle + '.</p>');
     // Alles auf einen Blick: jede Quelle auf einer gemeinsamen Achse (logarithmisch)
     var lp0 = lpCups.filter(function (c) { return c.key === 'Bayern'; })[0] || lpCups[0], AB = { 'Achtelfinale': 'AF', 'Viertelfinale': 'VF', 'Halbfinale': 'HF', 'Finale': 'F' };
-    var landRow = lp0.names.map(function (r) { return [FR.landRoundPoints(lp0, r, A), 0, AB[r] || r.replace(' Runde', ' R')]; }).filter(function (x) { return x[0]; });
+    var landRow = lp0.names.map(function (r) { return [FR.landRoundPoints(r, A), 0, AB[r] || r.replace(' Runde', ' R')]; }).filter(function (x) { return x[0]; });
     var OV = [
       ['liga', 'Bundesliga', [[levels[0].low, levels[0].top]]], ['liga', '2. Bundesliga', [[levels[1].low, levels[1].top]]], ['liga', '3. Bundesliga', [[levels[2].low, levels[2].top]]],
       ['liga', levels[3].name, [[levels[3].low, levels[3].top]]], ['liga', 'Regionalliga', [[levels[4].low, levels[4].top]]]].concat(levels[5] ? [['liga', 'Oberliga', [[levels[5].low, levels[5].top]]]] : [], [['liga', 'Amateurliga', [[0, 0]]],
@@ -1035,7 +1037,7 @@
       '<li>Es bestimmt die Topspiele bei den Anstoßzeiten, die Töpfe im DFB-Pokal und wer in den Landespokalen mitspielt.</li>' +
       '<li>Aus der echten Geschichte zählen die Ligen seit 2000/01 und die Titel: alle Deutschen Meister seit 1903, die DDR-Meister, die DFB- und FDGB-Pokalsieger und die Landespokalsieger. Punkte für Europapokal, DFB-Pokal-Runden und Landespokal-Runden gibt es erst aus Saisons im Rechner.</li>' +
       '<li>Jede Saison im Rechner kommt dazu, sobald die nächste beginnt.</li>' +
-      (neu && FR.state.seasons.some(function (s) { return !s.leagues.BL4; }) ? '<li>Die Punkte hier gelten seit der 4. Bundesliga. Saisons davor und die echte Geschichte behalten die früheren Werte; du siehst sie, wenn du oben eine ältere Saison auswählst. Nur die Punkte im DFL-Pokal sind in allen Saisons gleich.</li>' : !neu ? '<li>Mit der ersten Saison der 4. Bundesliga kommen neue Punkte. Diese Saison und alle davor behalten die Werte hier. Nur die Punkte im DFL-Pokal sind in allen Saisons gleich.</li>' : '') + '</ul>', true);
+      (neu && FR.state.seasons.some(function (s) { return !s.leagues.BL4; }) ? '<li>Die Punkte hier gelten seit der 4. Bundesliga. Saisons davor und die echte Geschichte behalten die früheren Werte; du siehst sie, wenn du oben eine ältere Saison auswählst. Die Punkte in den Pokalen sind in allen Saisons im Rechner gleich.</li>' : !neu ? '<li>Mit der ersten Saison der 4. Bundesliga kommen neue Punkte. Diese Saison und alle davor behalten die Werte hier. Die Punkte in den Pokalen sind in allen Saisons im Rechner gleich.</li>' : '') + '</ul>', true);
     return '<div class="grid cols-2 ex-grid">' + c1 + c0 + c2 + c3 + cDfl + c3b + c3c + c4 + c5 + c6 + '</div>';
   }
 

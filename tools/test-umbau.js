@@ -73,10 +73,10 @@ for (let r = 0; r < RUNS; r++) {
     const lp = (id, k) => (FR.ansehenLines(id, s.year + 1).filter(x => x.year === s.year && x.kind === k)[0] || {}).pts;
     const tb = l => FR.table(s, l).map(x => x.id);
     bad([lp(tb('BL3')[0], 'liga'), lp(tb('BL3')[19], 'liga'), lp(tb('BL4')[0], 'liga'), lp(tb('BL4')[19], 'liga'), lp(tb('RGS')[0], 'liga'), lp(tb('OLS')[13], 'liga') < 7.1 && lp(tb('OLS')[0], 'liga') >= 13.2 && lp(tb('OLS')[0], 'liga') < lp(tb('RGS')[15], 'liga')].join() !== '151.2,100.2,95.7,60,37.9,true', 'Ansehen neue Form');
-    bad(lp(FR.cupChampion(s.cups.dfb), 'dfb') !== 240 || lp(FR.cupChampion(s.cups.dfl), 'dfl') !== 160, 'Pokalpunkte');
-    { const last = x => { const t = x.ties; return t.map(q => FR.cupWinner(q) === q.h ? q.a : q.h); }, want = { '1. Runde': 20, '2. Runde': 30, '3. Runde': 40, 'Achtelfinale': 70, 'Viertelfinale': 90, 'Halbfinale': 120, 'Finale': 160 };
+    bad(lp(FR.cupChampion(s.cups.dfb), 'dfb') !== 250 || lp(FR.cupChampion(s.cups.dfl), 'dfl') !== 170, 'Pokalpunkte');
+    { const last = x => { const t = x.ties; return t.map(q => FR.cupWinner(q) === q.h ? q.a : q.h); }, want = { '1. Runde': 30, '2. Runde': 35, '3. Runde': 45, 'Achtelfinale': 75, 'Viertelfinale': 95, 'Halbfinale': 130, 'Finale': 170 };
       st.seasons.filter(x => x.year <= s.year).forEach(x => x.cups.dfl.rounds.forEach(r => last(r).forEach(id => { const p = (FR.ansehenLines(id, s.year + 1).filter(q => q.year === x.year && q.kind === 'dfl' && !q.title)[0] || {}).pts; bad(p !== want[r.name], x.name + ' DFL-Pokal ' + r.name + ': ' + p); }))); } 
-    const lc = s.cups.land.Bayern; bad(lp(FR.cupChampion(lc), 'land') !== 28, 'Landespokal Finale'); bad(lp(lc.rounds[0].ties[0].w || (FR.cupWinner(lc.rounds[0].ties[0]) === lc.rounds[0].ties[0].h ? lc.rounds[0].ties[0].a : lc.rounds[0].ties[0].h), 'land') !== 2, 'Landespokal 1. Runde');
+    const lc = s.cups.land.Bayern; bad(lp(FR.cupChampion(lc), 'land') !== 35, 'Landespokal Finale'); bad(lp(lc.rounds[0].ties[0].w || (FR.cupWinner(lc.rounds[0].ties[0]) === lc.rounds[0].ties[0].h ? lc.rounds[0].ties[0].a : lc.rounds[0].ties[0].h), 'land') !== 4, 'Landespokal 1. Runde');
   }
   // alte Saisons unverändert, alte Ligen und Relegation in der Statistik weiter da
   before.forEach(x => bad(snap(x[0]) !== x[1], 'abgeschlossene Saison verändert ' + x[0].name));

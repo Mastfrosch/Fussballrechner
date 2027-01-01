@@ -479,21 +479,24 @@
     return function (a, b) { return FR.levelOf(season, a) - FR.levelOf(season, b) || (rep[b] || 0) - (rep[a] || 0); };
   }
   // Landespokal-Teilnehmer (ab 3. Bundesliga abwärts), in Rangfolge: erst alle Vereine aus einer Liga (nach Liga, dann
-  // Ansehen), dann die Amateure nach Ansehen. Höchstens FR.LAND_MAX (= 1. Runde); hat ein Land mehr Vereine, werden
-  // FR.LAND_RANDOM Plätze unter den übrigen Amateuren verlost. Früher (gespeicherte Saisons) bis 128 mit 20 Gelosten.
-  FR.LAND_MAX = 64;
-  FR.LAND_RANDOM = 16;
+  // Ansehen), dann die Amateure nach Ansehen. So viele, wie FR.landSize sagt: [Vereine, davon gelost]. Die Gelosten
+  // kommen aus den übrigen Amateuren; füllen die Ligavereine schon mehr Plätze, sind es weniger. Gilt für Saisons, die ab dem
+  // 01.01.2027 beginnen (cup.feld = 2). Davor (feld = 1, FR.LAND_ALT): überall höchstens 64 mit 16 Gelosten, noch früher bis 128 mit 20.
+  FR.LAND_BIG = ['Bayern', 'Baden-Württemberg', 'Hessen', 'Niedersachsen', 'Nordrhein-Westfalen', 'Rheinland-Pfalz'];
+  FR.LAND_ALT = [64, 16];
+  FR.landSize = function (st) { return FR.LAND_BIG.indexOf(st) >= 0 ? [64, 16] : [32, 8]; };
   // Vereine eines Bundeslands, die am Landespokal teilnehmen dürften: alle ab der 3. Bundesliga abwärts
   FR.landPossible = function (season, st) {
     return FR.TEAM_LIST.concat(FR.goneTeams().filter(function (t) { return season.year < FR.goneYear(t.id); })).filter(function (t) { return t.bl === st && FR.levelOf(season, t.id) >= 3; }).length;
   };
-  FR.landField = function (season, st, rep) {
+  FR.landField = function (season, st, rep, size) {
+    var max = size[0];
     var cand = FR.TEAM_LIST.filter(function (t) { return t.bl === st && FR.levelOf(season, t.id) >= 3; }).map(function (t) { return t.id; });
     var inLeague = cand.filter(function (id) { return FR.leagueOf(season, id); }).sort(byStrength(season, rep));
     var ams = cand.filter(function (id) { return !FR.leagueOf(season, id); }).sort(function (a, b) { return (rep[b] || 0) - (rep[a] || 0); });
-    if (inLeague.length + ams.length <= FR.LAND_MAX) return inLeague.concat(ams);
-    var field = inLeague.slice(0, FR.LAND_MAX), free = FR.LAND_MAX - field.length;
-    var nRand = Math.min(FR.LAND_RANDOM, free), nRep = free - nRand;
+    if (inLeague.length + ams.length <= max) return inLeague.concat(ams);
+    var field = inLeague.slice(0, max), free = max - field.length;
+    var nRand = Math.min(size[1], free), nRep = free - nRand;
     var byRep = ams.slice(0, nRep);
     var rnd = FR.rng(FR.seedOf(season.year + st + ':los' + (season.salt ? ':' + season.salt : '')));
     var lucky = FR.shuffle(ams.slice(nRep), rnd).slice(0, nRand);
@@ -682,7 +685,7 @@
     }
     season.cups.land = {};
     FR.STATES.forEach(function (st) {
-      var teams = FR.landField(season, st, rep);
+      var teams = FR.landField(season, st, rep, FR.landSize(st));
       if (teams.length < 2) return;
       var names = FR.landNames(teams.length);
       // Wochen: die Wochenend-Runden auf die letzten Landespokal-Wochenenden, Viertel-/Halbfinale unter der Woche, Finale am Finaltag
@@ -691,14 +694,14 @@
         var t = FR.landRoundType(n);
         return t === 'fin' ? cal.landFin : t === 'mw' ? cal.landMW[n === 'Viertelfinale' ? 0 : 1] : cal.landWE[Math.min(wi++, cal.landWE.length - 1)];
       });
-      var cup = { key: st, name: 'Landespokal ' + st, v: 2, teams: teams, names: names, weeks: weeks, rounds: [], feld: 1 };
+      var cup = { key: st, name: 'Landespokal ' + st, v: 2, teams: teams, names: names, weeks: weeks, rounds: [], feld: 2 };
       // Gelost ins Teilnehmerfeld (große Länder): merken für die Teilnehmerliste
       if (teams.lucky) cup.lucky = teams.lucky.slice();
       season.cups.land[st] = cup;
     });
   };
 
-  // Laufende Saison einmal auf die heutigen Regeln der Landespokale bringen (höchstens 64 Vereine, 16 Geloste, keine
+  // Laufende Saison einmal auf die Regeln der Landespokale vom 29.12.2026 bringen (höchstens 64 Vereine, 16 Geloste, keine
   // Vorrunde; Kennung cup.feld = 1). Nur Pokale ohne Ergebnis: war schon gelost, wird die Auslosung verworfen und der
   // Nutzer lost neu. Pokale mit Ergebnissen bleiben, wie sie sind. Gibt die Zahl der umgestellten Pokale zurück.
   FR.refreshLand = function (season) {
@@ -708,7 +711,7 @@
       if (cup.feld || !(cup.v >= 2)) return;
       if (cup.rounds.some(function (r) { return r.ties.some(function (t) { return t.hg != null || t.ag != null; }); })) return;
       rep = rep || FR.ansehenAt(season.year);
-      var teams = FR.landField(season, cup.key, rep);
+      var teams = FR.landField(season, cup.key, rep, FR.LAND_ALT);
       if (teams.length < 2) return;
       var names = FR.landNames(teams.length);
       if (names.length > cup.weeks.length) return;
