@@ -173,6 +173,11 @@ const umgestellt = (s, alt, wo) => { bad(keys(s) !== NEWK, wo + ': nicht umgeste
   FR.newOls(st); bad(ohneOl(s) !== rest, 'Umstellung ändert mehr als die Oberligen'); umgestellt(s, alt, 'laufende Saison');
   const stand = snap(s); bad(FR.newOls(st) || FR.olsDue(st), 'noch einmal fällig'); FR.migrate(st); bad(snap(s) !== stand, 'zweimal umgestellt'); play(s); const p = FR.transitionPlan(s); regeln(s, p, 'nach der Umstellung'); const nx = FR.nextSeason(st); flow(s, p, nx); bad(keys(nx) !== NEWK, 'Folgesaison');
 }
+// von selbst umgestellt (Fassung von 20:29 Uhr): die bisherigen Oberligen kommen aus der Sicherung zurück, was danach eingetragen wurde, bleibt
+{ const st = oldWorld(); play(FR.current(st)); const u = FR.nextSeason(st); FR.simSeason(u); const echt = FR.olNext; FR.olNext = x => x.umbau ? FR.OLS14 : echt(x); FR.invalidate(); FR.autoPicks(u); const split = FR.splitOls; FR.splitOls = c => c; const s = FR.nextSeason(st); FR.splitOls = split; FR.olNext = echt; FR.invalidateAll();
+  const alt = JSON.parse(JSON.stringify(st)); FR.newOls(st); FR.simLeagues(s, 'BL', 1); const bl = JSON.stringify(s.leagues.BL); bad(!FR.olsAuto(st) || !FR.olsBack(st, alt), 'nicht zurückgeholt');
+  bad(keys(s) !== K14 || JSON.stringify(s.leagues.BL) !== bl || FR.OLS14.some(l => JSON.stringify(s.leagues[l]) !== JSON.stringify(FR.current(alt).leagues[l])) || JSON.stringify(u.picks) !== JSON.stringify(alt.seasons[1].picks) || !FR.olsDue(st), 'falsch zurückgeholt');
+  FR.newOls(st); s.olsWahl = true; bad(FR.olsAuto(st) || FR.olsBack(st, alt), 'eigene Auswahl wieder verworfen'); delete s.olsWahl; FR.simLeagues(s, 'OLNH', 1); bad(FR.olsAuto(st), 'zurückgeholt, obwohl schon gespielt'); }
 // eigene Auswahl: nicht die mit dem meisten Ansehen, sondern zufällige, die zur Verteilung passen; genau die sind danach drin
 for (let r = 0; r < 4; r++) {
   const st = welt14(), s = FR.current(st), p = FR.olsPlan(st), alt = FR.OLS14.flatMap(l => s.leagues[l].teams), wahl = {}; s.picks = {};

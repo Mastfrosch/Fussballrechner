@@ -520,6 +520,23 @@
     return !!s && s.status !== 'closed' && FR.olsOf(s) === FR.OLS14 &&
       !FR.OLS14.some(function (l) { return s.leagues[l].days.some(function (d) { return d.some(function (m) { return m[2] != null || m[3] != null; }); }); });
   };
+  // Die Fassung vom 01.01.2027, 20:29 Uhr hat beim Öffnen von selbst umgestellt, ohne Auswahl (olsWahl fehlt). Solange in den acht
+  // Oberligen nichts eingetragen ist, kommen die bisherigen aus der Sicherung davor zurück; alles andere bleibt auf dem jetzigen Stand
+  FR.olsAuto = function (state) {
+    var s = FR.current(state), prev = state.seasons[state.seasons.length - 2];
+    return !!(s && prev && s.status !== 'closed' && !s.olsWahl && FR.olsOf(s) === FR.OLS && !FR.olsOf(prev).length &&
+      !FR.OLS.some(function (l) { return s.leagues[l].days.some(function (d) { return d.some(function (m) { return m[2] != null || m[3] != null; }); }); }));
+  };
+  FR.olsBack = function (state, old) {
+    var s = FR.current(state), b = FR.current(old), n = state.seasons.length;
+    if (!FR.olsAuto(state) || !b || b.year !== s.year || b.salt !== s.salt || !FR.olsDue(old)) return false;
+    FR.OLS.forEach(function (l) { delete s.leagues[l]; });
+    FR.OLS14.forEach(function (l) { s.leagues[l] = b.leagues[l]; });
+    state.seasons[n - 2].picks = old.seasons[n - 2].picks;
+    s.relWeeks = b.relWeeks; s.picks = {}; s.relegation = {};
+    FR.invalidateAll();
+    return true;
+  };
   // Auswahl der Amateurvereine dafür, in der Form des Plans für den Saisonwechsel. fixed: wer in jeder neuen Oberliga schon feststeht
   FR.olsPlan = function (state) {
     var s = FR.current(state), rep = FR.ansehenAt(s.year), fixed = {}, need = {};

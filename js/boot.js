@@ -20,6 +20,13 @@
     document.documentElement.classList.remove('boot-menu');
     FR.persistStorage().then(function (p) { UI.persisted = p; });
     setTimeout(function () { FR.dailyBackup(); }, 3000);
+    if (FR.olsAuto(FR.state)) FR.listBackups().then(function (list) {
+      var b = list.filter(function (x) { return x.label === 'Vor der Umstellung auf acht Oberligen'; })[0];
+      return b && FR.readBackup(b.key).then(function (old) {
+        if (!FR.olsBack(FR.state, old)) return;
+        FR.saveNow(); UI.opts = {}; UI.go('#/oberligen'); UI.render();
+      });
+    }).catch(function () {});
   }).catch(function (e) {
     console.error(e);
     document.getElementById('main').innerHTML = '<div class="card"><div class="empty">Der Spielstand konnte nicht geladen werden: ' + FR.esc(e.message) + '</div></div>';

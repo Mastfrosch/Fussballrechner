@@ -1173,6 +1173,7 @@
     UI.confirm('Oberligen starten?', 'Die vier bisherigen Oberligen werden zu acht mit je 12 Vereinen und neuem Spielplan. Alles andere bleibt. Vorher legt der Rechner eine Sicherung an.', 'Oberligen starten', function () {
       FR.backup('Vor der Umstellung auf acht Oberligen');
       if (!FR.newOls(FR.state)) { UI.toast('Das ging nicht. In einer Oberliga ist schon etwas eingetragen.'); return; }
+      FR.current(FR.state).olsWahl = true;
       FR.saveNow(); UI.backupList = null; UI.opts = {};
       UI.go('#/liga/' + FR.OLS[0]); UI.toast('Die acht Oberligen stehen');
     });
