@@ -46,6 +46,20 @@ st.seasons.forEach((s, si) => FR.leaguesOf(s).forEach(l => {
   if (si === st.seasons.length - 1) { const h = FR.positionHistory(s, l.id); R.forEach(r => ok(h.rows[r.id][h.days - 1] === r.pl, 'Tabellenverlauf Ende', l.id)); }
 }));
 FR.ALL_LEAGUES.filter(l => ew[l.id] || FR.eternalTable(l.id).length).forEach(l => FR.eternalTable(l.id).forEach(r => { const e = ew[l.id][r.id]; ['j','sp','s','u','n','tg','gt','pkt','titles'].forEach(k => ok(e[k] === r[k], 'Ewige Tabelle ' + k, l.id)); }));
+// Ewige Tabelle nur über die letzten Saisons
+FR.ALL_LEAGUES.forEach(l => [2, 5, 10].forEach(n => { const ys = FR.eternalSeasons(l.id).slice(-n).map(s => s.year), E = {}; (seasonRows[l.id] || []).filter(x => ys.includes(x.y)).forEach(x => { const e = E[x.id] = E[x.id] || { j: 0, sp: 0, s: 0, u: 0, n: 0, tg: 0, gt: 0, pkt: 0 }; e.j++; ['sp','s','u','n','tg','gt','pkt'].forEach(k => e[k] += x[k]); });
+  const R = FR.eternalTable(l.id, n); ok(R.length === Object.keys(E).length, 'Ewige Tabelle, Zeitraum: Vereine', l.id + n); R.forEach((r, i) => { ok(E[r.id] && ['j','sp','s','u','n','tg','gt','pkt'].every(k => E[r.id][k] === r[k]) && r.pl === i + 1, 'Ewige Tabelle, Zeitraum', l.id + n); ok(!i || R[i - 1].pkt >= r.pkt, 'Ewige Tabelle, Zeitraum: Reihenfolge', l.id + n); }); }));
+// Rückblick je Saison: Meister und Wechsel gegen die Ligen der nächsten Saison, Spiele gegen die Rohspiele
+st.seasons.forEach((s, i) => { const R = FR.seasonReview(s), nx = st.seasons[i + 1], M = raw.filter(m => m.y === s.year), d = m => Math.abs(m.hg - m.ag), lv = id => { const l = nx && FR.leagueOf(nx, id); return l ? FR.L[l].level : 9; };
+  ok(R.games === M.length, 'Rückblick: Zahl der Spiele', s.name); ok(R.wins.length === 10 && R.wins.map(d).join() === M.map(d).sort((a, b) => b - a).slice(0, 10).join(), 'Rückblick: höchste Siege', s.name);
+  ok(R.goals.map(m => m.hg + m.ag).join() === M.filter(m => d(m) <= 2).map(m => m.hg + m.ag).sort((a, b) => b - a).slice(0, 10).join(), 'Rückblick: torreichste enge Spiele', s.name);
+  ok(R.leagues.length === FR.leaguesOf(s).length && R.leagues.every(l => l.champ === FR.table(s, l.lid)[0].id), 'Rückblick: Meister', s.name); if (!nx) return;
+  ok(R.all, 'Rückblick: alles gespielt', s.name); const E = [].concat(R.euro.cl, R.euro.el, R.euro.ecl), dfb = FR.cupChampion(s.cups.dfb); ok(new Set(E).size === E.length && R.euro.cl.length === 3 && !E.includes(R.leagues[0].champ) && (dfb === R.leagues[0].champ || E.includes(dfb)), 'Rückblick: Europapokal', s.name);
+  R.leagues.forEach(l => { const L = FR.L[l.lid].level, T = s.leagues[l.lid].teams, up = T.filter(id => lv(id) < L), down = T.filter(id => lv(id) > L), same = (a, b) => a.slice().sort().join() === b.slice().sort().join();
+    if (s.umbau) { ok([...l.ups, ...l.start, ...l.downs].every(m => T.includes(m.id)), 'Rückblick: Übergangssaison', l.lid); return; }
+    ok(same(up.filter(id => id !== l.champ), l.ups.map(m => m.id)), 'Rückblick: Aufsteiger', s.name + l.lid); ok(same(down, l.downs.map(m => m.id)), 'Rückblick: Absteiger', s.name + l.lid); });
+  ok(R.am.every(m => !FR.leagueOf(s, m.id) && FR.leagueOf(nx, m.id) === m.to), 'Rückblick: neu aus den Amateurligen', s.name);
+  const A = FR.ansehenAt(s.year), B = FR.ansehenAt(s.year + 1), D = FR.TEAM_LIST.map(t => Math.round((B[t.id] || 0) - (A[t.id] || 0))); if (s.status === 'closed') ok(R.up[0].d === Math.max(...D) && R.down[0].d === Math.min(...D), 'Rückblick: Ansehen', s.name); });
 FR.ALL_LEAGUES.forEach(l => ok(FR.champions(l.id).length === had(l).length, 'Meisterliste vollständig', l.id + ' ' + FR.champions(l.id).length));
 // Vereine
 const ids = FR.TEAM_LIST.map(t => t.id), byId = {}; raw.forEach(m => { (byId[m.h] = byId[m.h] || []).push(m); (byId[m.a] = byId[m.a] || []).push(m); });

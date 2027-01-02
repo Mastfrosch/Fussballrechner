@@ -239,11 +239,15 @@
     }).filter(Boolean).reverse();
   };
 
-  // Ewige Tabelle einer Liga
-  FR.eternalTable = function (lid) {
-    return memo('ewig:' + lid, function () {
+  // Saisons einer Liga für die Ewige Tabelle; die laufende zählt ab dem ersten Ergebnis
+  FR.eternalSeasons = function (lid) {
+    return FR.state.seasons.filter(function (s) { var L = s.leagues[lid]; return L && (s.status === 'closed' || L.days.some(function (d) { return d.some(FR.played); })); });
+  };
+  // Ewige Tabelle einer Liga; last: nur die letzten so vielen Saisons
+  FR.eternalTable = function (lid, last) {
+    return memo('ewig:' + lid + (last ? ':' + last : ''), function () {
       var rows = {};
-      FR.state.seasons.forEach(function (s) {
+      (last ? FR.eternalSeasons(lid).slice(-last) : FR.state.seasons).forEach(function (s) {
         var tab = FR.table(s, lid), done = !!champOf(s, lid);
         tab.forEach(function (r) {
           var cid = FR.canon(r.id), x = rows[cid] || (rows[cid] = { id: cid, j: 0, sp: 0, s: 0, u: 0, n: 0, tg: 0, gt: 0, pkt: 0, best: 99, titles: 0 });
@@ -471,6 +475,36 @@
       list.forEach(function (x) { var c = by[x.win] || (by[x.win] = { id: x.win, n: 0, best: x }); c.n++; });
       return { list: list, clubs: Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n - a.n || b.best.v - a.best.v || FR.nameOf(a.id).localeCompare(FR.nameOf(b.id), 'de'); }) };
     });
+  };
+  // Rückblick auf eine Saison (Archiv): je Liga Meister, weitere Aufsteiger und Absteiger, Europapokal, neue Vereine aus den Amateurligen,
+  // größte Überraschungen in DFB- und DFL-Pokal, höchste Siege und torreichste enge Spiele (bis 2 Tore Unterschied) aller Wettbewerbe, Gewinner und Verlierer beim Ansehen.
+  // Auf- und Abstieg erst, wenn alles gespielt ist (moved); beim Ansehen vor dem Saisonwechsel der Ausblick
+  FR.seasonReview = function (s) {
+    var build = function () {
+      var all = s.status === 'closed' || FR.progress(s).done, plan = all ? FR.transitionPlan(s) : null, byPl = function (a, b) { return a.pl - b.pl; };
+      var leagues = FR.leaguesOf(s).map(function (l) {
+        var t = FR.table(s, l.id), done = !!champOf(s, l.id), pick = function (list, type) { return list.filter(function (m) { return m.from === l.id && (!type || m.type === type); }).sort(byPl); };
+        return { lid: l.id, champ: done ? t[0].id : null, pkt: done ? t[0].pkt : null, ahead: done ? t[0].pkt - t[1].pkt : null,
+          ups: plan ? pick(plan.moves, 'up').filter(function (m) { return m.id !== t[0].id; }) : [], start: plan ? pick(plan.start) : [], downs: plan ? pick(plan.moves, 'down') : [] };
+      });
+      var euro = null;
+      if (all) {
+        var pl = {}, eu;
+        FR.table(s, 'BL').forEach(function (r) { pl[r.id] = r.pl; });
+        eu = FR.euroSpots(pl, FR.cupChampion(s.cups.dfb)); euro = { cl: [], el: [], ecl: [] };
+        Object.keys(eu).sort(function (a, b) { return (pl[a] || 99) - (pl[b] || 99); }).forEach(function (id) { if (euro[eu[id]] && id !== leagues[0].champ) euro[eu[id]].push(id); });
+      }
+      var M = sortedSeason(s).filter(function (m) { return m.hg != null; }), lv = function (m) { return m.c === 'L' ? FR.L[m.lid].level : m.c === 'DFB' ? 0 : m.c === 'DFL' ? 1 : 9; };
+      var diff = function (m) { return Math.abs(m.hg - m.ag); }, sum = function (m) { return m.hg + m.ag; };
+      var top = function (val, then, n) { return M.slice().sort(function (a, b) { return val(b) - val(a) || then(b) - then(a) || lv(a) - lv(b) || FR.byMatchTime(a, b); }).slice(0, n); };
+      var before = FR.ansehenAt(s.year), after = s.status === 'closed' ? FR.ansehenAt(s.year + 1) : all ? FR.ansehenPreview(s) : null;
+      var rep = after ? FR.TEAM_LIST.map(function (t) { return { id: t.id, a: after[t.id] || 0, d: Math.round((after[t.id] || 0) - (before[t.id] || 0)) }; }) : [];
+      return { all: all, games: M.length, leagues: leagues, euro: euro, am: plan ? plan.moves.filter(function (m) { return m.from === 'AM'; }) : [],
+        upsets: FR.upsets('DFB').list.concat(FR.upsets('DFL').list).filter(function (x) { return x.m.y === s.year; }).sort(function (a, b) { return b.v - a.v; }),
+        wins: top(diff, sum, 10), goals: top(function (m) { return diff(m) > 2 ? -1 : sum(m); }, diff, 10).filter(function (m) { return diff(m) <= 2; }),
+        up: rep.filter(function (x) { return x.d > 0; }).sort(function (a, b) { return b.d - a.d || b.a - a.a; }).slice(0, 10), down: rep.filter(function (x) { return x.d < 0; }).sort(function (a, b) { return a.d - b.d || b.a - a.a; }).slice(0, 10) };
+    };
+    return s.status === 'closed' ? FR.perm('review:' + s.year, build) : memo('review:' + s.year, build);
   };
   // Bundesländer im Wandel: wie viele Vereine je Land und Jahr in den Ligen bis zur Höhe max spielen. Vor dem Rechner die echten Ligen
   // seit 2000/01 (ohne zweite Mannschaften und Vereine, die es im Rechner nicht gibt). {years, first, by: {Land: [Zahl je Jahr]}}

@@ -35,6 +35,7 @@ function allPages(tag) {
   const routes = [['start'], ['menu'], ['menu', 'speichern'], ['menu', 'einstellungen'], ['menu', 'neu'], ['vereine'], ['ansehen'], ['abschluss'],
     ['archiv'], ['archiv', 'rekorde'], ['archiv', 'titel'], ['archiv', 'werdegang'], ['archiv', 'frueher']];
   st.seasons.forEach(x => ['BL3', 'BL4', 'L4NO', 'RGN', 'OLNH', 'OLBW'].forEach(l => routes.push(['archiv', 'saison', String(x.year), l])));
+  st.seasons.forEach(x => routes.push(['archiv', 'saison', String(x.year)]));
   FR.ALL_LEAGUES.forEach(l => routes.push(['liga', l.id, 'tabelle', '25']));
   FR.ALL_LEAGUES.forEach(l => ['tabelle', 'heimaus', 'hinrueck', 'kreuz', 'verlauf', 'statistik', 'termine', 'ewig', 'karte', 'historie', 'relegation'].forEach(t => routes.push(['liga', l.id, t])));
   routes.push(['pokal', 'fda']);
@@ -185,6 +186,9 @@ allPages('Saison 3 fertig');
       st.seasons.forEach((s, i) => { if (!s.cups[k]) return; UI.viewIdx = i; const q = check(['pokal', k, 'ueberraschungen']) || '', n = FR.upsets(k.toUpperCase()).list.filter(x => x.m.y === s.year).length, part = q.split('Saison ' + s.name + '</h2>')[1] || ''; want(part && (part.split('Meiste Überraschungen')[0].match(/<td class="pos">/g) || []).length === n, 'Überraschungen ' + k + ' ' + s.name); }); UI.viewIdx = 0; });
     ['dfb', 'dfl', 'Bayern'].forEach(k => want(!/ste Überraschungen/.test(check(['pokal', k, 'rekorde']) || ''), 'Rekorde ohne Überraschungen ' + k)); want(!/Überraschungen/.test(check(['pokal', 'Bayern', 'ueberraschungen']) || ''), 'Landespokal ohne Überraschungen');
     [1, 2, 3].forEach(n => { UI.opts.landBis = n; const w = check(['laender', 'wandel']) || ''; want((w.match(/class="lt-row/g) || []).length === 16 && (w.match(/class="vl-rep/g) || []).length === 16 && new RegExp('<td>' + 20 * n + '</td><td>' + 20 * n + '</td>').test(w), 'Bundesländer im Wandel ' + n); }); UI.opts.landBis = 0;
+    // Rückblick: eine Zeile je Liga, vier Karten; Ewige Tabelle nach Zeitraum
+    st.seasons.forEach(s => { const w = check(['archiv', 'saison', String(s.year)]) || ''; want(/class="on">Rückblick</.test(w) && (w.match(/<tr><td class="l"><b>/g) || []).length >= FR.leaguesOf(s).length && ['Pokalsieger', 'Ansehen \\+', 'Überraschungen', 'Höchste Siege'].every(x => new RegExp('<h2>' + x).test(w)), 'Rückblick ' + s.name); });
+    { const many = FR.eternalSeasons('BL').length > 5; UI.opts.ewigN = '5'; const w = check(['liga', 'BL', 'ewig']) || ''; want(!many || (/Nur die letzten 5 Saisons/.test(w) && /class="ew-all"/.test(w)), 'Ewige Tabelle, letzte 5'); UI.opts.ewigN = ''; want(!/Nur die letzten/.test(check(['liga', 'BL', 'ewig']) || ''), 'Ewige Tabelle, alle'); }
     want(/Lieblingsgegner/.test(check(['verein', st.seasons[0].leagues.BL.teams[4], 'bilanz']) || ''), 'Lieblingsgegner');
     want(/Herbstmeister/.test(h) && (h.match(/class="plc z-/g) || []).length >= 2, 'Herbstmeister');
     ['BL', 'L4NO', 'OLNH', 'RGS'].forEach(l => { UI.opts.stayLid = l; const w = check(['archiv', 'werdegang']) || ''; want(/Größte Aufstiege/.test(w) && /Am längsten dabei/.test(w) && (w.match(/<tr>/g) || []).length > 20, 'Werdegänge ' + l); }); UI.opts.stayLid = ''; }

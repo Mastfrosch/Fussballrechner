@@ -19,7 +19,7 @@
     UI.render();
     document.documentElement.classList.remove('boot-menu');
     FR.persistStorage().then(function (p) { UI.persisted = p; });
-    setTimeout(function () { FR.dailyBackup(); }, 3000);
+    setTimeout(function () { FR.dailyBackup(); FR.firstFile(); }, 3000);
     if (FR.olsAuto(FR.state)) FR.listBackups().then(function (list) {
       var b = list.filter(function (x) { return x.label === 'Vor der Umstellung auf acht Oberligen'; })[0];
       return b && FR.readBackup(b.key).then(function (old) {

@@ -19,6 +19,7 @@
   }
   // Slots und ihre Zwischenspeicher nachladen, sobald das Menü gezeigt wird
   UI.refreshSaves = function () {
+    UI.fileInfo = null;
     return Promise.all([FR.slotList(), FR.allBackups()]).then(function (x) {
       UI.slots = x[0]; UI.backupList = x[1];
       if (globalThis.location && UI.route()[0] === 'menu') UI.renderKeep();
@@ -101,6 +102,22 @@
   function freeRow(nr) {
     return '<div class="sv-row free"><span class="sv-nr">' + nr + '</span><span></span><div class="sv-name"><small>Frei</small></div><div class="sv-btns"><button class="btn small" data-act="slotCopy" data-nr="' + nr + '">Jetzigen Stand hier ablegen</button><button class="btn small" data-act="newWorld" data-nr="' + nr + '">Neues Spiel</button></div></div>';
   }
+  // Sicherung als Datei: die App legt sie in den Dokumenten ab, im Browser geht es nur von Hand
+  function fileSection() {
+    if (!FR.inApp()) return '<div class="fm-sec sv-file"><h3>Sicherung als Datei</h3><p class="note">Die Windows-App legt bei jedem Saisonwechsel automatisch eine Datei auf dem PC ab. Im Browser geht es mit „Datei“ beim Slot.</p></div>';
+    if (!UI.fileInfo) {
+      UI.fileInfo = {};
+      FR.fileInfo().then(function (x) { UI.fileInfo = x; }, function (e) { UI.fileInfo = { fehler: e.message }; }).then(function () { UI.renderKeep(); });
+    }
+    var x = UI.fileInfo;
+    return '<div class="fm-sec sv-file"><h3>Sicherung als Datei</h3><div class="inline"><div class="grow"><p class="note">Bei jedem Saisonwechsel legt der Rechner den fertigen Stand als Datei auf deinem PC ab' + (x.dir ? ', im Ordner <b>' + esc(x.dir) + '</b>' : '') + '. Gelöscht wird dort nichts.</p>' +
+      '<p class="note">' + (x.fehler ? esc(x.fehler) + '.' : x.last ? (x.count === 1 ? '1 Datei' : x.count + ' Dateien') + ', die neueste: <b>' + esc(x.last.name.replace(/\.json(\.gz)?$/, '')) + '</b> (' + esc(when(new Date(x.last.at).toISOString())) + ')' : x.dir ? 'Noch keine Datei.' : '') + '</p></div>' +
+      '<button class="btn small" data-act="fileNow">Jetzt sichern</button><button class="btn small" data-act="fileOpen">Ordner öffnen</button><button class="btn small" data-act="import" title="Ersetzt den Stand im laufenden Slot; der jetzige kommt vorher in dessen Zwischenspeicher">Datei laden</button><input type="file" id="importFile" accept=".json,.gz,application/json,application/gzip" hidden></div></div>';
+  }
+  UI.actions.fileNow = function () {
+    FR.saveFile('Stand').then(function (x) { UI.toast('Gesichert: ' + x.file); }, function (e) { UI.toast(e.message); }).then(function () { UI.fileInfo = null; UI.renderKeep(); });
+  };
+  UI.actions.fileOpen = function () { FR.openFiles().catch(function (e) { UI.toast(e.message); }); };
   function savePage() {
     var slots = UI.slots || [], picked = saveSel(), cur = FR.current(FR.state), rows = '', others = slots.filter(function (x) { return x.id !== FR.slot; }).length;
     var last = slots.reduce(function (m, x) { return Math.max(m, x.nr); }, FR.SLOT_MAX);
@@ -116,7 +133,7 @@
       '<div class="fm-sec sv-now"><div class="sv-cur"><h3>Läuft gerade</h3><b>' + esc(UI.slotName()) + '</b><small>Saison ' + esc(cur.name) + ' · ' + esc(FR.whereNow(cur)) + '</small></div>' +
         '<div class="sv-new"><label for="saveName">Separat speichern: Kopie in einen freien Slot, du spielst hier weiter</label><div class="inline"><input class="field" id="saveName" data-filter="saveName" maxlength="60" placeholder="' + esc(saveDefault()) + '" value="' + esc(UI.opts.saveName || '') + '"><button class="btn pri" data-act="saveNow"' + (isFull() ? ' disabled title="Alle Slots sind belegt"' : '') + '>Speichern</button></div></div></div>' +
       (!UI.slots ? '<div class="fm-sec"><div class="empty">Lade…</div></div>' : (slots.length > FR.SLOT_MAX ? '<div class="fm-sec"><p class="note">Du hast noch mehr als ' + FR.SLOT_MAX + ' Spielstände von früher. Sie bleiben alle, bis du sie löschst; neu speichern geht erst wieder mit einem freien Slot.</p></div>' : '') + bar + '<div class="sv-list">' + rows + '</div>') +
-      '<div class="fm-sec sv-foot"><p class="note">Zwischenspeicher: Jeder Slot sichert sich selbst vor jedem Saisonstart, vor dem Simulieren, vor dem Überschreiben und einmal am Tag. Je Slot bleiben die neuesten 10.</p></div>', '', 'fm-saves');
+      fileSection() + '<div class="fm-sec sv-foot"><p class="note">Zwischenspeicher: Jeder Slot sichert sich selbst vor jedem Saisonstart, vor dem Simulieren, vor dem Überschreiben und einmal am Tag. Je Slot bleiben die neuesten 10.</p></div>', '', 'fm-saves');
   }
   function fail(e) { UI.toast((e && e.message) || 'Das ging nicht'); return UI.refreshSaves(); }
   function freshStart(msg) { return function (st) { UI.lastPage('#/start'); UI.replaceState(st, msg); }; }

@@ -308,6 +308,32 @@
     }).then(function () { return change(BK_META, function (list) { return list.filter(function (x) { return x.key !== key; }); }); });
   };
 
+  // Sicherung als Datei, nur in der Windows-App: sie legt den Stand in „Dokumente\Fußballrechner“ ab (desktop/shell.js).
+  // FR.saveFile(art): art „Ende“ (vor dem Saisonwechsel) oder „Stand“. Liefert {dir, file}; null außerhalb der App
+  FR.inApp = function () { return !!(globalThis.navigator && /FussballrechnerApp/.test(navigator.userAgent) && globalThis.fetch); };
+  function appCall(path, body) {
+    return fetch('__app/' + path, body ? { method: 'POST', body: body } : { cache: 'no-store' }).then(function (r) {
+      if (r.status === 404) throw new Error('Dafür muss die App einmal neu gestartet werden');
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.fehler || 'Das ging nicht'); return j; });
+    });
+  }
+  FR.saveFile = function (art) {
+    if (!FR.inApp() || !FR.state) return Promise.resolve(null);
+    var text = FR.stateJSON(FR.state), d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; };
+    var name = 'Saison ' + FR.current(FR.state).name.replace('/', '-') + ' ' + art + ' ' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + '-' + z(d.getMinutes());
+    return pack(text).then(function (data) {
+      var gz = typeof data !== 'string';
+      return appCall('sicherung/' + encodeURIComponent(name + (gz ? '.json.gz' : '.json')), gz ? data : new Blob([data], { type: 'application/json' }));
+    });
+  };
+  // {dir, count, last: {name, at}}; null außerhalb der App
+  FR.fileInfo = function () { return FR.inApp() ? appCall('sicherungen') : Promise.resolve(null); };
+  FR.openFiles = function () { return appCall('sicherungen/oeffnen'); };
+  // Liegt noch gar keine Datei da (neu in der App oder Ordner geleert), gleich beim Öffnen die erste anlegen
+  FR.firstFile = function () {
+    return FR.fileInfo().then(function (x) { return x && !x.count && (FR.state.seasons.length > 1 || FR.allMatches().length) ? FR.saveFile('Stand') : null; }).catch(function () { return null; });
+  };
+
   // Export als Datei (gepackt, falls möglich)
   FR.exportBlob = function () {
     var text = JSON.stringify(FR.state);

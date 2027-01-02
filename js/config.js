@@ -66,6 +66,9 @@
   // Bundesland -> Oberliga
   FR.STATE_OL = {};
   ols.forEach(function (l) { l.states.forEach(function (s) { FR.STATE_OL[s] = l.id; }); });
+  // Kürzel der Bundesländer, wo wenig Platz ist (Rückblick im Archiv)
+  FR.STATE_CODE = { 'Baden-Württemberg': 'BW', 'Bayern': 'BY', 'Berlin': 'BE', 'Brandenburg': 'BB', 'Bremen': 'HB', 'Hamburg': 'HH', 'Hessen': 'HE', 'Mecklenburg-Vorpommern': 'MV', 'Niedersachsen': 'NI',
+    'Nordrhein-Westfalen': 'NW', 'Rheinland-Pfalz': 'RP', 'Saarland': 'SL', 'Sachsen': 'SN', 'Sachsen-Anhalt': 'ST', 'Schleswig-Holstein': 'SH', 'Thüringen': 'TH' };
   FR.STATES = Object.keys(FR.STATE_RG).sort(function (a, b) { return a.localeCompare(b, 'de'); });
   FR.halfOfState = function (st) { var rg = FR.L[FR.STATE_RG[st]]; return rg ? rg.half : ''; };
 

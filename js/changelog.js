@@ -3,6 +3,11 @@
 (function (FR) {
   'use strict';
   FR.CHANGELOG = [
+    { d: '2027-01-02', t: '08:10', titel: 'Sicherung als Datei, Saisonrückblick, Ewige Tabelle nach Zeitraum', punkte: [
+      'Sicherung als Datei: Die Windows-App legt bei jedem Saisonwechsel automatisch eine Datei in „Dokumente\\Fußballrechner“ ab, die erste gleich nach dem Neustart; Knöpfe dazu unter „Speichern & Laden“',
+      'Archiv: Ein Klick auf eine Saison zeigt zuerst den Rückblick auf einer Seite: Meister, Auf- und Absteiger, Europapokal, Pokalsieger, Überraschungen, höchste Siege, Gewinner und Verlierer beim Ansehen',
+      'Ewige Tabelle: umschaltbar auf die letzten 10 oder 5 Saisons; daneben steht der Platz über alle Saisons'
+    ] },
     { d: '2027-01-01', t: '23:40', titel: 'Erst wählen, dann neue Saison', punkte: [
       '„In die neue Saison“ oben bleibt grau, bis im Saisonabschluss alle Aufsteiger aus den Amateurligen gewählt sind'
     ] },

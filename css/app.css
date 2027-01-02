@@ -1412,6 +1412,8 @@ html.bar-light .lk-bar { color: #000; }
 /* Ewige Tabelle: wer gerade in der Liga spielt */
 .t.ewig-t th.now, .t.ewig-t td.now { width: 104px; }
 .card.narrow.ewig-c { max-width: 1360px; }
+.t.ewig-t th.ew-all, .t.ewig-t td.ew-all { width: 56px; text-align: center; color: var(--mute); }
+.ewig-c .card-head .seg { flex: none; }
 .t.ewig-t th.last, .t.ewig-t td.last { width: 184px; white-space: nowrap; }
 .ewig-t td.last .muted { margin-left: 4px; font-size: calc(13px * var(--fs)); }
 .ewig-t tr.now-out .club-name { font-weight: 400; }
@@ -1604,6 +1606,25 @@ select option, select optgroup, #top select option { background-color: var(--car
 .lt-row { cursor: pointer; } .lt-row.on td { font-weight: 700; }
 .lt-c { display: inline-block; width: 12px; height: 12px; margin-right: 9px; border: 1px solid var(--line); border-radius: calc(3px * var(--rk)); vertical-align: -1px; box-sizing: border-box; } .lt-row.on .lt-c { border-color: transparent; }
 .lt-sp { display: block; margin: 0 auto; } .lt-sp polyline { fill: none; stroke-width: 2; stroke-linejoin: round; }
+/* Archiv: Rückblick auf eine Saison */
+#main:has(> .rv-low) { padding-bottom: 8px; }
+.rv-low { grid-template-columns: 556px 250px minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 14px; margin-top: 14px; }
+.rv-low .card-head { padding-top: 8px; padding-bottom: 8px; min-height: 0; }
+.t.rv-lg { table-layout: fixed; } .t.rv-lg td { padding-top: 1px; padding-bottom: 1px; height: 28px; white-space: normal; } .t.rv-lg th { padding-top: 6px; padding-bottom: 6px; }
+.rv-l { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 14px; }
+.rv-c { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; } .rv-c .crest { width: calc(22px * var(--wk)); height: calc(22px * var(--wk)); } .rv-c .club-name { font-size: calc(13px * var(--fs)); font-weight: 500; }
+.rv-l.champ .club-name { font-weight: 700; }
+.rv-c small, .rv-l > small, .rv-land small, .rv-fin small { color: var(--mute); font-size: calc(11.5px * var(--fs)); font-weight: 400; white-space: nowrap; }
+.rv-fin { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 8px; padding: 2px 16px; border-bottom: 1px solid var(--line); }
+.rv-fin .pairing > span:not(.me):not(.pc) { opacity: .6; }
+.rv-land { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; padding: 4px 16px 5px; } .rv-fin .club-name { font-size: calc(13px * var(--fs)); }
+.rv-land > div { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 6px; min-width: 0; min-height: 23px; } .rv-land small { overflow: hidden; text-overflow: ellipsis; }
+.rv-rep { padding: 4px 16px 6px; } .rv-rep > div + div { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+.rv-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; } .rv-r b { font-size: calc(13px * var(--fs)); font-variant-numeric: tabular-nums; }
+.t.rv-t td { padding-top: 0; padding-bottom: 0; height: 34px; } .t.rv-t td.rec-i { width: 118px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; } .rv-t .crest { width: calc(24px * var(--wk)); height: calc(24px * var(--wk)); } .rv-t .club-name { font-size: calc(13px * var(--fs)); }
+.rv-t .pairing, .rv-fin .pairing { grid-template-columns: minmax(0, 1fr) 50px minmax(0, 1fr); gap: 5px; } .rv-low .pairing .pc { min-width: 0; width: 50px; } .rv-t .pairing .club-name, .rv-fin .pairing .club-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.rv-h .note { font-weight: 400; } .rv-h { margin: 0; padding: 5px 16px 4px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: calc(15px * var(--fs)); }
+@media (max-width: 1500px) { .rv-low { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 /* ---- Farben, von tools/farben.js geschrieben ---- */
 :root { --on-accent: #ffffff; --on-accent2: #1d1300; }
 :root{

@@ -45,6 +45,7 @@ exports.start = async function (ctx) {
   function serve(req) {
     const u = new URL(req.url);
     let rel = decodeURIComponent(u.pathname.slice(B.pathname.length));
+    if (rel.startsWith('__app/sicherung')) return saves(rel.slice(6), req);
     if (rel.startsWith('__app/')) return command(rel.slice(6));
     if (!rel || rel.endsWith('/')) rel += 'index.html';
     const file = path.normalize(path.join(webDir, rel));
@@ -67,6 +68,37 @@ exports.start = async function (ctx) {
     const m = /^leiste\/([0-9a-f]{6})\/([0-9a-f]{6})$/.exec(c);
     if (m) { barColor = '#' + m[1]; symbolColor = '#' + m[2]; overlay(); return new Response('ok'); }
     return new Response('', { status: 404 });
+  }
+
+  // ---------- Sicherungen als Datei ----------
+  // Ordner „Fußballrechner“ in den Dokumenten. sicherung/<Name> (POST) schreibt den Spielstand, den die Seite gepackt mitschickt;
+  // sicherungen nennt Ordner, Anzahl und die neueste Datei; sicherungen/oeffnen zeigt den Ordner. Vorhandene Dateien bleiben immer
+  const saveDir = () => process.env.FR_SAVES || path.join(app.getPath('documents'), 'Fußballrechner');
+  const isSave = (n) => /\.json(\.gz)?$/.test(n);
+  async function saves(c, req) {
+    const answer = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    const dir = saveDir();
+    try {
+      if (c === 'sicherungen') {
+        const list = (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter(isSave).map((n) => ({ name: n, at: fs.statSync(path.join(dir, n)).mtimeMs })).sort((a, b) => b.at - a.at);
+        return answer({ dir, count: list.length, last: list[0] || null });
+      }
+      if (c === 'sicherungen/oeffnen') { fs.mkdirSync(dir, { recursive: true }); shell.openPath(dir); return answer({ dir }); }
+      const name = c.slice('sicherung/'.length);
+      if (req.method !== 'POST' || !c.startsWith('sicherung/') || !/^[\wäöüÄÖÜß][\wäöüÄÖÜß .()-]{0,100}$/.test(name) || !isSave(name)) return answer({ fehler: 'Unbekannter Befehl' }, 400);
+      const buf = Buffer.from(await req.arrayBuffer());
+      if (buf.length < 100) throw new Error('Der Spielstand ist leer');
+      fs.mkdirSync(dir, { recursive: true });
+      const ext = /\.json(\.gz)?$/.exec(name)[0], base = name.slice(0, -ext.length);
+      let file = name;
+      for (let i = 2; fs.existsSync(path.join(dir, file)); i++) file = base + ' (' + i + ')' + ext;
+      // erst daneben schreiben und nachlesen, dann umbenennen: eine halbe Datei bleibt so nie liegen
+      const tmp = path.join(dir, file + '.neu');
+      fs.writeFileSync(tmp, buf);
+      if (!fs.readFileSync(tmp).equals(buf)) { fs.rmSync(tmp, { force: true }); throw new Error('Die Datei ließ sich nicht richtig schreiben'); }
+      await move(tmp, path.join(dir, file));
+      return answer({ dir, file });
+    } catch (e) { return answer({ dir, fehler: String((e && e.message) || e) }, 500); }
   }
 
   // ---------- Updates ----------

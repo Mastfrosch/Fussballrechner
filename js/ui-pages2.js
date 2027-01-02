@@ -584,11 +584,48 @@
       (rel ? '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Relegation zur 4. Liga</h2><span class="note">Die Zweiten zweier Regionalligen in Hin- und Rückspiel</span></div><div class="card-body flush"><table class="t hist old-rel"><thead><tr><th class="l">Saison</th><th class="l">Liga</th><th class="c">Hinspiel</th><th class="c">Rückspiel</th><th class="l">Aufsteiger</th></tr></thead><tbody>' + rel + '</tbody></table></div></div>' : '');
   };
   UI.actions.recOpen = function (b) { UI.opts.recScope = b.getAttribute('data-v'); UI.go('#/archiv/rekorde'); };
+  // Rückblick: die ganze Saison auf einer Seite. Oben je Liga eine Zeile, darunter Pokalsieger, Ansehen, Überraschungen und Spiele
+  function seasonReview(s) {
+    var R = FR.seasonReview(s), y = s.year, none = '<span class="muted">–</span>';
+    var club = function (id, sub) { return '<a class="club rv-c" href="#/verein/' + id + '" title="' + esc(FR.nameOf(id)) + '">' + UI.crest(id) + '<span class="club-name">' + esc(FR.shortName(id)) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</a>'; };
+    var clubs = function (list) { return list.map(function (m) { return club(m.id, m.via === 'Relegation' ? 'Relegation' : ''); }).join(''); };
+    var line = function (html, cls) { return '<span class="rv-l' + (cls || '') + '">' + (html || none) + '</span>'; };
+    var euro = R.euro && [['cl', 'CL'], ['el', 'EL'], ['ecl', 'ECL']].map(function (e) { return R.euro[e[0]].map(function (id) { return club(id, e[1]); }).join(''); }).join('');
+    var rows = R.leagues.map(function (l) {
+      var mid = l.lid === 'BL' ? euro : clubs(l.ups) + (l.start.length ? '<small class="muted">In die 4. Bundesliga:</small>' + clubs(l.start) : '');
+      return '<tr><td class="l"><b>' + UI.clLeague(l.lid, y, esc(FR.L[l.lid].nav || FR.L[l.lid].name)) + '</b></td><td class="l">' + line(l.champ && club(l.champ, l.pkt + ' Pkt.'), ' champ') + '</td><td class="l">' + line(mid) + '</td><td class="l">' + line(clubs(l.downs)) + '</td></tr>';
+    }).join('') + (R.am.length ? '<tr><td class="l"><b>Amateurligen</b></td><td class="l" colspan="3">' + line('<small class="muted">Neu dabei:</small>' + R.am.map(function (m) { return club(m.id, FR.L[m.to].short); }).join('')) + '</td></tr>' : '');
+    var box = function (title, note, body) { return '<div class="card"><div class="card-head"><h2>' + title + '</h2>' + (note ? '<span class="note">' + note + '</span>' : '') + '</div><div class="card-body flush">' + body + '</div></div>'; };
+    var empty = function (t) { return '<div class="empty">' + t + '</div>'; };
+    // Pokale: DFB und DFL mit Endspiel, die Landespokale nur mit Sieger
+    var big = ['dfb', 'dfl'].map(function (k) { return FR.cupByKey(s, k); }).filter(Boolean).map(function (c) {
+      var w = FR.cupChampion(c), t = w && c.rounds[c.rounds.length - 1].ties[0], sc = w && UI.splitScore(FR.cupScore(t));
+      return '<div class="rv-fin"><small>' + UI.cl(esc(c.name), UI.cupHash(c.key, y), y) + '</small>' + (w ? UI.pairing(t.h, t.a, sc[0], { extra: sc[1], short: true, me: w }) : '<span class="muted">läuft noch</span>') + '</div>';
+    }).join('');
+    var land = FR.cupList(s).filter(FR.isLand).sort(function (a, b) { return a.key.localeCompare(b.key, 'de'); }).map(function (c) { var w = FR.cupChampion(c); return '<div><small title="' + esc(c.key) + '">' + UI.cl(FR.STATE_CODE[c.key], UI.cupHash(c.key, y), y) + '</small>' + (w ? club(w) : none) + '</div>'; }).join('');
+    var games = function (list, n) {
+      return list.length ? '<table class="t rec-t rv-t"><tbody>' + list.slice(0, n).map(function (m) {
+        var extra = m.ph != null ? m.ph + ':' + m.pa + ' i.E.' : m.nv ? 'n.V.' : '', comp = m.c === 'LP' ? 'Landespokal ' + FR.STATE_CODE[m.ck] : m.c === 'L' ? FR.L[m.lid].nav || FR.L[m.lid].name : FR.compLabel(m);
+        return '<tr><td class="pair">' + UI.pairing(m.h, m.a, m.hg + ':' + m.ag, { extra: extra, short: true }) + '</td><td class="l muted small rec-i">' + UI.cl(esc(comp) + '<br>' + (m.md ? m.md + '. Spieltag' : esc(m.rd)), UI.matchHash(m), m.y) + '</td></tr>';
+      }).join('') + '</tbody></table>' : empty('Noch nichts.');
+    };
+    var rep = function (list, cls) { return '<div>' + list.slice(0, 4).map(function (x) { return '<div class="rv-r">' + club(x.id) + '<b class="' + cls + '" title="Ansehen danach: ' + FR.fmt(x.a) + '">' + FR.signed(x.d) + '</b></div>'; }).join('') + '</div>'; };
+    return (R.all ? '' : '<p class="note">Die Saison läuft noch. Auf- und Absteiger, Europapokal und Ansehen stehen hier, sobald alles gespielt ist.</p>') +
+      '<div class="card"><div class="card-body flush"><table class="t nosort rv-lg"><colgroup><col style="width:210px"><col style="width:270px"><col style="width:36%"><col></colgroup><thead><tr><th class="l">Liga</th><th class="l">Meister</th><th class="l">Europapokal, weitere Aufsteiger</th><th class="l">Absteiger</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+      '<div class="grid rv-low">' + box('Pokalsieger', '', big + '<div class="rv-land">' + land + '</div>') +
+      box('Ansehen + / −', '', R.up.length ? '<div class="rv-rep">' + rep(R.up, 'trend-up') + rep(R.down, 'trend-down') + '</div>' : empty('Steht nach dem letzten Spiel fest.')) +
+      box('Überraschungen', R.upsets.length ? R.upsets.length + ' im DFB- und DFL-Pokal' : 'DFB- und DFL-Pokal', R.upsets.length ? games(R.upsets.map(function (x) { return x.m; }), 6) : empty(R.all ? 'In dieser Saison gab es keine.' : 'Bisher keine.')) +
+      box('Höchste Siege', 'aus allen ' + FR.fmt(R.games) + ' Spielen', games(R.wins, 3) + (R.goals.length ? '<h2 class="rv-h">Torreich und eng <span class="note">meiste Tore bei höchstens 2 Toren Unterschied</span></h2>' + games(R.goals, 2) : '')) + '</div>';
+  }
   UI.archivSeason = function (route) {
     var y = +route[2];
     var s = FR.state.seasons.filter(function (x) { return x.year === y; })[0] || FR.current(FR.state);
-    var lid = UI.leagueIn(s, FR.L[route[3]] ? route[3] : 'BL');
-    var tabs = '<div class="tabs">' + FR.leaguesOf(s).map(function (l) { return '<a href="#/archiv/saison/' + s.year + '/' + l.id + '" class="' + (l.id === lid ? 'on' : '') + '">' + esc(l.short) + '</a>'; }).join('') + '</div>';
+    var review = !route[3], lid = UI.leagueIn(s, FR.L[route[3]] ? route[3] : 'BL'), i = FR.state.seasons.indexOf(s);
+    // Pfeile zur Saison davor und danach, der Reiter bleibt
+    var step = function (d) { var x = FR.state.seasons[i + d], t = d < 0 ? '‹' : '›'; return x ? '<a class="btn" href="#/archiv/saison/' + x.year + (review ? '' : '/' + lid) + '" title="Saison ' + x.name + '">' + t + '</a>' : '<button class="btn" disabled>' + t + '</button>'; };
+    var head = '<div class="page-head"><h1>Saison ' + s.name + '</h1><span class="grow"></span>' + step(-1) + step(1) + '<a class="btn" href="#/archiv">Alle Saisons</a></div>';
+    var tabs = '<div class="tabs"><a href="#/archiv/saison/' + s.year + '" class="' + (review ? 'on' : '') + '">Rückblick</a>' + FR.leaguesOf(s).map(function (l) { return '<a href="#/archiv/saison/' + s.year + '/' + l.id + '" class="' + (!review && l.id === lid ? 'on' : '') + '">' + esc(l.short) + '</a>'; }).join('') + '</div>';
+    if (review) return head + tabs + seasonReview(s);
     var plan = FR.transitionPlan(s);
     var moves = plan.moves.filter(function (m) { return m.from === lid || m.to === lid; });
     var mv = '<div class="card"><div class="card-head"><h3>Wechsel</h3></div><div class="card-body">' + (moves.length ? moves.map(function (m) {
@@ -596,7 +633,7 @@
       return '<div style="padding:3px 0" class="inline"><span class="' + (inn ? 'trend-up' : 'trend-down') + '">' + (inn ? '→ neu' : m.type === 'up' ? '▲' : '▼') + '</span>' + UI.club(m.id) + '<span class="muted">' + esc(inn ? 'aus ' + (m.from === 'AM' ? FR.amName(m.id) : FR.L[m.from].name) : (m.to === 'AM' || !m.to ? FR.amName(m.id) : FR.L[m.to].name)) + (m.via && m.via.indexOf('Amateurliga') !== 0 ? ' · ' + esc(m.via) : '') + '</span></div>';
     }).join('') : '<span class="muted">–</span>') + plan.start.filter(function (m) { return m.from === lid; }).map(function (m) { return '<div style="padding:3px 0" class="inline"><span class="muted">●</span>' + UI.club(m.id) + '<span class="muted">Startplatz in der 4. Bundesliga</span></div>'; }).join('') + (s.status !== 'closed' ? '<p class="note">Vorläufig, die Saison ist noch nicht abgeschlossen.</p>' : '') + '</div></div>';
     var cups = FR.cupList(s).map(function (c) { var w = FR.cupChampion(c); return '<div style="padding:3px 0" class="inline"><span class="muted" style="width:220px">' + UI.cl(esc(c.name), UI.cupHash(c.key, s.year), s.year) + '</span>' + (w ? UI.club(w) : '<span class="muted">offen</span>') + '</div>'; }).join('');
-    return '<div class="page-head"><h1>Saison ' + s.name + '</h1><span class="grow"></span><a class="btn" href="#/archiv">Alle Saisons</a></div>' + tabs +
+    return head + tabs +
       '<div class="grid cols-2"><div class="card"><div class="card-head"><h2>' + UI.clLeague(lid, s.year) + '</h2></div><div class="card-body flush">' + UI.table(s, lid, FR.table(s, lid), {}) + '</div>' + UI.legendFor(lid, '', s) + '</div>' +
       '<div class="grid" style="align-content:start">' + mv + '<div class="card"><div class="card-head"><h3>Pokalsieger</h3></div><div class="card-body">' + cups + '</div></div></div></div>';
   };
@@ -1284,6 +1321,7 @@
     var season = FR.current(FR.state);
     FR.backup('Vor dem Start der Saison ' + FR.seasonName(season.year + 1));
     UI.backupList = null;
+    var file = FR.saveFile('Ende').catch(function (e) { return { fehler: e.message }; }), old = season.name;
     var ns;
     try { ns = FR.nextSeason(FR.state); } catch (e) { console.error(e); ns = null; }
     if (!ns) { UI.toast('Das ging nicht. Sind alle Aufsteiger gewählt?'); return; }
@@ -1291,6 +1329,9 @@
     FR.saveNow();
     UI.go('#/start');
     UI.toast('Willkommen in der Saison ' + ns.name);
+    file.then(function (x) {
+      if (x) UI.toast(x.fehler ? 'Die Sicherung der Saison ' + old + ' als Datei ging nicht: ' + x.fehler : 'Die Saison ' + old + ' liegt auch als Datei auf deinem PC');
+    });
   };
 
   // ---------- Datei, Sicherungen, Saisonwechsel zurücknehmen (Knöpfe dazu im Hauptmenü) ----------
